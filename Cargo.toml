@@ -10,7 +10,7 @@ authors = [
 ]
 description = "Plugin-local genetic variant filtering domain"
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/hoppmann/EZF-Backend.git"
+repository = "https://github.com/ukf-kohnke/EZF-VariantFilter.git"
 
 [dependencies]
 DatabaseContracts = { path = "../../DatabaseContracts" }
