@@ -2,7 +2,7 @@
 
 use crate::Application::load::SnvLoadSource;
 use crate::Support::read_sql_asset;
-use DatabaseContracts::{
+use PluginContracts::DatabaseContracts::{
     DatabaseParameter,
     DatabaseRequest,
     DatabaseType,
