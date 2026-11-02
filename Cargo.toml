@@ -15,7 +15,7 @@ repository = "https://github.com/ukf-kohnke/EZF-VariantFilter.git"
 [dependencies]
 PluginContracts = {
     git = "https://github.com/ukf-kohnke/EZF-Plugin-SDK.git",
-    rev = "adb73f66a562ff29152e393a9fa4f4823fd0b740"
+    rev = "2e6567790da42378b5a104d9fa2c334282249f2e"
 }
 chrono = { version = "0.4", features = ["serde"] }
 serde = { version = "1.0", features = ["derive"] }
