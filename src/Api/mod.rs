@@ -79,6 +79,8 @@ pub(crate) fn manifest() -> PluginManifest {
         "VariantFilter",
         env!("CARGO_PKG_VERSION"),
         PluginKind::Domain
+    ).with_description(
+        "Provides API endpoints for loading and filtering genetic variant data."
     );
 
     manifest.endpoints = vec![
