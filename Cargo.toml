@@ -12,18 +12,32 @@ description = "Plugin-local genetic variant filtering domain"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/ukf-kohnke/EZF-VariantFilter.git"
 
-[dependencies]
-PluginContracts = {
-    git = "https://github.com/ukf-kohnke/EZF-Plugin-SDK.git",
-    rev = "f7ba132b2da273675d695984d947644cbb5a1d96"
-}
-chrono = { version = "0.4", features = ["serde"] }
-log = "0.4"
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
-schemars = "0.8"
-rust-embed = "8.2.0"
-uuid = { version = "1", features = ["serde", "v4"] }
+[dependencies.PluginContracts]
+git = "https://github.com/ukf-kohnke/EZF-Plugin-SDK.git"
+rev = "e7053b0e59b3345c006fcff4fa663eee3cc588d5"
 
+[dependencies.chrono]
+version = "0.4"
+features = ["serde"]
+
+[dependencies.log]
+version = "0.4"
+
+[dependencies.serde]
+version = "1.0"
+features = ["derive"]
+
+[dependencies.serde_json]
+version = "1.0"
+
+[dependencies.schemars]
+version = "0.8"
+
+[dependencies.rust-embed]
+version = "8.2.0"
+
+[dependencies.uuid]
+version = "1"
+features = ["serde", "v4"]
 [lib]
 crate-type = ["rlib", "cdylib"]
