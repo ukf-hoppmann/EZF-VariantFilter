@@ -10,7 +10,7 @@ use crate::{
 use chrono::{ NaiveDateTime, Utc };
 use std::{
     collections::HashMap,
-    sync::{ Mutex, MutexGuard, OnceLock },
+    sync::{ Mutex, MutexGuard },
     time::{ Duration, Instant },
 };
 
@@ -19,17 +19,6 @@ const DEFAULT_MAX_SESSIONS: usize = 16;
 const DEFAULT_MAX_BYTES: usize = 128 * 1024 * 1024;
 const RESIDENT_MEMORY_MULTIPLIER: usize = 2;
 const ENTRY_OVERHEAD_BYTES: usize = 2 * 1024;
-
-static FILTERED_RESULT_CACHE: OnceLock<InMemoryFilteredResultCache> = OnceLock::new();
-
-pub fn shared_filtered_result_cache() -> &'static InMemoryFilteredResultCache {
-    FILTERED_RESULT_CACHE.get_or_init(|| {
-        InMemoryFilteredResultCache::with_policy(CachePolicy::from_env(
-            "VARIANT_FILTER_FILTERED_CACHE",
-            CachePolicy::new(DEFAULT_IDLE_TTL, DEFAULT_MAX_SESSIONS, DEFAULT_MAX_BYTES),
-        ))
-    })
-}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct FilteredResultEntry {
@@ -104,6 +93,12 @@ impl InMemoryFilteredResultCache {
 
     fn lock(&self) -> Result<MutexGuard<'_, HashMap<String, CachedEntry>>, FilteredCacheError> {
         self.sessions.lock().map_err(|_| FilteredCacheError::Poisoned)
+    }
+
+    /// Removes every filtered result owned by this cache instance.
+    pub fn clear_all(&self) -> Result<(), FilteredCacheError> {
+        self.lock()?.clear();
+        Ok(())
     }
 
     fn prune_expired(&self, sessions: &mut HashMap<String, CachedEntry>, now: Instant) {

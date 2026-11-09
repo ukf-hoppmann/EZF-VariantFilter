@@ -34,13 +34,12 @@ use PluginContracts::ApiContract::{
 use crate::{
     Adapters::Reading::Molgen::MolgenSnvSource,
     Application::{
-        cache::{ SnvCacheError, SnvCacheStore, current_cache_response, shared_snv_cache },
+        cache::{ SnvCacheError, SnvCacheStore, current_cache_response },
         filter_engine::{ FilterEngineError, run_filter },
         filtered_cache::{
             FilteredResultCacheStore,
             FilteredResultEntry,
             settings_fingerprint,
-            shared_filtered_result_cache,
         },
         load::load_snvs_with,
     },
@@ -120,18 +119,21 @@ pub(crate) fn manifest() -> PluginManifest {
 }
 
 pub(crate) fn handle(
-    request: PluginEndpointRequest
+    request: PluginEndpointRequest,
+    snv_cache: &dyn SnvCacheStore,
+    filtered_result_cache: &dyn FilteredResultCacheStore
 ) -> Result<PluginEndpointResponse, PluginEndpointError> {
     match request.endpoint_id.as_str() {
-        "load-snv-data" => load_snv_data(&request),
-        "get-snv-cache" => get_snv_cache(&request),
-        "filter-snv-data" => filter_snv_data(&request),
+        "load-snv-data" => load_snv_data(&request, snv_cache),
+        "get-snv-cache" => get_snv_cache(&request, snv_cache),
+        "filter-snv-data" => filter_snv_data(&request, snv_cache, filtered_result_cache),
         _ => Err(PluginEndpointError::not_supported(&request.endpoint_id)),
     }
 }
 
 fn load_snv_data(
-    request: &PluginEndpointRequest
+    request: &PluginEndpointRequest,
+    snv_cache: &dyn SnvCacheStore
 ) -> Result<PluginEndpointResponse, PluginEndpointError> {
     let input: LoadRequest = serde_json
         ::from_slice(&request.body)
@@ -171,7 +173,7 @@ fn load_snv_data(
     };
     let response = load_snvs_with(
         &MolgenSnvSource,
-        shared_snv_cache(),
+        snv_cache,
         &load_request,
         &request.principal.user_id
     ).map_err(|error| {
@@ -186,10 +188,11 @@ fn load_snv_data(
 }
 
 fn get_snv_cache(
-    request: &PluginEndpointRequest
+    request: &PluginEndpointRequest,
+    snv_cache: &dyn SnvCacheStore
 ) -> Result<PluginEndpointResponse, PluginEndpointError> {
     let cache: Option<SnvCacheResponse> = current_cache_response(
-        shared_snv_cache(),
+        snv_cache,
         &request.principal.session_id,
         &request.principal.user_id
     ).map_err(|error| {
@@ -217,7 +220,9 @@ fn get_snv_cache(
 /// Calls the application service directly, matching the other endpoint-local VariantFilter
 /// services. No global protocol or user-function enum is involved.
 fn filter_snv_data(
-    request: &PluginEndpointRequest
+    request: &PluginEndpointRequest,
+    snv_cache: &dyn SnvCacheStore,
+    filtered_result_cache: &dyn FilteredResultCacheStore
 ) -> Result<PluginEndpointResponse, PluginEndpointError> {
     let settings: FilterSettings = serde_json
         ::from_slice(&request.body)
@@ -229,7 +234,7 @@ fn filter_snv_data(
             )
         })?;
 
-    let cache_entry = shared_snv_cache()
+    let cache_entry = snv_cache
         .current(&request.principal.session_id)
         .map_err(cache_error)?
         .ok_or_else(|| {
@@ -253,7 +258,7 @@ fn filter_snv_data(
     let result = run_filter(&cache_entry.dataset, &settings).map_err(filter_engine_error)?;
 
     let fingerprint = settings_fingerprint(&settings).unwrap_or_default();
-    shared_filtered_result_cache()
+    filtered_result_cache
         .publish(FilteredResultEntry {
             session_key: request.principal.session_id.clone(),
             user_id: request.principal.user_id.clone(),

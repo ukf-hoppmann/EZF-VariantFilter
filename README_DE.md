@@ -107,11 +107,11 @@ VARIANT_FILTER_FILTERED_CACHE_MAX_SESSIONS
 VARIANT_FILTER_FILTERED_CACHE_MAX_BYTES
 ```
 
-Beide Caches besitzen Begrenzungen für Session-Anzahl und Memory-Budget. Die Eviction erfolgt LRU-basiert unter geeigneten inaktiven Sessions; aktive SNV-Loads werden nicht verdrängt.
+Beide Caches besitzen Begrenzungen für Session-Anzahl und Memory-Budget. Die Eviction erfolgt LRU-basiert unter geeigneten inaktiven Sessions; aktive SNV-Loads werden nicht verdrängt. Jeder `VariantFilter` besitzt eigene Instanzen beider Caches; PluginHost-Instanzen teilen daher keine SNV- oder Filterergebnisse. `on_session_closed` entfernt die Session aus beiden Caches, und `on_unload` leert beide vollständig.
 
 ## Lifecycle
 
-`VariantFilter` hält nur leichtgewichtigen Runtime-Zustand und die vom Host übergebene Datenbank-Capability. Beim Unload gibt es die Capability frei und markiert sich als unloaded.
+`VariantFilter` besitzt seine SNV- und Filterergebnis-Caches sowie die vom Host übergebene Datenbank-Capability. Beim Schließen einer Session werden beide Caches für diese Session geleert; beim Unload werden beide Caches vollständig geleert, die Capability freigegeben und die Instanz als unloaded markiert.
 
 `PluginHost` stellt sicher, dass zugelassene Calls vor `on_unload` gequiesced sind und die Bibliothek erst nach einem sicheren Lifecycle-Ende freigegeben wird.
 
@@ -126,6 +126,7 @@ Die VariantFilter-Tests decken ab:
 - TTL-, Session- und Memory-Limits des Caches
 - Reihenfolge paralleler Load-Publikationen
 - Cache für Filterergebnisse
+- Instanzisolation der Caches, Clone-Isolation und Cleanup beim Unload
 
 Sinnvolle Befehle:
 
