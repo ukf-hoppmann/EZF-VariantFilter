@@ -9,11 +9,11 @@
 | Eigenschaft | Aktueller Wert |
 | --- | --- |
 | Paket | `VariantFilter` |
-| Paketversion | `0.9.9` |
+| Paketversion | `0.9.94` |
 | Plugin-Typ | `Domain` |
 | Bibliothekstyp | Rust `cdylib` |
 | Laufzeitname | `VariantFilter` |
-| Logischer Vertrag | `8` |
+| Logischer Vertrag | `9` |
 | Stabile ABI | V2 / `InstantiateV2` |
 
 ## Endpunkte
