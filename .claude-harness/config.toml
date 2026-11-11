@@ -1,0 +1,46 @@
+# Claude_Harness project configuration.
+version = 1
+
+[docs]
+root = "docs"
+language = "en"
+
+[modules]
+todo = true
+daily = true
+techdocs = true
+development = true
+semver = true
+
+[todo]
+path = "todo"
+backend = "api"
+api_url = "http://localhost:5411/api"
+
+[daily]
+path = "daily"
+
+[techdocs]
+path = "techdocs"
+documents = ["architecture", "interfaces", "configuration"]
+
+[development]
+path = "development"
+architecture = true
+decomposition = true
+worktree = true
+testing = true
+tests = "tests"
+public_api = []
+
+[semver]
+file = "VERSION"
+sync = ["Cargo.toml"]
+paths = ["."]
+
+[cloud]
+export = true
+sync = true
+
+[harness]
+repo = ["/Users/hoppmann/Documents/GitHub/Claude_Harness"]
