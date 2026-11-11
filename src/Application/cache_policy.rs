@@ -1,4 +1,4 @@
-//! Shared cache resource policy for the in-process VariantFilter caches.
+//! Per-instance cache resource policy for the in-process VariantFilter caches.
 //!
 //! The limits are intentionally configuration-by-environment rather than hard-coded in the
 //! cache implementations so production deployments can tune them without rebuilding the plugin.

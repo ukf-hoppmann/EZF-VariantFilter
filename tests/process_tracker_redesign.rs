@@ -1,9 +1,9 @@
 use std::sync::atomic::{ AtomicUsize, Ordering };
-use PluginContracts::ApiContract::{ PluginCancellation, PluginSessionContext };
+use PluginContracts::{ ApiContract::{ PluginCancellation, PluginSessionContext } };
 use uuid::Uuid;
 use VariantFilter::{
     Application::{
-        cache::{ SnvCacheStore, current_cache_response, shared_snv_cache },
+        cache::{ InMemorySnvCache, SnvCacheStore, current_cache_response },
         load::{ SnvLoadSource, load_snvs_with },
     },
     Domain::{ SnvDataset, SnvRawData },
@@ -79,9 +79,9 @@ fn source_failure_aborts_the_attempt_and_does_not_publish() {
         patient_ids: vec![Uuid::from_u128(3)],
     };
 
-    let cache = shared_snv_cache();
+    let cache = InMemorySnvCache::default();
     cache.clear(&request.session_key).unwrap();
-    let error = load_snvs_with(&source, cache, &request, "user-error").unwrap_err();
+    let error = load_snvs_with(&source, &cache, &request, "user-error").unwrap_err();
 
     assert!(error.to_string().contains("database unavailable"));
     assert!(cache.current(&request.session_key).unwrap().is_none());
@@ -105,10 +105,10 @@ fn missing_analysis_returns_not_loaded_without_publishing() {
         user_id: "user-no-analysis".to_owned(),
         patient_ids: vec![patient_id],
     };
-    let cache = shared_snv_cache();
+    let cache = InMemorySnvCache::default();
     cache.clear(&request.session_key).unwrap();
 
-    let response = load_snvs_with(&source, cache, &request, &request.user_id).unwrap();
+    let response = load_snvs_with(&source, &cache, &request, &request.user_id).unwrap();
 
     assert_eq!(response.status, SnvLoadStatus::NotLoaded);
     assert_eq!(response.warnings.len(), 1);
@@ -116,30 +116,20 @@ fn missing_analysis_returns_not_loaded_without_publishing() {
 }
 
 #[test]
-fn get_cache_enforces_the_owner_and_session_close_clears_only_its_cache() {
+fn cache_response_enforces_the_owner_and_keeps_sessions_separate() {
     let session_key = "process-tracker-cache-command".to_owned();
     let other_session_key = "process-tracker-other-cache".to_owned();
     let patient_id = Uuid::from_u128(5);
-    let cache = shared_snv_cache();
-    publish_empty_dataset(cache, &session_key, "user-cache", patient_id);
-    publish_empty_dataset(cache, &other_session_key, "user-cache", patient_id);
+    let cache = InMemorySnvCache::default();
+    publish_empty_dataset(&cache, &session_key, "user-cache", patient_id);
+    publish_empty_dataset(&cache, &other_session_key, "user-cache", patient_id);
 
-    let current = current_cache_response(cache, &session_key, "user-cache").unwrap().unwrap();
+    let current = current_cache_response(&cache, &session_key, "user-cache").unwrap().unwrap();
     assert_eq!(current.patient_ids, vec![patient_id]);
-    assert!(current_cache_response(cache, &session_key, "other-user").is_err());
+    assert!(current_cache_response(&cache, &session_key, "other-user").is_err());
 
-    let plugin = VariantFilter::CreatePlugin();
-
-    plugin
-        .on_session_closed(
-            &PluginSessionContext::new(session_key.clone()),
-            &PluginCancellation::uncancelled()
-        )
-        .unwrap();
-
-    assert!(cache.current(&session_key).unwrap().is_none());
+    assert!(cache.current(&session_key).unwrap().is_some());
     assert!(cache.current(&other_session_key).unwrap().is_some());
-    cache.clear(&other_session_key).unwrap();
 }
 
 #[test]

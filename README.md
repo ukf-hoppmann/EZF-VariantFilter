@@ -9,11 +9,11 @@
 | Property | Current value |
 | --- | --- |
 | Package | `VariantFilter` |
-| Package version | `0.9.9` |
+| Package version | `0.9.94` |
 | Plugin kind | `Domain` |
 | Library type | Rust `cdylib` |
 | Runtime name | `VariantFilter` |
-| Logical contract | `8` |
+| Logical contract | `9` |
 | Stable ABI | V2 / `InstantiateV2` |
 
 ## Endpoints
@@ -107,11 +107,11 @@ VARIANT_FILTER_FILTERED_CACHE_MAX_SESSIONS
 VARIANT_FILTER_FILTERED_CACHE_MAX_BYTES
 ```
 
-Both caches use bounded session counts and memory budgets. Eviction is least-recently-used among eligible inactive sessions, and in-flight SNV loads are protected from eviction.
+Both caches use bounded session counts and memory budgets. Eviction is least-recently-used among eligible inactive sessions, and in-flight SNV loads are protected from eviction. Each `VariantFilter` instance owns its own instances of both caches, so PluginHost instances do not share SNV or filtered results. `on_session_closed` removes the session from both caches, and `on_unload` clears both caches completely.
 
 ## Lifecycle
 
-`VariantFilter` stores only lightweight runtime state and the database capability supplied by the host. On unload it releases the capability and marks itself unloaded.
+`VariantFilter` owns its SNV and filtered-result caches together with the database capability supplied by the host. Session close clears that session in both caches; unload clears both caches, releases the capability, and marks the instance as unloaded.
 
 PluginHost guarantees that admitted calls are quiesced before `on_unload` and that the library remains loaded until lifecycle completion is safe.
 
@@ -126,6 +126,7 @@ VariantFilter tests cover:
 - cache TTL, session limits and memory budget behavior
 - concurrent load publication ordering
 - filtered-result caching
+- per-plugin-instance cache isolation, clone isolation, and unload cleanup
 
 Useful commands:
 
