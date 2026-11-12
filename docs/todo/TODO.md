@@ -283,3 +283,27 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: `Domain/moi.rs::gene_moi_status()` liefert bewusst immer
     `not_known`, bis eine echte Gen-MOI-Quelle angebunden ist; diese Story
     ersetzt nur diesen Platzhalter.
+
+- `TASK-014` **Architekturregeln ins Claude-Harness-Format übertragen**
+  - Uid: 9105ef05-b24a-4421-b6cb-6890ac989acf.
+  - Type: Task.
+  - Parent: None.
+  - Status: Open.
+  - Created: 2026-11-12.
+  - Area: VariantFilter / Architektur / Doku.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: Die Architekturregeln aus docs/oldVersions/project-rules.md
+    einzeln mit dem Projektinhaber auf Aktualität prüfen und die gültigen in
+    docs/development/architecture.md (bei Bedarf Scope-Dateien) für den
+    heutigen Stand übernehmen.
+  - Completion criteria: Jede Regel (ARCH-GOV, ARCH-PLUG, ARCH-API,
+    ARCH-CONC, ARCH-ERR, ARCH-SEC) ist als übernommen, angepasst oder
+    verworfen entschieden und in den Notizen dokumentiert; übernommene
+    Regeln verweisen auf heutige Pfade (Plugin-SDK statt UseCases) und
+    nennen, wo möglich, einen mechanischen Test; die Schichtregel Api →
+    Application → Domain/Entities samt Adapters ist festgelegt;
+    docs/techdocs/architecture.md und interfaces.md beschreiben den
+    aktuellen Stand; die Änderung ist vom Projektinhaber freigegeben.
+  - Summary: Architekturregeln aus docs/oldVersions/project-rules.md einzeln
+    prüfen und ins Harness-Format übernehmen.
