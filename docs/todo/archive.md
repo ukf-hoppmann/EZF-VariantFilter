@@ -260,3 +260,28 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Definiert das JSON-Schema, mit dem ein API-Nutzer Filter
     (Feldvergleiche, Vererbungsmodus, freie Spaltenfilter) beschreibt.
   - Resolution: Vom Projektinhaber am 2026-09-25 bestätigt.
+
+- `TASK-014` **Architekturregeln ins Claude-Harness-Format übertragen**
+  - Uid: 9105ef05-b24a-4421-b6cb-6890ac989acf.
+  - Type: Task.
+  - Parent: None.
+  - Status: Completed.
+  - Created: 2026-11-12.
+  - Area: VariantFilter / Architektur / Doku.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: Die Architekturregeln aus docs/oldVersions/project-rules.md
+    einzeln mit dem Projektinhaber auf Aktualität prüfen und die gültigen in
+    docs/development/architecture.md (bei Bedarf Scope-Dateien) für den
+    heutigen Stand übernehmen.
+  - Completion criteria: Jede Regel (ARCH-GOV, ARCH-PLUG, ARCH-API,
+    ARCH-CONC, ARCH-ERR, ARCH-SEC) ist als übernommen, angepasst oder
+    verworfen entschieden und in den Notizen dokumentiert; übernommene
+    Regeln verweisen auf heutige Pfade (Plugin-SDK statt UseCases) und
+    nennen, wo möglich, einen mechanischen Test; die Schichtregel Api →
+    Application → Domain/Entities samt Adapters ist festgelegt;
+    docs/techdocs/architecture.md und interfaces.md beschreiben den
+    aktuellen Stand; die Änderung ist vom Projektinhaber freigegeben.
+  - Summary: Architekturregeln aus docs/oldVersions/project-rules.md einzeln
+    prüfen und ins Harness-Format übernehmen.
+  - Resolution: Vom Projektinhaber am 2026-11-12 bestätigt.

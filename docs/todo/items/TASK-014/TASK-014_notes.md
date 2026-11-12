@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Umgesetzt; Regeln freigegeben, Architekturtest und Fixes grün, Techdocs aktuell. Wartet auf Bestätigung durch den Projektinhaber.
-- Next step: Projektinhaber bestätigt Abschluss; danach TASK-015 und nach der Klärung am 2026-11-24 TASK-016.
+- Goal/Status: Abgeschlossen und vom Projektinhaber bestätigt; auf main gemergt, Release 0.9.95.
+- Next step: Keiner in diesem Task; weiter mit TASK-015 und nach der Klärung am 2026-11-24 mit TASK-016.
 - Open:
   - snv_cache_owner_mismatch in filter_snv_data auf 403 umstellen? (2026-11-12)
   - Klärung Cancellation-Token und Diagnosedetails bis 2026-11-24 (Memo) (2026-11-12)
@@ -17,7 +17,7 @@
   - Architekturtest tests/implementation/unit/architecture_rules.rs; Port SnvLoadSource mit SnvSourceError; Status je Fehlerart in load_snv_data (2026-11-12)
 - References: docs/development/architecture.md; docs/EZF-Backend_core_rules/; docs/oldVersions/project-rules.md; TASK-015, TASK-016; Memo new-klaerung-plugin-core.md
 
-State confirmed after entry 2026-11-12 — Freigabe und Umsetzung (ea5c1dd0f377)
+State confirmed after entry 2026-11-12 — Abschluss (47e539de4650)
 
 ## 2026-11-12 — Vorbefund Code gegen alte Regeln
 
@@ -313,3 +313,17 @@ State confirmed after entry 2026-11-12 — Freigabe und Umsetzung (ea5c1dd0f377)
 ### Open
 
 - Ob snv_cache_owner_mismatch in filter_snv_data auf 403 umgestellt wird.
+
+## 2026-11-12 — Abschluss
+
+### Discussed
+
+- Änderung auf main gemergt (c73d0b5) und gepusht; Backend-Klon entfernt, nur die Dokumentkopien in docs/EZF-Backend_core_rules/ bleiben.
+
+### Decided
+
+- Der Projektinhaber bestätigte TASK-014 als abgeschlossen; Release als Patch (0.9.95).
+
+### Open
+
+- Weiterhin offen, aber außerhalb dieses Tasks: snv_cache_owner_mismatch in filter_snv_data (500 statt 403).
