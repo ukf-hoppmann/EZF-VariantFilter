@@ -6,7 +6,6 @@
 - Next step: Thema 6 (Governance) entscheiden, dann Entwurf architecture.md zur Freigabe.
 - Open:
   - String-Fehler des Ports SnvLoadSource im Architekturtest-Schritt als Enum fassen? (2026-11-12)
-  - Gilt die UUID-Ausnahme aus R-SEC-2 auch für Log-Ausgaben? (2026-11-12)
   - Thema 6: Governance (ARCH-GOV) (2026-11-12)
 - Decided:
   - Arbeitsweise: Regeln folgen der Plugin-Struktur des Backends, Einzelentscheidung je Regel (2026-11-12)
@@ -26,10 +25,10 @@
   - R-ERR-1, R-ERR-2 übernommen; R-ERR-3 als MUST mit expect nur für geprüfte Invarianten (2026-11-12)
   - unwrap() in Api/mod.rs:66-67 und pauschale 500 in load_snv_data werden mit dem Architekturtest behoben (2026-11-12)
   - R-SEC-1..3 übernommen; ARCH-SEC-003..006 entfallen (2026-11-12)
-  - Fehlerdetails: nur DB-UUIDs, wenn sie die Fehlerbehebung erleichtern (2026-11-12)
+  - Fehlerdetails und Logs: nur DB-UUIDs, wenn sie die Fehlerbehebung erleichtern (2026-11-12)
 - References: docs/oldVersions/project-rules.md; EZF-Backend@DynamicRestAPI docs/DOMAIN_PLUGIN_COOKBOOK.md, REST_API_ARCHITECTURE.md, DATABASE_PLUGIN_ARCHITECTURE.md; TASK-015, TASK-016
 
-State confirmed after entry 2026-11-12 — Thema 5: Sicherheit (4cffe023a65b)
+State confirmed after entry 2026-11-12 — Thema 6: Governance, Rückfrage zu ARCH-GOV-001 (64a7c5adb2a9)
 
 ## 2026-11-12 — Vorbefund Code gegen alte Regeln
 
@@ -277,3 +276,18 @@ State confirmed after entry 2026-11-12 — Thema 5: Sicherheit (4cffe023a65b)
 ### Open
 
 - Thema 6: Governance; ob die UUID-Ausnahme auch für Log-Ausgaben gilt.
+
+## 2026-11-12 — Thema 6: Governance, Rückfrage zu ARCH-GOV-001
+
+### Discussed
+
+- Vorschlag: ARCH-GOV-001 geht im Abschnitt „Changing these rules“ des Templates und im Harness-Skill conflicts auf; ARCH-GOV-002 wird als Beschreibung in docs/techdocs/architecture.md neu gefasst; alle Regeln in einer Datei ohne Scopes. Der Projektinhaber fragte nach, was ARCH-GOV-001 besagt und wo es aufgeht.
+- Vergleich: ARCH-GOV-001 verlangt bei Widerspruch zwischen Aufgabe, Regeln, Harness und Architektur, nicht allein zu entscheiden, sondern Konflikt, vermutete Ursache (Harness falsch kalibriert / Aufgabe passt nicht / Architektur veraltet) und Vorschlag zu nennen. Der Skill conflicts deckt das ab (anhalten, Konflikt und Regel nennen, Lösungen vorschlagen, Projektinhaber entscheidet) und geht weiter (betroffenen Teil nicht einmal vorläufig umsetzen; Ausnahme, Regeländerung oder Harness-Übergabe). Die drei Ursachenkategorien nennt er nicht ausdrücklich, aber mit den Lösungsarten (andere Umsetzung, Regeländerung, Harness-Änderung).
+
+### Decided
+
+- Open from 2026-11-12 (UUID im Log) resolved: Log-Ausgaben folgen derselben Regel wie Fehlerdetails (DB-UUIDs nur, wenn sie die Fehlerbehebung erleichtern).
+
+### Open
+
+- Entscheidung zu Thema 6 nach der Erläuterung.
