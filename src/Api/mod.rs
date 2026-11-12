@@ -41,7 +41,7 @@ use crate::{
             FilteredResultEntry,
             settings_fingerprint,
         },
-        load::load_snvs_with,
+        load::{ SnvLoadError, load_snvs_with },
     },
     Entities::{
         SnvFilter::{ FilterResultResponse, FilterSettings },
@@ -62,10 +62,7 @@ struct LoadRequest {
 
 fn load_snv_data_request_example() -> Value {
     json!(LoadRequest {
-        patient_ids: vec![
-            Uuid::parse_str("00000000-0000-0000-0000-000000000001").unwrap(),
-            Uuid::parse_str("00000000-0000-0000-0000-000000000002").unwrap()
-        ],
+        patient_ids: vec![Uuid::from_u128(1), Uuid::from_u128(2)],
     })
 }
 
@@ -176,15 +173,54 @@ fn load_snv_data(
         snv_cache,
         &load_request,
         &request.principal.user_id
-    ).map_err(|error| {
-        PluginEndpointError::internal(
-            "variant_filter_load_failed",
-            "The SNV data could not be loaded",
-            error.to_string()
-        )
-    })?;
+    ).map_err(load_error)?;
 
     PluginEndpointResponse::json(200, &response)
+}
+
+/// Maps a load failure to a status that matches its kind (R-ERR-2).
+fn load_error(error: SnvLoadError) -> PluginEndpointError {
+    match &error {
+        SnvLoadError::OwnerMismatch =>
+            PluginEndpointError::new(
+                403,
+                "variant_filter_owner_mismatch",
+                "The SNV load does not belong to the authenticated user",
+                Some(error.to_string())
+            ),
+        SnvLoadError::EmptyPatientList =>
+            PluginEndpointError::bad_request(
+                "missing_patient_ids",
+                "At least one patient ID is required",
+                error.to_string()
+            ),
+        SnvLoadError::DuplicatePatientIds =>
+            PluginEndpointError::bad_request(
+                "duplicate_patient_ids",
+                "Patient IDs must not contain duplicates",
+                error.to_string()
+            ),
+        SnvLoadError::Cache(SnvCacheError::CapacityExceeded | SnvCacheError::EntryTooLarge) =>
+            PluginEndpointError::new(
+                503,
+                "variant_filter_cache_capacity",
+                "The SNV cache is temporarily at capacity",
+                Some(error.to_string())
+            ),
+        SnvLoadError::Source(_) |
+        SnvLoadError::InvalidPayload(_) |
+        SnvLoadError::Abort { .. } |
+        SnvLoadError::SelectionMismatch |
+        SnvLoadError::MissingRawData |
+        SnvLoadError::InvalidRawData(_) |
+        SnvLoadError::InvalidModel(_) |
+        SnvLoadError::Cache(_) =>
+            PluginEndpointError::internal(
+                "variant_filter_load_failed",
+                "The SNV data could not be loaded",
+                error.to_string()
+            ),
+    }
 }
 
 fn get_snv_cache(

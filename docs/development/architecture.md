@@ -7,12 +7,13 @@ be checked mechanically names its test, e.g. "Enforced by:
 tests/architecture/test_layers.py". -->
 
 VariantFilter is a Domain plugin of the EZF-Backend plugin system. The binding
-plugin specification is the backend's Domain plugin cookbook
-(`docs/DOMAIN_PLUGIN_COOKBOOK.md` in the EZF-Backend repository, branch
-`DynamicRestAPI`), together with `docs/REST_API_ARCHITECTURE.md` and
-`docs/DATABASE_PLUGIN_ARCHITECTURE.md` there. The rules below make the points
-that matter for this repository explicit and checkable. If this file and the
-cookbook disagree, the AI names the conflict; it does not resolve it alone.
+plugin specification is the backend's Domain plugin cookbook together with its
+REST API and database plugin architecture documents. Unchanged copies live in
+[docs/EZF-Backend_core_rules/](../EZF-Backend_core_rules/README.md) (source
+and update rules in its README); they are never edited here. The rules below
+make the points that matter for this repository explicit and checkable. If
+this file and those documents disagree, the AI names the conflict; it does not
+resolve it alone.
 
 ## Rules
 
@@ -50,8 +51,9 @@ ProcessTracker and PatientMaster.
 | `Support` | Technical helpers without business logic | — | every other module |
 
 - **R-LAYER-1 (MUST):** Imports follow the table above.
-  Enforced by: `tests/architecture_layers.rs` (planned).
+  Enforced by: `tests/implementation/unit/architecture_rules.rs`.
 - **R-LAYER-2 (MUST):** `Support` is used only by `Adapters`.
+  Enforced by: `tests/implementation/unit/architecture_rules.rs`.
 - **R-LAYER-3 (transitional):** `Domain` still exists and is treated like
   `Entities` (same restrictions; `Application` may import it). No new code is
   added to `Domain`; it is merged into `Entities` by TASK-015, after which
@@ -92,6 +94,7 @@ The host may call one plugin instance from several threads at the same time.
   mutability, `OnceLock`, `thread_local`). State belongs to the plugin
   instance; `clone()` / `to_box()` create an independent instance without
   session data.
+  Enforced by: `tests/implementation/unit/architecture_rules.rs`.
 - **R-CONC-4 (MUST):** Session state is bounded by `CachePolicy` (idle TTL,
   number of sessions, bytes) and cleared in `on_session_closed` and
   `on_unload`; in-flight loads are not evicted.
@@ -119,7 +122,7 @@ The host may call one plugin instance from several threads at the same time.
 - **R-ERR-3 (MUST):** No `unwrap()`, `panic!`, `todo!`, or `unimplemented!`
   outside tests. `expect("…")` is allowed only for an invariant checked
   directly before, with a message that states it.
-  Enforced by: `tests/architecture_layers.rs` (planned).
+  Enforced by: `tests/implementation/unit/architecture_rules.rs`.
 
 ### 6. Security
 

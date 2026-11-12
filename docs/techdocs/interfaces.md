@@ -1,11 +1,68 @@
-# Schnittstellen
+# Interfaces
 
-<!-- Nur öffentliche Schnittstellen: API, CLI, Dateiformate, Hooks, Ereignisse. -->
+<!-- Public interfaces only: API, CLI, file formats, hooks, events. -->
 
-## <Name der Schnittstelle>
+VariantFilter has no interface docs in `docs/development/`; the interfaces are
+described here in full. Endpoints are declared in the plugin manifest
+(`src/Api/mod.rs`) and published by the backend below its base path; the
+backend adds authentication. All errors are `PluginEndpointError` values with
+a status, a stable `code`, a user message, and an optional diagnostic detail.
 
-- Zweck:
-- Aufruf / Endpunkt:
-- Eingabe:
-- Ausgabe:
-- Fehler:
+## Overview
+
+| Interface | Kind | Purpose |
+|---|---|---|
+| `POST /loadSnvData` | REST endpoint | Load SNV data of patients into the session cache |
+| `GET /getSnvCache` | REST endpoint | Return the session's cached SNV dataset |
+| `POST /filterSnvData` | REST endpoint | Filter the cached dataset with `FilterSettings` |
+| `SnvLoadSource` | Rust port (`Application::load`) | Source of the raw SNV payload; implemented by the Molgen adapter |
+| `IPlugin` lifecycle | Plugin contract | `on_load_with_host`, `on_session_closed`, `on_unload` as defined by the SDK |
+
+## POST /loadSnvData
+
+- Purpose: load the SNV data of the given patients into the cache of the
+  caller's session. A failed load keeps the previously loaded dataset.
+- Input: JSON `{ "patient_ids": [<uuid>, …] }`, not empty, no duplicates.
+- Output: `200` with `SnvLoadResponse` (status, variant count, annotation
+  names, warnings, duration). Patients without an analysis give status
+  "not loaded" instead of an error.
+- Errors:
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `invalid_snv_request` | Body is not valid JSON of the expected shape |
+| 400 | `missing_patient_ids` | `patient_ids` is empty |
+| 400 | `duplicate_patient_ids` | `patient_ids` contains duplicates |
+| 403 | `variant_filter_owner_mismatch` | The load does not belong to the authenticated user |
+| 503 | `variant_filter_cache_capacity` | The SNV cache is at capacity |
+| 500 | `variant_filter_load_failed` | Database, payload, or other internal failure |
+| 499 | `plugin_cancelled` | The host cancelled the call before it started |
+
+## GET /getSnvCache
+
+- Purpose: return the dataset cached for the caller's session.
+- Input: none besides the authenticated session.
+- Output: `200` with the cached dataset.
+- Errors: `404 snv_cache_not_found` when nothing is cached;
+  `500 variant_filter_cache_failed` on an internal cache failure.
+
+## POST /filterSnvData
+
+- Purpose: evaluate `FilterSettings` (`src/Entities/SnvFilter.rs`) against
+  the cached dataset; active filters are combined with AND.
+- Input: JSON `FilterSettings`.
+- Output: `200` with the filtered rows.
+- Errors: `400 invalid_filter_settings` / `400 invalid_filter_request` for
+  invalid or not evaluable settings (including filter families whose source
+  data is not loaded yet); `404 snv_cache_not_found` when nothing is cached;
+  `503 variant_filter_cache_capacity` when the result cache is full; `500`
+  for internal failures.
+
+## SnvLoadSource
+
+- Purpose: port through which the load use case reads the raw SNV payload.
+- Call: `fn load(&self, user_id: &str, patient_ids: &[Uuid]) -> Result<String, SnvSourceError>`.
+- Output: the JSON payload as text.
+- Errors: `SnvSourceError::QueryUnavailable` (query cannot be prepared),
+  `Database` (host or database failed), `InvalidResult` (no usable payload).
+  All are internal failures and map to `500 variant_filter_load_failed`.

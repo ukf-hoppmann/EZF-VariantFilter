@@ -41,3 +41,11 @@ version = "1"
 features = ["serde", "v4"]
 [lib]
 crate-type = ["rlib", "cdylib"]
+
+[[test]]
+name = "architecture_rules"
+path = "tests/implementation/unit/architecture_rules.rs"
+
+[[test]]
+name = "load_endpoint_errors"
+path = "tests/implementation/integration/load_endpoint_errors.rs"

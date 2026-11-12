@@ -1,6 +1,6 @@
 # VariantFilter-Plugin
 
-[English documentation](README.md) · [Hauptdokumentation](../../README_DE.md) · [Datenbank-Plugin-Architektur](../../docs/DATABASE_PLUGIN_ARCHITECTURE_DE.md)
+[English documentation](README.md) · [Architektur](docs/techdocs/architecture.md) · [Schnittstellen](docs/techdocs/interfaces.md) · [Konfiguration](docs/techdocs/configuration.md) · [Architekturregeln](docs/development/architecture.md) · [EZF-Backend-Plugin-Spezifikation (Kopie)](docs/EZF-Backend_core_rules/README.md)
 
 `VariantFilter` verantwortet sessionbezogenes SNV-Loading, Cache-Lesen und Variant-Filtering. Das Plugin liefert framework-neutrale Endpoint-Metadaten; HTTP, Authentifizierung, CORS und Session-Cookies bleiben in `UserApi`.
 
@@ -52,7 +52,7 @@ flowchart LR
 
 ## Datenbankgrenze
 
-`src/Adapters/Reading/Molgen.rs` besitzt das SNV-SQL und wandelt die Patienten-IDs in einen neutralen `DatabaseContracts`-Request um. Als Result-Spalte wird ausschließlich das erwartete `payload`-Feld angefordert; die Ausführung erfolgt über `IPlugin::execute_database`.
+`src/Adapters/Reading/Molgen.rs` besitzt das SNV-SQL und wandelt die Patienten-IDs in einen neutralen `DatabaseContracts`-Request um. Als Result-Spalte wird ausschließlich das erwartete `payload`-Feld angefordert; die Ausführung erfolgt über `PluginContracts::ApiContract::execute_database_query`.
 
 MolgenDB sieht nur die neutralen Datenbankverträge und kennt weder VariantFilter-Domain-DTOs noch Filterlogik.
 
@@ -136,17 +136,18 @@ cargo test -p VariantFilter --test process_tracker_redesign
 cargo test -p VariantFilter --test snv_cache
 cargo test -p VariantFilter --test snv_load
 cargo test -p VariantFilter --test snv_raw_data
+cargo test -p VariantFilter --test architecture_rules
+cargo test -p VariantFilter --test load_endpoint_errors
 ```
 
 ## Quellstruktur
 
 ```text
-Plugins/VariantFilter/
+VariantFilter/
 ├── Cargo.toml
 ├── README.md
 ├── README_DE.md
 ├── sql/snv_loaded.sql
-├── python/                  # Test-/Integrationshilfen
 └── src/
     ├── Api/
     ├── Adapters/Reading/

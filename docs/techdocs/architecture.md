@@ -1,26 +1,78 @@
-# Architektur
+# Architecture
 
-<!-- Nur der aktuelle Stand. Verlauf gehört in die Tagesberichte, Gründe in
-die Backlog-Notizen. -->
+<!-- Current state only. History belongs in the daily reports, reasons in the
+backlog notes. -->
 
-## Überblick
+## Overview
 
-<!-- Was das Plugin tut und aus welchen Hauptteilen es besteht, in wenigen Sätzen. -->
+VariantFilter is a Domain plugin of the EZF-Backend plugin system. It loads
+SNV data of selected patients from MolgenDB into a per-session cache and
+filters it on request. The backend (`UserApi`) owns HTTP, login, and sessions;
+the plugin host (Plugin-Platform) owns loading, admission, and lifecycle; the
+plugin owns only the business logic behind its three endpoints.
 
-## Komponenten
+The binding rules are in
+[docs/development/architecture.md](../development/architecture.md). The
+plugin specification of the backend team is kept as an unchanged copy in
+[docs/EZF-Backend_core_rules/](../EZF-Backend_core_rules/README.md).
 
-| Komponente | Aufgabe | Ort |
+## Components
+
+| Component | Responsibility | Location |
 |---|---|---|
+| Plugin entry | `IPlugin` implementation, owns caches and the database capability, lifecycle callbacks | `src/lib.rs` |
+| Api | Manifest, endpoint dispatch, request validation, mapping of results and errors to SDK responses | `src/Api/` |
+| Application | Load use case with ticket-based publication, SNV and filtered-result caches, filter engine, filter settings | `src/Application/` |
+| Adapters | Molgen database adapter implementing the `SnvLoadSource` port | `src/Adapters/Reading/` |
+| Entities | Request/response and filter contract types | `src/Entities/` |
+| Domain | SNV data model and validation (to be merged into Entities, TASK-015) | `src/Domain/` |
+| Support | Technical helpers (embedded SQL assets) | `src/Support/` |
+| SQL | Query for the SNV payload | `sql/snv_loaded.sql` |
 
-## Datenfluss
+Imports point from Api and Adapters to Application and Entities, never back;
+only Api, Adapters, and `lib.rs` use the SDK (`PluginContracts`). This is
+checked by `tests/implementation/unit/architecture_rules.rs`.
 
-<!-- Wie Anfragen, Ereignisse oder Daten zwischen den Komponenten fließen. -->
+## Data flow
 
-## Zustand und Ablage
+```mermaid
+flowchart LR
+    Client --> UserApi
+    UserApi -->|PluginEndpointRequest + PluginPrincipal| Host[PluginHost]
+    Host --> Api
+    Api --> Load[Application load]
+    Load -->|SnvLoadSource port| Adapter[Molgen adapter]
+    Adapter -->|DatabaseContracts| Host
+    Host --> MDB[MolgenDB DataSource] --> SQL[(SQL Server)]
+    Load --> Cache[(SNV session cache)]
+    Api --> Filter[Application filter engine]
+    Filter --> Cache
+    Filter --> Filtered[(filtered-result cache)]
+```
 
-<!-- Wo Daten und Zustand liegen und wem sie gehören. -->
+1. `POST /loadSnvData`: Api validates the patient IDs, Application opens a
+   load ticket, the adapter queries MolgenDB through the host's database
+   capability, Application normalizes and validates the payload and publishes
+   it to the SNV cache. A failed load leaves the previous dataset untouched.
+2. `GET /getSnvCache`: returns the session's cached dataset.
+3. `POST /filterSnvData`: evaluates `FilterSettings` against the cached
+   dataset and caches the result per session and settings.
 
-## Wichtige Entscheidungen
+## State and storage
 
-| Entscheidung | Kurzbegründung | Referenz |
+All state is in memory and belongs to the plugin instance; there is no
+process-wide state. Both caches are keyed by the opaque `session_id` from
+`PluginPrincipal`, check the owning `user_id`, and are bounded by idle TTL,
+session count, and memory budget (see [configuration](configuration.md)).
+`on_session_closed` clears a session, `on_unload` clears everything. Writes
+to the SNV cache use load tickets with a generation counter, so concurrent or
+stale loads cannot overwrite newer data.
+
+## Key decisions
+
+| Decision | Short reason | Reference |
 |---|---|---|
+| Plugin structure follows the backend cookbook and the sibling plugins ProcessTracker and PatientMaster | One structure for all backend plugins | TASK-014 notes |
+| Other repositories (EZF-Backend, Plugin-Platform, Plugin-SDK) are never changed from here; nothing is rebuilt locally | The backend is developed largely without AI | TASK-014 notes |
+| Cancellation is checked only at the start of a call until the intended use is clarified (deadline 2026-11-24) | Behavior of the host is not yet clear | TASK-014 notes, TASK-016 |
+| `Domain` is merged into `Entities` | Same structure as the sibling plugins | TASK-015 |

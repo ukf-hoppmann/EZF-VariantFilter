@@ -34,7 +34,7 @@
 /// - Model validation fails
 use crate::{
     Application::cache::{ SnvCacheError, SnvCacheStore },
-    Application::snvloader::normalize_snv_payload,
+    Application::snvloader::{ SnvLoadReadError, normalize_snv_payload },
     Domain::{ SnvDataset, SnvRawData },
 };
 use crate::Entities::SnvLoad::{
@@ -50,16 +50,41 @@ use serde_json::Value;
 use std::{ collections::{ BTreeSet, HashSet }, time::Instant };
 use uuid::Uuid;
 
+/// Port for reading the raw SNV payload of the requested patients.
 pub trait SnvLoadSource: Send + Sync {
-    fn load(&self, user_id: &str, patient_ids: &[Uuid]) -> Result<String, String>;
+    fn load(&self, user_id: &str, patient_ids: &[Uuid]) -> Result<String, SnvSourceError>;
 }
+
+/// Failure of an [`SnvLoadSource`]. All variants are internal failures.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SnvSourceError {
+    /// The query could not be prepared (missing SQL asset, unencodable parameters).
+    QueryUnavailable(String),
+    /// The host or the database failed to execute the query.
+    Database(String),
+    /// The query ran but returned no usable payload.
+    InvalidResult(String),
+}
+
+impl std::fmt::Display for SnvSourceError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::QueryUnavailable(message) => write!(formatter, "SNV query unavailable: {message}"),
+            Self::Database(message) => write!(formatter, "SNV database query failed: {message}"),
+            Self::InvalidResult(message) => write!(formatter, "SNV query result is invalid: {message}"),
+        }
+    }
+}
+
+impl std::error::Error for SnvSourceError {}
 
 #[derive(Debug)]
 pub enum SnvLoadError {
     OwnerMismatch,
     EmptyPatientList,
     DuplicatePatientIds,
-    Source(String),
+    Source(SnvSourceError),
+    InvalidPayload(SnvLoadReadError),
     Abort {
         cause: String,
         abort: SnvCacheError,
@@ -82,7 +107,8 @@ impl std::fmt::Display for SnvLoadError {
             Self::DuplicatePatientIds => {
                 formatter.write_str("SNV load contains duplicate patient IDs")
             }
-            Self::Source(error) => formatter.write_str(error),
+            Self::Source(error) => write!(formatter, "{error}"),
+            Self::InvalidPayload(error) => write!(formatter, "invalid SNV payload: {error}"),
             Self::Abort { cause, abort } => {
                 write!(formatter, "{cause}; SNV abort failed: {abort}")
             }
@@ -162,7 +188,7 @@ pub fn load_snvs_with(
     };
 
     let read_result = normalize_snv_payload(&payload)
-        .map_err(|error| abort_with_error(cache, &ticket, SnvLoadError::Source(error.to_string())))?;
+        .map_err(|error| abort_with_error(cache, &ticket, SnvLoadError::InvalidPayload(error)))?;
     let command = SnvLoadCommand {
         ticket,
         raw_data: read_result.raw_data,

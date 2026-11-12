@@ -2,34 +2,22 @@
 
 ## State
 
-- Goal/Status: In Arbeit; Regeln werden aus der Plugin-Struktur des EZF-Backend (Branch DynamicRestAPI) abgeleitet und einzeln entschieden. Alle sechs Themen entschieden, R-CONC-5 mit Frist.
-- Next step: Entwurf von docs/development/architecture.md vorlegen und freigeben lassen; danach Techdocs, Architekturtest und Code-Fixes.
+- Goal/Status: Umgesetzt; Regeln freigegeben, Architekturtest und Fixes grün, Techdocs aktuell. Wartet auf Bestätigung durch den Projektinhaber.
+- Next step: Projektinhaber bestätigt Abschluss; danach TASK-015 und nach der Klärung am 2026-11-24 TASK-016.
 - Open:
-  - String-Fehler des Ports SnvLoadSource im Architekturtest-Schritt als Enum fassen? (2026-11-12)
-  - Freigabe des Entwurfs von architecture.md (2026-11-12)
+  - snv_cache_owner_mismatch in filter_snv_data auf 403 umstellen? (2026-11-12)
+  - Klärung Cancellation-Token und Diagnosedetails bis 2026-11-24 (Memo) (2026-11-12)
 - Decided:
-  - Arbeitsweise: Regeln folgen der Plugin-Struktur des Backends, Einzelentscheidung je Regel (2026-11-12)
-  - architecture.md verweist auf das Backend-Cookbook und enthält eigene prüfbare Regeln (2026-11-12)
-  - Schichttabelle Entities <- Application <- Adapters/Api, Support nur aus Adapters, SDK nur in Adapters/Api/lib.rs (2026-11-12)
-  - Domain/ befristete Ausnahme wie Entities; Überführung in TASK-015 (2026-11-12)
-  - Architekturtest als Rust-Test nach Freigabe der Regeln (2026-11-12)
-  - R-API-1..4 übernommen (Manifest, Host-Grenze, Fehler-Semantik, DB über Capability) (2026-11-12)
-  - SDK-Pin gleich Backend-Submodul; Versionierungsregel bleibt im SDK (2026-11-12)
+  - Regeln folgen der Plugin-Struktur des Backends; architecture.md verweist auf die Kopie in docs/EZF-Backend_core_rules/ und enthält eigene prüfbare Regeln (2026-11-12)
   - Strikte Außengrenze: Backend, Plugin-Platform, Plugin-SDK nie ändern, nichts nachbauen, Bedarf dem Projektinhaber vorlegen (2026-11-12)
-  - R-CONC-1..4 übernommen, R-CONC-2 als MUST (2026-11-12)
-  - R-CONC-5 Cancellation als MUST, Umsetzung in TASK-016 (2026-11-12)
-  - Cancellation regelmäßig prüfen, sofern leicht rückbaubar; Absicht wird ab 24.11. geklärt (Memo) (2026-11-12)
-  - Bis zur Klärung nur Eintrittsprüfung wie in den Schwester-Plugins; R-CONC-5 mit Frist 2026-11-24 (2026-11-12)
-  - Nach Fristablauf ohne Klärung hält die KI vor Änderungen an Api/Load/Filter an; kein datumsabhängiger Test (2026-11-12)
-  - Abgebrochener Load behält den vorherigen Session-Stand (Vorgabe für TASK-016) (2026-11-12)
-  - R-ERR-1, R-ERR-2 übernommen; R-ERR-3 als MUST mit expect nur für geprüfte Invarianten (2026-11-12)
-  - unwrap() in Api/mod.rs:66-67 und pauschale 500 in load_snv_data werden mit dem Architekturtest behoben (2026-11-12)
-  - R-SEC-1..3 übernommen; ARCH-SEC-003..006 entfallen (2026-11-12)
+  - Schichttabelle Entities <- Application <- Adapters/Api, Support nur aus Adapters; Domain/ Übergang bis TASK-015 (2026-11-12)
+  - R-API-1..4, R-CONC-1..4, R-ERR-1..3, R-SEC-1..3 übernommen; ARCH-GOV und ARCH-SEC-003..006 gestrichen (2026-11-12)
+  - R-CONC-5 vorläufig bis 2026-11-24, danach hält die KI ohne Klärung vor Änderungen an Api/Load/Filter an; abgebrochener Load behält den vorherigen Stand (2026-11-12)
   - Fehlerdetails und Logs: nur DB-UUIDs, wenn sie die Fehlerbehebung erleichtern (2026-11-12)
-  - ARCH-GOV-001/002 gestrichen; Beschreibung in docs/techdocs/architecture.md; eine Regeldatei ohne Scopes (2026-11-12)
-- References: docs/oldVersions/project-rules.md; EZF-Backend@DynamicRestAPI docs/DOMAIN_PLUGIN_COOKBOOK.md, REST_API_ARCHITECTURE.md, DATABASE_PLUGIN_ARCHITECTURE.md; TASK-015, TASK-016
+  - Architekturtest tests/implementation/unit/architecture_rules.rs; Port SnvLoadSource mit SnvSourceError; Status je Fehlerart in load_snv_data (2026-11-12)
+- References: docs/development/architecture.md; docs/EZF-Backend_core_rules/; docs/oldVersions/project-rules.md; TASK-015, TASK-016; Memo new-klaerung-plugin-core.md
 
-State confirmed after entry 2026-11-12 — Thema 6: Governance entschieden (a70c37de0815)
+State confirmed after entry 2026-11-12 — Freigabe und Umsetzung (ea5c1dd0f377)
 
 ## 2026-11-12 — Vorbefund Code gegen alte Regeln
 
@@ -308,3 +296,20 @@ State confirmed after entry 2026-11-12 — Thema 6: Governance entschieden (a70c
 ### Open
 
 - Entwurf von architecture.md zur Freigabe.
+
+## 2026-11-12 — Freigabe und Umsetzung
+
+### Discussed
+
+- Der Projektinhaber gab den Entwurf von docs/development/architecture.md frei („so umsetzen“). Ergänzt: Die Backend-Dokumente (Cookbook, REST- und Datenbank-Plugin-Architektur, je EN und DE) werden unverändert nach docs/EZF-Backend_core_rules/ kopiert, damit sie im Repo verfügbar bleiben; der übrige Backend-Klon wird am Ende entfernt. Der String-Fehler des Ports SnvLoadSource wird gleich mit behoben.
+- Umsetzung: Kopie mit README (Quelle EZF-Backend@DynamicRestAPI 9750cde, Pflegeregeln, bekannte Abweichungen); architecture.md verweist auf die Kopie. Architekturtest tests/implementation/unit/architecture_rules.rs (R-LAYER-1/2, R-ERR-3, R-CONC-3), zuerst rot an den zwei unwrap() in src/Api/mod.rs:66-67, danach grün. Beispiel-UUIDs über Uuid::from_u128. Port SnvLoadSource liefert SnvSourceError (QueryUnavailable, Database, InvalidResult); SnvLoadError::Source(SnvSourceError) und neu SnvLoadError::InvalidPayload(SnvLoadReadError), Tests zuerst angepasst. load_snv_data bildet Fehler je Art ab (403 owner_mismatch, 400 missing/duplicate, 503 cache_capacity, sonst 500 variant_filter_load_failed); Endpunkt-Tests in tests/implementation/integration/load_endpoint_errors.rs. Techdocs architecture.md und interfaces.md neu (Englisch gemäß docs.language), README/README_DE: tote Links ersetzt, Pfade und Testbefehle aktualisiert; tests/README.md angelegt.
+- Befund außerhalb des Auftrags: filter_snv_data meldet snv_cache_owner_mismatch als 500; nach R-ERR-2 eher 403. Nicht geändert.
+
+### Decided
+
+- Entwurf von architecture.md freigegeben und verbindlich.
+- Backend-Dokumente als unveränderte Kopie in docs/EZF-Backend_core_rules/.
+
+### Open
+
+- Ob snv_cache_owner_mismatch in filter_snv_data auf 403 umgestellt wird.
