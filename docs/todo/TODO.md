@@ -326,6 +326,8 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     die Domain-Ausnahme ist aus architecture.md entfernt (mit Freigabe des
     Projektinhabers); öffentliche Pfade (pub mod Domain) sind geprüft und
     Abnehmer bzw. Doku angepasst.
+  - Summary: src/Domain/ in src/Entities/ zusammenführen, damit VariantFilter
+    dieselbe Struktur wie die Schwester-Plugins hat.
 
 - `TASK-016` **Cancellation in Laden und Filtern prüfen**
   - Uid: da5989d1-220a-4000-94d1-3369ee7dc945.
@@ -347,3 +349,5 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     PluginEndpointError mit Status 499; die sicheren Prüfstellen sind in
     der Spezifikation festgelegt und durch Tests abgedeckt; cargo test läuft
     grün.
+  - Summary: Abbruch-Merker des Hosts während Laden und Filtern regelmäßig
+    prüfen; zurückgestellt bis zur Klärung am 24.11.
