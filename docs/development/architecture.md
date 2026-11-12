@@ -6,9 +6,133 @@ whole project only. Rules for one area go into a scope file. A rule that can
 be checked mechanically names its test, e.g. "Enforced by:
 tests/architecture/test_layers.py". -->
 
+VariantFilter is a Domain plugin of the EZF-Backend plugin system. The binding
+plugin specification is the backend's Domain plugin cookbook together with its
+REST API and database plugin architecture documents. Unchanged copies live in
+[docs/EZF-Backend_core_rules/](../EZF-Backend_core_rules/README.md) (source
+and update rules in its README); they are never edited here. The rules below
+make the points that matter for this repository explicit and checkable. If
+this file and those documents disagree, the AI names the conflict; it does not
+resolve it alone.
+
 ## Rules
 
-<!-- Numbered sections of rules, e.g. "## 1. Dependency direction". -->
+### 1. Boundary to other repositories
+
+- **R-EXT-1 (MUST):** The AI never changes the repositories EZF-Backend,
+  Plugin-Platform, or Plugin-SDK — not from this work, not on its own
+  initiative, not as a "small fix". Reading them is allowed.
+- **R-EXT-2 (MUST):** Functionality that belongs to the SDK, the host, or the
+  backend is never rebuilt, copied, or worked around inside this plugin (no
+  copied contract or ABI types, no own HTTP, auth, or database driver code,
+  no local substitute for a missing SDK feature).
+- **R-EXT-3 (MUST):** If a change here needs anything from those repositories
+  (a new SDK type, a host behavior, a new required endpoint in the backend),
+  the AI stops and puts the need in front of the project owner for
+  clarification. Implementation continues only after the owner's decision.
+- **R-EXT-4 (MUST):** `PluginContracts` is used only as an immutable Git pin
+  in `Cargo.toml`. The pin MUST match the SDK revision of the backend's
+  `Plugin-Platform/Plugin-SDK` submodule; it is advanced only together with
+  the backend. Contract versioning is the SDK's concern and is not repeated
+  here.
+
+### 2. Plugin structure and dependency direction
+
+The plugin follows the shape of the cookbook and of the sibling plugins
+ProcessTracker and PatientMaster.
+
+| Module | Responsibility | May import | MUST NOT import |
+|---|---|---|---|
+| `lib.rs` | `IPlugin` implementation, `declare_plugin!`, ownership of plugin state | `Api`, cache types of `Application`, SDK | — |
+| `Api` | Manifest, endpoint dispatch, decoding/validation of requests, mapping to SDK responses and errors, wiring of adapters | `Application`, `Entities`, `Adapters`, `PluginContracts` | — |
+| `Application` | Use cases, caches, filter engine; I/O only through port traits defined here | `Entities` | `Api`, `Adapters`, `Support`, `PluginContracts`, `DatabaseContracts` |
+| `Adapters` | Implementations of `Application` ports (database access) | `Application` (ports), `Entities`, `Support`, `PluginContracts`, `DatabaseContracts` | `Api` |
+| `Entities` | Data types and their rules | `std`, `serde`, `chrono`, `uuid` and similar libraries | every other module, the SDK |
+| `Support` | Technical helpers without business logic | — | every other module |
+
+- **R-LAYER-1 (MUST):** Imports follow the table above.
+  Enforced by: `tests/implementation/unit/architecture_rules.rs`.
+- **R-LAYER-2 (MUST):** `Support` is used only by `Adapters`.
+  Enforced by: `tests/implementation/unit/architecture_rules.rs`.
+- **R-LAYER-3 (transitional):** `Domain` still exists and is treated like
+  `Entities` (same restrictions; `Application` may import it). No new code is
+  added to `Domain`; it is merged into `Entities` by TASK-015, after which
+  this rule is removed.
+
+### 3. Plugin contract
+
+- **R-API-1 (MUST):** Endpoints are declared only through `PluginManifest` in
+  `Api`. Paths are relative (no `baseUrlExtension`); query parameters,
+  `consumes`, and the body limit are declared in the endpoint descriptor. No
+  second route table anywhere.
+- **R-API-2 (MUST):** No Rocket or other HTTP framework, no cookies, no
+  identity-provider tokens in the plugin. The plugin uses only
+  `PluginPrincipal`. `session_id` is a cache key only — never used as a
+  credential and never logged.
+- **R-API-3 (MUST):** Failures are returned as `PluginEndpointError` with a
+  4xx/5xx status and a stable code. Never HTTP 200 with `null` or with an
+  error object in a success body; 204 has an empty body. User message and
+  diagnostic detail stay separate.
+- **R-API-4 (MUST):** Database access only through the host capability taken
+  over in `on_load_with_host` and used via `with_database_executor` /
+  `execute_database_query`, with typed `DatabaseContracts` requests and bound
+  parameters. SQL text comes only from the embedded assets under `sql/`, never
+  from request strings. No dependency on MolgenDB or a database driver.
+
+### 4. State and concurrency
+
+The host may call one plugin instance from several threads at the same time.
+
+- **R-CONC-1 (MUST):** A lock is never held across database access, filter
+  computation, or other long work. Take the needed data out under a short
+  lock, release it, then work. An exception needs a justification in a code
+  comment.
+- **R-CONC-2 (MUST):** State that concurrent requests can write uses the
+  ticket pattern of `Application/cache.rs` (`begin_load` / `publish` /
+  `abort_load`, generation counter, stale-load detection).
+- **R-CONC-3 (MUST):** No process-wide state (`static` with interior
+  mutability, `OnceLock`, `thread_local`). State belongs to the plugin
+  instance; `clone()` / `to_box()` create an independent instance without
+  session data.
+  Enforced by: `tests/implementation/unit/architecture_rules.rs`.
+- **R-CONC-4 (MUST):** Session state is bounded by `CachePolicy` (idle TTL,
+  number of sessions, bytes) and cleared in `on_session_closed` and
+  `on_unload`; in-flight loads are not evicted.
+- **R-CONC-5 (MUST, provisional until 2026-11-24):** Long operations (SNV
+  load, filtering) check the host's cancellation token at safe points. After
+  a detected cancellation nothing is published; a running load ends with
+  `abort_load` and the previously published session data stays usable; the
+  response is `PluginEndpointError` 499 `plugin_cancelled`. `Application`
+  receives the token through its own port, not as an SDK type.
+  Until 2026-11-24 the check at the start of `handle_endpoint` (as in the
+  sibling plugins) is sufficient; implementation follows in TASK-016 once the
+  owner has clarified the intended use. After 2026-11-24, if that
+  clarification is not recorded in TASK-014 or TASK-016, the AI MUST stop
+  before any change to `Api`, `Application/load*`, or
+  `Application/filter_engine` and ask the project owner to resolve it.
+
+### 5. Error handling
+
+- **R-ERR-1 (MUST):** Each use case in `Application` returns its own error
+  enum. `Application` knows no HTTP status and no `PluginEndpointError`; only
+  `Api` maps errors to status, code, and messages.
+- **R-ERR-2 (MUST):** The status matches the kind of failure: errors caused
+  by the client map to 4xx, only internal failures to 5xx. An error enum is
+  not mapped to 500 as a whole.
+- **R-ERR-3 (MUST):** No `unwrap()`, `panic!`, `todo!`, or `unimplemented!`
+  outside tests. `expect("…")` is allowed only for an invariant checked
+  directly before, with a message that states it.
+  Enforced by: `tests/implementation/unit/architecture_rules.rs`.
+
+### 6. Security
+
+- **R-SEC-1 (MUST):** No secrets, API keys, or passwords in code or
+  configuration files.
+- **R-SEC-2 (MUST):** Logs and error diagnostic details contain no patient or
+  variant data and no tokens or `session_id`. Database UUIDs MAY appear when
+  they make troubleshooting easier.
+- **R-SEC-3 (MUST):** Cached data is returned only when both `session_id` and
+  `user_id` match the entry's owner.
 
 ## Scopes
 
