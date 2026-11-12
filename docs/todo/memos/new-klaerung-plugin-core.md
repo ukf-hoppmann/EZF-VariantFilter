@@ -27,3 +27,12 @@ Links:
    (auch bei getrennter Client-Verbindung)? Bricht der Host laufende
    DB-Abfragen selbst ab? Ergebnis entscheidet, ob R-CONC-5 so bleibt und wie
    TASK-016 umgesetzt wird.
+
+2. **Diagnosedetails in Fehlern** (betrifft TASK-014 R-SEC-2)
+
+   `PluginEndpointError` hat neben Code und Nutzermeldung ein optionales
+   Diagnosedetail. VariantFilter schreibt dort technische Fehlertexte hinein,
+   künftig höchstens DB-UUIDs, wenn sie die Fehlerbehebung erleichtern.
+
+   Zu klären: Gibt der Host (UserApi) das Diagnosedetail an den Client bzw.
+   Browser weiter oder nur ins Server-Log?

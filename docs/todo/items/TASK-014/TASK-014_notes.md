@@ -2,11 +2,11 @@
 
 ## State
 
-- Goal/Status: In Arbeit; Regeln werden aus der Plugin-Struktur des EZF-Backend (Branch DynamicRestAPI) abgeleitet und einzeln entschieden. Themen 1 bis 4 entschieden, R-CONC-5 mit Frist.
-- Next step: Thema 5 (Sicherheit) entscheiden.
+- Goal/Status: In Arbeit; Regeln werden aus der Plugin-Struktur des EZF-Backend (Branch DynamicRestAPI) abgeleitet und einzeln entschieden. Themen 1 bis 5 entschieden, R-CONC-5 mit Frist.
+- Next step: Thema 6 (Governance) entscheiden, dann Entwurf architecture.md zur Freigabe.
 - Open:
   - String-Fehler des Ports SnvLoadSource im Architekturtest-Schritt als Enum fassen? (2026-11-12)
-  - Thema 5: Sicherheit (ARCH-SEC) (2026-11-12)
+  - Gilt die UUID-Ausnahme aus R-SEC-2 auch für Log-Ausgaben? (2026-11-12)
   - Thema 6: Governance (ARCH-GOV) (2026-11-12)
 - Decided:
   - Arbeitsweise: Regeln folgen der Plugin-Struktur des Backends, Einzelentscheidung je Regel (2026-11-12)
@@ -25,9 +25,11 @@
   - Abgebrochener Load behält den vorherigen Session-Stand (Vorgabe für TASK-016) (2026-11-12)
   - R-ERR-1, R-ERR-2 übernommen; R-ERR-3 als MUST mit expect nur für geprüfte Invarianten (2026-11-12)
   - unwrap() in Api/mod.rs:66-67 und pauschale 500 in load_snv_data werden mit dem Architekturtest behoben (2026-11-12)
+  - R-SEC-1..3 übernommen; ARCH-SEC-003..006 entfallen (2026-11-12)
+  - Fehlerdetails: nur DB-UUIDs, wenn sie die Fehlerbehebung erleichtern (2026-11-12)
 - References: docs/oldVersions/project-rules.md; EZF-Backend@DynamicRestAPI docs/DOMAIN_PLUGIN_COOKBOOK.md, REST_API_ARCHITECTURE.md, DATABASE_PLUGIN_ARCHITECTURE.md; TASK-015, TASK-016
 
-State confirmed after entry 2026-11-12 — Thema 4: Fehlerbehandlung (3e7c63bb535a)
+State confirmed after entry 2026-11-12 — Thema 5: Sicherheit (4cffe023a65b)
 
 ## 2026-11-12 — Vorbefund Code gegen alte Regeln
 
@@ -257,3 +259,21 @@ State confirmed after entry 2026-11-12 — Thema 4: Fehlerbehandlung (3e7c63bb53
 
 - Thema 5: Sicherheit.
 - Ob der String-Fehler des Ports SnvLoadSource im selben Schritt ein Enum wird.
+
+## 2026-11-12 — Thema 5: Sicherheit
+
+### Discussed
+
+- Zuordnung: ARCH-SEC-001 (keine Secrets) übernehmen; ARCH-SEC-002 in R-SEC-2 erweitern; ARCH-SEC-003 durch R-API-4 abgedeckt; ARCH-SEC-004 (Dateipfade) entfällt, VariantFilter hat keinen Dateizugriff, ein neuer wäre ohnehin eine Architekturänderung; ARCH-SEC-005/006 gehören zu UserApi (R-API-2).
+- Neu: R-SEC-2 keine Patientendaten (Patienten-IDs, Varianten, Analysedaten) und keine Tokens/session_id im Log; R-SEC-3 gecachte Daten nur bei passender session_id und user_id (erfüllt, cache.rs:387).
+- Frage, ob auch die Diagnosedetails von PluginEndpointError frei von Patientendaten sein sollen; unklar ist, ob der Host Details an den Client weitergibt.
+
+### Decided
+
+- R-SEC-1, R-SEC-2, R-SEC-3 übernommen; ARCH-SEC-003 bis -006 entfallen mit obiger Begründung.
+- Diagnosedetails von Fehlern dürfen reine DB-UUIDs enthalten, aber nur, wenn das die Fehlerbehebung erleichtert; keine sonstigen Patienten- oder Variantendaten.
+- Ob der Host Diagnosedetails an den Client weitergibt, kommt als Punkt in die Klärungs-Memo.
+
+### Open
+
+- Thema 6: Governance; ob die UUID-Ausnahme auch für Log-Ausgaben gilt.
