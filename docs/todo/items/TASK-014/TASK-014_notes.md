@@ -5,7 +5,7 @@
 - Goal/Status: In Arbeit; Regeln werden aus der Plugin-Struktur des EZF-Backend (Branch DynamicRestAPI) abgeleitet und einzeln entschieden. Themen 1 bis 3 entschieden.
 - Next step: Details von R-CONC-5 klären, dann Thema 4 (Fehlerbehandlung).
 - Open:
-  - R-CONC-5: jetzt nur Phasengrenzen umsetzen oder bis zur Klärung am 24.11. abwarten; Cache-Verhalten bei abgebrochenem Load (2026-11-12)
+  - R-CONC-5: Fristmechanik nach 2026-11-24 (KI-Regel oder Test mit Umgebungsvariable); Cache-Verhalten bei abgebrochenem Load (2026-11-12)
   - Thema 4: Fehlerbehandlung inkl. unwrap() in src/Api/mod.rs:66-67 (2026-11-12)
   - Thema 5: Sicherheit (ARCH-SEC) (2026-11-12)
   - Thema 6: Governance (ARCH-GOV) (2026-11-12)
@@ -21,9 +21,10 @@
   - R-CONC-1..4 übernommen, R-CONC-2 als MUST (2026-11-12)
   - R-CONC-5 Cancellation als MUST, Umsetzung in TASK-016 (2026-11-12)
   - Cancellation regelmäßig prüfen, sofern leicht rückbaubar; Absicht wird ab 24.11. geklärt (Memo) (2026-11-12)
+  - Bis zur Klärung nur Eintrittsprüfung wie in den Schwester-Plugins; R-CONC-5 mit Frist 2026-11-24 (2026-11-12)
 - References: docs/oldVersions/project-rules.md; EZF-Backend@DynamicRestAPI docs/DOMAIN_PLUGIN_COOKBOOK.md, REST_API_ARCHITECTURE.md, DATABASE_PLUGIN_ARCHITECTURE.md; TASK-015, TASK-016
 
-State confirmed after entry 2026-11-12 — R-CONC-5: Verwendung in den Schwester-Plugins und Vorgehen (3db98c1d4f33)
+State confirmed after entry 2026-11-12 — R-CONC-5: Vorgehen bis zur Klärung und Fristmechanik (6f448a9d5b0c)
 
 ## 2026-11-12 — Vorbefund Code gegen alte Regeln
 
@@ -204,3 +205,19 @@ State confirmed after entry 2026-11-12 — R-CONC-5: Verwendung in den Schwester
 ### Open
 
 - Jetzt (a) umsetzen oder bis zur Klärung (c) abwarten; Status von R-CONC-5 im Regeltext bis dahin.
+
+## 2026-11-12 — R-CONC-5: Vorgehen bis zur Klärung und Fristmechanik
+
+### Discussed
+
+- Variante (c) gewählt. Wunsch des Projektinhabers: R-CONC-5 trotzdem übernehmen, mit Hinweis, dass sie bis 2026-11-24 nicht streng gilt, und mit einem Mechanismus, der danach Fehler meldet, falls die Klärung ausbleibt.
+- Prüfung der Fristmechanik: Ein Test, der ab einem Datum fehlschlägt, würde auch im EZF-Backend fehlschlagen, denn Plugins/VariantFilter ist dort Mitglied des Cargo-Workspaces (cargo test --workspace). Das verletzt die strikte Außengrenze. Alternativen: (1) Frist im Regeltext, durchgesetzt von der KI: Nach Ablauf blockiert sie Änderungen an Load/Filter/Api und meldet die überfällige Klärung; dazu die Memo-Wiedervorlage. (2) Test mit Datumsprüfung, aber nur bei gesetzter Umgebungsvariable, damit das Backend nicht betroffen ist; schlägt dann aber nicht automatisch fehl. Empfehlung: (1).
+
+### Decided
+
+- Variante (c): Bis zur Klärung bleibt es bei der Eintrittsprüfung wie in den Schwester-Plugins; TASK-016 wird erst danach umgesetzt.
+- R-CONC-5 wird übernommen, mit Frist bis 2026-11-24.
+
+### Open
+
+- Fristmechanik (1) oder (2).
