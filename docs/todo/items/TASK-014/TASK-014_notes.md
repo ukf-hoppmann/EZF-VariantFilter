@@ -2,10 +2,10 @@
 
 ## State
 
-- Goal/Status: In Arbeit; Regeln werden aus der Plugin-Struktur des EZF-Backend (Branch DynamicRestAPI) abgeleitet und einzeln entschieden. Themen 1 bis 3 entschieden, R-CONC-5 mit Frist.
-- Next step: Thema 4 (Fehlerbehandlung) entscheiden.
+- Goal/Status: In Arbeit; Regeln werden aus der Plugin-Struktur des EZF-Backend (Branch DynamicRestAPI) abgeleitet und einzeln entschieden. Themen 1 bis 4 entschieden, R-CONC-5 mit Frist.
+- Next step: Thema 5 (Sicherheit) entscheiden.
 - Open:
-  - Thema 4: Fehlerbehandlung inkl. unwrap() in src/Api/mod.rs:66-67 (2026-11-12)
+  - String-Fehler des Ports SnvLoadSource im Architekturtest-Schritt als Enum fassen? (2026-11-12)
   - Thema 5: Sicherheit (ARCH-SEC) (2026-11-12)
   - Thema 6: Governance (ARCH-GOV) (2026-11-12)
 - Decided:
@@ -23,9 +23,11 @@
   - Bis zur Klärung nur Eintrittsprüfung wie in den Schwester-Plugins; R-CONC-5 mit Frist 2026-11-24 (2026-11-12)
   - Nach Fristablauf ohne Klärung hält die KI vor Änderungen an Api/Load/Filter an; kein datumsabhängiger Test (2026-11-12)
   - Abgebrochener Load behält den vorherigen Session-Stand (Vorgabe für TASK-016) (2026-11-12)
+  - R-ERR-1, R-ERR-2 übernommen; R-ERR-3 als MUST mit expect nur für geprüfte Invarianten (2026-11-12)
+  - unwrap() in Api/mod.rs:66-67 und pauschale 500 in load_snv_data werden mit dem Architekturtest behoben (2026-11-12)
 - References: docs/oldVersions/project-rules.md; EZF-Backend@DynamicRestAPI docs/DOMAIN_PLUGIN_COOKBOOK.md, REST_API_ARCHITECTURE.md, DATABASE_PLUGIN_ARCHITECTURE.md; TASK-015, TASK-016
 
-State confirmed after entry 2026-11-12 — R-CONC-5: Fristmechanik und Abbruchverhalten entschieden (465a7551646e)
+State confirmed after entry 2026-11-12 — Thema 4: Fehlerbehandlung (3e7c63bb535a)
 
 ## 2026-11-12 — Vorbefund Code gegen alte Regeln
 
@@ -237,3 +239,21 @@ State confirmed after entry 2026-11-12 — R-CONC-5: Fristmechanik und Abbruchve
 ### Open
 
 - Thema 4: Fehlerbehandlung.
+
+## 2026-11-12 — Thema 4: Fehlerbehandlung
+
+### Discussed
+
+- ARCH-ERR-001 (anyhow vs. ERRORREPO) und ARCH-ERR-002 (NetworkResponse) entfallen; die Außensemantik ist mit R-API-3 entschieden.
+- Kandidaten: R-ERR-1 eigene Fehler-Enums je Use Case in Application, Übersetzung in Status/Code/Meldung nur in Api (wie ProcessTracker; in VariantFilter erfüllt bis auf den String-Fehler des Ports SnvLoadSource::load). R-ERR-2 Status je Fehlerart, 4xx für Client-Fehler, 5xx nur intern, kein pauschales 500 (heute nicht erfüllt: load_snv_data bildet alle SnvLoadError auf 500 ab, inkl. OwnerMismatch). R-ERR-3 kein unwrap/panic!/todo!/unimplemented! im Produktivcode (aus ARCH-ERR-003); Optionen MUST mit expect für geprüfte Invarianten (wie Schwester-Plugins), MUST ohne Ausnahme, SHOULD.
+
+### Decided
+
+- R-ERR-1 und R-ERR-2 übernommen.
+- R-ERR-3 als MUST; expect("…") nur für direkt vorher geprüfte Invarianten mit begründender Meldung; Prüfung im Architekturtest.
+- Die unwrap() in src/Api/mod.rs:66-67 (Ersatz durch Uuid::from_u128) und die pauschale 500 in load_snv_data werden im selben Umsetzungsschritt wie der Architekturtest behoben.
+
+### Open
+
+- Thema 5: Sicherheit.
+- Ob der String-Fehler des Ports SnvLoadSource im selben Schritt ein Enum wird.
