@@ -2,11 +2,11 @@
 
 ## State
 
-- Goal/Status: In Arbeit; Regeln werden aus der Plugin-Struktur des EZF-Backend (Branch DynamicRestAPI) abgeleitet und einzeln entschieden. Themen 1 bis 5 entschieden, R-CONC-5 mit Frist.
-- Next step: Thema 6 (Governance) entscheiden, dann Entwurf architecture.md zur Freigabe.
+- Goal/Status: In Arbeit; Regeln werden aus der Plugin-Struktur des EZF-Backend (Branch DynamicRestAPI) abgeleitet und einzeln entschieden. Alle sechs Themen entschieden, R-CONC-5 mit Frist.
+- Next step: Entwurf von docs/development/architecture.md vorlegen und freigeben lassen; danach Techdocs, Architekturtest und Code-Fixes.
 - Open:
   - String-Fehler des Ports SnvLoadSource im Architekturtest-Schritt als Enum fassen? (2026-11-12)
-  - Thema 6: Governance (ARCH-GOV) (2026-11-12)
+  - Freigabe des Entwurfs von architecture.md (2026-11-12)
 - Decided:
   - Arbeitsweise: Regeln folgen der Plugin-Struktur des Backends, Einzelentscheidung je Regel (2026-11-12)
   - architecture.md verweist auf das Backend-Cookbook und enthält eigene prüfbare Regeln (2026-11-12)
@@ -26,9 +26,10 @@
   - unwrap() in Api/mod.rs:66-67 und pauschale 500 in load_snv_data werden mit dem Architekturtest behoben (2026-11-12)
   - R-SEC-1..3 übernommen; ARCH-SEC-003..006 entfallen (2026-11-12)
   - Fehlerdetails und Logs: nur DB-UUIDs, wenn sie die Fehlerbehebung erleichtern (2026-11-12)
+  - ARCH-GOV-001/002 gestrichen; Beschreibung in docs/techdocs/architecture.md; eine Regeldatei ohne Scopes (2026-11-12)
 - References: docs/oldVersions/project-rules.md; EZF-Backend@DynamicRestAPI docs/DOMAIN_PLUGIN_COOKBOOK.md, REST_API_ARCHITECTURE.md, DATABASE_PLUGIN_ARCHITECTURE.md; TASK-015, TASK-016
 
-State confirmed after entry 2026-11-12 — Thema 6: Governance, Rückfrage zu ARCH-GOV-001 (64a7c5adb2a9)
+State confirmed after entry 2026-11-12 — Thema 6: Governance entschieden (a70c37de0815)
 
 ## 2026-11-12 — Vorbefund Code gegen alte Regeln
 
@@ -291,3 +292,19 @@ State confirmed after entry 2026-11-12 — Thema 6: Governance, Rückfrage zu AR
 ### Open
 
 - Entscheidung zu Thema 6 nach der Erläuterung.
+
+## 2026-11-12 — Thema 6: Governance entschieden
+
+### Discussed
+
+- Nach der Erläuterung: Ohne Zusatzsatz entfällt ARCH-GOV vollständig. Der Projektinhaber hält die Ursachen-Einteilung für nicht mehr relevant, weil das Harness (Skill conflicts) mehr abdeckt.
+
+### Decided
+
+- ARCH-GOV-001 wird gestrichen; kein Zusatz zur Ursachen-Einteilung in „Changing these rules“. Konfliktbehandlung über das Harness.
+- ARCH-GOV-002 wird keine Regel; die aktuelle Architekturbeschreibung kommt in docs/techdocs/architecture.md.
+- Alle Regeln in einer Datei docs/development/architecture.md ohne Scope-Dateien (Vorschlag, keine Einwände).
+
+### Open
+
+- Entwurf von architecture.md zur Freigabe.
