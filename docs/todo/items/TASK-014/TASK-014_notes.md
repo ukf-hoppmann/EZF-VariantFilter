@@ -2,10 +2,9 @@
 
 ## State
 
-- Goal/Status: In Arbeit; Regeln werden aus der Plugin-Struktur des EZF-Backend (Branch DynamicRestAPI) abgeleitet und einzeln entschieden. Themen 1 bis 3 entschieden.
-- Next step: Details von R-CONC-5 klären, dann Thema 4 (Fehlerbehandlung).
+- Goal/Status: In Arbeit; Regeln werden aus der Plugin-Struktur des EZF-Backend (Branch DynamicRestAPI) abgeleitet und einzeln entschieden. Themen 1 bis 3 entschieden, R-CONC-5 mit Frist.
+- Next step: Thema 4 (Fehlerbehandlung) entscheiden.
 - Open:
-  - R-CONC-5: Fristmechanik nach 2026-11-24 (KI-Regel oder Test mit Umgebungsvariable); Cache-Verhalten bei abgebrochenem Load (2026-11-12)
   - Thema 4: Fehlerbehandlung inkl. unwrap() in src/Api/mod.rs:66-67 (2026-11-12)
   - Thema 5: Sicherheit (ARCH-SEC) (2026-11-12)
   - Thema 6: Governance (ARCH-GOV) (2026-11-12)
@@ -22,9 +21,11 @@
   - R-CONC-5 Cancellation als MUST, Umsetzung in TASK-016 (2026-11-12)
   - Cancellation regelmäßig prüfen, sofern leicht rückbaubar; Absicht wird ab 24.11. geklärt (Memo) (2026-11-12)
   - Bis zur Klärung nur Eintrittsprüfung wie in den Schwester-Plugins; R-CONC-5 mit Frist 2026-11-24 (2026-11-12)
+  - Nach Fristablauf ohne Klärung hält die KI vor Änderungen an Api/Load/Filter an; kein datumsabhängiger Test (2026-11-12)
+  - Abgebrochener Load behält den vorherigen Session-Stand (Vorgabe für TASK-016) (2026-11-12)
 - References: docs/oldVersions/project-rules.md; EZF-Backend@DynamicRestAPI docs/DOMAIN_PLUGIN_COOKBOOK.md, REST_API_ARCHITECTURE.md, DATABASE_PLUGIN_ARCHITECTURE.md; TASK-015, TASK-016
 
-State confirmed after entry 2026-11-12 — R-CONC-5: Vorgehen bis zur Klärung und Fristmechanik (6f448a9d5b0c)
+State confirmed after entry 2026-11-12 — R-CONC-5: Fristmechanik und Abbruchverhalten entschieden (465a7551646e)
 
 ## 2026-11-12 — Vorbefund Code gegen alte Regeln
 
@@ -221,3 +222,18 @@ State confirmed after entry 2026-11-12 — R-CONC-5: Vorgehen bis zur Klärung u
 ### Open
 
 - Fristmechanik (1) oder (2).
+
+## 2026-11-12 — R-CONC-5: Fristmechanik und Abbruchverhalten entschieden
+
+### Discussed
+
+- Offene Punkte aus dem Eintrag davor: Fristmechanik (1) KI-Regel oder (2) Test mit Umgebungsvariable; Cache-Verhalten bei abgebrochenem Load (vorherigen Stand behalten oder leeren).
+
+### Decided
+
+- Open from 2026-11-12 (Fristmechanik) resolved: Weg (1). R-CONC-5 ist bis 2026-11-24 vorläufig; danach gilt sie voll. Ist die Klärung bis dahin nicht festgehalten, MUST die KI vor jeder Änderung an Api, Application/load* oder filter_engine anhalten und den Projektinhaber um Klärung bitten. Ein datumsabhängiger cargo-Test ist verworfen, weil er im Backend-Workspace mitläuft.
+- Open from 2026-11-12 (Abbruchverhalten) resolved: Ein abgebrochener Load verwirft nur den neuen Ladevorgang; der zuletzt veröffentlichte Datensatz der Session bleibt nutzbar. Leeren verworfen (Datenverlust für den Nutzer). Gilt als Vorgabe für TASK-016.
+
+### Open
+
+- Thema 4: Fehlerbehandlung.
