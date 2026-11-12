@@ -2,22 +2,27 @@
 
 ## State
 
-- Goal/Status: In Arbeit; Regeln werden aus der Plugin-Struktur des EZF-Backend (Branch DynamicRestAPI) abgeleitet und einzeln entschieden. Thema 1 entschieden.
-- Next step: Thema 2 (Plugin-Vertrag und REST) entscheiden.
+- Goal/Status: In Arbeit; Regeln werden aus der Plugin-Struktur des EZF-Backend (Branch DynamicRestAPI) abgeleitet und einzeln entschieden. Themen 1 bis 3 entschieden.
+- Next step: Details von R-CONC-5 klären, dann Thema 4 (Fehlerbehandlung).
 - Open:
-  - Thema 2: Plugin-Vertrag und REST, inkl. Ort für SDK-/Host-Regeln (ARCH-API-004, ARCH-PLUG-004) (2026-11-12)
-  - Thema 3: Nebenläufigkeit und Cancellation-Prüfungen in Laden/Filtern (2026-11-12)
-  - Thema 4/5/6: Fehlerbehandlung inkl. unwrap() in src/Api/mod.rs:66-67, Sicherheit, Governance (2026-11-12)
-  - SDK-Pin e7053b0 weicht von der Backend-Doku (f7ba132b) ab (2026-11-12)
+  - Details zu R-CONC-5: Prüfstellen, Abbruchverhalten, Durchreichen des Tokens (2026-11-12)
+  - Thema 4: Fehlerbehandlung inkl. unwrap() in src/Api/mod.rs:66-67 (2026-11-12)
+  - Thema 5: Sicherheit (ARCH-SEC) (2026-11-12)
+  - Thema 6: Governance (ARCH-GOV) (2026-11-12)
 - Decided:
   - Arbeitsweise: Regeln folgen der Plugin-Struktur des Backends, Einzelentscheidung je Regel (2026-11-12)
   - architecture.md verweist auf das Backend-Cookbook und enthält eigene prüfbare Regeln (2026-11-12)
   - Schichttabelle Entities <- Application <- Adapters/Api, Support nur aus Adapters, SDK nur in Adapters/Api/lib.rs (2026-11-12)
   - Domain/ befristete Ausnahme wie Entities; Überführung in TASK-015 (2026-11-12)
   - Architekturtest als Rust-Test nach Freigabe der Regeln (2026-11-12)
-- References: docs/oldVersions/project-rules.md; EZF-Backend@DynamicRestAPI docs/DOMAIN_PLUGIN_COOKBOOK.md, REST_API_ARCHITECTURE.md, DATABASE_PLUGIN_ARCHITECTURE.md; TASK-015
+  - R-API-1..4 übernommen (Manifest, Host-Grenze, Fehler-Semantik, DB über Capability) (2026-11-12)
+  - SDK-Pin gleich Backend-Submodul; Versionierungsregel bleibt im SDK (2026-11-12)
+  - Strikte Außengrenze: Backend, Plugin-Platform, Plugin-SDK nie ändern, nichts nachbauen, Bedarf dem Projektinhaber vorlegen (2026-11-12)
+  - R-CONC-1..4 übernommen, R-CONC-2 als MUST (2026-11-12)
+  - R-CONC-5 Cancellation als MUST, Umsetzung in TASK-016 (2026-11-12)
+- References: docs/oldVersions/project-rules.md; EZF-Backend@DynamicRestAPI docs/DOMAIN_PLUGIN_COOKBOOK.md, REST_API_ARCHITECTURE.md, DATABASE_PLUGIN_ARCHITECTURE.md; TASK-015, TASK-016
 
-State confirmed after entry 2026-11-12 — Thema 2: Rückfragen zu REST-Regeln, SDK-Pin und Außengrenze (a99684c83913)
+State confirmed after entry 2026-11-12 — R-CONC-5: Rückfrage zum Cancellation-Token (baac45653871)
 
 ## 2026-11-12 — Vorbefund Code gegen alte Regeln
 
@@ -132,3 +137,53 @@ State confirmed after entry 2026-11-12 — Thema 2: Rückfragen zu REST-Regeln, 
 ### Open
 
 - Entscheidung R-API-1..4, SDK-Pin-Regel und Außengrenze nach der Erläuterung.
+
+## 2026-11-12 — Thema 2: Entscheidung Plugin-Vertrag, SDK-Pin und Außengrenze
+
+### Discussed
+
+- Nach der Erläuterung (Eintrag davor) entschied der Projektinhaber über R-API-1..4, die Pin-Regel und die Außengrenze.
+- Außengrenze: Vorschlag war, Änderungen an SDK, Plugin-Platform und Backend zu benennen und nachzufragen. Der Projektinhaber verlangt eine deutlich strengere Fassung. Grund: Das Backend entsteht größtenteils ohne KI; Arbeit an VariantFilter darf dort nicht hineingrätschen.
+
+### Decided
+
+- R-API-1 (Endpunkte nur per Manifest), R-API-2 (Host-Grenze, session_id nur Cache-Schlüssel), R-API-3 (Fehler-Semantik), R-API-4 (DB über Host-Capability, gebundene Parameter, SQL aus Assets) werden wie vorgeschlagen übernommen.
+- SDK-Pin: PluginContracts nur als unveränderlicher Git-Pin, der dem SDK-Stand im Backend-Submodul entspricht; Hochziehen nur gemeinsam mit dem Backend. ARCH-API-004 (Versionierung) wird nicht übernommen, sie gehört ins SDK.
+- Außengrenze (ersetzt ARCH-PLUG-004), strikt: Die KI ändert die Repos EZF-Backend, Plugin-Platform und Plugin-SDK niemals, auch nicht auf Nachfrage aus dieser Arbeit heraus (Lesen ist erlaubt). Nachbauen, Kopieren oder Umgehen von SDK-, Host- oder Backend-Funktionalität im Plugin ist verboten. Braucht eine Änderung etwas von dort, stoppt die KI und legt den Bedarf dem Projektinhaber zur Klärung vor.
+- Die Abweichung in der Backend-Doku (SDK-Pin f7ba132b) wird nur gemeldet, nicht korrigiert.
+
+### Open
+
+- Thema 3: Nebenläufigkeit und Cancellation.
+
+## 2026-11-12 — Thema 3: Zustand und Nebenläufigkeit
+
+### Discussed
+
+- Hintergrund Backend: Host steuert Zulassung/Timeouts (16 Worker, 32 Calls, 30 s); in-process können mehrere Requests dieselbe Plugin-Instanz gleichzeitig aufrufen; Cancellation ist kooperativ. Schwester-Plugins sind zustandslos, die Regeln betreffen nur VariantFilter.
+- Kandidaten: R-CONC-1 Locks kurz (aus ARCH-CONC-001, erfüllt); R-CONC-2 Ticket-Muster, bisher SHOULD, Vorschlag MUST (erfüllt); R-CONC-3 kein static/OnceLock/thread_local, Zustand gehört der Instanz (verschärftes ARCH-CONC-003, erfüllt); R-CONC-4 Session-Zustand über CachePolicy begrenzt und in on_session_closed/on_unload geleert (erfüllt); R-CONC-5 Cancellation an sicheren Stellen (neu, nicht erfüllt: nur Prüfung am Eintritt, Api::handle erhält das Token nicht).
+- Optionen R-CONC-5: SHOULD plus Folge-Task (Empfehlung), MUST plus Folge-Task, nicht aufnehmen.
+
+### Decided
+
+- R-CONC-1 bis R-CONC-4 übernommen, R-CONC-2 als MUST.
+- R-CONC-5 als MUST übernommen; der Ist-Stand ist bis zur Umsetzung ein bekannter Verstoß. Folge-Task TASK-016 „Cancellation in Laden und Filtern prüfen“ angelegt. Option SHOULD verworfen (Wunsch des Projektinhabers nach Verbindlichkeit).
+
+### Open
+
+- R-CONC-5 genauer klären (Wunsch des Projektinhabers): Prüfstellen, Verhalten bei Abbruch, Durchreichen ohne SDK-Import in Application.
+
+## 2026-11-12 — R-CONC-5: Rückfrage zum Cancellation-Token
+
+### Discussed
+
+- Vorgelegt: fester Regelteil (nach Abbruch nie veröffentlichen, abort_load, 499 plugin_cancelled, eigener Port CancellationCheck in Application statt SDK-Import) und zwei Fragen (Prüfstellen: Phasengrenzen plus Schleifen oder nur Phasengrenzen; abgebrochener Load: vorherigen Stand behalten oder Session-Cache leeren).
+- Der Projektinhaber kannte das Cancellation-Token noch nicht und bat zuerst um Erklärung. Erklärt: PluginCancellation ist kein Sicherheits-Token, sondern ein vom Host gesetzter Abbruch-Merker, den das Plugin selbst abfragt (is_cancelled). Laut Cookbook setzt der Host ihn bei Überschreiten des Call-Timeouts (30 s) und bei Lifecycle-Callback-Timeouts (10 s); Abbruch bei getrennter Client-Verbindung ist nicht dokumentiert. VariantFilter und die Schwester-Plugins prüfen ihn nur am Eintritt.
+
+### Decided
+
+- Noch nichts zu den Details von R-CONC-5.
+
+### Open
+
+- Prüfstellen und Verhalten des Session-Caches bei abgebrochenem Load.

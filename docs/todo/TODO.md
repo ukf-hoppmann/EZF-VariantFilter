@@ -326,3 +326,24 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     die Domain-Ausnahme ist aus architecture.md entfernt (mit Freigabe des
     Projektinhabers); öffentliche Pfade (pub mod Domain) sind geprüft und
     Abnehmer bzw. Doku angepasst.
+
+- `TASK-016` **Cancellation in Laden und Filtern prüfen**
+  - Uid: da5989d1-220a-4000-94d1-3369ee7dc945.
+  - Type: Task.
+  - Parent: None.
+  - Status: Open.
+  - Created: 2026-11-12.
+  - Area: VariantFilter / Architektur / Nebenläufigkeit.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: Lange Operationen (SNV-Laden, Filtern) prüfen das vom Host
+    gelieferte Cancellation-Token an sicheren Stellen und brechen sauber ab,
+    sodass VariantFilter die Regel R-CONC-5 in
+    docs/development/architecture.md erfüllt.
+  - Completion criteria: Das Token wird von handle_endpoint über Api bis in
+    Application durchgereicht, ohne dass Application das SDK importiert;
+    nach einem Abbruch wird kein Ergebnis veröffentlicht, ein laufender Load
+    wird per abort_load beendet und die Antwort ist ein
+    PluginEndpointError mit Status 499; die sicheren Prüfstellen sind in
+    der Spezifikation festgelegt und durch Tests abgedeckt; cargo test läuft
+    grün.
