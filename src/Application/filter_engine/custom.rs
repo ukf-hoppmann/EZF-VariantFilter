@@ -3,7 +3,7 @@
 //! `Application/filter_settings.rs` already validated operator/value-count/data-type
 //! consistency; a combination that still does not fit simply does not match.
 use crate::{
-    Domain::annotation::AnnotationValuesByName,
+    Entities::Annotation::AnnotationValuesByName,
     Entities::SnvFilter::{
         CustomFilter,
         CustomFilterDataType,

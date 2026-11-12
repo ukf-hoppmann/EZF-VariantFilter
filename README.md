@@ -1,6 +1,6 @@
 # VariantFilter plugin
 
-[Deutsche Dokumentation](README_DE.md) · [Main documentation](../../README.md) · [Database plugin architecture](../../docs/DATABASE_PLUGIN_ARCHITECTURE.md)
+[Deutsche Dokumentation](README_DE.md) · [Architecture](docs/techdocs/architecture.md) · [Interfaces](docs/techdocs/interfaces.md) · [Configuration](docs/techdocs/configuration.md) · [Architecture rules](docs/development/architecture.md) · [EZF-Backend plugin specification (copy)](docs/EZF-Backend_core_rules/README.md)
 
 `VariantFilter` owns session-scoped SNV loading, cache retrieval, and variant filtering. It exposes framework-neutral endpoint metadata; HTTP, authentication, CORS, and session-cookie handling remain in `UserApi`.
 
@@ -9,7 +9,7 @@
 | Property | Current value |
 | --- | --- |
 | Package | `VariantFilter` |
-| Package version | `0.9.94` |
+| Package version | `0.9.95` |
 | Plugin kind | `Domain` |
 | Library type | Rust `cdylib` |
 | Runtime name | `VariantFilter` |
@@ -52,7 +52,7 @@ flowchart LR
 
 ## Database boundary
 
-`src/Adapters/Reading/Molgen.rs` owns the SNV SQL and converts the patient-ID input into a neutral `DatabaseContracts` request. It declares the expected `payload` result column and calls the database capability through `IPlugin::execute_database`.
+`src/Adapters/Reading/Molgen.rs` owns the SNV SQL and converts the patient-ID input into a neutral `DatabaseContracts` request. It declares the expected `payload` result column and calls the database capability through `PluginContracts::ApiContract::execute_database_query`.
 
 MolgenDB sees only neutral database contracts. It does not import VariantFilter domain DTOs or filtering logic.
 
@@ -136,22 +136,22 @@ cargo test -p VariantFilter --test process_tracker_redesign
 cargo test -p VariantFilter --test snv_cache
 cargo test -p VariantFilter --test snv_load
 cargo test -p VariantFilter --test snv_raw_data
+cargo test -p VariantFilter --test architecture_rules
+cargo test -p VariantFilter --test load_endpoint_errors
 ```
 
 ## Source structure
 
 ```text
-Plugins/VariantFilter/
+VariantFilter/
 ├── Cargo.toml
 ├── README.md
 ├── README_DE.md
 ├── sql/snv_loaded.sql
-├── python/                  # test/integration helpers
 └── src/
     ├── Api/
     ├── Adapters/Reading/
     ├── Application/
-    ├── Domain/
     ├── Entities/
     ├── Support/
     └── lib.rs

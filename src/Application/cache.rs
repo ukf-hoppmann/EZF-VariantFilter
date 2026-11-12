@@ -5,7 +5,7 @@
 /// an in-flight load is never evicted.
 use crate::{
     Application::cache_policy::CachePolicy,
-    Domain::SnvDataset,
+    Entities::SnvDataset,
     Entities::SnvLoad::{ SnvCacheResponse, SnvLoadStatus, SnvLoadTicket },
 };
 use chrono::{ NaiveDateTime, Utc };

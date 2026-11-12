@@ -260,3 +260,50 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Definiert das JSON-Schema, mit dem ein API-Nutzer Filter
     (Feldvergleiche, Vererbungsmodus, freie Spaltenfilter) beschreibt.
   - Resolution: Vom Projektinhaber am 2026-09-25 bestätigt.
+
+- `TASK-014` **Architekturregeln ins Claude-Harness-Format übertragen**
+  - Uid: 9105ef05-b24a-4421-b6cb-6890ac989acf.
+  - Type: Task.
+  - Parent: None.
+  - Status: Completed.
+  - Created: 2026-11-12.
+  - Area: VariantFilter / Architektur / Doku.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: Die Architekturregeln aus docs/oldVersions/project-rules.md
+    einzeln mit dem Projektinhaber auf Aktualität prüfen und die gültigen in
+    docs/development/architecture.md (bei Bedarf Scope-Dateien) für den
+    heutigen Stand übernehmen.
+  - Completion criteria: Jede Regel (ARCH-GOV, ARCH-PLUG, ARCH-API,
+    ARCH-CONC, ARCH-ERR, ARCH-SEC) ist als übernommen, angepasst oder
+    verworfen entschieden und in den Notizen dokumentiert; übernommene
+    Regeln verweisen auf heutige Pfade (Plugin-SDK statt UseCases) und
+    nennen, wo möglich, einen mechanischen Test; die Schichtregel Api →
+    Application → Domain/Entities samt Adapters ist festgelegt;
+    docs/techdocs/architecture.md und interfaces.md beschreiben den
+    aktuellen Stand; die Änderung ist vom Projektinhaber freigegeben.
+  - Summary: Architekturregeln aus docs/oldVersions/project-rules.md einzeln
+    prüfen und ins Harness-Format übernehmen.
+  - Resolution: Vom Projektinhaber am 2026-11-12 bestätigt.
+
+- `TASK-015` **Domain/ in Entities/ überführen**
+  - Uid: 7a727168-b2bb-4b73-ba2c-3d3e3bbee0d3.
+  - Type: Task.
+  - Parent: None.
+  - Status: Completed.
+  - Created: 2026-11-12.
+  - Area: VariantFilter / Architektur.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: Die Typen und Regeln aus src/Domain/ in src/Entities/ überführen,
+    sodass VariantFilter dieselbe Plugin-Struktur wie ProcessTracker und
+    PatientMaster im EZF-Backend hat und die Übergangsausnahme für Domain/
+    in docs/development/architecture.md entfallen kann.
+  - Completion criteria: src/Domain/ existiert nicht mehr; alle Importe
+    zeigen auf Entities; cargo test und der Architekturtest laufen grün;
+    die Domain-Ausnahme ist aus architecture.md entfernt (mit Freigabe des
+    Projektinhabers); öffentliche Pfade (pub mod Domain) sind geprüft und
+    Abnehmer bzw. Doku angepasst.
+  - Summary: src/Domain/ in src/Entities/ zusammenführen, damit VariantFilter
+    dieselbe Struktur wie die Schwester-Plugins hat.
+  - Resolution: Vom Projektinhaber am 2026-11-12 bestätigt.

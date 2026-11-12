@@ -1,8 +1,8 @@
 /// Pure Mode-of-Inheritance (MOI) classification rules (`EZF-EFI-T-008`).
 ///
 /// This module has no knowledge of the REST contract, the session cache, or I/O — only
-/// `crate::Domain` types (`Zygosity`, `SimpleVariantRecord`/`Chromosome`) plus `std`, matching
-/// the requirement that `Domain/` never import `Entities`. It implements the
+/// sibling `Entities` types (`Zygosity`, `SimpleVariantRecord`/`Chromosome`) plus `std`. It
+/// implements the
 /// "Complex MOI filter" and "MOI test matrix" sections of
 /// `docs/guides/variant-filter-contract.md`.
 ///
@@ -33,8 +33,8 @@
 /// - A `DOM` trio where both parents carry the variant is treated as `Parental` (the table only
 ///   states "exactly one carries"; the dominant condition is still satisfied when both do).
 /// - `Hom`/`Loh` are always equivalent for zygosity purposes (LOH normalizes to `HOM`).
-use crate::Domain::annotation::Zygosity;
-use crate::Domain::raw_data::{ Chromosome, SimpleVariantRecord };
+use crate::Entities::Annotation::Zygosity;
+use crate::Entities::RawData::{ Chromosome, SimpleVariantRecord };
 
 /// The four-field identity two SNVs are compared by (chromosome, position, reference allele,
 /// alternate allele). CNV matching is out of scope.

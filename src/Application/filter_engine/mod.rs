@@ -1,9 +1,9 @@
 /// `FilterMain`: applies one `FilterSettings` evaluation to a cached, validated `SnvDataset`
 /// without mutating it (`EZF-EFI-T-008`).
 ///
-/// Like `Application/filter_settings.rs`, this operates directly on the `Entities` wire DTOs
-/// (`Domain/` must not import `Entities`), while all inheritance/zygosity rules stay in
-/// `Domain::moi` and derived-value resolution stays in `Domain::derived`.
+/// Like `Application/filter_settings.rs`, this operates directly on the `Entities` wire DTOs,
+/// while all inheritance/zygosity rules stay in
+/// `Entities::Moi` and derived-value resolution stays in `Entities::Derived`.
 ///
 /// # Pipeline (see "Evaluation order" in `docs/guides/variant-filter-contract.md`)
 ///
@@ -15,7 +15,7 @@
 ///    a single pass, using lookup structures built once (`SnvRawData::annotations_by_occurrence`,
 ///    a patient→SNV index) so no filter rescans the whole cache. Both build on the generic
 ///    value comparisons in `comparators`.
-/// 3. **Complex filter (MOI)** (`complex`) evaluates the reduced set against `Domain::moi`,
+/// 3. **Complex filter (MOI)** (`complex`) evaluates the reduced set against `Entities::Moi`,
 ///    treating parent variants purely as evidence (they never have to pass simple/custom
 ///    filters themselves).
 /// 4. `trim` turns the surviving occurrence ids into a trimmed, still-referentially-valid
@@ -28,10 +28,10 @@ mod trim;
 
 use crate::{
     Application::filter_settings::{ FilterSettingsError, validate_filter_settings },
-    Domain::{
-        moi::MoiOptions,
-        raw_data::{ SimpleVariantRecord, SnvRawData },
-        variant_map::SnvDataset,
+    Entities::{
+        Moi::MoiOptions,
+        RawData::{ SimpleVariantRecord, SnvRawData },
+        Dataset::SnvDataset,
     },
     Entities::SnvFilter::FilterSettings,
 };

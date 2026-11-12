@@ -284,26 +284,25 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     `not_known`, bis eine echte Gen-MOI-Quelle angebunden ist; diese Story
     ersetzt nur diesen Platzhalter.
 
-- `TASK-014` **Architekturregeln ins Claude-Harness-Format übertragen**
-  - Uid: 9105ef05-b24a-4421-b6cb-6890ac989acf.
+- `TASK-016` **Cancellation in Laden und Filtern prüfen**
+  - Uid: da5989d1-220a-4000-94d1-3369ee7dc945.
   - Type: Task.
   - Parent: None.
   - Status: Open.
   - Created: 2026-11-12.
-  - Area: VariantFilter / Architektur / Doku.
+  - Area: VariantFilter / Architektur / Nebenläufigkeit.
   - Priority: Important.
   - Dependencies: None.
-  - Goal: Die Architekturregeln aus docs/oldVersions/project-rules.md
-    einzeln mit dem Projektinhaber auf Aktualität prüfen und die gültigen in
-    docs/development/architecture.md (bei Bedarf Scope-Dateien) für den
-    heutigen Stand übernehmen.
-  - Completion criteria: Jede Regel (ARCH-GOV, ARCH-PLUG, ARCH-API,
-    ARCH-CONC, ARCH-ERR, ARCH-SEC) ist als übernommen, angepasst oder
-    verworfen entschieden und in den Notizen dokumentiert; übernommene
-    Regeln verweisen auf heutige Pfade (Plugin-SDK statt UseCases) und
-    nennen, wo möglich, einen mechanischen Test; die Schichtregel Api →
-    Application → Domain/Entities samt Adapters ist festgelegt;
-    docs/techdocs/architecture.md und interfaces.md beschreiben den
-    aktuellen Stand; die Änderung ist vom Projektinhaber freigegeben.
-  - Summary: Architekturregeln aus docs/oldVersions/project-rules.md einzeln
-    prüfen und ins Harness-Format übernehmen.
+  - Goal: Lange Operationen (SNV-Laden, Filtern) prüfen das vom Host
+    gelieferte Cancellation-Token an sicheren Stellen und brechen sauber ab,
+    sodass VariantFilter die Regel R-CONC-5 in
+    docs/development/architecture.md erfüllt.
+  - Completion criteria: Das Token wird von handle_endpoint über Api bis in
+    Application durchgereicht, ohne dass Application das SDK importiert;
+    nach einem Abbruch wird kein Ergebnis veröffentlicht, ein laufender Load
+    wird per abort_load beendet und die Antwort ist ein
+    PluginEndpointError mit Status 499; die sicheren Prüfstellen sind in
+    der Spezifikation festgelegt und durch Tests abgedeckt; cargo test läuft
+    grün.
+  - Summary: Abbruch-Merker des Hosts während Laden und Filtern regelmäßig
+    prüfen; zurückgestellt bis zur Klärung am 24.11.

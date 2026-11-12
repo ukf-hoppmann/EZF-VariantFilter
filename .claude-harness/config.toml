@@ -64,7 +64,7 @@ public_api = []
 # belongs to the released product; only commits there count as unreleased.
 [semver]
 file = "VERSION"
-sync = ["Cargo.toml"]
+sync = ["Cargo.toml", "README.md", "README_DE.md"]
 paths = ["."]
 
 # Cloud sessions (claude.ai/code) load the repository but not the plugin. With

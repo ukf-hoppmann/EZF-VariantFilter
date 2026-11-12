@@ -23,7 +23,6 @@ mod Api;
 mod Adapters;
 mod Support;
 pub mod Entities;
-pub mod Domain;
 pub mod Application;
 
 use crate::Application::{
@@ -182,7 +181,7 @@ mod instance_state_tests {
             cache::SnvCacheStore,
             filtered_cache::{ FilteredResultEntry, FilteredResultCacheStore },
         },
-        Domain::{ SnvDataset, SnvRawData },
+        Entities::{ SnvDataset, SnvRawData },
     };
     use PluginContracts::{
         ApiContract::{ PluginCancellation, PluginSessionContext },

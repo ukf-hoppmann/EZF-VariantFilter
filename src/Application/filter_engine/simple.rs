@@ -1,16 +1,15 @@
 use crate::{
-    Domain::{
-        annotation::{ AnnotationValuesByName, TypedAnnotationValue, Zygosity },
-        derived::{
-            ImpactSeverity as DomainImpactSeverity,
+    Entities::{
+        Annotation::{ AnnotationValuesByName, TypedAnnotationValue, Zygosity },
+        Derived::{
             resolve_impact_severity,
             resolve_read_depth,
         },
-        moi::{ SnvKey, ZygosityCall, classify_presence },
-        raw_data::SimpleVariantRecord,
-        variant_map::SnvDataset,
+        Moi::{ SnvKey, ZygosityCall, classify_presence },
+        RawData::SimpleVariantRecord,
+        Dataset::SnvDataset,
     },
-    Entities::SnvFilter::{ CustomFilter, ImpactSeverity, SimpleFilterParameter },
+    Entities::SnvFilter::{ CustomFilter, SimpleFilterParameter },
 };
 use super::{
     comparators::{ NumberOp, compare_number, is_one_of, list_intersects_text },
@@ -99,20 +98,11 @@ fn passes_simple_filters(annotations: &AnnotationValuesByName, params: &SimpleFi
         let Some(severity) = resolve_impact_severity(sequence_ontology_terms(annotations)) else {
             return false;
         };
-        if !is_one_of(&map_domain_severity(severity), &params.impact_set) {
+        if !is_one_of(&severity, &params.impact_set) {
             return false;
         }
     }
     true
-}
-
-fn map_domain_severity(severity: DomainImpactSeverity) -> ImpactSeverity {
-    match severity {
-        DomainImpactSeverity::High => ImpactSeverity::High,
-        DomainImpactSeverity::Med => ImpactSeverity::Med,
-        DomainImpactSeverity::Low => ImpactSeverity::Low,
-        DomainImpactSeverity::Modifier => ImpactSeverity::Modifier,
-    }
 }
 
 fn extract_genes(annotations: &AnnotationValuesByName) -> Vec<String> {

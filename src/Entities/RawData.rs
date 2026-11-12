@@ -30,7 +30,7 @@
 /// raw_data.validate().expect("Data integrity check failed");
 /// let annotations = raw_data.annotations_for_occurrence(occurrence_id)?;
 /// ```
-use crate::Domain::annotation::{ AnnotationValuesByName, interpret_annotation };
+use crate::Entities::Annotation::{ AnnotationValuesByName, interpret_annotation };
 use chrono::{ NaiveDate, NaiveDateTime };
 use serde::{ Deserialize, Deserializer, Serialize, Serializer, de::Error as DeError };
 use serde_json::Value;
