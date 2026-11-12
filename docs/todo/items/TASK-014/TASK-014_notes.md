@@ -5,7 +5,7 @@
 - Goal/Status: In Arbeit; Regeln werden aus der Plugin-Struktur des EZF-Backend (Branch DynamicRestAPI) abgeleitet und einzeln entschieden. Themen 1 bis 3 entschieden.
 - Next step: Details von R-CONC-5 klären, dann Thema 4 (Fehlerbehandlung).
 - Open:
-  - Details zu R-CONC-5: Prüfstellen, Abbruchverhalten, Durchreichen des Tokens (2026-11-12)
+  - R-CONC-5: jetzt nur Phasengrenzen umsetzen oder bis zur Klärung am 24.11. abwarten; Cache-Verhalten bei abgebrochenem Load (2026-11-12)
   - Thema 4: Fehlerbehandlung inkl. unwrap() in src/Api/mod.rs:66-67 (2026-11-12)
   - Thema 5: Sicherheit (ARCH-SEC) (2026-11-12)
   - Thema 6: Governance (ARCH-GOV) (2026-11-12)
@@ -20,9 +20,10 @@
   - Strikte Außengrenze: Backend, Plugin-Platform, Plugin-SDK nie ändern, nichts nachbauen, Bedarf dem Projektinhaber vorlegen (2026-11-12)
   - R-CONC-1..4 übernommen, R-CONC-2 als MUST (2026-11-12)
   - R-CONC-5 Cancellation als MUST, Umsetzung in TASK-016 (2026-11-12)
+  - Cancellation regelmäßig prüfen, sofern leicht rückbaubar; Absicht wird ab 24.11. geklärt (Memo) (2026-11-12)
 - References: docs/oldVersions/project-rules.md; EZF-Backend@DynamicRestAPI docs/DOMAIN_PLUGIN_COOKBOOK.md, REST_API_ARCHITECTURE.md, DATABASE_PLUGIN_ARCHITECTURE.md; TASK-015, TASK-016
 
-State confirmed after entry 2026-11-12 — R-CONC-5: Rückfrage zum Cancellation-Token (baac45653871)
+State confirmed after entry 2026-11-12 — R-CONC-5: Verwendung in den Schwester-Plugins und Vorgehen (3db98c1d4f33)
 
 ## 2026-11-12 — Vorbefund Code gegen alte Regeln
 
@@ -187,3 +188,19 @@ State confirmed after entry 2026-11-12 — R-CONC-5: Rückfrage zum Cancellation
 ### Open
 
 - Prüfstellen und Verhalten des Session-Caches bei abgebrochenem Load.
+
+## 2026-11-12 — R-CONC-5: Verwendung in den Schwester-Plugins und Vorgehen
+
+### Discussed
+
+- Antwort auf die Rückfrage: Der Token dient dazu, einen laufenden Aufruf abzubrechen; ProcessTracker (src/lib.rs:77) und PatientMaster (src/lib.rs:89) prüfen ihn nur am Anfang von handle_endpoint und ignorieren ihn in on_unload. Eine einmal gestartete Aufgabe läuft bis zum Ende; die Eintrittsprüfung greift nur, wenn der Abbruch schon vorher gesetzt war.
+- Der Projektinhaber will regelmäßig prüfen, wie es das Cookbook vorsieht, aber nur, wenn das mit minimalem Aufwand wieder rückbaubar ist; die Absicht des Backends klärt er selbst. Memo new-klaerung-plugin-core.md mit Review 2026-11-24 angelegt (Alarme gibt es nur im ToDo-Viewer).
+- Rückbaubarkeit: (a) nur Phasengrenzen (Load: vor DB, nach DB, vor publish; Filter: vor Lauf, vor Speichern) über einen Port CancellationCheck in Application, ein zusätzlicher Parameter durch Api -> load/filter, etwa sechs Prüfstellen: schnell ein- und ausbaubar. (b) zusätzlich Prüfungen in den Schleifen der Filterengine: greift in deren Innenleben, deutlich schwerer rückbaubar. (c) bis zur Klärung nur die Eintrittsprüfung behalten und danach nachziehen: kein Aufwand, aber R-CONC-5 ist bis dahin bewusst nicht erfüllt. Empfehlung: (c), TASK-016 erst nach der Klärung am 24.11. umsetzen; falls doch vorher, dann nur (a).
+
+### Decided
+
+- Cancellation soll regelmäßig geprüft werden, wie im Cookbook vorgesehen, sofern leicht rückbaubar; die Absicht klärt der Projektinhaber ab 2026-11-24 (Memo).
+
+### Open
+
+- Jetzt (a) umsetzen oder bis zur Klärung (c) abwarten; Status von R-CONC-5 im Regeltext bis dahin.
