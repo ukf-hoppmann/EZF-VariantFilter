@@ -1,11 +1,14 @@
-# NEW
+# MEMO-001
+Uid: 2d8fa8f0-253e-457f-a911-a1675614c031
 Summary: Offene Klärungspunkte zum Plugin-Core mit dem Backend-Team (ab 24.11.)
 Status: waiting
 Topic:
 Review: 2026-11-24T08:00:00Z
 Mode: any
-Triggers:
-Links:
+Created: 2026-11-12T14:23:38.123788Z
+Updated: 2026-11-12T14:23:38.123788Z
+Archived: false
+Deleted:
 
 ## Klärungspunkte
 
