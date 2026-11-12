@@ -284,27 +284,6 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     `not_known`, bis eine echte Gen-MOI-Quelle angebunden ist; diese Story
     ersetzt nur diesen Platzhalter.
 
-- `TASK-015` **Domain/ in Entities/ überführen**
-  - Uid: 7a727168-b2bb-4b73-ba2c-3d3e3bbee0d3.
-  - Type: Task.
-  - Parent: None.
-  - Status: In progress.
-  - Created: 2026-11-12.
-  - Area: VariantFilter / Architektur.
-  - Priority: Normal.
-  - Dependencies: None.
-  - Goal: Die Typen und Regeln aus src/Domain/ in src/Entities/ überführen,
-    sodass VariantFilter dieselbe Plugin-Struktur wie ProcessTracker und
-    PatientMaster im EZF-Backend hat und die Übergangsausnahme für Domain/
-    in docs/development/architecture.md entfallen kann.
-  - Completion criteria: src/Domain/ existiert nicht mehr; alle Importe
-    zeigen auf Entities; cargo test und der Architekturtest laufen grün;
-    die Domain-Ausnahme ist aus architecture.md entfernt (mit Freigabe des
-    Projektinhabers); öffentliche Pfade (pub mod Domain) sind geprüft und
-    Abnehmer bzw. Doku angepasst.
-  - Summary: src/Domain/ in src/Entities/ zusammenführen, damit VariantFilter
-    dieselbe Struktur wie die Schwester-Plugins hat.
-
 - `TASK-016` **Cancellation in Laden und Filtern prüfen**
   - Uid: da5989d1-220a-4000-94d1-3369ee7dc945.
   - Type: Task.

@@ -54,10 +54,6 @@ ProcessTracker and PatientMaster.
   Enforced by: `tests/implementation/unit/architecture_rules.rs`.
 - **R-LAYER-2 (MUST):** `Support` is used only by `Adapters`.
   Enforced by: `tests/implementation/unit/architecture_rules.rs`.
-- **R-LAYER-3 (transitional):** `Domain` still exists and is treated like
-  `Entities` (same restrictions; `Application` may import it). No new code is
-  added to `Domain`; it is merged into `Entities` by TASK-015, after which
-  this rule is removed.
 
 ### 3. Plugin contract
 

@@ -2,18 +2,18 @@
 
 ## State
 
-- Goal/Status: In Umsetzung; Code ist überführt und alle Tests grün, Doku-Rest (R-LAYER-3 entfernen) wartet auf Freigabe des Projektinhabers.
-- Next step: Freigabe zum Entfernen von R-LAYER-3 und der Domain-Ausnahme in docs/development/architecture.md einholen, dann Daily/Version/Commit abschließen.
-- Open:
-  - Freigabe des Projektinhabers, R-LAYER-3 aus docs/development/architecture.md zu entfernen (2026-11-12)
+- Goal/Status: Abgeschlossen; Domain/ ist in Entities/ überführt, R-LAYER-3 entfernt, vom Projektinhaber am 2026-11-12 bestätigt.
+- Next step: Keiner.
+- Open: Keine.
 - Decided:
   - Zielbild nur Entities/, wie ProcessTracker und PatientMaster (2026-11-12)
   - Domain-Dateien werden eigene PascalCase-Dateien in Entities/ (Annotation, Derived, Moi, RawData, Dataset) (2026-11-12)
   - ImpactSeverity gibt es nur einmal, den Wire-Typ in Entities/SnvFilter.rs; Rangfolge über severity_rank() in Derived.rs, kein Ord (2026-11-12)
   - Kein Übergangs-Reexport pub mod Domain (2026-11-12)
-- References: TASK-014 (Notizen 2026-11-12); docs/development/architecture.md R-LAYER-1, R-LAYER-3; tests/implementation/unit/architecture_rules.rs; docs/techdocs/architecture.md
+  - R-LAYER-3 aus docs/development/architecture.md entfernt, mit Freigabe des Projektinhabers (2026-11-12)
+- References: TASK-014 (Notizen 2026-11-12); docs/development/architecture.md; tests/implementation/unit/architecture_rules.rs; docs/techdocs/architecture.md
 
-State confirmed after entry 2026-11-12 — Zielaufteilung, ImpactSeverity, Umsetzung (17ec5a5af136)
+State confirmed after entry 2026-11-12 — Abschluss (beabec09cae8)
 
 ## 2026-11-12 — Übernahme aus TASK-014 und Codebefund
 
@@ -53,3 +53,17 @@ State confirmed after entry 2026-11-12 — Zielaufteilung, ImpactSeverity, Umset
 ### Open
 
 - Freigabe des Projektinhabers, R-LAYER-3 aus docs/development/architecture.md zu entfernen.
+
+## 2026-11-12 — Abschluss
+
+### Discussed
+
+- Der Projektinhaber gab die Entfernung von R-LAYER-3 frei und bestätigte TASK-015 als abgeschlossen; danach wird der Zweig nach main gemergt.
+
+### Decided
+
+- R-LAYER-3 aus docs/development/architecture.md entfernt; TASK-015 Completed (Resolution: Bestätigung durch den Projektinhaber).
+
+### Open
+
+- Open from 2026-11-12 (Freigabe zum Entfernen von R-LAYER-3) resolved: freigegeben.
