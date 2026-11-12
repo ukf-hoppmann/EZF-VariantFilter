@@ -1,9 +1,9 @@
 use crate::{
-    Domain::{
-        annotation::AnnotationValuesByName,
-        moi::{ self, FamilyEvidence, MoiOptions, SnvKey, ZygosityCall, classify_presence },
-        raw_data::SimpleVariantRecord,
-        variant_map::VariantMap,
+    Entities::{
+        Annotation::AnnotationValuesByName,
+        Moi::{ self, FamilyEvidence, MoiOptions, SnvKey, ZygosityCall, classify_presence },
+        RawData::SimpleVariantRecord,
+        Dataset::VariantMap,
     },
     Entities::SnvFilter::{ ComplexFilterParameter, ModeOfInheritance },
 };
@@ -13,12 +13,12 @@ use uuid::Uuid;
 
 /// Applies the `stringent` gene-MOI gate to a DOM/REC candidate's own genes: without
 /// `stringent`, always passes through `outcome.is_some()`. With `stringent`, every one of the
-/// candidate's genes must have known gene-MOI evidence (`moi::gene_moi_status` != `NotKnown`);
+/// candidate's genes must have known gene-MOI evidence (`Moi::gene_moi_status` != `NotKnown`);
 /// a candidate with no gene annotation at all is rejected under `stringent` (nothing is known
 /// about a gene that cannot even be named).
 fn passes_gene_moi_gate(
     genes: &[String],
-    outcome: Option<moi::MoiOutcome>,
+    outcome: Option<Moi::MoiOutcome>,
     stringent: bool
 ) -> bool {
     if outcome.is_none() {
@@ -28,7 +28,7 @@ fn passes_gene_moi_gate(
         return true;
     }
     !genes.is_empty() &&
-        genes.iter().all(|gene| moi::apply_gene_moi_gate(outcome, gene, stringent).is_some())
+        genes.iter().all(|gene| Moi::apply_gene_moi_gate(outcome, gene, stringent).is_some())
 }
 
 /// `patient_id -> SnvKey -> representative occurrence_id`, built once so every candidate's
@@ -90,8 +90,8 @@ pub(super) fn evaluate_complex_filter(
     };
 
     match complex_params.mode_of_inheritance {
-        ModeOfInheritance::Dom => evaluate_single_variant_mode(reduced, &family, &zygosity_of, moi::dom_outcome),
-        ModeOfInheritance::Rec => evaluate_single_variant_mode(reduced, &family, &zygosity_of, moi::rec_outcome),
+        ModeOfInheritance::Dom => evaluate_single_variant_mode(reduced, &family, &zygosity_of, Moi::dom_outcome),
+        ModeOfInheritance::Rec => evaluate_single_variant_mode(reduced, &family, &zygosity_of, Moi::rec_outcome),
         ModeOfInheritance::CompHet => evaluate_comp_het(reduced, &family, &zygosity_of),
     }
 }
@@ -108,7 +108,7 @@ fn evaluate_single_variant_mode(
     reduced: &[ReducedVariant],
     family: &Family,
     zygosity_of: &impl Fn(Uuid, &SnvKey) -> ZygosityCall,
-    outcome_of: fn(&FamilyEvidence, &MoiOptions) -> Option<moi::MoiOutcome>
+    outcome_of: fn(&FamilyEvidence, &MoiOptions) -> Option<Moi::MoiOutcome>
 ) -> BTreeSet<Uuid> {
     let mut kept = BTreeSet::new();
     for candidate in reduced {
@@ -155,7 +155,7 @@ fn evaluate_comp_het(
                     continue;
                 }
                 let outcome = comp_het_pair_outcome(&a.key, &b.key, family, zygosity_of);
-                if moi::apply_gene_moi_gate(outcome, gene, family.stringent).is_some() {
+                if Moi::apply_gene_moi_gate(outcome, gene, family.stringent).is_some() {
                     kept.insert(a.occurrence_id);
                     kept.insert(b.occurrence_id);
                 }
@@ -170,16 +170,16 @@ fn comp_het_pair_outcome(
     b: &SnvKey,
     family: &Family,
     zygosity_of: &impl Fn(Uuid, &SnvKey) -> ZygosityCall
-) -> Option<moi::MoiOutcome> {
+) -> Option<Moi::MoiOutcome> {
     match (family.father, family.mother) {
-        (None, None) => Some(moi::comp_het_index_only_outcome()),
+        (None, None) => Some(Moi::comp_het_index_only_outcome()),
         (Some(parent_id), None) | (None, Some(parent_id)) =>
-            moi::comp_het_duo_outcome(zygosity_of(parent_id, a), zygosity_of(parent_id, b), family.options),
+            Moi::comp_het_duo_outcome(zygosity_of(parent_id, a), zygosity_of(parent_id, b), family.options),
         (Some(father_id), Some(mother_id)) => {
             let component_a = (zygosity_of(father_id, a), zygosity_of(mother_id, a));
             let component_b = (zygosity_of(father_id, b), zygosity_of(mother_id, b));
-            moi::comp_het_trio_outcome(component_a, component_b, family.options).filter(|_| {
-                moi::comp_het_disease_known_satisfied(component_a, component_b, family.options)
+            Moi::comp_het_trio_outcome(component_a, component_b, family.options).filter(|_| {
+                Moi::comp_het_disease_known_satisfied(component_a, component_b, family.options)
             })
         }
     }

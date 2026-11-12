@@ -2,17 +2,18 @@
 
 ## State
 
-- Goal/Status: Offen; Entscheidung und Rahmenbedingungen aus TASK-014 übernommen, Codebefund erhoben.
-- Next step: Umsetzungsplan erstellen und dem Projektinhaber vorlegen, inkl. Lösung für den Namenskonflikt ImpactSeverity.
+- Goal/Status: In Umsetzung; Code ist überführt und alle Tests grün, Doku-Rest (R-LAYER-3 entfernen) wartet auf Freigabe des Projektinhabers.
+- Next step: Freigabe zum Entfernen von R-LAYER-3 und der Domain-Ausnahme in docs/development/architecture.md einholen, dann Daily/Version/Commit abschließen.
 - Open:
-  - Namenskonflikt ImpactSeverity (Domain/derived.rs vs. Entities/SnvFilter.rs) auflösen (2026-11-12)
-  - Zielaufteilung der sechs Domain-Dateien in Entities (eigene Dateien oder Untermodul) (2026-11-12)
+  - Freigabe des Projektinhabers, R-LAYER-3 aus docs/development/architecture.md zu entfernen (2026-11-12)
 - Decided:
   - Zielbild nur Entities/, wie ProcessTracker und PatientMaster (2026-11-12)
-  - Bis zur Überführung gilt R-LAYER-3: Domain wie Entities behandeln, kein neuer Code in Domain (2026-11-12)
-- References: TASK-014 (Notizen 2026-11-12, Themen Grundsatz/Domain und Thema 1); docs/development/architecture.md R-LAYER-1, R-LAYER-3; tests/implementation/unit/architecture_rules.rs; docs/EZF-Backend_core_rules/DOMAIN_PLUGIN_COOKBOOK.md
+  - Domain-Dateien werden eigene PascalCase-Dateien in Entities/ (Annotation, Derived, Moi, RawData, Dataset) (2026-11-12)
+  - ImpactSeverity gibt es nur einmal, den Wire-Typ in Entities/SnvFilter.rs; Rangfolge über severity_rank() in Derived.rs, kein Ord (2026-11-12)
+  - Kein Übergangs-Reexport pub mod Domain (2026-11-12)
+- References: TASK-014 (Notizen 2026-11-12); docs/development/architecture.md R-LAYER-1, R-LAYER-3; tests/implementation/unit/architecture_rules.rs; docs/techdocs/architecture.md
 
-State confirmed after entry 2026-11-12 — Übernahme aus TASK-014 und Codebefund (7ca33b3a12fa)
+State confirmed after entry 2026-11-12 — Zielaufteilung, ImpactSeverity, Umsetzung (17ec5a5af136)
 
 ## 2026-11-12 — Übernahme aus TASK-014 und Codebefund
 
@@ -32,3 +33,23 @@ State confirmed after entry 2026-11-12 — Übernahme aus TASK-014 und Codebefun
 ### Open
 
 - Namenskonflikt ImpactSeverity und Zielaufteilung der Dateien.
+
+## 2026-11-12 — Zielaufteilung, ImpactSeverity, Umsetzung
+
+### Discussed
+
+- Zielaufteilung: eigene PascalCase-Dateien in Entities/ (Variante A) statt Untermodul Entities::Domain (B, hält den Namen Domain am Leben).
+- ImpactSeverity: Zunächst A (Domain-Typ umbenennen) oder B (zusammenführen) vorgeschlagen. Der Projektinhaber merkte an, dass beide dieselben vier Tags (HIGH/MED/LOW/MODIFIER) sind und die Reihenfolge nur eine Hilfsgröße ist. Historie: beide entstanden im selben Commit 31a6e5f (2026-08-20); der Grund für die Dopplung war die damalige Regel „Domain importiert nichts aus Entities“, die mit dieser Überführung entfällt.
+- Variante C: ein Typ (Wire-Typ), Rang über severity_rank() in Derived.rs statt Ord, damit die Variantenreihenfolge im veröffentlichten Schema unverändert bleibt.
+- Der Datei-/Modulname VariantMap.rs kollidierte mit dem Typ VariantMap im selben Namensraum; das Modul heißt deshalb Dataset.
+
+### Decided
+
+- Variante A für die Aufteilung; Modul variant_map heißt Dataset (Namenskollision mit Typ VariantMap).
+- Variante C für ImpactSeverity: nur der Wire-Typ bleibt, map_domain_severity entfällt. Grund: gleiche Semantik, kein Schichtgrund mehr, kleinere Änderung als Umbenennung.
+- Kein Übergangs-Reexport pub mod Domain (keine bekannten externen Abnehmer); Antwort „ja C“ des Projektinhabers.
+- Umgesetzt: src/Domain/ entfernt, Importe auf Entities umgestellt, architecture_rules.rs ohne Domain, README/README_DE/techdocs angepasst. cargo test: gleiche Testzahlen wie vor der Änderung, alle grün.
+
+### Open
+
+- Freigabe des Projektinhabers, R-LAYER-3 aus docs/development/architecture.md zu entfernen.

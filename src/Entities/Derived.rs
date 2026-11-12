@@ -2,17 +2,19 @@
 /// functions so a later native column can replace them without changing filter evaluation (see
 /// "Derived simple-filter values" in `docs/guides/variant-filter-contract.md`).
 ///
-/// Pure `Domain` logic: no `Entities` import.
-/// `Application/filter_engine/simple.rs` maps [`ImpactSeverity`] onto the wire-contract `Entities::Data::SnvFilter::ImpactSeverity`.
+/// Uses the wire-contract [`ImpactSeverity`] directly: it is the same four-tag classification.
 
-/// Impact severity, ordered ascending so the highest known severity can be picked with
-/// `Iterator::max`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum ImpactSeverity {
-    Modifier,
-    Low,
-    Med,
-    High,
+use super::SnvFilter::ImpactSeverity;
+
+/// Rank used to pick the most severe consequence; higher is more severe. The enum itself has no
+/// ordering because its declaration order is part of the published wire schema.
+fn severity_rank(severity: ImpactSeverity) -> u8 {
+    match severity {
+        ImpactSeverity::Modifier => 0,
+        ImpactSeverity::Low => 1,
+        ImpactSeverity::Med => 2,
+        ImpactSeverity::High => 3,
+    }
 }
 
 /// Maps one `sequence_ontology` consequence term onto its severity, per the table in the
@@ -67,7 +69,7 @@ pub fn sequence_ontology_severity(term: &str) -> Option<ImpactSeverity> {
 pub fn resolve_impact_severity<'a>(
     sequence_ontology_terms: impl Iterator<Item = &'a str>
 ) -> Option<ImpactSeverity> {
-    sequence_ontology_terms.filter_map(sequence_ontology_severity).max()
+    sequence_ontology_terms.filter_map(sequence_ontology_severity).max_by_key(|severity| severity_rank(*severity))
 }
 
 /// Tumor depth is `t_ref_count + t_alt_count`, normal depth is `n_ref_count + n_alt_count`.

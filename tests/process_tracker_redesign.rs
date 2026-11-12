@@ -6,7 +6,7 @@ use VariantFilter::{
         cache::{ InMemorySnvCache, SnvCacheStore, current_cache_response },
         load::{ SnvLoadError, SnvLoadSource, SnvSourceError, load_snvs_with },
     },
-    Domain::{ SnvDataset, SnvRawData },
+    Entities::{ SnvDataset, SnvRawData },
     Entities::SnvLoad::{ LoadSnvDataRequest, SnvLoadStatus },
 };
 

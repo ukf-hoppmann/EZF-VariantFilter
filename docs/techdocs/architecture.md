@@ -24,8 +24,7 @@ plugin specification of the backend team is kept as an unchanged copy in
 | Api | Manifest, endpoint dispatch, request validation, mapping of results and errors to SDK responses | `src/Api/` |
 | Application | Load use case with ticket-based publication, SNV and filtered-result caches, filter engine, filter settings | `src/Application/` |
 | Adapters | Molgen database adapter implementing the `SnvLoadSource` port | `src/Adapters/Reading/` |
-| Entities | Request/response and filter contract types | `src/Entities/` |
-| Domain | SNV data model and validation (to be merged into Entities, TASK-015) | `src/Domain/` |
+| Entities | Request/response and filter contract types, SNV data model, MOI rules, derived-value resolvers | `src/Entities/` |
 | Support | Technical helpers (embedded SQL assets) | `src/Support/` |
 | SQL | Query for the SNV payload | `sql/snv_loaded.sql` |
 
@@ -75,4 +74,4 @@ stale loads cannot overwrite newer data.
 | Plugin structure follows the backend cookbook and the sibling plugins ProcessTracker and PatientMaster | One structure for all backend plugins | TASK-014 notes |
 | Other repositories (EZF-Backend, Plugin-Platform, Plugin-SDK) are never changed from here; nothing is rebuilt locally | The backend is developed largely without AI | TASK-014 notes |
 | Cancellation is checked only at the start of a call until the intended use is clarified (deadline 2026-11-24) | Behavior of the host is not yet clear | TASK-014 notes, TASK-016 |
-| `Domain` is merged into `Entities` | Same structure as the sibling plugins | TASK-015 |
+| The former `Domain/` is merged into `Entities/`; `ImpactSeverity` exists once (the wire type) | Same structure as the sibling plugins; both types were the same four tags | TASK-015 |

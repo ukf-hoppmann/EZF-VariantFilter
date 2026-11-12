@@ -152,7 +152,6 @@ VariantFilter/
     ├── Api/
     ├── Adapters/Reading/
     ├── Application/
-    ├── Domain/
     ├── Entities/
     ├── Support/
     └── lib.rs

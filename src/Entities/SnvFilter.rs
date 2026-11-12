@@ -5,8 +5,8 @@
 /// structural (de)serialization, `JsonSchema` for Swagger, and simple derive-based equality.
 /// Business validation (operator arity, datatype matching, parent-role constraints, ...) is
 /// implemented in `Plugins/VariantFilter/src/Application/filter_settings.rs`, which is allowed
-/// to depend on these DTOs; the plugin's `Domain/` layer intentionally is not (`Domain` must not
-/// import `Entities`) and works with its own pure types instead.
+/// to depend on these DTOs; the other `Entities` modules (`Moi`, `Derived`, ...) hold the pure
+/// data model and rules.
 ///
 /// # Structures
 ///

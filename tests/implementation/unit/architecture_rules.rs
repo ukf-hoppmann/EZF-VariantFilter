@@ -8,18 +8,17 @@
 
 use std::{ collections::BTreeSet, fs, path::{ Path, PathBuf } };
 
-const MODULES: [&str; 6] = ["Api", "Adapters", "Application", "Entities", "Domain", "Support"];
+const MODULES: [&str; 5] = ["Api", "Adapters", "Application", "Entities", "Support"];
 const SDK: &str = "SDK";
 
-/// Allowed references per owner (R-LAYER-1, R-LAYER-2, R-LAYER-3 for `Domain`).
+/// Allowed references per owner (R-LAYER-1, R-LAYER-2).
 fn allowed(owner: &str) -> &'static [&'static str] {
     match owner {
         "lib" => &["Api", "Application", SDK],
-        "Api" => &["Api", "Application", "Entities", "Domain", "Adapters", SDK],
-        "Application" => &["Application", "Entities", "Domain"],
-        "Adapters" => &["Adapters", "Application", "Entities", "Domain", "Support", SDK],
+        "Api" => &["Api", "Application", "Entities", "Adapters", SDK],
+        "Application" => &["Application", "Entities"],
+        "Adapters" => &["Adapters", "Application", "Entities", "Support", SDK],
         "Entities" => &["Entities"],
-        "Domain" => &["Domain"],
         "Support" => &["Support"],
         other => panic!("unknown module owner {other}"),
     }

@@ -35,7 +35,7 @@
 use crate::{
     Application::cache::{ SnvCacheError, SnvCacheStore },
     Application::snvloader::{ SnvLoadReadError, normalize_snv_payload },
-    Domain::{ SnvDataset, SnvRawData },
+    Entities::{ SnvDataset, SnvRawData },
 };
 use crate::Entities::SnvLoad::{
     LoadSnvDataRequest,
@@ -92,7 +92,7 @@ pub enum SnvLoadError {
     SelectionMismatch,
     MissingRawData,
     InvalidRawData(serde_json::Error),
-    InvalidModel(crate::Domain::SnvModelError),
+    InvalidModel(crate::Entities::SnvModelError),
     Cache(SnvCacheError),
 }
 
