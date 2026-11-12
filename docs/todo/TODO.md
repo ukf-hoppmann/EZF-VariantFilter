@@ -288,7 +288,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Uid: 7a727168-b2bb-4b73-ba2c-3d3e3bbee0d3.
   - Type: Task.
   - Parent: None.
-  - Status: Open.
+  - Status: In progress.
   - Created: 2026-11-12.
   - Area: VariantFilter / Architektur.
   - Priority: Normal.
