@@ -1,27 +1,24 @@
-# TASK-017 — Owner-Mismatch der Caches mit Status 403 melden
+# TASK-017 — Gemeinsames Fehler-Enum einführen und Cache-/Owner-Fehler umstellen
 
 ## State
 
-- Goal/Status: Offen; Befund aus TASK-014 erfasst, Umfang (drei Stellen) im Code erhoben, noch nicht umgesetzt.
-- Next step: Projektinhaber gibt den Zuschnitt (neue Story mit drei Tasks, TASK-017 als erster Task neu gefasst) und den neuen Text von R-ERR-1 frei; danach Items anlegen, Regel ändern, Umsetzungsplan für den ersten Task.
+- Goal/Status: Offen; am 2026-11-13 neu gefasst: erster Task der Story „Fehler einheitlich melden“ (Enum in Domain, eine Übersetzung in Api, Cache- und Owner-Fehler, dadurch 403). Noch kein Code.
+- Next step: Umsetzungsplan mit Tests zuerst erstellen und dem Projektinhaber vorlegen.
 - Open:
-  - Freigabe Zuschnitt: Story „Einheitliche Fehler“ unter EPIC-001 mit drei Tasks; TASK-017 wird erster Task mit geändertem Ziel (2026-11-13)
-  - Freigabe des neuen Wortlauts von R-ERR-1 samt Übergangsklausel (2026-11-13)
-  - Freigabe der Zusatzregel zum Gruppieren ähnlicher Fehler und der Pflichtlektüre des Fehlerkonzepts (2026-11-13)
-  - Ist SnvCacheError::OwnerMismatch (cache.rs:287) im Ladeablauf erreichbar (2026-11-13)
+  - Datei- und Typname des gemeinsamen Enums in Domain (2026-11-13)
+  - Ist SnvCacheError::OwnerMismatch (cache.rs:287) im Ladeablauf erreichbar und damit ein weiterer 403-Fall (2026-11-13)
+  - Ein oder zwei Einträge für „Cache voll“ (SNV-Cache und Filterergebnis-Cache haben heute verschiedene Texte bei 503) (2026-11-13)
+  - Bekommen Fehler, die nur Api feststellt, ebenfalls Schlüssel (2026-11-13)
+  - Ort der Beschreibung des Fehlerkonzepts für die Pflichtlektüre (2026-11-13)
 - Decided:
-  - Detailfehler (FilterSettingsError, SnvModelError): Variante A, je ein Schlüssel mit Detailangabe; Codes bleiben wie heute (2026-11-13)
-  - Das Fehlerkonzept wird in der Architektur verankert, damit es ohne Erinnerung weiter befolgt wird (2026-11-13)
-  - Fehlerkonzept: ein gemeinsames Enum als Schlüssel; der Erzeuger wählt den Schlüssel, Api hält genau eine Tabelle Schlüssel → Status, Code, Text; nur Api kennt Status und Code (2026-11-13)
-  - Schlüssel fein je Ursache (2026-11-13)
-  - Ort: alles in Domain an einem Ort; Aufteilen dort erlaubt, falls das Enum zu groß wird (2026-11-13)
-  - Die 403-Korrektur wird nicht einzeln umgesetzt, sondern durch das Enum abgelöst (2026-11-13)
-  - R-ERR-1 wird angepasst; Wortlaut zur Freigabe vorgelegt (2026-11-13)
-  - Umfang: alle drei Stellen werden auf 403 umgestellt, gemeinsamer Code variant_filter_owner_mismatch (2026-11-13)
-  - Eigener Task, weil der Befund in TASK-014 außerhalb dessen Auftrags lag (2026-11-13)
-- References: TASK-014 (Notizen, Abschluss); R-ERR-2 in docs/development/architecture.md; src/Api/mod.rs (filter_snv_data, get_snv_cache, filtered_cache_error); src/Application/cache.rs (SnvCacheAccessError); src/Application/filtered_cache.rs (FilteredCacheError); docs/techdocs/interfaces.md
+  - Konzept, Ort, Feinheit, Gruppieren, Variante A: siehe Spec der Story (2026-11-13)
+  - Umfang dieses Tasks: Enum, Übersetzung, Fehler beider Caches, Owner-Vergleich in filter_snv_data, SnvLoadError::OwnerMismatch; Beschreibung des Fehlerkonzepts und Eintrag „Required on use“ (2026-11-13)
+  - Fremder Cache-Eintrag liefert an allen Endpunkten 403 variant_filter_owner_mismatch; alle übrigen Status und Codes bleiben (2026-11-13)
+  - Tests zuerst, je Endpunkt ein Test für den 403-Fall (2026-11-13)
+  - R-ERR-1 neu und R-ERR-4 sind freigegeben und in architecture.md eingetragen (2026-11-13)
+- References: Spec der Story NEW-fehler-einheitlich-melden_spec.md (Konzept, Ist-Zustand, API-Vertrag); Notizen der Story; TASK-014 (Herkunft des Befunds); R-ERR-1, R-ERR-2, R-ERR-4, R-SEC-2, R-SEC-3 in docs/development/architecture.md; src/Api/mod.rs (filter_snv_data, get_snv_cache, cache_error, filtered_cache_error, load_error); src/Application/cache.rs; src/Application/filtered_cache.rs; docs/techdocs/interfaces.md
 
-State confirmed after entry 2026-11-13 — Verankerung in der Architektur, Gruppieren ähnlicher Fehler (e5352b2532ca)
+State confirmed after entry 2026-11-13 — Freigabe, Neufassung des Tasks, Story angelegt (1af86c8735c9)
 
 ## 2026-11-13 — Verankerung in der Architektur, Gruppieren ähnlicher Fehler
 
@@ -39,3 +36,20 @@ State confirmed after entry 2026-11-13 — Verankerung in der Architektur, Grupp
 ### Open
 
 - Freigaben: Zuschnitt (Story, Tasks), Wortlaut R-ERR-1 und R-ERR-4, Pflichtlektüre.
+
+## 2026-11-13 — Freigabe, Neufassung des Tasks, Story angelegt
+
+### Discussed
+
+- Projektinhaber hat den Wortlaut von R-ERR-1 und R-ERR-4, die Pflichtlektüre und den Zuschnitt freigegeben und um Übertragung des Besprochenen in die Items gebeten.
+
+### Decided
+
+- Open aus den vorigen Einträgen erledigt: Zuschnitt (Story mit drei Tasks), Wortlaut der Regeln, Detailfehler (Variante A), Gruppieren.
+- TASK-017 neu gefasst (Titel, Ziel, Abschlusskriterien, Parent). Bisheriger Titel: „Owner-Mismatch der Caches mit Status 403 melden“; die 403-Korrektur bleibt als Abschlusskriterium enthalten.
+- Story NEW-fehler-einheitlich-melden unter EPIC-001 und die Tasks NEW-ladefehler-umstellen und NEW-filterfehler-umstellen angelegt. Das aktuelle Konzept steht in der Spec der Story; dieser Verlauf bleibt als Herleitung hier.
+- docs/development/architecture.md geändert: R-ERR-1 neu gefasst mit Übergangsklausel, R-ERR-4 neu.
+
+### Open
+
+- Siehe Kopf; alles im Umsetzungsplan zu klären.

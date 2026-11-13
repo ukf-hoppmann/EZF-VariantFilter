@@ -307,27 +307,125 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Abbruch-Merker des Hosts während Laden und Filtern regelmäßig
     prüfen; zurückgestellt bis zur Klärung am 24.11.
 
-- `TASK-017` **Owner-Mismatch der Caches mit Status 403 melden**
+- `TASK-017` **Gemeinsames Fehler-Enum einführen und Cache-/Owner-Fehler umstellen**
   - Uid: d9dcaeac-f067-4b2e-be2f-4bd5776f501f.
   - Type: Task.
-  - Parent: None.
+  - Parent: `NEW-fehler-einheitlich-melden`.
+  - Required for parent: Yes.
   - Status: Open.
   - Created: 2026-11-13.
   - Area: VariantFilter / Api / Fehlerbehandlung.
   - Priority: Normal.
   - Dependencies: None.
-  - Goal: Alle Endpunkte melden einen Cache-Zugriff auf einen Eintrag eines
-    anderen Benutzers mit einem passenden 4xx-Status (403) statt mit einem
-    pauschalen 500, sodass VariantFilter die Regel R-ERR-2 in
-    docs/development/architecture.md erfüllt und /loadSnvData,
-    /getSnvCache und /filterSnvData sich gleich verhalten.
-  - Completion criteria: /filterSnvData antwortet bei fremdem Cache-Eintrag
-    (snv_cache_owner_mismatch) mit 403 statt 500; die gleiche Prüfung für
-    /getSnvCache (SnvCacheAccessError::OwnerMismatch) und für das
-    Veröffentlichen des Filterergebnisses (FilteredCacheError::OwnerMismatch)
-    ist entschieden und umgesetzt oder begründet ausgenommen; Code und
-    Meldungen für die Fälle stehen in docs/techdocs/interfaces.md; Tests
-    zuerst, je Endpunkt ein Test für den 403-Fall; cargo test läuft grün.
-  - Summary: Ein fremder Cache-Eintrag wird beim Filtern bisher als
-    interner Fehler (500) gemeldet; er soll wie beim Laden mit 403
-    beantwortet werden.
+  - Goal: Das gemeinsame Fehler-Enum in Domain und die eine Übersetzung in
+    Api (Schlüssel → Status, Code, Text) bestehen; die Cache- und
+    Owner-Fehler beider Caches laufen darüber, sodass ein fremder
+    Cache-Eintrag an allen Endpunkten mit 403 statt 500 gemeldet wird.
+  - Completion criteria: 1. Das gemeinsame Fehler-Enum liegt an einem Ort in Domain; jeder
+       Eintrag hat einen Kommentar, wann er gilt.
+    2. Api hat genau eine Übersetzung für das Enum, ohne Pauschalzweig.
+    3. Die Fehler aus SnvCacheError, SnvCacheAccessError und
+       FilteredCacheError sowie der Owner-Vergleich in filter_snv_data und
+       SnvLoadError::OwnerMismatch laufen über das gemeinsame Enum.
+    4. /loadSnvData, /getSnvCache und /filterSnvData (Lesen des Caches und
+       Veröffentlichen des Filterergebnisses) antworten bei fremdem
+       Cache-Eintrag mit 403 variant_filter_owner_mismatch.
+    5. Tests zuerst: je Endpunkt ein Test für den 403-Fall.
+    6. Alle übrigen Status und Codes bleiben unverändert.
+    7. Die Beschreibung des Fehlerkonzepts besteht und ist in
+       docs/development/architecture.md als Pflichtlektüre für
+       PluginEndpointError eingetragen (Required on use).
+    8. docs/techdocs/interfaces.md nennt die geänderten Status.
+    9. cargo test läuft grün.
+  - Summary: Erster Schritt der einheitlichen Fehlermeldungen: Die eine
+    Fehlerliste und die eine Übersetzung in der API entstehen, und die
+    Cache-Fehler nutzen sie. Dadurch wird ein fremder Cache-Eintrag überall
+    mit 403 statt 500 beantwortet.
+
+- `NEW-fehler-einheitlich-melden` **Fehler einheitlich melden: ein Schlüssel-Enum, eine Übersetzung**
+  - Type: Story.
+  - Parent: `EPIC-001`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Created: 2026-11-13.
+  - Area: VariantFilter / Api / Fehlerbehandlung.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: Dieselbe Fehlerursache bekommt an jedem Endpunkt dieselbe Antwort.
+    Alle Fehler des Plugins stehen als Schlüssel in einem gemeinsamen Enum
+    in Domain; wer einen Fehler feststellt, wählt den vorhandenen Schlüssel;
+    Api schlägt an genau einer Stelle Status, Code und Text dazu nach.
+  - Completion criteria: 1. Alle Fehler von Domain und Application sind Einträge des gemeinsamen
+       Fehler-Enums an einem Ort in Domain; die bisherigen Fehler-Enums je
+       Use Case sind entfernt oder dorthin überführt.
+    2. Api enthält genau eine Übersetzung Schlüssel → Status, Code, Text
+       ohne Pauschalzweig; die Übersetzer je Bereich sind entfernt.
+    3. Ein fremder Cache-Eintrag wird an allen Endpunkten mit 403 gemeldet.
+    4. Die bestehenden Codes aus docs/techdocs/interfaces.md bleiben
+       erhalten; geänderte Status sind dort dokumentiert.
+    5. Ein Architekturtest schlägt fehl, wenn ein Fehler-Enum außerhalb des
+       einen Orts entsteht oder die Übersetzung einen Pauschalzweig hat.
+    6. Die Übergangsklausel in R-ERR-1 ist entfernt.
+    7. cargo test läuft grün.
+  - Summary: Heute übersetzt jeder Bereich seine Fehler selbst in eine
+    Antwort; dieselbe Ursache wird deshalb je Endpunkt verschieden gemeldet
+    (403 oder 500). Künftig gibt es eine gemeinsame Fehlerliste und eine
+    einzige Übersetzung in der API.
+
+- `NEW-ladefehler-umstellen` **Ladefehler auf das gemeinsame Fehler-Enum umstellen**
+  - Type: Task.
+  - Parent: `NEW-fehler-einheitlich-melden`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Created: 2026-11-13.
+  - Area: VariantFilter / Api / Fehlerbehandlung.
+  - Priority: Normal.
+  - Dependencies: `TASK-017`.
+  - Goal: Alle Fehler des SNV-Ladens (SnvLoadError, SnvSourceError,
+    SnvLoadReadError, SnvModelError) laufen über das gemeinsame Fehler-Enum
+    und die eine Übersetzung in Api.
+  - Completion criteria: 1. SnvLoadError, SnvSourceError und SnvLoadReadError sind durch Einträge
+       des gemeinsamen Enums ersetzt.
+    2. SnvModelError reist als Detailangabe eines Eintrags „Datenmodell
+       ungültig“ mit (Variante A) und liegt am Ort des gemeinsamen Enums.
+    3. load_error in Api ist entfernt; /loadSnvData nutzt die eine
+       Übersetzung.
+    4. Status und Codes von /loadSnvData sind unverändert; die bestehenden
+       Lade-Tests bleiben ohne inhaltliche Änderung grün.
+    5. Jeder neue Eintrag ist im Umsetzungsplan mit Begründung genannt
+       (R-ERR-4).
+    6. cargo test läuft grün.
+  - Summary: Zweiter Schritt: Die Fehler beim Laden der SNV-Daten nutzen die
+    gemeinsame Fehlerliste. Für Clients ändert sich nichts.
+
+- `NEW-filterfehler-umstellen` **Filterfehler umstellen und Fehlerkonzept absichern**
+  - Type: Task.
+  - Parent: `NEW-fehler-einheitlich-melden`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Created: 2026-11-13.
+  - Area: VariantFilter / Api / Fehlerbehandlung.
+  - Priority: Normal.
+  - Dependencies: `NEW-ladefehler-umstellen`.
+  - Goal: Die Fehler des Filterns (FilterEngineError, FilterSettingsError)
+    laufen über das gemeinsame Fehler-Enum; die alten Übersetzer sind
+    entfernt und ein Architekturtest sichert das Konzept ab.
+  - Completion criteria: 1. FilterEngineError ist durch Einträge des gemeinsamen Enums ersetzt.
+    2. FilterSettingsError reist als Detailangabe eines Eintrags
+       „Filtereinstellungen ungültig“ mit (Variante A) und liegt am Ort des
+       gemeinsamen Enums.
+    3. In Api gibt es keine Übersetzer je Bereich mehr und keine direkt im
+       Handler gebaute Fehlerantwort für Fehler aus Application.
+    4. Ein Architekturtest in
+       tests/implementation/unit/architecture_rules.rs schlägt fehl, wenn
+       ein Fehler-Enum außerhalb des einen Orts entsteht oder die
+       Übersetzung einen Pauschalzweig hat.
+    5. Die Übergangsklausel in R-ERR-1 ist entfernt (Freigabe des
+       Projektinhabers).
+    6. docs/techdocs/interfaces.md und docs/techdocs/architecture.md
+       beschreiben den Stand.
+    7. Status und Codes von /filterSnvData sind unverändert.
+    8. cargo test läuft grün.
+  - Summary: Letzter Schritt: Auch die Filterfehler nutzen die gemeinsame
+    Fehlerliste, die alten Übersetzungen entfallen, und ein Test verhindert,
+    dass wieder eigene Fehlerlisten entstehen.
