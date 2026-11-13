@@ -7,9 +7,11 @@
 - Open:
   - Freigabe Zuschnitt: Story „Einheitliche Fehler“ unter EPIC-001 mit drei Tasks; TASK-017 wird erster Task mit geändertem Ziel (2026-11-13)
   - Freigabe des neuen Wortlauts von R-ERR-1 samt Übergangsklausel (2026-11-13)
-  - Detailfehler (FilterSettingsError, SnvModelError): eigene Schlüssel je Detail oder ein Schlüssel mit Detailangabe (2026-11-13)
+  - Freigabe der Zusatzregel zum Gruppieren ähnlicher Fehler und der Pflichtlektüre des Fehlerkonzepts (2026-11-13)
   - Ist SnvCacheError::OwnerMismatch (cache.rs:287) im Ladeablauf erreichbar (2026-11-13)
 - Decided:
+  - Detailfehler (FilterSettingsError, SnvModelError): Variante A, je ein Schlüssel mit Detailangabe; Codes bleiben wie heute (2026-11-13)
+  - Das Fehlerkonzept wird in der Architektur verankert, damit es ohne Erinnerung weiter befolgt wird (2026-11-13)
   - Fehlerkonzept: ein gemeinsames Enum als Schlüssel; der Erzeuger wählt den Schlüssel, Api hält genau eine Tabelle Schlüssel → Status, Code, Text; nur Api kennt Status und Code (2026-11-13)
   - Schlüssel fein je Ursache (2026-11-13)
   - Ort: alles in Domain an einem Ort; Aufteilen dort erlaubt, falls das Enum zu groß wird (2026-11-13)
@@ -19,19 +21,21 @@
   - Eigener Task, weil der Befund in TASK-014 außerhalb dessen Auftrags lag (2026-11-13)
 - References: TASK-014 (Notizen, Abschluss); R-ERR-2 in docs/development/architecture.md; src/Api/mod.rs (filter_snv_data, get_snv_cache, filtered_cache_error); src/Application/cache.rs (SnvCacheAccessError); src/Application/filtered_cache.rs (FilteredCacheError); docs/techdocs/interfaces.md
 
-State confirmed after entry 2026-11-13 — Entscheidungen Ort, Feinheit, Zuschnitt (d1bb5a68a19d)
+State confirmed after entry 2026-11-13 — Verankerung in der Architektur, Gruppieren ähnlicher Fehler (e5352b2532ca)
 
-## 2026-11-13 — Entscheidungen Ort, Feinheit, Zuschnitt
+## 2026-11-13 — Verankerung in der Architektur, Gruppieren ähnlicher Fehler
 
 ### Discussed
 
-- Größe erhoben: 9 Fehler-Enums mit rund 45 Varianten in Domain und Application, rund 145 Verwendungen in src, 20 Stellen in Api, die eine Fehlerantwort bauen, dazu Tests und docs/techdocs/interfaces.md. Für einen Task zu breit; Vorschlag der KI: Story unter EPIC-001 mit drei Tasks (1. Enum, Tabelle und Cache-/Owner-Fehler inklusive 403, das ist TASK-017 neu gefasst; 2. Ladefehler; 3. Filterfehler, alte Übersetzer entfernen, Architekturtest, Doku).
-- Zwischenstand während der Story: alte und neue Fehler bestehen nebeneinander; jeder Task endet baubar mit grünen Tests. R-ERR-1 bekommt dafür eine Übergangsklausel.
+- Projektinhaber: Das Vorgehen muss in die Architektur, damit es später ohne Erinnerung befolgt wird. Befürchtung: Die Klausel „neuer Eintrag, wenn kein vorhandener passt“ erzeugt ähnliche Einträge nebeneinander (Beispiel: „Patient konnte nicht geladen werden“, „… nicht aus der DB geladen“, „… wegen falscher PIZ“).
+- KI: Kriterium für einen eigenen Eintrag ist, ob der Aufrufer eine andere Antwort braucht (anderer Status oder andere Meldung bzw. andere Reaktion). Im Beispiel sind die ersten beiden derselbe Eintrag (Unterschied gehört ins Detail); „falsche PIZ“ ist ein eigener Eintrag, weil das ein Fehler des Clients ist (4xx) und kein interner (5xx). „Ähnlich“ lässt sich nicht maschinell prüfen; Absicherung: ein Ort, Kommentar je Eintrag, wann er gilt, und jeder neue Eintrag wird im Umsetzungsplan mit Begründung genannt.
+- Verankerung: R-ERR-1 neu, neue Regel R-ERR-4 zum Gruppieren, Architekturtest, und „Required on use“ für PluginEndpointError, sodass der Hook vor neuem Fehlercode die Beschreibung des Fehlerkonzepts verlangt.
+- „Tabelle in Api“ erklärt: der Nachschlageschritt Schlüssel → Status, Code, Text aus dem Modell des Projektinhabers, technisch eine einzige Funktion.
 
 ### Decided
 
-- Schlüssel fein je Ursache. Alles in Domain an einem Ort. 403 nicht einzeln, sondern über das Enum. R-ERR-1 anpassen.
+- Variante A für Detailfehler. Konzept wird in der Architektur verankert.
 
 ### Open
 
-- Freigaben Zuschnitt und Regeltext; Behandlung der Detailfehler.
+- Freigaben: Zuschnitt (Story, Tasks), Wortlaut R-ERR-1 und R-ERR-4, Pflichtlektüre.
