@@ -306,3 +306,26 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     grün.
   - Summary: Abbruch-Merker des Hosts während Laden und Filtern regelmäßig
     prüfen; zurückgestellt bis zur Klärung am 24.11.
+
+- `NEW-owner-mismatch-403` **Owner-Mismatch der Caches mit Status 403 melden**
+  - Type: Task.
+  - Parent: None.
+  - Status: Open.
+  - Area: VariantFilter / Api / Fehlerbehandlung.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: Alle Endpunkte melden einen Cache-Zugriff auf einen Eintrag eines
+    anderen Benutzers mit einem passenden 4xx-Status (403) statt mit einem
+    pauschalen 500, sodass VariantFilter die Regel R-ERR-2 in
+    docs/development/architecture.md erfüllt und /loadSnvData,
+    /getSnvCache und /filterSnvData sich gleich verhalten.
+  - Completion criteria: /filterSnvData antwortet bei fremdem Cache-Eintrag
+    (snv_cache_owner_mismatch) mit 403 statt 500; die gleiche Prüfung für
+    /getSnvCache (SnvCacheAccessError::OwnerMismatch) und für das
+    Veröffentlichen des Filterergebnisses (FilteredCacheError::OwnerMismatch)
+    ist entschieden und umgesetzt oder begründet ausgenommen; Code und
+    Meldungen für die Fälle stehen in docs/techdocs/interfaces.md; Tests
+    zuerst, je Endpunkt ein Test für den 403-Fall; cargo test läuft grün.
+  - Summary: Ein fremder Cache-Eintrag wird beim Filtern bisher als
+    interner Fehler (500) gemeldet; er soll wie beim Laden mit 403
+    beantwortet werden.
