@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Umgesetzt und verifiziert (Awaiting confirmation): ein einziges src/Domain/, src/Entities/ existiert nicht mehr; Goal und Completion criteria sind vom Projektinhaber am 2026-11-13 in der neuen Fassung freigegeben.
-- Next step: Bestätigung des Projektinhabers; danach Release (Patch) nach Semver-Regeln.
+- Goal/Status: Abgeschlossen, vom Projektinhaber am 2026-11-13 bestätigt: ein einziges src/Domain/, src/Entities/ existiert nicht mehr; Goal und Completion criteria sind vom Projektinhaber am 2026-11-13 in der neuen Fassung freigegeben.
+- Next step: Keiner; Release als Patch 0.9.97.
 - Open: Keine.
 - Decided:
   - Ein einziger Ordner Domain/ für Datentypen (Structs, Enums, auch Request-/Response- und Filtertypen) und die Logik, die sie erzeugt, prüft und umwandelt; Entities nur noch als Begriff (2026-11-13)
@@ -13,7 +13,7 @@
   - Öffentlicher Pfad VariantFilter::Entities entfällt, VariantFilter::Domain ist wieder da, kein Übergangs-Reexport (2026-11-13)
 - References: TASK-014 (Notizen 2026-11-12); docs/development/architecture.md R-LAYER-1/3; docs/EZF-Backend_core_rules/DOMAIN_PLUGIN_COOKBOOK.md Abschnitt 2; tests/implementation/unit/architecture_rules.rs; docs/techdocs/architecture.md
 
-State confirmed after entry 2026-11-13 — Freigabe und Umsetzung (16e8de7f8bb4)
+State confirmed after entry 2026-11-13 — Abschluss (eb578ad24828)
 
 ## 2026-11-12 — Übernahme aus TASK-014 und Codebefund
 
@@ -108,3 +108,17 @@ State confirmed after entry 2026-11-13 — Freigabe und Umsetzung (16e8de7f8bb4)
 ### Open
 
 - Bestätigung des Projektinhabers.
+
+## 2026-11-13 — Abschluss
+
+### Discussed
+
+- Der Projektinhaber bestätigte den Task und beauftragte Release (Patch) und Merge.
+
+### Decided
+
+- TASK-015 Completed; Release als Patch 0.9.97.
+
+### Open
+
+- Open from 2026-11-13 (Bestätigung des Projektinhabers) resolved: bestätigt.

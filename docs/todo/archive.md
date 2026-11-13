@@ -285,3 +285,25 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Architekturregeln aus docs/oldVersions/project-rules.md einzeln
     prüfen und ins Harness-Format übernehmen.
   - Resolution: Vom Projektinhaber am 2026-11-12 bestätigt.
+
+- `TASK-015` **Fachmodell in einem einzigen Domain/ bündeln**
+  - Uid: 7a727168-b2bb-4b73-ba2c-3d3e3bbee0d3.
+  - Type: Task.
+  - Parent: None.
+  - Status: Completed.
+  - Created: 2026-11-12.
+  - Area: VariantFilter / Architektur.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: Datentypen und die Regeln, die sie erzeugen, prüfen und umwandeln,
+    liegen in einem einzigen Ordner src/Domain/ wie im Cookbook des
+    EZF-Backend; src/Entities/ existiert nicht mehr.
+  - Completion criteria: src/Entities/ existiert nicht mehr; alle Importe
+    zeigen auf Domain; cargo test und der Architekturtest laufen grün;
+    architecture.md, Techdocs und README nennen Domain statt Entities (mit
+    Freigabe des Projektinhabers); der öffentliche Pfad
+    VariantFilter::Entities ist durch VariantFilter::Domain ersetzt, ein
+    Übergangs-Reexport ist nicht nötig, Abnehmer bzw. Doku sind geprüft.
+  - Summary: Daten und Fachregeln in einem Ordner Domain/ bündeln, wie im
+    Cookbook des Backends beschrieben.
+  - Resolution: Vom Projektinhaber am 2026-11-13 bestätigt.

@@ -331,24 +331,3 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Ein fremder Cache-Eintrag wird beim Filtern bisher als
     interner Fehler (500) gemeldet; er soll wie beim Laden mit 403
     beantwortet werden.
-
-- `TASK-015` **Fachmodell in einem einzigen Domain/ bündeln**
-  - Uid: 7a727168-b2bb-4b73-ba2c-3d3e3bbee0d3.
-  - Type: Task.
-  - Parent: None.
-  - Status: Awaiting confirmation.
-  - Created: 2026-11-12.
-  - Area: VariantFilter / Architektur.
-  - Priority: Normal.
-  - Dependencies: None.
-  - Goal: Datentypen und die Regeln, die sie erzeugen, prüfen und umwandeln,
-    liegen in einem einzigen Ordner src/Domain/ wie im Cookbook des
-    EZF-Backend; src/Entities/ existiert nicht mehr.
-  - Completion criteria: src/Entities/ existiert nicht mehr; alle Importe
-    zeigen auf Domain; cargo test und der Architekturtest laufen grün;
-    architecture.md, Techdocs und README nennen Domain statt Entities (mit
-    Freigabe des Projektinhabers); der öffentliche Pfad
-    VariantFilter::Entities ist durch VariantFilter::Domain ersetzt, ein
-    Übergangs-Reexport ist nicht nötig, Abnehmer bzw. Doku sind geprüft.
-  - Summary: Daten und Fachregeln in einem Ordner Domain/ bündeln, wie im
-    Cookbook des Backends beschrieben.
