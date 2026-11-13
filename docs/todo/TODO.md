@@ -307,10 +307,12 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Abbruch-Merker des Hosts während Laden und Filtern regelmäßig
     prüfen; zurückgestellt bis zur Klärung am 24.11.
 
-- `NEW-owner-mismatch-403` **Owner-Mismatch der Caches mit Status 403 melden**
+- `TASK-017` **Owner-Mismatch der Caches mit Status 403 melden**
+  - Uid: d9dcaeac-f067-4b2e-be2f-4bd5776f501f.
   - Type: Task.
   - Parent: None.
   - Status: Open.
+  - Created: 2026-11-13.
   - Area: VariantFilter / Api / Fehlerbehandlung.
   - Priority: Normal.
   - Dependencies: None.
