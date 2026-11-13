@@ -16,7 +16,7 @@
   - Fremder Cache-Eintrag liefert an allen Endpunkten 403 variant_filter_owner_mismatch; alle übrigen Status und Codes bleiben (2026-11-13)
   - Tests zuerst, je Endpunkt ein Test für den 403-Fall (2026-11-13)
   - R-ERR-1 neu und R-ERR-4 sind freigegeben und in architecture.md eingetragen (2026-11-13)
-- References: Spec der Story NEW-fehler-einheitlich-melden_spec.md (Konzept, Ist-Zustand, API-Vertrag); Notizen der Story; TASK-014 (Herkunft des Befunds); R-ERR-1, R-ERR-2, R-ERR-4, R-SEC-2, R-SEC-3 in docs/development/architecture.md; src/Api/mod.rs (filter_snv_data, get_snv_cache, cache_error, filtered_cache_error, load_error); src/Application/cache.rs; src/Application/filtered_cache.rs; docs/techdocs/interfaces.md
+- References: Spec der Story STORY-006_spec.md (Konzept, Ist-Zustand, API-Vertrag); Notizen der Story; TASK-014 (Herkunft des Befunds); R-ERR-1, R-ERR-2, R-ERR-4, R-SEC-2, R-SEC-3 in docs/development/architecture.md; src/Api/mod.rs (filter_snv_data, get_snv_cache, cache_error, filtered_cache_error, load_error); src/Application/cache.rs; src/Application/filtered_cache.rs; docs/techdocs/interfaces.md
 
 State confirmed after entry 2026-11-13 — Freigabe, Neufassung des Tasks, Story angelegt (1af86c8735c9)
 
@@ -47,7 +47,7 @@ State confirmed after entry 2026-11-13 — Freigabe, Neufassung des Tasks, Story
 
 - Open aus den vorigen Einträgen erledigt: Zuschnitt (Story mit drei Tasks), Wortlaut der Regeln, Detailfehler (Variante A), Gruppieren.
 - TASK-017 neu gefasst (Titel, Ziel, Abschlusskriterien, Parent). Bisheriger Titel: „Owner-Mismatch der Caches mit Status 403 melden“; die 403-Korrektur bleibt als Abschlusskriterium enthalten.
-- Story NEW-fehler-einheitlich-melden unter EPIC-001 und die Tasks NEW-ladefehler-umstellen und NEW-filterfehler-umstellen angelegt. Das aktuelle Konzept steht in der Spec der Story; dieser Verlauf bleibt als Herleitung hier.
+- Story STORY-006 unter EPIC-001 und die Tasks TASK-018 und TASK-019 angelegt. Das aktuelle Konzept steht in der Spec der Story; dieser Verlauf bleibt als Herleitung hier.
 - docs/development/architecture.md geändert: R-ERR-1 neu gefasst mit Übergangsklausel, R-ERR-4 neu.
 
 ### Open

@@ -310,7 +310,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
 - `TASK-017` **Gemeinsames Fehler-Enum einführen und Cache-/Owner-Fehler umstellen**
   - Uid: d9dcaeac-f067-4b2e-be2f-4bd5776f501f.
   - Type: Task.
-  - Parent: `NEW-fehler-einheitlich-melden`.
+  - Parent: `STORY-006`.
   - Required for parent: Yes.
   - Status: Open.
   - Created: 2026-11-13.
@@ -342,7 +342,8 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     Cache-Fehler nutzen sie. Dadurch wird ein fremder Cache-Eintrag überall
     mit 403 statt 500 beantwortet.
 
-- `NEW-fehler-einheitlich-melden` **Fehler einheitlich melden: ein Schlüssel-Enum, eine Übersetzung**
+- `STORY-006` **Fehler einheitlich melden: ein Schlüssel-Enum, eine Übersetzung**
+  - Uid: b89d231e-dd80-4777-a1c4-01ac4631e95d.
   - Type: Story.
   - Parent: `EPIC-001`.
   - Required for parent: Yes.
@@ -372,9 +373,10 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     (403 oder 500). Künftig gibt es eine gemeinsame Fehlerliste und eine
     einzige Übersetzung in der API.
 
-- `NEW-ladefehler-umstellen` **Ladefehler auf das gemeinsame Fehler-Enum umstellen**
+- `TASK-018` **Ladefehler auf das gemeinsame Fehler-Enum umstellen**
+  - Uid: 68257561-816a-4537-9483-8efbde882a52.
   - Type: Task.
-  - Parent: `NEW-fehler-einheitlich-melden`.
+  - Parent: `STORY-006`.
   - Required for parent: Yes.
   - Status: Open.
   - Created: 2026-11-13.
@@ -398,15 +400,16 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Zweiter Schritt: Die Fehler beim Laden der SNV-Daten nutzen die
     gemeinsame Fehlerliste. Für Clients ändert sich nichts.
 
-- `NEW-filterfehler-umstellen` **Filterfehler umstellen und Fehlerkonzept absichern**
+- `TASK-019` **Filterfehler umstellen und Fehlerkonzept absichern**
+  - Uid: fd55516f-6407-4802-bf27-da595e65ff76.
   - Type: Task.
-  - Parent: `NEW-fehler-einheitlich-melden`.
+  - Parent: `STORY-006`.
   - Required for parent: Yes.
   - Status: Open.
   - Created: 2026-11-13.
   - Area: VariantFilter / Api / Fehlerbehandlung.
   - Priority: Normal.
-  - Dependencies: `NEW-ladefehler-umstellen`.
+  - Dependencies: `TASK-018`.
   - Goal: Die Fehler des Filterns (FilterEngineError, FilterSettingsError)
     laufen über das gemeinsame Fehler-Enum; die alten Übersetzer sind
     entfernt und ein Architekturtest sichert das Konzept ab.
