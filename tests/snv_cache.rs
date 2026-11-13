@@ -1,6 +1,6 @@
 use VariantFilter::{
     Application::cache::{ InMemorySnvCache, SnvCacheError, SnvCacheStore },
-    Entities::{ SnvDataset, SnvRawData },
+    Domain::{ SnvDataset, SnvRawData },
 };
 use uuid::Uuid;
 

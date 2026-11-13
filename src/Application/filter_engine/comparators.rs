@@ -1,6 +1,6 @@
 //! Generic value comparisons shared by the built-in simple filters and the custom filters.
 //! Callers prepare the value (and decide how a missing value is treated); these functions only
-//! compare. Deliberately free of `Entities` wire types.
+//! compare. Deliberately free of the `Domain` contract types.
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum NumberOp<T> {

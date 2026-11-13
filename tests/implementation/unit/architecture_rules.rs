@@ -1,5 +1,5 @@
 //! Checks the mechanically checkable rules of `docs/development/architecture.md`:
-//! R-LAYER-1/2 (import direction), R-ERR-3 (no panics in production code) and
+//! R-LAYER-1/2 (import direction), R-LAYER-3 (model files do not use contract types), R-ERR-3 (no panics in production code) and
 //! R-CONC-3 (no process-wide state).
 //!
 //! The checks read the source files under `src/`. Production code of a file is
@@ -8,17 +8,17 @@
 
 use std::{ collections::BTreeSet, fs, path::{ Path, PathBuf } };
 
-const MODULES: [&str; 5] = ["Api", "Adapters", "Application", "Entities", "Support"];
+const MODULES: [&str; 5] = ["Api", "Adapters", "Application", "Domain", "Support"];
 const SDK: &str = "SDK";
 
 /// Allowed references per owner (R-LAYER-1, R-LAYER-2).
 fn allowed(owner: &str) -> &'static [&'static str] {
     match owner {
         "lib" => &["Api", "Application", SDK],
-        "Api" => &["Api", "Application", "Entities", "Adapters", SDK],
-        "Application" => &["Application", "Entities"],
-        "Adapters" => &["Adapters", "Application", "Entities", "Support", SDK],
-        "Entities" => &["Entities"],
+        "Api" => &["Api", "Application", "Domain", "Adapters", SDK],
+        "Application" => &["Application", "Domain"],
+        "Adapters" => &["Adapters", "Application", "Domain", "Support", SDK],
+        "Domain" => &["Domain"],
         "Support" => &["Support"],
         other => panic!("unknown module owner {other}"),
     }
@@ -111,6 +111,28 @@ fn imports_follow_the_layer_table() {
         }
     }
     report(&violations, "R-LAYER-1/R-LAYER-2");
+}
+
+/// Contract files inside `Domain`; every other `Domain` file is a model/rule file.
+const CONTRACT_FILES: [&str; 2] = ["SnvFilter.rs", "SnvLoad.rs"];
+
+#[test]
+fn domain_rule_files_do_not_use_contract_types() {
+    let mut violations = Vec::new();
+    for file in source_files().into_iter().filter(|file| file.owner == "Domain") {
+        let name = file.path.file_name().and_then(|name| name.to_str()).unwrap_or_default();
+        if name == "mod.rs" || CONTRACT_FILES.contains(&name) {
+            continue;
+        }
+        for (number, line) in &file.lines {
+            for contract in ["SnvFilter", "SnvLoad"] {
+                if line.contains(contract) {
+                    violations.push(format!("{}:{number}: references {contract}", file.path.display()));
+                }
+            }
+        }
+    }
+    report(&violations, "R-LAYER-3");
 }
 
 #[test]

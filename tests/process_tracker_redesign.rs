@@ -6,8 +6,8 @@ use VariantFilter::{
         cache::{ InMemorySnvCache, SnvCacheStore, current_cache_response },
         load::{ SnvLoadError, SnvLoadSource, SnvSourceError, load_snvs_with },
     },
-    Entities::{ SnvDataset, SnvRawData },
-    Entities::SnvLoad::{ LoadSnvDataRequest, SnvLoadStatus },
+    Domain::{ SnvDataset, SnvRawData },
+    Domain::SnvLoad::{ LoadSnvDataRequest, SnvLoadStatus },
 };
 
 struct Source {

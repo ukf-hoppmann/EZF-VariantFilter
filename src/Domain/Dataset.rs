@@ -1,4 +1,4 @@
-use crate::Entities::RawData::{ SnvModelError, SnvRawData };
+use crate::Domain::RawData::{ SnvModelError, SnvRawData };
 use serde::{ Deserialize, Serialize };
 use std::collections::{ BTreeSet, HashMap };
 use uuid::Uuid;

@@ -1,5 +1,5 @@
 use crate::{
-    Entities::{
+    Domain::{
         Annotation::{ AnnotationValuesByName, TypedAnnotationValue, Zygosity },
         Derived::{
             resolve_impact_severity,
@@ -9,7 +9,7 @@ use crate::{
         RawData::SimpleVariantRecord,
         Dataset::SnvDataset,
     },
-    Entities::SnvFilter::{ CustomFilter, SimpleFilterParameter },
+    Domain::SnvFilter::{ CustomFilter, SimpleFilterParameter },
 };
 use super::{
     comparators::{ NumberOp, compare_number, is_one_of, list_intersects_text },

@@ -24,11 +24,11 @@ plugin specification of the backend team is kept as an unchanged copy in
 | Api | Manifest, endpoint dispatch, request validation, mapping of results and errors to SDK responses | `src/Api/` |
 | Application | Load use case with ticket-based publication, SNV and filtered-result caches, filter engine, filter settings | `src/Application/` |
 | Adapters | Molgen database adapter implementing the `SnvLoadSource` port | `src/Adapters/Reading/` |
-| Entities | Request/response and filter contract types, SNV data model, MOI rules, derived-value resolvers | `src/Entities/` |
+| Domain | SNV data model and validation, MOI rules, derived-value resolvers, request/response and filter contract types | `src/Domain/` |
 | Support | Technical helpers (embedded SQL assets) | `src/Support/` |
 | SQL | Query for the SNV payload | `sql/snv_loaded.sql` |
 
-Imports point from Api and Adapters to Application and Entities, never back;
+Imports point from Api and Adapters to Application and Domain, never back;
 only Api, Adapters, and `lib.rs` use the SDK (`PluginContracts`). This is
 checked by `tests/implementation/unit/architecture_rules.rs`.
 
@@ -74,4 +74,4 @@ stale loads cannot overwrite newer data.
 | Plugin structure follows the backend cookbook and the sibling plugins ProcessTracker and PatientMaster | One structure for all backend plugins | TASK-014 notes |
 | Other repositories (EZF-Backend, Plugin-Platform, Plugin-SDK) are never changed from here; nothing is rebuilt locally | The backend is developed largely without AI | TASK-014 notes |
 | Cancellation is checked only at the start of a call until the intended use is clarified (deadline 2026-11-24) | Behavior of the host is not yet clear | TASK-014 notes, TASK-016 |
-| The former `Domain/` is merged into `Entities/`; `ImpactSeverity` exists once (the wire type) | Same structure as the sibling plugins; both types were the same four tags | TASK-015 |
+| Data types and the rules that handle them live together in one `Domain/` (no separate `Entities/`); `ImpactSeverity` exists once, in `Domain/Annotation.rs` | Matches the backend cookbook; a data type and its rules belong together in Rust | TASK-015 |

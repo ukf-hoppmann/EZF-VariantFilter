@@ -28,7 +28,7 @@
 
 `/loadSnvData` akzeptiert JSON mit `patient_ids`. Leere und doppelte Patienten-IDs werden abgewiesen.
 
-`/filterSnvData` verwendet den Filtervertrag aus `src/Entities/SnvFilter.rs`. Aktive Filter werden mit `AND` kombiniert. Simple Filters arbeiten auf den indizierten Varianten; optionale Parent-IDs wählen die unterstützten MOI-Auswertungsmodi.
+`/filterSnvData` verwendet den Filtervertrag aus `src/Domain/SnvFilter.rs`. Aktive Filter werden mit `AND` kombiniert. Simple Filters arbeiten auf den indizierten Varianten; optionale Parent-IDs wählen die unterstützten MOI-Auswertungsmodi.
 
 Ein Cache-Miss wird als `404` gemeldet. Das rohe Browser-Session-Cookie wird weder an das Plugin weitergegeben noch in Responses offengelegt.
 
@@ -152,7 +152,7 @@ VariantFilter/
     ├── Api/
     ├── Adapters/Reading/
     ├── Application/
-    ├── Entities/
+    ├── Domain/
     ├── Support/
     └── lib.rs
 ```

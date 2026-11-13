@@ -26,11 +26,26 @@
 ///
 /// - `annotation_kind`: Determines the kind of annotation based on its name
 /// - `interpret_annotation`: Parses and interprets a raw annotation value into its typed form
+use schemars::JsonSchema;
 use serde::{ Deserialize, Serialize };
 use std::collections::HashMap;
 use uuid::Uuid;
 
 pub const ANNOTATION_TYPE_MAPPING_VERSION: u16 = 1;
+
+/// Impact of a variant on the protein (`HIGH` | `MED` | `LOW` | `MODIFIER`), derived from its
+/// `sequence_ontology` consequence terms. Also the wire value of the impact filter. The
+/// declaration order is part of the published schema, so the type has no ordering; use
+/// `Derived::resolve_impact_severity` to pick the most severe one.
+#[derive(Default, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "UPPERCASE")]
+pub enum ImpactSeverity {
+    #[default]
+    High,
+    Med,
+    Low,
+    Modifier,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

@@ -1,8 +1,8 @@
 use crate::common::{ FixtureBuilder, minimal_settings };
 use VariantFilter::{
     Application::filter_engine::run_filter,
-    Entities::Chromosome,
-    Entities::SnvFilter::ModeOfInheritance,
+    Domain::Chromosome,
+    Domain::SnvFilter::ModeOfInheritance,
 };
 
 #[test]
@@ -216,7 +216,7 @@ fn comp_het_family(
 fn run_comp_het(
     father_carries: Option<(bool, bool)>,
     mother_carries: Option<(bool, bool)>,
-    configure: impl Fn(&mut VariantFilter::Entities::SnvFilter::FilterSettings)
+    configure: impl Fn(&mut VariantFilter::Domain::SnvFilter::FilterSettings)
 ) -> usize {
     let (builder, index_id, father_id, mother_id) = comp_het_family(father_carries, mother_carries);
     let dataset = builder.build();
@@ -256,7 +256,7 @@ fn comp_het_trio_excludes_an_unsourced_pair_without_de_novo() {
 
 #[test]
 fn comp_het_trio_disease_known_requires_father_only_and_mother_only_components() {
-    let both_known = |settings: &mut VariantFilter::Entities::SnvFilter::FilterSettings| {
+    let both_known = |settings: &mut VariantFilter::Domain::SnvFilter::FilterSettings| {
         settings.complex_filter_parameter.paternal_disease_known = true;
         settings.complex_filter_parameter.maternal_disease_known = true;
     };

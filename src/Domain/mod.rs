@@ -1,4 +1,6 @@
-/// Entities module: data types and their rules (core data structures, MOI rules, derived-value resolvers, wire DTOs).
+/// Domain module: the data types of the plugin (Structs and Enums, including the filter and load
+/// contract types) together with the rules that create, validate, and transform them (MOI rules,
+/// derived-value resolvers, dataset building). It imports no other plugin module.
 ///
 /// This module provides three main sub-modules:
 ///
@@ -49,6 +51,7 @@ pub use Annotation::{
     AnnotationKind,
     AnnotationValue,
     AnnotationValuesByName,
+    ImpactSeverity,
     TypedAnnotationValue,
     Zygosity,
     annotation_kind,

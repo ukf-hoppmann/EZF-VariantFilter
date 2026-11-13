@@ -44,15 +44,20 @@ ProcessTracker and PatientMaster.
 | Module | Responsibility | May import | MUST NOT import |
 |---|---|---|---|
 | `lib.rs` | `IPlugin` implementation, `declare_plugin!`, ownership of plugin state | `Api`, cache types of `Application`, SDK | — |
-| `Api` | Manifest, endpoint dispatch, decoding/validation of requests, mapping to SDK responses and errors, wiring of adapters | `Application`, `Entities`, `Adapters`, `PluginContracts` | — |
-| `Application` | Use cases, caches, filter engine; I/O only through port traits defined here | `Entities` | `Api`, `Adapters`, `Support`, `PluginContracts`, `DatabaseContracts` |
-| `Adapters` | Implementations of `Application` ports (database access) | `Application` (ports), `Entities`, `Support`, `PluginContracts`, `DatabaseContracts` | `Api` |
-| `Entities` | Data types and their rules | `std`, `serde`, `chrono`, `uuid` and similar libraries | every other module, the SDK |
+| `Api` | Manifest, endpoint dispatch, decoding/validation of requests, mapping to SDK responses and errors, wiring of adapters | `Application`, `Domain`, `Adapters`, `PluginContracts` | — |
+| `Application` | Use cases, caches, filter engine; I/O only through port traits defined here | `Domain` | `Api`, `Adapters`, `Support`, `PluginContracts`, `DatabaseContracts` |
+| `Adapters` | Implementations of `Application` ports (database access) | `Application` (ports), `Domain`, `Support`, `PluginContracts`, `DatabaseContracts` | `Api` |
+| `Domain` | Data types (structs, enums, including the filter and load contract types) and the rules that create, validate, and transform them | `std`, `serde`, `chrono`, `uuid` and similar libraries | every other module, the SDK |
 | `Support` | Technical helpers without business logic | — | every other module |
 
 - **R-LAYER-1 (MUST):** Imports follow the table above.
   Enforced by: `tests/implementation/unit/architecture_rules.rs`.
 - **R-LAYER-2 (MUST):** `Support` is used only by `Adapters`.
+  Enforced by: `tests/implementation/unit/architecture_rules.rs`.
+- **R-LAYER-3 (MUST):** Inside `Domain`, the model and rule files (all except
+  `SnvFilter.rs` and `SnvLoad.rs`, which hold the request, response, and filter
+  contract types) do not use those contract types. A change of the REST format
+  therefore does not reach the rules.
   Enforced by: `tests/implementation/unit/architecture_rules.rs`.
 
 ### 3. Plugin contract

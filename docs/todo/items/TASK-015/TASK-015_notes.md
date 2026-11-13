@@ -2,21 +2,18 @@
 
 ## State
 
-- Goal/Status: Wieder geöffnet (In progress); die Überführung nach Entities/ war umgesetzt (v0.9.96), der Projektinhaber will aber ein einziges Domain/ statt Entities/ (Cookbook-Name, Daten und Logik zusammen).
-- Next step: Goal und Completion criteria dieses Tasks an das neue Zielbild anpassen (Freigabe des Projektinhabers), dann Umsetzungsplan vorlegen: Entities/ -> Domain/, architecture.md, Techdocs, Architekturtest.
-- Open:
-  - Freigabe der neuen Fassung von Goal und Completion criteria (2026-11-13)
-  - Freigabe der Änderung an docs/development/architecture.md (Tabelle: Zeile Entities wird Domain) (2026-11-13)
-  - Ob Datei Dataset.rs ihren Namen behält und wo ImpactSeverity liegt (SnvFilter.rs oder Fachtyp-Datei) (2026-11-13)
+- Goal/Status: Umgesetzt und verifiziert (Awaiting confirmation): ein einziges src/Domain/, src/Entities/ existiert nicht mehr; Goal und Completion criteria sind vom Projektinhaber am 2026-11-13 in der neuen Fassung freigegeben.
+- Next step: Bestätigung des Projektinhabers; danach Release (Patch) nach Semver-Regeln.
+- Open: Keine.
 - Decided:
-  - Ein einziger Ordner Domain/ für Datentypen (Structs, Enums) und die Logik, die sie erzeugt, prüft und umwandelt; Entities ist nur noch ein Begriff für die reinen Datentypen, kein Ordner (2026-11-13)
-  - Domain/ importiert nichts Internes (Importverbot wie bisher für Entities); Application, Api, Adapters dürfen es nutzen (2026-11-13)
-  - Request-/Response- und Filtertypen (SnvFilter, SnvLoad) liegen mit in Domain/, weil Application sie direkt nutzt; Regeldateien (Moi, Derived) kennen keine Request-/Response-Typen (2026-11-13)
-  - ImpactSeverity bleibt ein einziger Typ; Rangfolge über severity_rank(), kein Ord (2026-11-12)
-  - Kein Übergangs-Reexport pub mod Domain war bei der Entities-Überführung entschieden; für den Rückweg ist der öffentliche Pfad VariantFilter::Domain wieder da, VariantFilter::Entities entfällt (2026-11-13)
-- References: TASK-014 (Notizen 2026-11-12); docs/development/architecture.md R-LAYER-1; docs/EZF-Backend_core_rules/DOMAIN_PLUGIN_COOKBOOK.md Abschnitt 2; tests/implementation/unit/architecture_rules.rs; docs/techdocs/architecture.md
+  - Ein einziger Ordner Domain/ für Datentypen (Structs, Enums, auch Request-/Response- und Filtertypen) und die Logik, die sie erzeugt, prüft und umwandelt; Entities nur noch als Begriff (2026-11-13)
+  - Domain/ importiert nichts Internes; Application, Api, Adapters dürfen es nutzen (R-LAYER-1) (2026-11-13)
+  - R-LAYER-3 (neu): Modell- und Regeldateien in Domain/ nutzen die Vertragstypen SnvFilter und SnvLoad nicht; durch den Architekturtest geprüft (2026-11-13)
+  - ImpactSeverity ist ein einziger Typ in Domain/Annotation.rs (reine Datenstruktur für die Interpretation der Varianten); Rangfolge über severity_rank() in Derived.rs, kein Ord (2026-11-13)
+  - Öffentlicher Pfad VariantFilter::Entities entfällt, VariantFilter::Domain ist wieder da, kein Übergangs-Reexport (2026-11-13)
+- References: TASK-014 (Notizen 2026-11-12); docs/development/architecture.md R-LAYER-1/3; docs/EZF-Backend_core_rules/DOMAIN_PLUGIN_COOKBOOK.md Abschnitt 2; tests/implementation/unit/architecture_rules.rs; docs/techdocs/architecture.md
 
-State confirmed after entry 2026-11-13 — Rückkehr zu Domain/: Wiedereröffnung (4b0e854f7725)
+State confirmed after entry 2026-11-13 — Freigabe und Umsetzung (16e8de7f8bb4)
 
 ## 2026-11-12 — Übernahme aus TASK-014 und Codebefund
 
@@ -91,3 +88,23 @@ State confirmed after entry 2026-11-13 — Rückkehr zu Domain/: Wiedereröffnun
 
 - Neue Fassung von Goal und Completion criteria: Goal: Datentypen und die Regeln, die sie erzeugen, prüfen und umwandeln, liegen in einem einzigen Ordner src/Domain/ wie im Cookbook; src/Entities/ existiert nicht mehr. Completion criteria: src/Entities/ existiert nicht mehr; alle Importe zeigen auf Domain; cargo test und der Architekturtest laufen grün; architecture.md, Techdocs und README nennen Domain statt Entities (mit Freigabe des Projektinhabers); der öffentliche Pfad VariantFilter::Entities ist geprüft, Abnehmer bzw. Doku angepasst.
 - ImpactSeverity: Fragen des Projektinhabers (Datentyp, gehört er nicht einfach zu den Entities?) beantwortet; Platzierung noch offen.
+
+## 2026-11-13 — Freigabe und Umsetzung
+
+### Discussed
+
+- Der Projektinhaber gab die neue Fassung von Goal und Completion criteria und die Anpassung von architecture.md frei und beauftragte Planung und Umsetzung in einem Zug; den Ort von ImpactSeverity überließ er mir (reine Datenstruktur für die Interpretation der Varianten).
+- ImpactSeverity: Die Fragen „ist das nicht eine Entity, ein Datentyp?“ bestätigt; das Problem bestand nur durch die Zweiteilung (Logik in Derived.rs nutzte einen Typ aus der Vertragsdatei SnvFilter.rs). Platz: Annotation.rs, weil dort die Typen für die Interpretation der Annotationen liegen (Zygosity, AnnotationKind); Derived.rs und SnvFilter.rs verwenden ihn von dort.
+- Plan (Abschnitte, jeweils mit grünem cargo test): 1. Rename Entities -> Domain (Ordner, Importe, Kommentare, Architekturtest-Tabelle); 2. ImpactSeverity nach Annotation.rs; 3. R-LAYER-3 als Regel und Test (Test ändert sich nicht rückwirkend: er prüft, dass Modelldateien SnvFilter/SnvLoad nicht nutzen); 4. architecture.md, Techdocs, README; 5. Integration.
+- Verifikation: cargo test mit denselben Testzahlen wie vorher plus dem neuen Architekturtest; der neue Test wurde mit einer absichtlichen Verletzung in Moi.rs rot gesehen und danach zurückgenommen.
+
+### Decided
+
+- Open from 2026-11-13 (Freigabe Goal/Criteria) resolved: freigegeben; der Titel des Tasks wurde auf „Fachmodell in einem einzigen Domain/ bündeln“ angepasst.
+- Open from 2026-11-13 (Freigabe architecture.md) resolved: freigegeben und umgesetzt (Tabelle: Zeile Domain, neue Regel R-LAYER-3).
+- Open from 2026-11-13 (Ort von ImpactSeverity) resolved: Domain/Annotation.rs.
+- Status Awaiting confirmation; Completed setzt der Projektinhaber.
+
+### Open
+
+- Bestätigung des Projektinhabers.

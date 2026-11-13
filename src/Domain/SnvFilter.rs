@@ -5,8 +5,8 @@
 /// structural (de)serialization, `JsonSchema` for Swagger, and simple derive-based equality.
 /// Business validation (operator arity, datatype matching, parent-role constraints, ...) is
 /// implemented in `Plugins/VariantFilter/src/Application/filter_settings.rs`, which is allowed
-/// to depend on these DTOs; the other `Entities` modules (`Moi`, `Derived`, ...) hold the pure
-/// data model and rules.
+/// to depend on these DTOs. Like the other `Domain` modules they are plain data types; the
+/// impact classification used in `impact_set` is `Annotation::ImpactSeverity`.
 ///
 /// # Structures
 ///
@@ -25,6 +25,7 @@
 /// - [`CustomFilterDataType`]: the typed value kinds a `CustomFilter` may compare.
 /// - [`CustomFilterOperator`]: the first supported operator set.
 /// - [`CustomFilterValue`]: one typed comparison value.
+use super::Annotation::ImpactSeverity;
 use schemars::JsonSchema;
 use serde::{ Deserialize, Serialize };
 use serde_json::Value;
@@ -37,16 +38,6 @@ pub enum ModeOfInheritance {
     Dom,
     Rec,
     CompHet,
-}
-
-#[derive(Default, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "UPPERCASE")]
-pub enum ImpactSeverity {
-    #[default]
-    High,
-    Med,
-    Low,
-    Modifier,
 }
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

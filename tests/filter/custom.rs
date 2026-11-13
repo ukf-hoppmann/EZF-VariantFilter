@@ -1,8 +1,8 @@
 use crate::common::{ FixtureBuilder, minimal_settings };
 use VariantFilter::{
     Application::filter_engine::run_filter,
-    Entities::Chromosome,
-    Entities::SnvFilter::{
+    Domain::Chromosome,
+    Domain::SnvFilter::{
         CustomFilter,
         CustomFilterDataType,
         CustomFilterOperator,

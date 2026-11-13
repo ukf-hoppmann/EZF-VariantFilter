@@ -1,10 +1,8 @@
 /// Loading-time-derived simple-filter values (`EZF-EFI-T-008`), isolated behind resolver
 /// functions so a later native column can replace them without changing filter evaluation (see
 /// "Derived simple-filter values" in `docs/guides/variant-filter-contract.md`).
-///
-/// Uses the wire-contract [`ImpactSeverity`] directly: it is the same four-tag classification.
 
-use super::SnvFilter::ImpactSeverity;
+use super::Annotation::ImpactSeverity;
 
 /// Rank used to pick the most severe consequence; higher is more severe. The enum itself has no
 /// ordering because its declaration order is part of the published wire schema.

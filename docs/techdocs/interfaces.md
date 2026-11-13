@@ -48,7 +48,7 @@ a status, a stable `code`, a user message, and an optional diagnostic detail.
 
 ## POST /filterSnvData
 
-- Purpose: evaluate `FilterSettings` (`src/Entities/SnvFilter.rs`) against
+- Purpose: evaluate `FilterSettings` (`src/Domain/SnvFilter.rs`) against
   the cached dataset; active filters are combined with AND.
 - Input: JSON `FilterSettings`.
 - Output: `200` with the filtered rows.

@@ -43,7 +43,7 @@ use crate::{
         },
         load::{ SnvLoadError, load_snvs_with },
     },
-    Entities::{
+    Domain::{
         SnvFilter::{ FilterResultResponse, FilterSettings },
         SnvLoad::{ LoadSnvDataRequest, SnvCacheResponse },
     },

@@ -1,5 +1,5 @@
 use VariantFilter::{
-    Entities::{
+    Domain::{
         AnalysisRecord,
         AnalysisSpecificVariantRecord,
         AnnotationKind,
@@ -23,7 +23,7 @@ use VariantFilter::{
         annotation_kind,
         interpret_annotation,
     },
-    Entities::SnvLoad::{ LoadSnvDataRequest, SnvCacheResponse, SnvLoadStatus },
+    Domain::SnvLoad::{ LoadSnvDataRequest, SnvCacheResponse, SnvLoadStatus },
 };
 use chrono::{ NaiveDate, NaiveDateTime };
 use serde_json::json;

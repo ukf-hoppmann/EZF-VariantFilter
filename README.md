@@ -28,7 +28,7 @@
 
 `/loadSnvData` accepts JSON with a `patient_ids` array. Empty and duplicate patient-ID lists are rejected.
 
-`/filterSnvData` accepts the typed filter contract from `src/Entities/SnvFilter.rs`. Active filters are combined with `AND`. Simple filters operate on the indexed variants; optional parent identifiers select the supported MOI evaluation modes.
+`/filterSnvData` accepts the typed filter contract from `src/Domain/SnvFilter.rs`. Active filters are combined with `AND`. Simple filters operate on the indexed variants; optional parent identifiers select the supported MOI evaluation modes.
 
 A cache miss is reported as `404`. The raw browser session cookie is never exposed in the response or sent to the plugin.
 
@@ -152,7 +152,7 @@ VariantFilter/
     ├── Api/
     ├── Adapters/Reading/
     ├── Application/
-    ├── Entities/
+    ├── Domain/
     ├── Support/
     └── lib.rs
 ```

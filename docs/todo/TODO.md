@@ -332,23 +332,23 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     interner Fehler (500) gemeldet; er soll wie beim Laden mit 403
     beantwortet werden.
 
-- `TASK-015` **Domain/ in Entities/ überführen**
+- `TASK-015` **Fachmodell in einem einzigen Domain/ bündeln**
   - Uid: 7a727168-b2bb-4b73-ba2c-3d3e3bbee0d3.
   - Type: Task.
   - Parent: None.
-  - Status: In progress.
+  - Status: Awaiting confirmation.
   - Created: 2026-11-12.
   - Area: VariantFilter / Architektur.
   - Priority: Normal.
   - Dependencies: None.
-  - Goal: Die Typen und Regeln aus src/Domain/ in src/Entities/ überführen,
-    sodass VariantFilter dieselbe Plugin-Struktur wie ProcessTracker und
-    PatientMaster im EZF-Backend hat und die Übergangsausnahme für Domain/
-    in docs/development/architecture.md entfallen kann.
-  - Completion criteria: src/Domain/ existiert nicht mehr; alle Importe
-    zeigen auf Entities; cargo test und der Architekturtest laufen grün;
-    die Domain-Ausnahme ist aus architecture.md entfernt (mit Freigabe des
-    Projektinhabers); öffentliche Pfade (pub mod Domain) sind geprüft und
-    Abnehmer bzw. Doku angepasst.
-  - Summary: src/Domain/ in src/Entities/ zusammenführen, damit VariantFilter
-    dieselbe Struktur wie die Schwester-Plugins hat.
+  - Goal: Datentypen und die Regeln, die sie erzeugen, prüfen und umwandeln,
+    liegen in einem einzigen Ordner src/Domain/ wie im Cookbook des
+    EZF-Backend; src/Entities/ existiert nicht mehr.
+  - Completion criteria: src/Entities/ existiert nicht mehr; alle Importe
+    zeigen auf Domain; cargo test und der Architekturtest laufen grün;
+    architecture.md, Techdocs und README nennen Domain statt Entities (mit
+    Freigabe des Projektinhabers); der öffentliche Pfad
+    VariantFilter::Entities ist durch VariantFilter::Domain ersetzt, ein
+    Übergangs-Reexport ist nicht nötig, Abnehmer bzw. Doku sind geprüft.
+  - Summary: Daten und Fachregeln in einem Ordner Domain/ bündeln, wie im
+    Cookbook des Backends beschrieben.

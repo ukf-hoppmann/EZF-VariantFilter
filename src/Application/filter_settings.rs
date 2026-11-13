@@ -1,8 +1,8 @@
 /// Structural validation for the `FilterSettings` REST contract (`EZF-EFI-T-007`).
 ///
-/// This is placed in `Application`: it operates directly on the `Entities::SnvFilter` wire DTOs.
+/// This is placed in `Application`: it operates directly on the `Domain::SnvFilter` wire DTOs.
 /// It mirrors the existing precedent in
-/// `Application/load.rs`, where `SnvLoadError` validates `Entities::Data::SnvLoad` types
+/// `Application/load.rs`, where `SnvLoadError` validates `Domain::Data::SnvLoad` types
 /// directly for the same reason.
 ///
 /// # Scope
@@ -17,7 +17,7 @@
 /// selecting the index as a parent or the same patient twice is tolerated but semantically
 /// invalid) is out of scope here and belongs to the filter engine (`EZF-EFI-T-008`), which has
 /// access to the cache.
-use crate::Entities::SnvFilter::{
+use crate::Domain::SnvFilter::{
     CustomFilter,
     CustomFilterDataType,
     CustomFilterOperator,
@@ -262,7 +262,7 @@ fn numeric_value(value: &CustomFilterValue) -> Option<f64> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Entities::SnvFilter::{
+    use crate::Domain::SnvFilter::{
         ComplexFilterParameter,
         ModeOfInheritance,
         SimpleFilterParameter,

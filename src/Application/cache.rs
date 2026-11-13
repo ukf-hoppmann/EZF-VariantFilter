@@ -5,8 +5,8 @@
 /// an in-flight load is never evicted.
 use crate::{
     Application::cache_policy::CachePolicy,
-    Entities::SnvDataset,
-    Entities::SnvLoad::{ SnvCacheResponse, SnvLoadStatus, SnvLoadTicket },
+    Domain::SnvDataset,
+    Domain::SnvLoad::{ SnvCacheResponse, SnvLoadStatus, SnvLoadTicket },
 };
 use chrono::{ NaiveDateTime, Utc };
 use std::{
@@ -407,7 +407,7 @@ pub fn current_cache_response(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Entities::SnvLoad::SnvLoadTicket;
+    use crate::Domain::SnvLoad::SnvLoadTicket;
     use std::thread;
 
     fn empty_dataset() -> SnvDataset {

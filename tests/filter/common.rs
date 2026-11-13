@@ -1,5 +1,5 @@
 use VariantFilter::{
-    Entities::{
+    Domain::{
         AnalysisRecord,
         AnalysisSpecificVariantRecord,
         AnnotationMapKey,
@@ -18,7 +18,7 @@ use VariantFilter::{
         SnvDataset,
         VariantType,
     },
-    Entities::SnvFilter::{
+    Domain::SnvFilter::{
         ComplexFilterParameter,
         FilterSettings,
         ModeOfInheritance,

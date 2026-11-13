@@ -1,6 +1,6 @@
 use VariantFilter::{
     Application::load::{ build_not_loaded_response, selection_warnings },
-    Entities::SnvLoad::{
+    Domain::SnvLoad::{
         AnalysisSelection,
         SnvLoadCommand,
         SnvLoadStatus,

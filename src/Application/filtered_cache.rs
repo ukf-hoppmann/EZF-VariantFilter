@@ -5,7 +5,7 @@
 /// because filter publication is atomic.
 use crate::{
     Application::cache_policy::CachePolicy,
-    Entities::RawData::SnvRawData,
+    Domain::RawData::SnvRawData,
 };
 use chrono::{ NaiveDateTime, Utc };
 use std::{

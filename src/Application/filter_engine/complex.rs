@@ -1,11 +1,11 @@
 use crate::{
-    Entities::{
+    Domain::{
         Annotation::AnnotationValuesByName,
         Moi::{ self, FamilyEvidence, MoiOptions, SnvKey, ZygosityCall, classify_presence },
         RawData::SimpleVariantRecord,
         Dataset::VariantMap,
     },
-    Entities::SnvFilter::{ ComplexFilterParameter, ModeOfInheritance },
+    Domain::SnvFilter::{ ComplexFilterParameter, ModeOfInheritance },
 };
 use super::simple::{ ReducedVariant, extract_zygosity };
 use std::collections::{ BTreeSet, HashMap };

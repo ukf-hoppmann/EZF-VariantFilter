@@ -1,4 +1,4 @@
-use crate::Entities::RawData::{ SimpleVariantRecord, SnvRawData };
+use crate::Domain::RawData::{ SimpleVariantRecord, SnvRawData };
 use std::collections::{ BTreeSet, HashMap };
 use uuid::Uuid;
 

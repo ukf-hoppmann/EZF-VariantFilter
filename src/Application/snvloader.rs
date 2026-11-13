@@ -25,7 +25,7 @@ use serde_json::{ Map, Value };
 use std::{ collections::{ HashMap, HashSet }, fmt };
 use uuid::Uuid;
 
-use crate::Entities::SnvLoad::{ AnalysisSelection, SnvLoadReadResult };
+use crate::Domain::SnvLoad::{ AnalysisSelection, SnvLoadReadResult };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SnvLoadReadError {
