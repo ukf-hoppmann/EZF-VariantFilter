@@ -3,34 +3,35 @@
 ## State
 
 - Goal/Status: Offen; Befund aus TASK-014 erfasst, Umfang (drei Stellen) im Code erhoben, noch nicht umgesetzt.
-- Next step: Projektinhaber entscheidet über das Fehlerkonzept (gemeinsames Fehler-Enum, Ort, Art der Übersetzung nach HTTP) und über die Änderung von R-ERR-1; danach Umsetzungsplan mit Tests zuerst.
+- Next step: Projektinhaber gibt den Zuschnitt (neue Story mit drei Tasks, TASK-017 als erster Task neu gefasst) und den neuen Text von R-ERR-1 frei; danach Items anlegen, Regel ändern, Umsetzungsplan für den ersten Task.
 - Open:
-  - Ort des Enums: Domain (Wunsch Projektinhaber) oder Fachfehler in Domain und technische Ursachen in Application (2026-11-13)
-  - Schlüssel fein (je Ursache, z. B. „Cache gehört anderem Benutzer“) oder grob (je Art, z. B. „kein Zugriff“); Empfehlung fein (2026-11-13)
-  - R-ERR-1 umformulieren (braucht Freigabe des Projektinhabers) (2026-11-13)
-  - Enum in TASK-017 umsetzen oder als eigener Folge-Task; TASK-017 dann nur 403-Korrektur (2026-11-13)
-  - Ist SnvCacheError::OwnerMismatch (cache.rs:287) im Ladeablauf erreichbar und damit ein vierter Fall (2026-11-13)
+  - Freigabe Zuschnitt: Story „Einheitliche Fehler“ unter EPIC-001 mit drei Tasks; TASK-017 wird erster Task mit geändertem Ziel (2026-11-13)
+  - Freigabe des neuen Wortlauts von R-ERR-1 samt Übergangsklausel (2026-11-13)
+  - Detailfehler (FilterSettingsError, SnvModelError): eigene Schlüssel je Detail oder ein Schlüssel mit Detailangabe (2026-11-13)
+  - Ist SnvCacheError::OwnerMismatch (cache.rs:287) im Ladeablauf erreichbar (2026-11-13)
 - Decided:
   - Fehlerkonzept: ein gemeinsames Enum als Schlüssel; der Erzeuger wählt den Schlüssel, Api hält genau eine Tabelle Schlüssel → Status, Code, Text; nur Api kennt Status und Code (2026-11-13)
-  - Umfang: alle drei Stellen (/filterSnvData, /getSnvCache, Veröffentlichen des Filterergebnisses) werden auf 403 umgestellt (2026-11-13)
-  - Ein gemeinsamer Code variant_filter_owner_mismatch für alle Stellen (2026-11-13)
-  - Eigener Task, weil der Befund in TASK-014 außerhalb dessen Auftrags lag und sonst nicht verfolgt würde (2026-11-13)
+  - Schlüssel fein je Ursache (2026-11-13)
+  - Ort: alles in Domain an einem Ort; Aufteilen dort erlaubt, falls das Enum zu groß wird (2026-11-13)
+  - Die 403-Korrektur wird nicht einzeln umgesetzt, sondern durch das Enum abgelöst (2026-11-13)
+  - R-ERR-1 wird angepasst; Wortlaut zur Freigabe vorgelegt (2026-11-13)
+  - Umfang: alle drei Stellen werden auf 403 umgestellt, gemeinsamer Code variant_filter_owner_mismatch (2026-11-13)
+  - Eigener Task, weil der Befund in TASK-014 außerhalb dessen Auftrags lag (2026-11-13)
 - References: TASK-014 (Notizen, Abschluss); R-ERR-2 in docs/development/architecture.md; src/Api/mod.rs (filter_snv_data, get_snv_cache, filtered_cache_error); src/Application/cache.rs (SnvCacheAccessError); src/Application/filtered_cache.rs (FilteredCacheError); docs/techdocs/interfaces.md
 
-State confirmed after entry 2026-11-13 — Fehlerkonzept: Schlüssel im Enum, Tabelle in Api (d718931e28fc)
+State confirmed after entry 2026-11-13 — Entscheidungen Ort, Feinheit, Zuschnitt (d1bb5a68a19d)
 
-## 2026-11-13 — Fehlerkonzept: Schlüssel im Enum, Tabelle in Api
+## 2026-11-13 — Entscheidungen Ort, Feinheit, Zuschnitt
 
 ### Discussed
 
-- Projektinhaber: Der Host (Core) liegt außerhalb des Scopes und wird akzeptiert; innerhalb des Plugins regeln wir es selbst. Vorstellung: Fehler → Schlüssel aus dem Enum → Api schlägt zum Schlüssel den festen Wert nach (Status, Code, Text) und gibt ihn zurück. Nur der Schlüssel ist dem Erzeuger bekannt, nur Api kennt Status und Code.
-- KI: Das ist dasselbe wie eine Übersetzung in Api, aber einmal für das ganze Modul statt je Bereich; die Zwischenstufe „Fehlerart“ aus dem vorigen Eintrag entfällt. Die Tabelle darf keinen Pauschalzweig haben, damit jeder neue Schlüssel einen Wert bekommen muss.
-- Hinweise der KI: Schlüssel fein je Ursache statt grob je Art, sonst werden Texte und Codes zu ungenau; vorhandene Codes aus docs/techdocs/interfaces.md als Werte beibehalten, sonst ändert sich der API-Vertrag; manche Fehler tragen eine Detailangabe (z. B. welche Einstellung ungültig ist), die der Schlüssel mitführen können muss, ohne Patienten- oder Variantendaten (R-SEC-2).
+- Größe erhoben: 9 Fehler-Enums mit rund 45 Varianten in Domain und Application, rund 145 Verwendungen in src, 20 Stellen in Api, die eine Fehlerantwort bauen, dazu Tests und docs/techdocs/interfaces.md. Für einen Task zu breit; Vorschlag der KI: Story unter EPIC-001 mit drei Tasks (1. Enum, Tabelle und Cache-/Owner-Fehler inklusive 403, das ist TASK-017 neu gefasst; 2. Ladefehler; 3. Filterfehler, alte Übersetzer entfernen, Architekturtest, Doku).
+- Zwischenstand während der Story: alte und neue Fehler bestehen nebeneinander; jeder Task endet baubar mit grünen Tests. R-ERR-1 bekommt dafür eine Übergangsklausel.
 
 ### Decided
 
-- Konzept wie im Kopf: gemeinsames Enum als Schlüssel, eine Tabelle in Api.
+- Schlüssel fein je Ursache. Alles in Domain an einem Ort. 403 nicht einzeln, sondern über das Enum. R-ERR-1 anpassen.
 
 ### Open
 
-- Feinheit der Schlüssel; Ort des Enums; R-ERR-1; Zuschnitt TASK-017 oder Folge-Task.
+- Freigaben Zuschnitt und Regeltext; Behandlung der Detailfehler.
