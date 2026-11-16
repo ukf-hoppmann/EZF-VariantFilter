@@ -2,7 +2,7 @@
 
 <!-- Public interfaces only: API, CLI, file formats, hooks, events. -->
 
-The error handling and the filter contract have interface docs in
+The error handling, the load, and the filter contract have interface docs in
 `docs/development/interfaces/`; the other interfaces are described here in full. Endpoints are declared in the plugin manifest
 (`src/Api/mod.rs`) and published by the backend below its base path; the
 backend adds authentication. All errors are `PluginEndpointError` values with
@@ -24,7 +24,9 @@ translates each entry once to status, code, and message; see
 ## POST /loadSnvData
 
 - Purpose: load the SNV data of the given patients into the cache of the
-  caller's session. A failed load keeps the previously loaded dataset.
+  caller's session. A failed load keeps the previously loaded dataset. Response fields, warnings,
+  and the atomic publication are defined in the
+  [load interface](../development/interfaces/snv-load.md).
 - Input: JSON `{ "patient_ids": [<uuid>, …] }`, not empty, no duplicates.
 - Output: `200` with `SnvLoadResponse` (status, variant count, annotation
   names, warnings, duration). Patients without an analysis give status
