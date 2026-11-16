@@ -75,39 +75,7 @@ The plugin never receives:
 
 ## Bounded in-memory caches
 
-### SNV cache
-
-| Limit | Default |
-| --- | ---: |
-| Idle TTL | `30 min` |
-| Maximum sessions | `16` |
-| Estimated resident memory | `256 MiB` |
-
-Environment:
-
-```text
-VARIANT_FILTER_SNV_CACHE_TTL_SECS
-VARIANT_FILTER_SNV_CACHE_MAX_SESSIONS
-VARIANT_FILTER_SNV_CACHE_MAX_BYTES
-```
-
-### Filtered-result cache
-
-| Limit | Default |
-| --- | ---: |
-| Idle TTL | `10 min` |
-| Maximum sessions | `16` |
-| Estimated resident memory | `128 MiB` |
-
-Environment:
-
-```text
-VARIANT_FILTER_FILTERED_CACHE_TTL_SECS
-VARIANT_FILTER_FILTERED_CACHE_MAX_SESSIONS
-VARIANT_FILTER_FILTERED_CACHE_MAX_BYTES
-```
-
-Both caches use bounded session counts and memory budgets. Eviction is least-recently-used among eligible inactive sessions, and in-flight SNV loads are protected from eviction. Each `VariantFilter` instance owns its own instances of both caches, so PluginHost instances do not share SNV or filtered results. `on_session_closed` removes the session from both caches, and `on_unload` clears both caches completely.
+The SNV cache and the filtered-result cache are bounded per plugin instance by idle TTL, session count, and memory budget; limits and their environment variables are listed in [Configuration](docs/techdocs/configuration.md). Eviction is least-recently-used among eligible inactive sessions, and in-flight SNV loads are protected from eviction. Each `VariantFilter` instance owns its own instances of both caches, so PluginHost instances do not share SNV or filtered results. `on_session_closed` removes the session from both caches, and `on_unload` clears both caches completely.
 
 ## Lifecycle
 

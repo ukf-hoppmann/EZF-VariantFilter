@@ -75,39 +75,7 @@ Das Plugin erhält niemals:
 
 ## Begrenzte In-Memory-Caches
 
-### SNV-Cache
-
-| Limit | Standard |
-| --- | ---: |
-| Idle-TTL | `30 min` |
-| Maximale Sessions | `16` |
-| geschätzter Resident-Memory | `256 MiB` |
-
-Umgebung:
-
-```text
-VARIANT_FILTER_SNV_CACHE_TTL_SECS
-VARIANT_FILTER_SNV_CACHE_MAX_SESSIONS
-VARIANT_FILTER_SNV_CACHE_MAX_BYTES
-```
-
-### Filterergebnis-Cache
-
-| Limit | Standard |
-| --- | ---: |
-| Idle-TTL | `10 min` |
-| Maximale Sessions | `16` |
-| geschätzter Resident-Memory | `128 MiB` |
-
-Umgebung:
-
-```text
-VARIANT_FILTER_FILTERED_CACHE_TTL_SECS
-VARIANT_FILTER_FILTERED_CACHE_MAX_SESSIONS
-VARIANT_FILTER_FILTERED_CACHE_MAX_BYTES
-```
-
-Beide Caches besitzen Begrenzungen für Session-Anzahl und Memory-Budget. Die Eviction erfolgt LRU-basiert unter geeigneten inaktiven Sessions; aktive SNV-Loads werden nicht verdrängt. Jeder `VariantFilter` besitzt eigene Instanzen beider Caches; PluginHost-Instanzen teilen daher keine SNV- oder Filterergebnisse. `on_session_closed` entfernt die Session aus beiden Caches, und `on_unload` leert beide vollständig.
+SNV-Cache und Filterergebnis-Cache sind pro Plugin-Instanz nach Idle-TTL, Session-Anzahl und Memory-Budget begrenzt; die Limits und ihre Umgebungsvariablen stehen in der [Konfiguration](docs/techdocs/configuration.md). Die Eviction erfolgt LRU-basiert unter geeigneten inaktiven Sessions; aktive SNV-Loads werden nicht verdrängt. Jeder `VariantFilter` besitzt eigene Instanzen beider Caches; PluginHost-Instanzen teilen daher keine SNV- oder Filterergebnisse. `on_session_closed` entfernt die Session aus beiden Caches, und `on_unload` leert beide vollständig.
 
 ## Lifecycle
 

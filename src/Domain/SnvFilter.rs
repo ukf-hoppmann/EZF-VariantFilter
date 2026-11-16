@@ -1,4 +1,4 @@
-/// Wire-format contract for the SNV filter request (`EZF-EFI-T-007`).
+/// Wire-format contract for the SNV filter request (`TASK-008`).
 ///
 /// This module defines the typed `FilterSettings` POST payload described in
 /// `docs/guides/variant-filter-contract.md`. It is the transport/REST-facing DTO layer only:
@@ -147,7 +147,7 @@ pub struct FilterSettings {
 
 /// The filter response. Keeps the unfiltered variant *shape* (`raw_data` has the same structure
 /// `SnvCacheResponse::raw_data` does) but contains only the variants that survived filtering;
-/// pagination over this result is a separate later concern (`EZF-EFI-T-009`).
+/// pagination over this result is a separate later concern (`TASK-010`).
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct FilterResultResponse {
     pub kept_variant_count: usize,

@@ -1,4 +1,4 @@
-/// Structural validation for the `FilterSettings` REST contract (`EZF-EFI-T-007`).
+/// Structural validation for the `FilterSettings` REST contract (`TASK-008`).
 ///
 /// This is placed in `Application`: it operates directly on the `Domain::SnvFilter` wire DTOs.
 /// It mirrors the existing precedent in
@@ -15,7 +15,7 @@
 ///
 /// Validation that requires the loaded patient cache (parent UUIDs must name loaded patients;
 /// selecting the index as a parent or the same patient twice is tolerated but semantically
-/// invalid) is out of scope here and belongs to the filter engine (`EZF-EFI-T-008`), which has
+/// invalid) is out of scope here and belongs to the filter engine (`TASK-009`), which has
 /// access to the cache.
 use crate::Domain::{
     FilterSettingsError,

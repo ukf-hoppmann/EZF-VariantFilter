@@ -1,4 +1,4 @@
-/// Loading-time-derived simple-filter values (`EZF-EFI-T-008`), isolated behind resolver
+/// Loading-time-derived simple-filter values (`TASK-009`), isolated behind resolver
 /// functions so a later native column can replace them without changing filter evaluation (see
 /// "Derived simple-filter values" in `docs/guides/variant-filter-contract.md`).
 
