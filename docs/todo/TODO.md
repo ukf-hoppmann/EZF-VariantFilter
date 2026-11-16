@@ -343,7 +343,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Type: Task.
   - Parent: `STORY-006`.
   - Required for parent: Yes.
-  - Status: Open.
+  - Status: In progress.
   - Created: 2026-11-13.
   - Area: VariantFilter / Api / Fehlerbehandlung.
   - Priority: Normal.
