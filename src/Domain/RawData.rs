@@ -270,6 +270,17 @@ pub struct SnvRawData {
 }
 
 impl SnvRawData {
+    /// Checks the identity and the relationships of all records. Fails with the first of:
+    ///
+    /// - a UUID map key differs from the record's primary key;
+    /// - a composite map key differs from the foreign keys stored in its record;
+    /// - a required patient, sample, sequence, analysis, variant, occurrence, or annotation
+    ///   reference is missing;
+    /// - an occurrence cannot be resolved to exactly one `simple_variants` record.
+    ///
+    /// The error names the broken relationship and keeps the IDs involved. Whether every
+    /// analysis belongs to a patient is checked when the variant map is built
+    /// (`SnvDataset::try_from_raw_data`).
     pub fn validate(&self) -> Result<(), SnvModelError> {
         macro_rules! validate_record_keys {
             ($records:expr, $table:literal) => {

@@ -94,6 +94,14 @@ pub fn annotation_kind(name: &str) -> AnnotationKind {
     }
 }
 
+/// Interprets one raw annotation value according to its name (`annotation_kind`).
+///
+/// All annotations are loaded by name; there is no closed list, and unknown names stay
+/// strings. The raw value is kept byte for byte and is never rewritten, also when the
+/// interpretation fails (`interpreted_value` is then `None`). Several records with the same
+/// name stay separate values in the vector of `AnnotationValuesByName`. Boolean accepts
+/// `true`, `false`, `1`, `0` (case-insensitive); boolean, integer, and zygosity are read from
+/// the trimmed value. A change of the mapping increments `ANNOTATION_TYPE_MAPPING_VERSION`.
 pub fn interpret_annotation(annotation_id: Uuid, name: &str, raw_value: &str) -> AnnotationValue {
     let kind = annotation_kind(name);
     let normalized = raw_value.trim();

@@ -57,6 +57,19 @@ flowchart LR
 3. `POST /filterSnvData`: evaluates `FilterSettings` against the cached
    dataset and caches the result per session and settings.
 
+## Data model
+
+One load is held as two related structures (`src/Domain/`): `SnvRawData`, the
+authoritative record set aligned with the MolgenDB tables (patients, samples,
+sequences, analyses, variants, occurrences, annotations and their mapping
+tables), and `VariantMap`, a derived index `variant → patient → occurrences`
+that holds IDs only. `SnvDataset::try_from_raw_data` validates the records
+before it builds the index, so a dataset exists only complete and consistent;
+the load use case publishes it atomically. Annotations are loaded by name
+without a closed list; the raw value is always kept, and known names get a
+typed interpretation (`Annotation.rs`). The model changes nothing in
+MolgenDB.
+
 ## State and storage
 
 All state is in memory and belongs to the plugin instance; there is no
