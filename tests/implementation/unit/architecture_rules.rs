@@ -1,6 +1,6 @@
 //! Checks the mechanically checkable rules of `docs/development/architecture.md`:
-//! R-LAYER-1/2 (import direction), R-LAYER-3 (model files do not use contract types), R-ERR-3 (no panics in production code) and
-//! R-CONC-3 (no process-wide state).
+//! R-LAYER-1/2 (import direction), R-LAYER-3 (model files do not use contract types), R-ERR-1 (one place for error enums, no catch-all arm in the translation),
+//! R-ERR-3 (no panics in production code) and R-CONC-3 (no process-wide state).
 //!
 //! The checks read the source files under `src/`. Production code of a file is
 //! everything before its first `#[cfg(test)]` line; inline test modules sit at
@@ -133,6 +133,54 @@ fn domain_rule_files_do_not_use_contract_types() {
         }
     }
     report(&violations, "R-LAYER-3");
+}
+
+/// The one place of all error enums (R-ERR-1).
+const ERROR_FILE: &str = "Domain/Error.rs";
+
+#[test]
+fn error_enums_live_only_in_the_one_error_file() {
+    let mut violations = Vec::new();
+    for file in source_files() {
+        if file.path.ends_with(ERROR_FILE) {
+            continue;
+        }
+        for (number, line) in &file.lines {
+            let trimmed = line.trim_start();
+            let declaration = trimmed.strip_prefix("pub enum ").or_else(|| trimmed.strip_prefix("enum "));
+            if let Some(rest) = declaration {
+                let name: String = rest.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+                if name.contains("Error") {
+                    violations.push(format!("{}:{number}: enum {name} is outside {ERROR_FILE}", file.path.display()));
+                }
+            }
+        }
+    }
+    report(&violations, "R-ERR-1 (one place for error enums)");
+}
+
+#[test]
+fn error_translation_has_no_catch_all_arm() {
+    let api = source_files()
+        .into_iter()
+        .find(|file| file.path.ends_with("Api/mod.rs"))
+        .expect("Api/mod.rs exists");
+    let start = api.lines
+        .iter()
+        .position(|(_, line)| line.starts_with("pub fn error_response("))
+        .expect("error_response exists");
+    let body: Vec<&(usize, String)> = api.lines[start..]
+        .iter()
+        .take_while(|(index, line)| *index == api.lines[start].0 || line != "}")
+        .collect();
+    let mut violations = Vec::new();
+    for (number, line) in body {
+        let trimmed = line.trim_start();
+        if trimmed.contains("=>") && !trimmed.starts_with("VariantFilterError::") {
+            violations.push(format!("{}:{number}: arm is not an entry of VariantFilterError: {trimmed}", api.path.display()));
+        }
+    }
+    report(&violations, "R-ERR-1 (no catch-all arm in error_response)");
 }
 
 #[test]

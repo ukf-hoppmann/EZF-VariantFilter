@@ -120,11 +120,10 @@ The host may call one plugin instance from several threads at the same time.
   an entry of this enum. `Domain` and `Application` know no HTTP status, no
   error code, and no `PluginEndpointError`. `Api` holds exactly one mapping
   from every entry to status, code, and message; it has no catch-all arm.
-  Transitional: until the parent story of TASK-017 ("Fehler einheitlich
-  melden") is completed, the existing per-use-case error enums remain; new
-  causes are added only to the shared enum.
-  Enforced by: `tests/implementation/unit/architecture_rules.rs` (from the
-  last task of that story).
+  Failures that belong to the host contract (`plugin_cancelled`,
+  `not_supported`, lifecycle errors) are built in `lib.rs` or by the SDK and
+  are not entries of the enum.
+  Enforced by: `tests/implementation/unit/architecture_rules.rs`.
 - **R-ERR-2 (MUST):** The status matches the kind of failure: errors caused
   by the client map to 4xx, only internal failures to 5xx. An error enum is
   not mapped to 500 as a whole.

@@ -63,10 +63,17 @@ the user message may be reworded.
 | `InvalidLoadRequest` | 400 | `invalid_snv_request` | The load request body is not valid JSON of the expected shape |
 | `MissingPatientIds` | 400 | `missing_patient_ids` | The load request names no patient |
 | `DuplicatePatientIds` | 400 | `duplicate_patient_ids` | The load request names a patient more than once |
+| `InvalidFilterRequest` | 400 | `invalid_filter_request` | The filter request cannot be evaluated: invalid settings (`FilterSettingsError` as text in `detail`), a filter needs data that is not loaded (gnomAD, CNV), or the index or a parent patient is not in the cache |
+| `InvalidFilterBody` | 400 | `invalid_filter_settings` | The filter request body is not valid JSON of the expected shape |
+| `ResponseSerializationFailed` | 500 | `variant_filter_response_serialization_failed` | The filtered result could not be serialized into the response |
 
-Filter failures still use their per-use-case
-enums and translators until STORY-006 is completed (transitional clause of
-R-ERR-1).
+All error enums live in `src/Domain/Error.rs`: `VariantFilterError` and its
+detail enums `FilterSettingsError` and `SnvModelError`. A detail enum carries
+the cause as text into `detail` (`From<FilterSettingsError>` yields
+`InvalidFilterRequest`); it contains no types of `SnvFilter` or `SnvLoad`
+(R-LAYER-3), so operators and data types are held as text. Failures of the
+host contract (`plugin_cancelled` in `lib.rs`, `not_supported` of the SDK,
+lifecycle errors) are not entries.
 
 Adding an entry (R-ERR-4):
 
@@ -85,4 +92,7 @@ Adding an entry (R-ERR-4):
 - [architecture.md](../architecture.md), rules R-ERR-1, R-ERR-2, R-ERR-4, R-SEC-2
 - Endpoint error tables: [docs/techdocs/interfaces.md](../../techdocs/interfaces.md)
 - Tests: `tests/implementation/integration/error_translation.rs`,
-  `tests/implementation/integration/owner_mismatch_endpoints.rs`
+  `tests/implementation/integration/owner_mismatch_endpoints.rs`,
+  `tests/implementation/integration/filter_endpoint_errors.rs`,
+  `tests/implementation/unit/architecture_rules.rs` (one place for error
+  enums, no catch-all arm)

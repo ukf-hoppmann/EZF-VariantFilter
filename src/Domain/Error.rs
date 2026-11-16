@@ -10,6 +10,7 @@
 //! `session_id` (R-SEC-2).
 
 use std::fmt;
+use uuid::Uuid;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum VariantFilterError {
@@ -56,6 +57,21 @@ pub enum VariantFilterError {
     DuplicatePatientIds {
         detail: String,
     },
+    /// The filter request cannot be evaluated: the settings are invalid
+    /// ([`FilterSettingsError`] as text in `detail`), a filter needs data that is not loaded
+    /// (gnomAD frequency column, CNV data), or the index or a parent patient is not part of the
+    /// loaded SNV cache. A client error.
+    InvalidFilterRequest {
+        detail: String,
+    },
+    /// The filter request body is not valid JSON of the expected shape.
+    InvalidFilterBody {
+        detail: String,
+    },
+    /// The filtered result could not be serialized into the response body.
+    ResponseSerializationFailed {
+        detail: String,
+    },
 }
 
 impl VariantFilterError {
@@ -70,7 +86,10 @@ impl VariantFilterError {
             | Self::SnvCacheNotFound { detail }
             | Self::InvalidLoadRequest { detail }
             | Self::MissingPatientIds { detail }
-            | Self::DuplicatePatientIds { detail } => detail,
+            | Self::DuplicatePatientIds { detail }
+            | Self::InvalidFilterRequest { detail }
+            | Self::InvalidFilterBody { detail }
+            | Self::ResponseSerializationFailed { detail } => detail,
         }
     }
 
@@ -85,6 +104,9 @@ impl VariantFilterError {
             Self::InvalidLoadRequest { .. } => "invalid load request",
             Self::MissingPatientIds { .. } => "missing patient IDs",
             Self::DuplicatePatientIds { .. } => "duplicate patient IDs",
+            Self::InvalidFilterRequest { .. } => "invalid filter request",
+            Self::InvalidFilterBody { .. } => "invalid filter body",
+            Self::ResponseSerializationFailed { .. } => "response serialization failed",
         }
     }
 }
@@ -96,3 +118,169 @@ impl fmt::Display for VariantFilterError {
 }
 
 impl std::error::Error for VariantFilterError {}
+
+impl From<FilterSettingsError> for VariantFilterError {
+    fn from(error: FilterSettingsError) -> Self {
+        Self::InvalidFilterRequest { detail: error.to_string() }
+    }
+}
+
+/// Why a `FilterSettings` payload is invalid. Detail of [`VariantFilterError::InvalidFilterRequest`].
+/// Operators and data types are carried as text so this file does not depend on the filter
+/// contract types (R-LAYER-3).
+#[derive(Debug, Clone, PartialEq)]
+pub enum FilterSettingsError {
+    MaxFrequencyOutOfRange {
+        value: f64,
+    },
+    EqualsRequiresExactlyOneValue {
+        column: String,
+        actual: usize,
+    },
+    InRequiresAtLeastOneValue {
+        column: String,
+    },
+    OrderedOperatorRequiresExactlyOneValue {
+        column: String,
+        actual: usize,
+    },
+    OrderedOperatorRequiresNumericType {
+        column: String,
+        data_type: String,
+    },
+    BetweenRequiresExactlyTwoValues {
+        column: String,
+        actual: usize,
+    },
+    BetweenBoundsInverted {
+        column: String,
+        lower: f64,
+        upper: f64,
+    },
+    BooleanOnlyAllowsEqualsOrIn {
+        column: String,
+        operator: String,
+    },
+    ValueTypeMismatch {
+        column: String,
+        expected: String,
+        index: usize,
+    },
+    UnknownColumn {
+        column: String,
+    },
+}
+
+impl fmt::Display for FilterSettingsError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::MaxFrequencyOutOfRange { value } =>
+                write!(formatter, "maxFrequency {value} is outside the inclusive range 0.0..=1.0"),
+            Self::EqualsRequiresExactlyOneValue { column, actual } =>
+                write!(
+                    formatter,
+                    "custom filter on '{column}' uses 'equals' and requires exactly one value, found {actual}"
+                ),
+            Self::InRequiresAtLeastOneValue { column } =>
+                write!(
+                    formatter,
+                    "custom filter on '{column}' uses 'in' and requires at least one value"
+                ),
+            Self::OrderedOperatorRequiresExactlyOneValue { column, actual } =>
+                write!(
+                    formatter,
+                    "custom filter on '{column}' uses an ordered numeric operator and requires exactly one value, found {actual}"
+                ),
+            Self::OrderedOperatorRequiresNumericType { column, data_type } =>
+                write!(
+                    formatter,
+                    "custom filter on '{column}' uses an ordered numeric operator, which requires an Integer or Float data type, found {data_type}"
+                ),
+            Self::BetweenRequiresExactlyTwoValues { column, actual } =>
+                write!(
+                    formatter,
+                    "custom filter on '{column}' uses 'between' and requires exactly two values, found {actual}"
+                ),
+            Self::BetweenBoundsInverted { column, lower, upper } =>
+                write!(
+                    formatter,
+                    "custom filter on '{column}' uses 'between' with lower bound {lower} greater than upper bound {upper}"
+                ),
+            Self::BooleanOnlyAllowsEqualsOrIn { column, operator } =>
+                write!(
+                    formatter,
+                    "custom filter on '{column}' has data type Boolean, which only allows 'equals' or 'in', found {operator}"
+                ),
+            Self::ValueTypeMismatch { column, expected, index } =>
+                write!(
+                    formatter,
+                    "custom filter on '{column}' declares data type {expected}, but value at index {index} does not match it"
+                ),
+            Self::UnknownColumn { column } =>
+                write!(formatter, "custom filter references unknown column '{column}'"),
+        }
+    }
+}
+
+impl std::error::Error for FilterSettingsError {}
+
+/// Why raw SNV data is inconsistent. Carried as text in [`VariantFilterError::LoadFailed`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SnvModelError {
+    RecordKeyMismatch {
+        table: &'static str,
+        key: Uuid,
+        record_id: Uuid,
+    },
+    CompositeKeyMismatch {
+        table: &'static str,
+        key: String,
+        record_key: String,
+    },
+    MissingReference {
+        relationship: &'static str,
+        source_id: Uuid,
+        target_id: Uuid,
+    },
+    OccurrenceNotFound {
+        occurrence_id: Uuid,
+    },
+    InvalidSimpleVariantCount {
+        variant_id: Uuid,
+        count: usize,
+    },
+    AnalysisWithoutPatient {
+        analysis_id: Uuid,
+    },
+}
+
+impl fmt::Display for SnvModelError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::RecordKeyMismatch { table, key, record_id } =>
+                write!(formatter, "{table} map key {key} does not match record id {record_id}"),
+            Self::CompositeKeyMismatch { table, key, record_key } =>
+                write!(formatter, "{table} map key {key} does not match record key {record_key}"),
+            Self::MissingReference { relationship, source_id, target_id } =>
+                write!(
+                    formatter,
+                    "{relationship} from record {source_id} references missing record {target_id}"
+                ),
+            Self::OccurrenceNotFound { occurrence_id } => {
+                write!(formatter, "analysis_specific_variants.id {occurrence_id} was not found")
+            }
+            Self::InvalidSimpleVariantCount { variant_id, count } =>
+                write!(
+                    formatter,
+                    "variants.id {variant_id} requires exactly one simple_variants record, found {count}"
+                ),
+            Self::AnalysisWithoutPatient { analysis_id } =>
+                write!(
+                    formatter,
+                    "analyses.id {analysis_id} cannot be resolved to a patient through seq_ana_maps, sequences, and samples"
+                ),
+        }
+    }
+}
+
+impl std::error::Error for SnvModelError {}

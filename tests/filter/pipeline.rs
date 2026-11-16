@@ -1,5 +1,9 @@
 use crate::common::{ FixtureBuilder, minimal_settings };
-use VariantFilter::Application::filter_engine::{ FilterEngineError, run_filter };
+use VariantFilter::{ Application::filter_engine::run_filter, Domain::VariantFilterError };
+
+fn invalid(detail: &str) -> Result<VariantFilter::Application::filter_engine::FilterResult, VariantFilterError> {
+    Err(VariantFilterError::InvalidFilterRequest { detail: detail.to_owned() })
+}
 use uuid::Uuid;
 
 #[test]
@@ -9,7 +13,7 @@ fn rejects_an_unknown_index_patient() {
     let dataset = builder.build();
 
     let settings = minimal_settings(Uuid::from_u128(999_999));
-    assert_eq!(run_filter(&dataset, &settings), Err(FilterEngineError::UnknownIndexPatient));
+    assert_eq!(run_filter(&dataset, &settings), invalid("the index patient is not part of the loaded SNV cache"));
 }
 
 #[test]
@@ -22,7 +26,7 @@ fn rejects_an_unavailable_paternal_patient() {
     settings.complex_filter_parameter.paternal_uuid = Some(Uuid::from_u128(999_999));
     assert_eq!(
         run_filter(&dataset, &settings),
-        Err(FilterEngineError::UnknownParentPatient { role: "paternal" })
+        invalid("the paternal patient is not part of the loaded SNV cache")
     );
 }
 
@@ -36,6 +40,6 @@ fn rejects_an_active_gnomad_filter() {
     settings.simple_filter_parameter.is_gnomad_filter = true;
     assert_eq!(
         run_filter(&dataset, &settings),
-        Err(FilterEngineError::GnomadFilterUnavailable)
+        invalid("the gnomAD filter is active, but no supported frequency column is loaded yet")
     );
 }

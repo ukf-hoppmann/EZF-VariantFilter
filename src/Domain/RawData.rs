@@ -34,7 +34,8 @@ use crate::Domain::Annotation::{ AnnotationValuesByName, interpret_annotation };
 use chrono::{ NaiveDate, NaiveDateTime };
 use serde::{ Deserialize, Deserializer, Serialize, Serializer, de::Error as DeError };
 use serde_json::Value;
-use std::{ collections::HashMap, error::Error, fmt };
+use std::collections::HashMap;
+use crate::Domain::Error::SnvModelError;
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -267,66 +268,6 @@ pub struct SnvRawData {
     pub annotations: HashMap<Uuid, AnnotationRecord>,
     pub annotation_maps: HashMap<AnnotationMapKey, AnnotationMapRecord>,
 }
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SnvModelError {
-    RecordKeyMismatch {
-        table: &'static str,
-        key: Uuid,
-        record_id: Uuid,
-    },
-    CompositeKeyMismatch {
-        table: &'static str,
-        key: String,
-        record_key: String,
-    },
-    MissingReference {
-        relationship: &'static str,
-        source_id: Uuid,
-        target_id: Uuid,
-    },
-    OccurrenceNotFound {
-        occurrence_id: Uuid,
-    },
-    InvalidSimpleVariantCount {
-        variant_id: Uuid,
-        count: usize,
-    },
-    AnalysisWithoutPatient {
-        analysis_id: Uuid,
-    },
-}
-
-impl fmt::Display for SnvModelError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::RecordKeyMismatch { table, key, record_id } =>
-                write!(formatter, "{table} map key {key} does not match record id {record_id}"),
-            Self::CompositeKeyMismatch { table, key, record_key } =>
-                write!(formatter, "{table} map key {key} does not match record key {record_key}"),
-            Self::MissingReference { relationship, source_id, target_id } =>
-                write!(
-                    formatter,
-                    "{relationship} from record {source_id} references missing record {target_id}"
-                ),
-            Self::OccurrenceNotFound { occurrence_id } => {
-                write!(formatter, "analysis_specific_variants.id {occurrence_id} was not found")
-            }
-            Self::InvalidSimpleVariantCount { variant_id, count } =>
-                write!(
-                    formatter,
-                    "variants.id {variant_id} requires exactly one simple_variants record, found {count}"
-                ),
-            Self::AnalysisWithoutPatient { analysis_id } =>
-                write!(
-                    formatter,
-                    "analyses.id {analysis_id} cannot be resolved to a patient through seq_ana_maps, sequences, and samples"
-                ),
-        }
-    }
-}
-
-impl Error for SnvModelError {}
 
 impl SnvRawData {
     pub fn validate(&self) -> Result<(), SnvModelError> {
