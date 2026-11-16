@@ -1,6 +1,19 @@
-# Variant filter contract
+# Interface: Variant filter contract
 
-## Scope
+<!-- Current state only. -->
+
+## Purpose
+
+The typed filter request `FilterSettings` and the rules by which the plugin
+evaluates it against the cached SNVs of a session. Owner: `Domain`
+(`src/Domain/SnvFilter.rs` for the request types, `src/Domain/Moi.rs` for the
+inheritance rules, `src/Domain/Derived.rs` for derived values) and
+`Application` (`src/Application/filter_settings.rs` validates the request,
+`src/Application/filter_engine/` evaluates it). Endpoint: `POST /filterSnvData`
+([technical interface docs](../../techdocs/interfaces.md)). Failures are
+reported through [error handling](error-handling.md).
+
+### Scope
 
 The first filtered-data release evaluates cached SNVs only. It does not load
 or filter CNVs, fusions, or phase information. The application-layer
@@ -14,7 +27,9 @@ separate later concern. It must reuse one complete filter evaluation through a
 separate, user-scoped filtered-result cache and must not add a "last filter"
 result to the immutable raw-data cache.
 
-## Filter settings
+## Use
+
+### Filter settings
 
 The UI submits one typed `FilterSettings` object. It has one canonical index
 patient ID. Simple filters apply only to index variants. Complex-filter parent
@@ -91,7 +106,9 @@ parent is a bad request. Selecting the index as a parent, or the same patient
 twice as parents, is tolerated without a backend crash but remains a
 semantically invalid UI selection.
 
-## Cache layers
+## Behavior
+
+### Cache layers
 
 The current implementation has a session-scoped SNV cache and a separate,
 short-lived filtered-result cache:
@@ -110,11 +127,10 @@ short-lived filtered-result cache:
 session ends. A successful filter evaluation atomically replaces the prior
 `FilteredResultCache` entry. A failed evaluation publishes no new result, so
 an older filtered-result entry remains until a later successful evaluation or
-explicit cleanup. The current session-lifecycle callback clears the SNV cache;
-filtered-result cleanup is not yet wired because no endpoint consumes that
-snapshot yet.
+explicit cleanup. `on_session_closed` clears both caches of the session and
+`on_unload` clears both caches completely.
 
-## Derived simple-filter values
+### Derived simple-filter values
 
 Panel and lookup filters compare against `hugo_symbol`; users work with gene
 names rather than HGNC identifiers. The current loader must verify how a real
@@ -125,29 +141,24 @@ evaluation: tumor depth is `t_ref_count + t_alt_count`, normal depth is
 `n_ref_count + n_alt_count`. When both depths are known, the smaller depth is
 compared with `min_read_depth`. When only one is known, that known depth is
 used. When neither can be derived, the variant is retained: missing evidence
-must never exclude a variant. The resolver is isolated in `Domain/derived.rs`
+must never exclude a variant. The resolver is isolated in `Domain/Derived.rs`
 so a later native depth annotation can replace it without changing filter
 orchestration.
 
 Until a source supplies `impact_severity`, the filter engine derives it from
 `sequence_ontology` during evaluation. If a variant has several consequences,
-the highest known severity wins. The initial mapping is deliberately isolated
-in an impact-severity resolver so a supplied column can replace it without
-changing filter evaluation:
+the highest known severity wins. The mapping is deliberately isolated
+in an impact-severity resolver (`resolve_impact_severity`) so a supplied column
+can replace it without changing filter evaluation.
 
-| Severity | Sequence Ontology terms |
-| --- | --- |
-| `HIGH` | `splice_acceptor_variant`, `splice_donor_variant`, `stop_gained`, `stop_lost`, `frameshift_variant`, `start_lost`, `exon_loss_variant`, `transcript_ablation`, `chromosome_number_variation`, `rare_amino_acid_variant` |
-| `MED` | `missense_variant`, `inframe_insertion`, `inframe_deletion`, `disruptive_inframe_insertion`, `disruptive_inframe_deletion`, `conservative_inframe_insertion`, `conservative_inframe_deletion`, `regulatory_region_ablation` |
-| `LOW` | `initiator_codon_variant`, `splice_region_variant`, `synonymous_variant`, `stop_retained_variant` |
-| `MODIFIER` | `coding_sequence_variant`, `intron_variant`, `intergenic_variant`, `downstream_gene_variant`, `upstream_gene_variant`, `5_prime_UTR_variant`, `3_prime_UTR_variant`, `regulatory_region_variant`, `TF_binding_site_variant`, `mature_miRNA_variant`, `nc_transcript_variant`, `NMD_transcript_variant`, `non_coding_exon_variant`, `incomplete_terminal_codon_variant`, `transcript_amplification`, `feature_elongation`, `feature_truncation` |
+The term-to-severity mapping is `sequence_ontology_severity` in `src/Domain/Derived.rs`; it is the single source of the mapping. Unknown terms are ignored.
 
 An active gnomAD filter cannot be evaluated until a supported frequency column
 is loaded and therefore returns a user-readable bad-request response. CNV
 filter settings are reserved in the contract, but have no evaluation path
 until CNV data exists.
 
-## Evaluation order
+### Evaluation order
 
 All active filters are combined with AND in the first release; the contract
 must permit a later OR extension. Simple filters reduce index variants first. The result feeds the complex
@@ -156,7 +167,7 @@ not have to pass the simple filters themselves. Implementations should reuse
 derived lookup structures and avoid rescanning the complete cache for each
 enabled filter.
 
-## SNV matching and absence
+### SNV matching and absence
 
 Two SNVs match only when chromosome, position, reference allele, and alternate
 allele are equal. CNV matching is out of scope.
@@ -164,7 +175,7 @@ allele are equal. CNV matching is out of scope.
 The data model stores variants, not wild types. Therefore, an absent matching
 variant for a selected parent is treated as wild type in the first release.
 
-## Complex MOI filter
+### Complex MOI filter
 
 The complex filter derives candidate inheritance modes from index zygosity and
 the family evidence:
@@ -184,12 +195,12 @@ options. Small helpers should centralize zygosity classification, SNV matching,
 gene grouping, and inheritance classification so Index-only, Duo, and Trio do
 not duplicate genetic rules.
 
-`checkForDenovo` only applies to Duo and Trio. If it is false, a configuration
+`check_for_denovo` only applies to Duo and Trio. If it is false, a configuration
 that requires a de-novo contribution has no match. If it is true, a de-novo
 variant may satisfy the relevant configuration; for example, a compound pair
 may consist of one inherited and one de-novo heterozygous variant.
 
-`paternalDiseaseKnown` and `maternalDiseaseKnown` denote a known disease
+`paternal_disease_known` and `maternal_disease_known` denote a known disease
 status for the selected parent and therefore require inheritance from that
 parent. For a dominant/heterozygous index candidate, the affected parent must
 carry the matching SNV as HET and the other parent must not carry it. For a
@@ -197,13 +208,13 @@ recessive/homozygous index candidate, the affected parent must be HOM; the
 other parent may be HET but must not be HOM. The final truth table must express
 the corresponding Duo and Trio cases for every enabled option.
 
-## MOI test matrix
+### MOI test matrix
 
 `WT` means no matching SNV. `LOH` normalizes to `HOM`. `UNK` contributes no
 positive inheritance evidence and is treated like unavailable evidence for the
 following tables. `P` is the selected Duo parent; `F` and `M` are the Trio
 father and mother. A row marked `de novo` is accepted only when
-`checkForDenovo` is true; a parental row is accepted regardless of that flag.
+`check_for_denovo` is true; a parental row is accepted regardless of that flag.
 
 | Mode | Index requirement | Duo evidence | Classification |
 | --- | --- | --- | --- |
@@ -231,8 +242,8 @@ same SNV as HET or HOM. Phase is intentionally not checked. Therefore all
 source combinations in the table are treated as valid compound-heterozygous
 pairs once the relevant option gates pass, and both index variants are kept.
 
-`paternalDiseaseKnown` requires paternal inheritance and
-`maternalDiseaseKnown` requires maternal inheritance. For `DOM`, the required
+`paternal_disease_known` requires paternal inheritance and
+`maternal_disease_known` requires maternal inheritance. For `DOM`, the required
 parent must be HET and the other must be WT. For `REC`, the required parent
 must be HOM and the other may be HET but not HOM. For `COMP_HET`, each enabled
 known-disease parent must supply at least one distinct component; a component
@@ -244,7 +255,7 @@ The first release has no phasing guarantee. A matching pair of distinct
 heterozygous variants in the same gene is therefore treated as COMP_HET without a separate
 "possible" result category.
 
-## Gene-MOI and Stringent
+### Gene-MOI and Stringent
 
 Gene-MOI knowledge is separate from the zygosity-derived candidate mode. The
 initial Gene-MOI checker is deliberately prepared but returns `not_known` for
@@ -254,3 +265,10 @@ Without Stringent, `not_known` does not remove a candidate. With Stringent,
 `not_known` removes it from the beginning. A later implementation replaces the
 always-`not_known` checker with genuine gene-MOI knowledge; it must not change
 the surrounding filter contract.
+
+## Related
+
+- [architecture.md](../architecture.md), rules R-LAYER-3 (contract types vs. rules), R-ERR-1
+- [error-handling.md](error-handling.md): `InvalidFilterRequest`, `InvalidFilterBody`
+- Tests: `tests/filter/` (simple, custom, complex, pipeline)
+- Open work: pagination `TASK-010`, real gene-MOI source `STORY-003`

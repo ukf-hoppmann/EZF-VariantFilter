@@ -450,7 +450,7 @@ impl SnvRawData {
     /// [`Self::annotations_for_occurrence`] (which revalidates the whole dataset) once per
     /// occurrence. Used by the filter engine, which needs annotations for many occurrences at
     /// once and must avoid rescanning the cache per filter (see "Evaluation order" in
-    /// `docs/guides/variant-filter-contract.md`). Callers are expected to have already
+    /// `docs/development/interfaces/filter-contract.md`). Callers are expected to have already
     /// validated the dataset once (e.g. via `SnvDataset::try_from_raw_data`).
     pub fn annotations_by_occurrence(&self) -> HashMap<Uuid, AnnotationValuesByName> {
         let mut grouped: HashMap<Uuid, AnnotationValuesByName> = HashMap::new();

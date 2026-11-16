@@ -10,7 +10,7 @@
 /// Validates only what can be decided from the settings payload itself:
 /// - `max_frequency` lies in the inclusive `0.0..=1.0` range.
 /// - Every `CustomFilter` has an operator/value-count/value-type combination that matches its
-///   declared `data_type` and `operator` (see `docs/guides/variant-filter-contract.md`).
+///   declared `data_type` and `operator` (see `docs/development/interfaces/filter-contract.md`).
 /// - Every `CustomFilter::filter_column` is a member of the backend-supplied known-column list.
 ///
 /// Validation that requires the loaded patient cache (parent UUIDs must name loaded patients;

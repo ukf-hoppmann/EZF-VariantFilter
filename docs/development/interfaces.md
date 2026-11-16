@@ -11,3 +11,4 @@ architecture.md and its scopes, not here. -->
 | File | Covers |
 |---|---|
 | [interfaces/error-handling.md](interfaces/error-handling.md) | The shared error enum `VariantFilterError`, the one translation to status, code, and message in `Api`, and the rules for adding an entry |
+| [interfaces/filter-contract.md](interfaces/filter-contract.md) | The typed filter request `FilterSettings`, its validation, the evaluation order, the inheritance (MOI) rules, Gene-MOI/Stringent, and derived values for `POST /filterSnvData` |

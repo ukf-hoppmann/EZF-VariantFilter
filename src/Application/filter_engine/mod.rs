@@ -5,7 +5,7 @@
 /// while all inheritance/zygosity rules stay in
 /// `Domain::Moi` and derived-value resolution stays in `Domain::Derived`.
 ///
-/// # Pipeline (see "Evaluation order" in `docs/guides/variant-filter-contract.md`)
+/// # Pipeline (see "Evaluation order" in `docs/development/interfaces/filter-contract.md`)
 ///
 /// 1. Reject unsupported filter settings (active gnomAD filter without a loaded frequency
 ///    column; any CNV setting — no CNV data exists yet) and validate the rest of the contract

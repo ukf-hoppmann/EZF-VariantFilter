@@ -3,7 +3,7 @@
 /// This module has no knowledge of the REST contract, the session cache, or I/O — only
 /// other `Domain` data types (`Zygosity`, `SimpleVariantRecord`/`Chromosome`) plus `std`. It
 /// implements the "Complex MOI filter" and "MOI test matrix" sections of
-/// `docs/guides/variant-filter-contract.md`.
+/// `docs/development/interfaces/filter-contract.md`.
 ///
 /// # Building blocks
 ///

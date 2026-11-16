@@ -2,8 +2,8 @@
 
 <!-- Public interfaces only: API, CLI, file formats, hooks, events. -->
 
-VariantFilter has no interface docs in `docs/development/`; the interfaces are
-described here in full. Endpoints are declared in the plugin manifest
+The error handling and the filter contract have interface docs in
+`docs/development/interfaces/`; the other interfaces are described here in full. Endpoints are declared in the plugin manifest
 (`src/Api/mod.rs`) and published by the backend below its base path; the
 backend adds authentication. All errors are `PluginEndpointError` values with
 a status, a stable `code`, a user message, and an optional diagnostic detail.
@@ -54,7 +54,10 @@ translates each entry once to status, code, and message; see
 ## POST /filterSnvData
 
 - Purpose: evaluate `FilterSettings` (`src/Domain/SnvFilter.rs`) against
-  the cached dataset; active filters are combined with AND.
+  the cached dataset; active filters are combined with AND. The request
+  schema, validation, evaluation order, inheritance (MOI) rules, Stringent
+  gate, and derived values (read depth, impact severity) are defined in the
+  [filter contract](../development/interfaces/filter-contract.md).
 - Input: JSON `FilterSettings`.
 - Output: `200` with the filtered rows.
 - Errors: `400 invalid_filter_settings` when the body is not valid
