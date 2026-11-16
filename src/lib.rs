@@ -19,7 +19,7 @@
 /// The plugin is instantiated via the side-effect-free `CreatePlugin()` factory. REST metadata and
 /// handlers are exported through the framework-neutral plugin contract, while Rocket and
 /// authentication remain in `UserApi`.
-mod Api;
+pub mod Api;
 mod Adapters;
 mod Support;
 pub mod Domain;

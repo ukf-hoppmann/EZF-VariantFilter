@@ -114,9 +114,17 @@ The host may call one plugin instance from several threads at the same time.
 
 ### 5. Error handling
 
-- **R-ERR-1 (MUST):** Each use case in `Application` returns its own error
-  enum. `Application` knows no HTTP status and no `PluginEndpointError`; only
-  `Api` maps errors to status, code, and messages.
+- **R-ERR-1 (MUST):** Every failure of this plugin is named by an entry of
+  the shared error enum in `Domain`. It lives in one place and MAY be split
+  into several enums there if it grows. Code that detects a failure returns
+  an entry of this enum. `Domain` and `Application` know no HTTP status, no
+  error code, and no `PluginEndpointError`. `Api` holds exactly one mapping
+  from every entry to status, code, and message; it has no catch-all arm.
+  Transitional: until the parent story of TASK-017 ("Fehler einheitlich
+  melden") is completed, the existing per-use-case error enums remain; new
+  causes are added only to the shared enum.
+  Enforced by: `tests/implementation/unit/architecture_rules.rs` (from the
+  last task of that story).
 - **R-ERR-2 (MUST):** The status matches the kind of failure: errors caused
   by the client map to 4xx, only internal failures to 5xx. An error enum is
   not mapped to 500 as a whole.
@@ -124,6 +132,12 @@ The host may call one plugin instance from several threads at the same time.
   outside tests. `expect("…")` is allowed only for an invariant checked
   directly before, with a message that states it.
   Enforced by: `tests/implementation/unit/architecture_rules.rs`.
+- **R-ERR-4 (MUST):** Entries of the shared error enum are grouped by what
+  the caller receives. Two failures get separate entries only if the caller
+  needs a different status or a different message; otherwise the existing
+  entry is reused and the difference goes into the diagnostic detail. Each
+  entry has a doc comment that states when it applies. A new entry is named
+  in the implementation plan with the reason why no existing entry fits.
 
 ### 6. Security
 
@@ -145,6 +159,16 @@ part, `**` spans any number of parts. Example row:
 
 | Scope | Paths | Covers |
 |---|---|---|
+
+## Required on use
+
+<!-- Files that must be read in full before new code uses certain identifiers
+from them. Uses: identifiers in backticks; Read: files relative to the project
+root in backticks. -->
+
+| Uses | Read |
+|---|---|
+| `PluginEndpointError`, `VariantFilterError` | `docs/development/interfaces/error-handling.md` |
 
 ## Inherited rules
 

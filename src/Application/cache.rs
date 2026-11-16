@@ -7,6 +7,7 @@ use crate::{
     Application::cache_policy::CachePolicy,
     Domain::SnvDataset,
     Domain::SnvLoad::{ SnvCacheResponse, SnvLoadStatus, SnvLoadTicket },
+    Domain::VariantFilterError,
 };
 use chrono::{ NaiveDateTime, Utc };
 use std::{
@@ -33,55 +34,35 @@ pub struct SnvCacheEntry {
     pub created_at: NaiveDateTime,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SnvCacheError {
-    Poisoned,
-    UnknownLoad,
-    StaleLoad,
-    OwnerMismatch,
-    CapacityExceeded,
-    EntryTooLarge,
-    SizingFailed,
+fn poisoned() -> VariantFilterError {
+    VariantFilterError::SnvCacheFailed { detail: "SNV cache lock is poisoned".to_owned() }
 }
 
-impl std::fmt::Display for SnvCacheError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str(match self {
-            Self::Poisoned => "SNV cache lock is poisoned",
-            Self::UnknownLoad => "SNV load ticket is unknown",
-            Self::StaleLoad => "SNV load ticket is stale",
-            Self::OwnerMismatch => "SNV load ticket does not match its session owner",
-            Self::CapacityExceeded =>
-                "SNV cache capacity is exhausted by active sessions or entries",
-            Self::EntryTooLarge => "SNV cache entry exceeds the configured memory budget",
-            Self::SizingFailed => "SNV cache entry size could not be estimated",
-        })
+fn sizing_failed() -> VariantFilterError {
+    VariantFilterError::SnvCacheFailed {
+        detail: "SNV cache entry size could not be estimated".to_owned(),
     }
 }
 
-impl std::error::Error for SnvCacheError {}
-
-#[derive(Debug)]
-pub enum SnvCacheAccessError {
-    Cache(SnvCacheError),
-    OwnerMismatch,
-    Serialization(serde_json::Error),
-}
-
-impl std::fmt::Display for SnvCacheAccessError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Cache(error) => write!(formatter, "SNV cache access failed: {error}"),
-            Self::OwnerMismatch =>
-                formatter.write_str("SNV cache session owner does not match authenticated user"),
-            Self::Serialization(error) => {
-                write!(formatter, "SNV cache serialization failed: {error}")
-            }
-        }
+fn capacity_exhausted() -> VariantFilterError {
+    VariantFilterError::CacheCapacity {
+        detail: "SNV cache capacity is exhausted by active sessions or entries".to_owned(),
     }
 }
 
-impl std::error::Error for SnvCacheAccessError {}
+fn entry_too_large() -> VariantFilterError {
+    VariantFilterError::CacheCapacity {
+        detail: "SNV cache entry exceeds the configured memory budget".to_owned(),
+    }
+}
+
+fn unknown_ticket() -> VariantFilterError {
+    VariantFilterError::LoadFailed { detail: "SNV load ticket is unknown".to_owned() }
+}
+
+fn stale_ticket() -> VariantFilterError {
+    VariantFilterError::LoadFailed { detail: "SNV load ticket is stale".to_owned() }
+}
 
 pub trait SnvCacheStore: Send + Sync {
     fn begin_load(
@@ -89,20 +70,20 @@ pub trait SnvCacheStore: Send + Sync {
         session_key: &str,
         user_id: &str,
         patient_ids: Vec<Uuid>
-    ) -> Result<SnvLoadTicket, SnvCacheError>;
+    ) -> Result<SnvLoadTicket, VariantFilterError>;
 
     fn publish(
         &self,
         ticket: SnvLoadTicket,
         patient_ids: Vec<Uuid>,
         dataset: SnvDataset
-    ) -> Result<SnvCacheEntry, SnvCacheError>;
+    ) -> Result<SnvCacheEntry, VariantFilterError>;
 
-    fn abort_load(&self, ticket: &SnvLoadTicket) -> Result<(), SnvCacheError>;
+    fn abort_load(&self, ticket: &SnvLoadTicket) -> Result<(), VariantFilterError>;
 
-    fn current(&self, session_key: &str) -> Result<Option<SnvCacheEntry>, SnvCacheError>;
+    fn current(&self, session_key: &str) -> Result<Option<SnvCacheEntry>, VariantFilterError>;
 
-    fn clear(&self, session_key: &str) -> Result<(), SnvCacheError>;
+    fn clear(&self, session_key: &str) -> Result<(), VariantFilterError>;
 }
 
 #[derive(Debug)]
@@ -153,12 +134,12 @@ impl InMemorySnvCache {
         }
     }
 
-    fn lock(&self) -> Result<MutexGuard<'_, HashMap<String, SessionState>>, SnvCacheError> {
-        self.sessions.lock().map_err(|_| SnvCacheError::Poisoned)
+    fn lock(&self) -> Result<MutexGuard<'_, HashMap<String, SessionState>>, VariantFilterError> {
+        self.sessions.lock().map_err(|_| poisoned())
     }
 
     /// Removes every session entry owned by this cache instance.
-    pub fn clear_all(&self) -> Result<(), SnvCacheError> {
+    pub fn clear_all(&self) -> Result<(), VariantFilterError> {
         self.lock()?.clear();
         Ok(())
     }
@@ -203,10 +184,10 @@ impl InMemorySnvCache {
         }
     }
 
-    fn estimate_entry_bytes(&self, entry: &SnvCacheEntry) -> Result<usize, SnvCacheError> {
+    fn estimate_entry_bytes(&self, entry: &SnvCacheEntry) -> Result<usize, VariantFilterError> {
         let footprint = entry.dataset
             .serialized_footprint()
-            .map_err(|_| SnvCacheError::SizingFailed)?;
+            .map_err(|_| sizing_failed())?;
         let dynamic = entry.session_key
             .len()
             .saturating_add(entry.user_id.len())
@@ -226,11 +207,20 @@ impl SnvCacheStore for InMemorySnvCache {
         session_key: &str,
         user_id: &str,
         patient_ids: Vec<Uuid>
-    ) -> Result<SnvLoadTicket, SnvCacheError> {
+    ) -> Result<SnvLoadTicket, VariantFilterError> {
         let mut sessions = self.lock()?;
         self.prune_expired(&mut sessions, Instant::now());
 
         if let Some(state) = sessions.get_mut(session_key) {
+            let owner = state.active_ticket
+                .as_ref()
+                .map(|active| active.user_id.as_str())
+                .or(state.current.as_ref().map(|current| current.user_id.as_str()));
+            if owner.is_some_and(|owner| owner != user_id) {
+                return Err(VariantFilterError::OwnerMismatch {
+                    detail: "SNV cache session is owned by another user".to_owned(),
+                });
+            }
             state.last_accessed = Instant::now();
             state.latest_attempt = state.latest_attempt.saturating_add(1);
             let ticket = SnvLoadTicket {
@@ -246,7 +236,7 @@ impl SnvCacheStore for InMemorySnvCache {
 
         if sessions.len() >= self.policy.max_sessions {
             if !self.evict_until_room(&mut sessions, 0, Some(session_key)) {
-                return Err(SnvCacheError::CapacityExceeded);
+                return Err(capacity_exhausted());
             }
         }
 
@@ -270,24 +260,26 @@ impl SnvCacheStore for InMemorySnvCache {
         ticket: SnvLoadTicket,
         patient_ids: Vec<Uuid>,
         dataset: SnvDataset
-    ) -> Result<SnvCacheEntry, SnvCacheError> {
+    ) -> Result<SnvCacheEntry, VariantFilterError> {
         let entry = {
             let mut sessions = self.lock()?;
             self.prune_expired(&mut sessions, Instant::now());
             let (generation, old_bytes) = {
-                let state = sessions.get(&ticket.session_key).ok_or(SnvCacheError::UnknownLoad)?;
+                let state = sessions.get(&ticket.session_key).ok_or_else(unknown_ticket)?;
                 let Some(active) = state.active_ticket.as_ref() else {
                     return if ticket.attempt < state.latest_attempt {
-                        Err(SnvCacheError::StaleLoad)
+                        Err(stale_ticket())
                     } else {
-                        Err(SnvCacheError::UnknownLoad)
+                        Err(unknown_ticket())
                     };
                 };
                 if active.user_id != ticket.user_id || active.session_key != ticket.session_key {
-                    return Err(SnvCacheError::OwnerMismatch);
+                    return Err(VariantFilterError::OwnerMismatch {
+                        detail: "SNV load ticket does not match its session owner".to_owned(),
+                    });
                 }
                 if active.attempt != ticket.attempt || active.load_id != ticket.load_id {
-                    return Err(SnvCacheError::StaleLoad);
+                    return Err(stale_ticket());
                 }
                 (state.generation.saturating_add(1), state.resident_bytes)
             };
@@ -303,7 +295,7 @@ impl SnvCacheStore for InMemorySnvCache {
             };
             let entry_bytes = self.estimate_entry_bytes(&entry)?;
             if entry_bytes > self.policy.max_bytes {
-                return Err(SnvCacheError::EntryTooLarge);
+                return Err(entry_too_large());
             }
 
             let total_without_current = sessions
@@ -321,14 +313,14 @@ impl SnvCacheStore for InMemorySnvCache {
                     .min_by_key(|(_, candidate)| candidate.last_accessed)
                     .map(|(key, _)| key.clone());
                 let Some(candidate) = candidate else {
-                    return Err(SnvCacheError::CapacityExceeded);
+                    return Err(capacity_exhausted());
                 };
                 if let Some(removed) = sessions.remove(&candidate) {
                     current_total = current_total.saturating_sub(removed.resident_bytes);
                 }
             }
 
-            let state = sessions.get_mut(&ticket.session_key).ok_or(SnvCacheError::UnknownLoad)?;
+            let state = sessions.get_mut(&ticket.session_key).ok_or_else(unknown_ticket)?;
             state.generation = entry.generation;
             state.current = Some(entry.clone());
             state.resident_bytes = entry_bytes;
@@ -340,10 +332,10 @@ impl SnvCacheStore for InMemorySnvCache {
         Ok(entry)
     }
 
-    fn abort_load(&self, ticket: &SnvLoadTicket) -> Result<(), SnvCacheError> {
+    fn abort_load(&self, ticket: &SnvLoadTicket) -> Result<(), VariantFilterError> {
         let mut sessions = self.lock()?;
         self.prune_expired(&mut sessions, Instant::now());
-        let state = sessions.get_mut(&ticket.session_key).ok_or(SnvCacheError::UnknownLoad)?;
+        let state = sessions.get_mut(&ticket.session_key).ok_or_else(unknown_ticket)?;
         if
             state.active_ticket
                 .as_ref()
@@ -357,7 +349,7 @@ impl SnvCacheStore for InMemorySnvCache {
         Ok(())
     }
 
-    fn current(&self, session_key: &str) -> Result<Option<SnvCacheEntry>, SnvCacheError> {
+    fn current(&self, session_key: &str) -> Result<Option<SnvCacheEntry>, VariantFilterError> {
         let mut sessions = self.lock()?;
         self.prune_expired(&mut sessions, Instant::now());
         let Some(state) = sessions.get_mut(session_key) else {
@@ -367,10 +359,14 @@ impl SnvCacheStore for InMemorySnvCache {
         Ok(state.current.clone())
     }
 
-    fn clear(&self, session_key: &str) -> Result<(), SnvCacheError> {
+    fn clear(&self, session_key: &str) -> Result<(), VariantFilterError> {
         self.lock()?.remove(session_key);
         Ok(())
     }
+}
+
+fn serialization_failed(error: serde_json::Error) -> VariantFilterError {
+    VariantFilterError::SnvCacheFailed { detail: format!("SNV cache serialization failed: {error}") }
 }
 
 /// Converts one cache entry into the shared transport response after enforcing
@@ -379,13 +375,14 @@ pub fn current_cache_response(
     cache: &dyn SnvCacheStore,
     session_key: &str,
     user_id: &str
-) -> Result<Option<SnvCacheResponse>, SnvCacheAccessError> {
+) -> Result<Option<SnvCacheResponse>, VariantFilterError> {
     cache
-        .current(session_key)
-        .map_err(SnvCacheAccessError::Cache)?
+        .current(session_key)?
         .map(|entry| {
             if entry.user_id != user_id {
-                return Err(SnvCacheAccessError::OwnerMismatch);
+                return Err(VariantFilterError::OwnerMismatch {
+                    detail: "SNV cache session owner does not match authenticated user".to_owned(),
+                });
             }
             Ok(SnvCacheResponse {
                 status: SnvLoadStatus::Loaded,
@@ -395,10 +392,10 @@ pub fn current_cache_response(
                 created_at: entry.created_at.to_string(),
                 raw_data: serde_json
                     ::to_value(entry.dataset.raw_data)
-                    .map_err(SnvCacheAccessError::Serialization)?,
+                    .map_err(serialization_failed)?,
                 variant_map: serde_json
                     ::to_value(entry.dataset.variant_map)
-                    .map_err(SnvCacheAccessError::Serialization)?,
+                    .map_err(serialization_failed)?,
             })
         })
         .transpose()
@@ -468,7 +465,7 @@ mod tests {
         let t = ticket(&cache, "session-a", "user-a");
         assert_eq!(
             cache.publish(t, vec![Uuid::from_u128(1)], empty_dataset()),
-            Err(SnvCacheError::EntryTooLarge)
+            Err(entry_too_large())
         );
     }
 
@@ -480,7 +477,7 @@ mod tests {
         let _t = ticket(&cache, "session-a", "user");
         assert_eq!(
             cache.begin_load("session-b", "user", vec![]),
-            Err(SnvCacheError::CapacityExceeded)
+            Err(capacity_exhausted())
         );
     }
 }

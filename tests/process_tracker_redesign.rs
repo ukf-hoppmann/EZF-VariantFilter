@@ -4,19 +4,19 @@ use uuid::Uuid;
 use VariantFilter::{
     Application::{
         cache::{ InMemorySnvCache, SnvCacheStore, current_cache_response },
-        load::{ SnvLoadError, SnvLoadSource, SnvSourceError, load_snvs_with },
+        load::{ SnvLoadSource, load_snvs_with },
     },
-    Domain::{ SnvDataset, SnvRawData },
+    Domain::{ SnvDataset, SnvRawData, VariantFilterError },
     Domain::SnvLoad::{ LoadSnvDataRequest, SnvLoadStatus },
 };
 
 struct Source {
     calls: AtomicUsize,
-    result: Result<String, SnvSourceError>,
+    result: Result<String, VariantFilterError>,
 }
 
 impl Source {
-    fn returning(result: Result<String, SnvSourceError>) -> Self {
+    fn returning(result: Result<String, VariantFilterError>) -> Self {
         Self {
             calls: AtomicUsize::new(0),
             result,
@@ -25,7 +25,7 @@ impl Source {
 }
 
 impl SnvLoadSource for Source {
-    fn load(&self, _user_id: &str, _patient_ids: &[Uuid]) -> Result<String, SnvSourceError> {
+    fn load(&self, _user_id: &str, _patient_ids: &[Uuid]) -> Result<String, VariantFilterError> {
         self.calls.fetch_add(1, Ordering::SeqCst);
         self.result.clone()
     }
@@ -72,7 +72,7 @@ fn plugin_lifecycle_has_no_protocol_operation() {
 
 #[test]
 fn source_failure_aborts_the_attempt_and_does_not_publish() {
-    let source = Source::returning(Err(SnvSourceError::Database("database unavailable".to_owned())));
+    let source = Source::returning(Err(VariantFilterError::LoadFailed { detail: "SNV database query failed: database unavailable".to_owned() }));
     let request = LoadSnvDataRequest {
         session_key: "session-error".to_owned(),
         user_id: "user-error".to_owned(),
@@ -84,7 +84,7 @@ fn source_failure_aborts_the_attempt_and_does_not_publish() {
     let error = load_snvs_with(&source, &cache, &request, "user-error").unwrap_err();
 
     assert!(
-        matches!(&error, SnvLoadError::Source(SnvSourceError::Database(message)) if message == "database unavailable"),
+        matches!(&error, VariantFilterError::LoadFailed { detail } if detail.contains("database unavailable")),
         "unexpected error: {error:?}"
     );
     assert!(error.to_string().contains("database unavailable"));
@@ -103,7 +103,7 @@ fn unreadable_payload_is_an_invalid_payload_error_and_does_not_publish() {
     let cache = InMemorySnvCache::default();
     let error = load_snvs_with(&source, &cache, &request, "user-invalid-payload").unwrap_err();
 
-    assert!(matches!(error, SnvLoadError::InvalidPayload(_)), "unexpected error: {error:?}");
+    assert!(matches!(error, VariantFilterError::LoadFailed { .. }), "unexpected error: {error:?}");
     assert!(cache.current(&request.session_key).unwrap().is_none());
 }
 
@@ -146,10 +146,30 @@ fn cache_response_enforces_the_owner_and_keeps_sessions_separate() {
 
     let current = current_cache_response(&cache, &session_key, "user-cache").unwrap().unwrap();
     assert_eq!(current.patient_ids, vec![patient_id]);
-    assert!(current_cache_response(&cache, &session_key, "other-user").is_err());
+    let foreign = current_cache_response(&cache, &session_key, "other-user").unwrap_err();
+    assert!(matches!(foreign, VariantFilterError::OwnerMismatch { .. }), "unexpected error: {foreign:?}");
 
     assert!(cache.current(&session_key).unwrap().is_some());
     assert!(cache.current(&other_session_key).unwrap().is_some());
+}
+
+#[test]
+fn a_load_for_another_user_than_the_authenticated_one_is_an_owner_mismatch() {
+    let source = Source::returning(Ok("{}".to_owned()));
+    let request = LoadSnvDataRequest {
+        session_key: "session-owner".to_owned(),
+        user_id: "user-a".to_owned(),
+        patient_ids: vec![Uuid::from_u128(6)],
+    };
+    let cache = InMemorySnvCache::default();
+
+    let error = load_snvs_with(&source, &cache, &request, "user-b").unwrap_err();
+
+    assert!(
+        matches!(error, VariantFilterError::OwnerMismatch { .. }),
+        "unexpected error: {error:?}"
+    );
+    assert_eq!(source.calls.load(Ordering::SeqCst), 0);
 }
 
 #[test]

@@ -58,3 +58,12 @@ fn malformed_body_is_a_client_error() {
     assert_eq!(error.status, 400);
     assert_eq!(error.code, "invalid_snv_request");
 }
+
+#[test]
+fn duplicate_patient_ids_are_a_client_error() {
+    let id = "00000000-0000-0000-0000-000000000001";
+    let error = call(json!({ "patient_ids": [id, id] }));
+
+    assert_eq!(error.status, 400);
+    assert_eq!(error.code, "duplicate_patient_ids");
+}
