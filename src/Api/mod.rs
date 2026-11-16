@@ -34,7 +34,7 @@ use PluginContracts::ApiContract::{
 use crate::{
     Adapters::Reading::Molgen::MolgenSnvSource,
     Application::{
-        cache::{ SnvCacheError, SnvCacheStore, current_cache_response },
+        cache::{ SnvCacheStore, current_cache_response },
         filter_engine::{ FilterEngineError, run_filter },
         filtered_cache::{
             FilteredResultCacheStore,
@@ -46,6 +46,7 @@ use crate::{
     Domain::{
         SnvFilter::{ FilterResultResponse, FilterSettings },
         SnvLoad::{ LoadSnvDataRequest, SnvCacheResponse },
+        VariantFilterError,
     },
 };
 use serde::{ Deserialize, Serialize };
@@ -178,16 +179,59 @@ fn load_snv_data(
     PluginEndpointResponse::json(200, &response)
 }
 
-/// Maps a load failure to a status that matches its kind (R-ERR-2).
-fn load_error(error: SnvLoadError) -> PluginEndpointError {
-    match &error {
-        SnvLoadError::OwnerMismatch =>
+/// The one translation from the shared error enum to status, code, and user message
+/// (R-ERR-1). The match has no catch-all arm, so a new entry does not compile without a row.
+/// The status and code of every row are part of the API contract.
+pub fn error_response(error: &VariantFilterError) -> PluginEndpointError {
+    let detail = error.detail().to_owned();
+    match error {
+        VariantFilterError::OwnerMismatch { .. } =>
             PluginEndpointError::new(
                 403,
                 "variant_filter_owner_mismatch",
-                "The SNV load does not belong to the authenticated user",
-                Some(error.to_string())
+                "The session data does not belong to the authenticated user",
+                Some(detail)
             ),
+        VariantFilterError::CacheCapacity { .. } =>
+            PluginEndpointError::new(
+                503,
+                "variant_filter_cache_capacity",
+                "The cache is temporarily at capacity",
+                Some(detail)
+            ),
+        VariantFilterError::SnvCacheFailed { .. } =>
+            PluginEndpointError::internal(
+                "variant_filter_cache_failed",
+                "The SNV cache could not be read",
+                detail
+            ),
+        VariantFilterError::FilteredCacheFailed { .. } =>
+            PluginEndpointError::internal(
+                "variant_filter_result_cache_failed",
+                "The filtered result could not be cached",
+                detail
+            ),
+        VariantFilterError::LoadFailed { .. } =>
+            PluginEndpointError::internal(
+                "variant_filter_load_failed",
+                "The SNV data could not be loaded",
+                detail
+            ),
+        VariantFilterError::SnvCacheNotFound { .. } =>
+            PluginEndpointError::not_found(
+                "snv_cache_not_found",
+                "No SNV cache exists for the current session",
+                detail
+            ),
+    }
+}
+
+/// Maps a load failure to a status that matches its kind (R-ERR-2).
+fn load_error(error: SnvLoadError) -> PluginEndpointError {
+    match &error {
+        SnvLoadError::Shared(
+            key @ (VariantFilterError::OwnerMismatch { .. } | VariantFilterError::CacheCapacity { .. }),
+        ) => error_response(key),
         SnvLoadError::EmptyPatientList =>
             PluginEndpointError::bad_request(
                 "missing_patient_ids",
@@ -200,13 +244,6 @@ fn load_error(error: SnvLoadError) -> PluginEndpointError {
                 "Patient IDs must not contain duplicates",
                 error.to_string()
             ),
-        SnvLoadError::Cache(SnvCacheError::CapacityExceeded | SnvCacheError::EntryTooLarge) =>
-            PluginEndpointError::new(
-                503,
-                "variant_filter_cache_capacity",
-                "The SNV cache is temporarily at capacity",
-                Some(error.to_string())
-            ),
         SnvLoadError::Source(_) |
         SnvLoadError::InvalidPayload(_) |
         SnvLoadError::Abort { .. } |
@@ -214,7 +251,7 @@ fn load_error(error: SnvLoadError) -> PluginEndpointError {
         SnvLoadError::MissingRawData |
         SnvLoadError::InvalidRawData(_) |
         SnvLoadError::InvalidModel(_) |
-        SnvLoadError::Cache(_) =>
+        SnvLoadError::Shared(_) =>
             PluginEndpointError::internal(
                 "variant_filter_load_failed",
                 "The SNV data could not be loaded",
@@ -231,22 +268,16 @@ fn get_snv_cache(
         snv_cache,
         &request.principal.session_id,
         &request.principal.user_id
-    ).map_err(|error| {
-        PluginEndpointError::internal(
-            "variant_filter_cache_failed",
-            "The SNV cache could not be read",
-            error.to_string()
-        )
-    })?;
+    ).map_err(|error| error_response(&error))?;
 
     match cache {
         Some(cache) => PluginEndpointResponse::json(200, &cache),
         None =>
             Err(
-                PluginEndpointError::not_found(
-                    "snv_cache_not_found",
-                    "No SNV cache exists for the current session",
-                    "No cache entry is associated with the authenticated session"
+                error_response(
+                    &(VariantFilterError::SnvCacheNotFound {
+                        detail: "No cache entry is associated with the authenticated session".to_owned(),
+                    })
                 )
             ),
     }
@@ -272,21 +303,21 @@ fn filter_snv_data(
 
     let cache_entry = snv_cache
         .current(&request.principal.session_id)
-        .map_err(cache_error)?
+        .map_err(|error| error_response(&error))?
         .ok_or_else(|| {
-            PluginEndpointError::not_found(
-                "snv_cache_not_found",
-                "No SNV cache exists for the current session",
-                "Load SNV data before filtering it"
+            error_response(
+                &(VariantFilterError::SnvCacheNotFound {
+                    detail: "Load SNV data before filtering it".to_owned(),
+                })
             )
         })?;
 
     if cache_entry.user_id != request.principal.user_id {
         return Err(
-            PluginEndpointError::internal(
-                "snv_cache_owner_mismatch",
-                "The SNV cache does not belong to the authenticated user",
-                "session owner mismatch"
+            error_response(
+                &(VariantFilterError::OwnerMismatch {
+                    detail: "SNV cache session owner does not match authenticated user".to_owned(),
+                })
             )
         );
     }
@@ -304,7 +335,7 @@ fn filter_snv_data(
             kept_variant_count: result.kept_variant_count,
             created_at: crate::Application::filtered_cache::now(),
         })
-        .map_err(filtered_cache_error)?;
+        .map_err(|error| error_response(&error))?;
 
     let response = FilterResultResponse {
         kept_variant_count: result.kept_variant_count,
@@ -320,36 +351,6 @@ fn filter_snv_data(
     };
 
     PluginEndpointResponse::json(200, &response)
-}
-
-fn cache_error(error: SnvCacheError) -> PluginEndpointError {
-    PluginEndpointError::internal(
-        "variant_filter_cache_failed",
-        "The SNV cache could not be read",
-        error.to_string()
-    )
-}
-
-fn filtered_cache_error(
-    error: crate::Application::filtered_cache::FilteredCacheError
-) -> PluginEndpointError {
-    use crate::Application::filtered_cache::FilteredCacheError;
-
-    match error {
-        FilteredCacheError::CapacityExceeded | FilteredCacheError::EntryTooLarge =>
-            PluginEndpointError::new(
-                503,
-                "variant_filter_cache_capacity",
-                "The filtered result cache is temporarily at capacity",
-                Some(error.to_string())
-            ),
-        _ =>
-            PluginEndpointError::internal(
-                "variant_filter_result_cache_failed",
-                "The filtered result could not be cached",
-                error.to_string()
-            ),
-    }
 }
 
 fn filter_engine_error(error: FilterEngineError) -> PluginEndpointError {

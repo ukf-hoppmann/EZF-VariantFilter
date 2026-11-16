@@ -1,6 +1,6 @@
 use VariantFilter::{
-    Application::cache::{ InMemorySnvCache, SnvCacheError, SnvCacheStore },
-    Domain::{ SnvDataset, SnvRawData },
+    Application::cache::{ InMemorySnvCache, SnvCacheStore },
+    Domain::{ SnvDataset, SnvRawData, VariantFilterError },
 };
 use uuid::Uuid;
 
@@ -38,7 +38,7 @@ fn older_parallel_load_cannot_replace_a_newer_publication() {
     assert_eq!(published.generation, 1);
 
     let error = cache.publish(older, vec![Uuid::from_u128(1)], empty_dataset()).unwrap_err();
-    assert_eq!(error, SnvCacheError::StaleLoad);
+    assert!(matches!(error, VariantFilterError::LoadFailed { .. }), "unexpected error: {error:?}");
     assert_eq!(cache.current(session).unwrap().unwrap().patient_ids, vec![Uuid::from_u128(2)]);
 }
 
@@ -57,3 +57,31 @@ fn cache_is_session_isolated_and_can_be_cleared_on_session_discard() {
     assert!(cache.current(session_a).unwrap().is_none());
     assert_eq!(cache.current(session_b).unwrap().unwrap().patient_ids, vec![Uuid::from_u128(2)]);
 }
+
+#[test]
+fn a_ticket_of_another_user_cannot_publish_into_the_session() {
+    let cache = InMemorySnvCache::default();
+    let session = "session-a";
+    let ticket = cache.begin_load(session, "user-a", vec![Uuid::from_u128(1)]).unwrap();
+    let mut forged = ticket.clone();
+    forged.user_id = "user-b".to_owned();
+
+    let error = cache.publish(forged, vec![Uuid::from_u128(1)], empty_dataset()).unwrap_err();
+
+    assert!(matches!(error, VariantFilterError::OwnerMismatch { .. }), "unexpected error: {error:?}");
+    assert!(cache.current(session).unwrap().is_none());
+}
+
+#[test]
+fn an_entry_larger_than_the_budget_is_reported_as_capacity() {
+    use std::time::Duration;
+    use VariantFilter::Application::cache_policy::CachePolicy;
+
+    let cache = InMemorySnvCache::with_policy(CachePolicy::new(Duration::from_secs(60), 16, 1));
+    let ticket = cache.begin_load("session-a", "user-a", vec![]).unwrap();
+
+    let error = cache.publish(ticket, vec![], empty_dataset()).unwrap_err();
+
+    assert!(matches!(error, VariantFilterError::CacheCapacity { .. }), "unexpected error: {error:?}");
+}
+

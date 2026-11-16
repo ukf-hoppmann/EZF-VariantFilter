@@ -49,3 +49,11 @@ path = "tests/implementation/unit/architecture_rules.rs"
 [[test]]
 name = "load_endpoint_errors"
 path = "tests/implementation/integration/load_endpoint_errors.rs"
+
+[[test]]
+name = "owner_mismatch_endpoints"
+path = "tests/implementation/integration/owner_mismatch_endpoints.rs"
+
+[[test]]
+name = "error_translation"
+path = "tests/implementation/integration/error_translation.rs"

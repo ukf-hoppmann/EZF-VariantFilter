@@ -2,17 +2,13 @@
 
 ## State
 
-- Goal/Status: Offen; Umsetzungsplan am 2026-11-16 erstellt und dem Projektinhaber zur Freigabe vorgelegt; kein Code. Die fünf offenen Punkte sind aus dem Code geklärt bzw. mit Empfehlung zur Entscheidung gestellt.
-- Next step: Entscheidungen D1–D8 und Plan vom Projektinhaber einholen; danach Umsetzung nach Skill worktree (Tests zuerst).
+- Goal/Status: In Arbeit; Plan §1–§7 und alle Entscheidungen D1–D8 am 2026-11-16 freigegeben; Umsetzung auf dem Branch claude/task-017-plan-notes (Worktree-Skill in der Cloud-Kopie nicht vorhanden).
+- Next step: §1 Testhilfe (Fake-Host-Datenbank) und rote Endpunkt-Tests, dann §2–§7.
 - Open:
-  - D1 Datei und Typname: Empfehlung Domain/Error.rs, VariantFilterError (2026-11-16)
-  - D2 SnvCacheError::OwnerMismatch (publish) nur durch Race erreichbar: Empfehlung Schlüssel OwnerMismatch, also 403 (2026-11-16)
-  - D2b /loadSnvData liefert bei fremder session_id heute nie 403 (begin_load prüft den Besitzer nicht): Empfehlung Prüfung in begin_load als letzter, abtrennbarer Schritt (2026-11-16)
-  - D3 Cache voll: Empfehlung ein Eintrag CacheCapacity mit neutralem Text; Fehlerfälle bleiben zwei Einträge, weil die Codes verschieden und Vertrag sind (2026-11-16)
-  - D4 Api-eigene Fehler: nur SnvCacheNotFound jetzt; übrige in TASK-018/019; plugin_cancelled und not_supported in TASK-019 klären (2026-11-16)
-  - D5 Fehlerkonzept-Beschreibung: Empfehlung docs/development/interfaces/error-handling.md mit Index; Required on use für PluginEndpointError und VariantFilterError (2026-11-16)
-  - D8 Benutzertexte zusammengeführter Einträge ändern sich leicht (Status und Codes nicht) (2026-11-16)
+  - Ob der Ladeendpunkt bei Cache-Ausfall auf variant_filter_cache_failed wechselt, klärt TASK-018 (2026-11-16)
+  - plugin_cancelled und not_supported als Einträge: klärt TASK-019 (2026-11-16)
 - Decided:
+  - Plan §1–§7 freigegeben; alle Empfehlungen übernommen: D1 Domain/Error.rs mit VariantFilterError; D2 Race-Fall im publish = OwnerMismatch (403); D2b begin_load prüft den Besitzer (§5 inklusive); D3 ein Eintrag CacheCapacity, zwei Fehlereinträge SnvCacheFailed und FilteredCacheFailed; D4 jetzt nur SnvCacheNotFound; D5 docs/development/interfaces/error-handling.md mit Index und Required on use für PluginEndpointError und VariantFilterError; D8 Textänderungen der zusammengeführten Einträge (2026-11-16)
   - D7: Fremder Eintrag in Endpunkt-Tests über eine Fake-Host-Datenbank in tests/helpers/ (Ersatz nur für die Datenbankfunktion des Hosts, keine Produktionsänderung); Stopp und Rückfrage, falls der Aufwand unerwartet groß wird (2026-11-16)
   - D6: Die Übersetzungsfunktion wird für Tests sichtbar gemacht (Api und nur error_response auf pub); der Tabellentest liegt in tests/, kein Inline-Test (2026-11-16)
   - Konzept, Ort, Feinheit, Gruppieren, Variante A: siehe Spec der Story (2026-11-13)
@@ -22,7 +18,7 @@
   - R-ERR-1 neu und R-ERR-4 sind freigegeben und in architecture.md eingetragen (2026-11-13)
 - References: Spec der Story STORY-006_spec.md; Notizen der Story; TASK-014; TASK-012; TASK-018, TASK-019; R-ERR-1, R-ERR-2, R-ERR-4, R-LAYER-3, R-SEC-2, R-SEC-3 in docs/development/architecture.md; src/Api/mod.rs; src/Application/cache.rs; src/Application/filtered_cache.rs; src/Application/load.rs; docs/techdocs/interfaces.md
 
-State confirmed after entry 2026-11-16 — D7 entschieden (829184351c16)
+State confirmed after entry 2026-11-16 — Freigabe des Plans (23e9ec2f6400)
 
 ## 2026-11-13 — Verankerung in der Architektur, Gruppieren ähnlicher Fehler
 
@@ -108,4 +104,18 @@ State confirmed after entry 2026-11-16 — D7 entschieden (829184351c16)
 ### Open
 
 - Open from 2026-11-16 (D7) resolved: siehe oben. Offen bleiben D1–D5, D8, D2b und die Freigabe der Schritte §1–§7.
+
+## 2026-11-16 — Freigabe des Plans
+
+### Discussed
+
+- Projektinhaber übernimmt alle Empfehlungen (D1–D5, D8, D2b) und gibt den Plan §1–§7 frei. D6 (Variante B) und D7 (Fake-Host-Datenbank) waren bereits entschieden.
+
+### Decided
+
+- Siehe Kopf. Zuschnitt der Einträge: OwnerMismatch, CacheCapacity, SnvCacheFailed, FilteredCacheFailed, LoadFailed, SnvCacheNotFound.
+
+### Open
+
+- Open from 2026-11-16 (D1–D5, D8, D2b) resolved. Offen: TASK-018 (Code bei Cache-Ausfall im Ladeendpunkt), TASK-019 (plugin_cancelled, not_supported).
 

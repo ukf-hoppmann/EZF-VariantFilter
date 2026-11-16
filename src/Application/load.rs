@@ -33,9 +33,9 @@
 /// - Raw data is missing or invalid
 /// - Model validation fails
 use crate::{
-    Application::cache::{ SnvCacheError, SnvCacheStore },
+    Application::cache::SnvCacheStore,
     Application::snvloader::{ SnvLoadReadError, normalize_snv_payload },
-    Domain::{ SnvDataset, SnvRawData },
+    Domain::{ SnvDataset, SnvRawData, VariantFilterError },
 };
 use crate::Domain::SnvLoad::{
     LoadSnvDataRequest,
@@ -80,27 +80,27 @@ impl std::error::Error for SnvSourceError {}
 
 #[derive(Debug)]
 pub enum SnvLoadError {
-    OwnerMismatch,
+    /// A failure named by the shared error enum (cache failures and owner mismatch). Transitional
+    /// until the load errors move to the shared enum (TASK-018).
+    Shared(VariantFilterError),
     EmptyPatientList,
     DuplicatePatientIds,
     Source(SnvSourceError),
     InvalidPayload(SnvLoadReadError),
     Abort {
         cause: String,
-        abort: SnvCacheError,
+        abort: VariantFilterError,
     },
     SelectionMismatch,
     MissingRawData,
     InvalidRawData(serde_json::Error),
     InvalidModel(crate::Domain::SnvModelError),
-    Cache(SnvCacheError),
 }
 
 impl std::fmt::Display for SnvLoadError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::OwnerMismatch =>
-                formatter.write_str("SNV load session owner does not match authenticated user"),
+            Self::Shared(error) => write!(formatter, "{error}"),
             Self::EmptyPatientList => {
                 formatter.write_str("SNV load requires at least one patient ID")
             }
@@ -121,7 +121,6 @@ impl std::fmt::Display for SnvLoadError {
                 write!(formatter, "invalid SNV raw-data transport: {error}")
             }
             Self::InvalidModel(error) => write!(formatter, "invalid SNV model: {error}"),
-            Self::Cache(error) => write!(formatter, "SNV cache operation failed: {error}"),
         }
     }
 }
@@ -133,7 +132,11 @@ fn validate_request(
     authenticated_user: &str
 ) -> Result<(), SnvLoadError> {
     if request.user_id != authenticated_user {
-        return Err(SnvLoadError::OwnerMismatch);
+        return Err(
+            SnvLoadError::Shared(VariantFilterError::OwnerMismatch {
+                detail: "SNV load session owner does not match authenticated user".to_owned(),
+            })
+        );
     }
     if request.patient_ids.is_empty() {
         return Err(SnvLoadError::EmptyPatientList);
@@ -178,7 +181,7 @@ pub fn load_snvs_with(
     let started = Instant::now();
     let ticket = cache
         .begin_load(&request.session_key, &request.user_id, request.patient_ids.clone())
-        .map_err(SnvLoadError::Cache)?;
+        .map_err(SnvLoadError::Shared)?;
 
     let payload = match source.load(authenticated_user, &request.patient_ids) {
         Ok(result) => result,
@@ -196,7 +199,7 @@ pub fn load_snvs_with(
     };
 
     if command.selections.iter().any(|selection| selection.analysis_id.is_none()) {
-        cache.abort_load(&command.ticket).map_err(SnvLoadError::Cache)?;
+        cache.abort_load(&command.ticket).map_err(SnvLoadError::Shared)?;
         let mut response = build_not_loaded_response(&command);
         response.duration_ms = elapsed_millis(started);
         return Ok(response);
@@ -283,7 +286,7 @@ pub fn publish_loaded(
     let warnings = selection_warnings(&command);
     let entry = cache
         .publish(command.ticket.clone(), command.ticket.patient_ids.clone(), dataset)
-        .map_err(SnvLoadError::Cache)?;
+        .map_err(SnvLoadError::Shared)?;
 
     Ok(SnvLoadResponse {
         status: SnvLoadStatus::Loaded,

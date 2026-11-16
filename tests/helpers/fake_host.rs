@@ -1,0 +1,119 @@
+//! Test helper: plays the host of the plugin for the endpoint tests.
+//!
+//! Only the database function of the host is replaced. It always answers with the payload of
+//! `tests/fixtures/snv_payload_one_patient.json` (patient `PATIENT`). All plugin code between the
+//! endpoint and this function runs unchanged.
+#![allow(dead_code)]
+
+use PluginContracts::{
+    ApiContract::{
+        PluginCancellation, PluginEndpointError, PluginEndpointRequest, PluginEndpointResponse,
+        PluginHostServices, PluginHttpMethod, PluginPrincipal,
+    },
+    DatabaseContracts::{
+        DatabaseColumn, DatabaseError, DatabaseResponse, DatabaseRow, DatabaseValue, ResultSet,
+    },
+    IPlugin::IPlugin,
+    PluginAbi::{AbiBuffer, AbiSlice, PluginCancellationV2, PluginHostServicesV2, PLUGIN_STATUS_OK},
+};
+use uuid::Uuid;
+
+const PAYLOAD: &str = include_str!("../fixtures/snv_payload_one_patient.json");
+
+/// The patient contained in the fixture payload.
+pub const PATIENT: Uuid = Uuid::from_u128(1);
+
+unsafe extern "C" fn log(_level: u8, _message: AbiSlice) {}
+
+unsafe extern "C" fn execute(
+    _request: AbiSlice,
+    _cancellation: PluginCancellationV2,
+    response_out: *mut AbiBuffer,
+) -> i32 {
+    let row = DatabaseRow {
+        columns: vec![DatabaseColumn {
+            name: "payload".to_owned(),
+            value: DatabaseValue::Text(PAYLOAD.to_owned()),
+        }],
+    };
+    let response: Result<DatabaseResponse, DatabaseError> =
+        Ok(DatabaseResponse::Query(ResultSet { rows: vec![row] }));
+    let bytes = serde_json::to_vec(&response).expect("test response serializes");
+    // SAFETY: the plugin passes a valid pointer to an empty buffer.
+    unsafe { *response_out = AbiBuffer::from_vec(bytes) };
+    PLUGIN_STATUS_OK
+}
+
+unsafe extern "C" fn free(buffer: AbiBuffer) {
+    if !buffer.ptr.is_null() {
+        // SAFETY: the buffer was created by `AbiBuffer::from_vec` in `execute`.
+        drop(unsafe { Vec::from_raw_parts(buffer.ptr, buffer.len, buffer.capacity) });
+    }
+}
+
+/// A loaded plugin instance whose host database always returns the fixture payload.
+pub fn plugin_with_fake_database() -> Box<dyn IPlugin> {
+    let directory: &[u8] = &[];
+    let host = PluginHostServicesV2::new(
+        log,
+        Some(execute),
+        Some(free),
+        AbiSlice::from_bytes(directory),
+    );
+    let services = PluginHostServices::from_abi(host).expect("host services decode");
+    let mut plugin = VariantFilter::CreatePlugin();
+    assert!(plugin.on_load_with_host(&services));
+    plugin
+}
+
+pub fn request(
+    endpoint_id: &str,
+    method: PluginHttpMethod,
+    path: &str,
+    body: Vec<u8>,
+    user_id: &str,
+    session_id: &str,
+) -> PluginEndpointRequest {
+    PluginEndpointRequest {
+        endpoint_id: endpoint_id.to_owned(),
+        method,
+        raw_path: path.to_owned(),
+        base_path: String::new(),
+        raw_query: None,
+        content_type: Some("application/json".to_owned()),
+        body,
+        principal: PluginPrincipal {
+            user_id: user_id.to_owned(),
+            username: user_id.to_owned(),
+            given_name: String::new(),
+            family_name: String::new(),
+            groups: Vec::new(),
+            session_id: session_id.to_owned(),
+        },
+    }
+}
+
+pub fn call(
+    plugin: &dyn IPlugin,
+    request: PluginEndpointRequest,
+) -> Result<PluginEndpointResponse, PluginEndpointError> {
+    plugin.handle_endpoint(request, &PluginCancellation::uncancelled())
+}
+
+pub fn load(plugin: &dyn IPlugin, user_id: &str, session_id: &str) -> Result<PluginEndpointResponse, PluginEndpointError> {
+    let body = serde_json::to_vec(&serde_json::json!({ "patient_ids": [PATIENT] })).expect("body");
+    call(plugin, request("load-snv-data", PluginHttpMethod::Post, "/loadSnvData", body, user_id, session_id))
+}
+
+pub fn get_cache(plugin: &dyn IPlugin, user_id: &str, session_id: &str) -> Result<PluginEndpointResponse, PluginEndpointError> {
+    call(plugin, request("get-snv-cache", PluginHttpMethod::Get, "/getSnvCache", Vec::new(), user_id, session_id))
+}
+
+pub fn filter(plugin: &dyn IPlugin, user_id: &str, session_id: &str) -> Result<PluginEndpointResponse, PluginEndpointError> {
+    let settings = VariantFilter::Domain::SnvFilter::FilterSettings {
+        index_uuid: PATIENT,
+        ..Default::default()
+    };
+    let body = serde_json::to_vec(&settings).expect("body");
+    call(plugin, request("filter-snv-data", PluginHttpMethod::Post, "/filterSnvData", body, user_id, session_id))
+}
