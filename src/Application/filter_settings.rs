@@ -2,7 +2,7 @@
 ///
 /// This is placed in `Application`: it operates directly on the `Domain::SnvFilter` wire DTOs.
 /// It mirrors the existing precedent in
-/// `Application/load.rs`, where `SnvLoadError` validates `Domain::Data::SnvLoad` types
+/// `Application/load.rs`, where the load use case validates `Domain::Data::SnvLoad` types
 /// directly for the same reason.
 ///
 /// # Scope

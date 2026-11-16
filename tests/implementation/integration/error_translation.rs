@@ -21,6 +21,9 @@ fn every_entry_has_its_fixed_status_and_code() {
         ),
         (VariantFilterError::LoadFailed { detail: detail() }, 500, "variant_filter_load_failed"),
         (VariantFilterError::SnvCacheNotFound { detail: detail() }, 404, "snv_cache_not_found"),
+        (VariantFilterError::InvalidLoadRequest { detail: detail() }, 400, "invalid_snv_request"),
+        (VariantFilterError::MissingPatientIds { detail: detail() }, 400, "missing_patient_ids"),
+        (VariantFilterError::DuplicatePatientIds { detail: detail() }, 400, "duplicate_patient_ids"),
     ];
 
     for (error, status, code) in table {

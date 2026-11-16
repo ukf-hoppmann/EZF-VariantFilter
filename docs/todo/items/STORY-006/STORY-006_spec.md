@@ -162,6 +162,20 @@ Siehe Abschlusskriterien der Story in TODO.md.
 - Fehler nur von `Api`: jetzt nur `SnvCacheNotFound`; die übrigen folgen mit
   TASK-018 und TASK-019.
 
+## Umgesetzt in TASK-018
+
+- Alle Ladefehler laufen über `VariantFilterError`; `SnvLoadError`,
+  `SnvSourceError`, `SnvLoadReadError` und `load_error` sind entfernt. Der
+  Port `SnvLoadSource`, `normalize_snv_payload` und `load_snvs_with` liefern
+  `VariantFilterError`.
+- Wiederverwendet: `LoadFailed` für Quelle, Payload, Abbruch, Auswahl, Rohdaten
+  und Datenmodell (`SnvModelError` als Text im Detail, kein eigener Eintrag);
+  `OwnerMismatch`, `SnvCacheFailed`, `CacheCapacity` unverändert durchgereicht.
+- Neu (400, bestehende Codes): `InvalidLoadRequest`, `MissingPatientIds`,
+  `DuplicatePatientIds`. Der Handler baut keine Fehlerantwort mehr von Hand.
+- Änderung für Clients: Ein Cache-Ausfall beim Laden meldet
+  `500 variant_filter_cache_failed` statt `variant_filter_load_failed`.
+
 ## Offen (für die folgenden Tasks)
 
 - TASK-018: `SnvLoadError::Shared` ist übergangsweise; `Cache(_)` bleibt dort

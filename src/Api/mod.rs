@@ -22,7 +22,6 @@
 /// - `filter_snv_data()` - Filters cached SNV data based on provided filter settings
 /// - `error_response()` - The one translation from the shared error enum to a plugin endpoint error
 ///   (public so that it can be tested from `tests/`)
-/// - `load_error()` - Converts load errors to plugin endpoint errors (transitional, TASK-018)
 /// - `filter_engine_error()` - Converts filter engine errors to plugin endpoint errors (transitional, TASK-019)
 use PluginContracts::ApiContract::{
     PluginEndpointError,
@@ -43,7 +42,7 @@ use crate::{
             FilteredResultEntry,
             settings_fingerprint,
         },
-        load::{ SnvLoadError, load_snvs_with },
+        load::load_snvs_with,
     },
     Domain::{
         SnvFilter::{ FilterResultResponse, FilterSettings },
@@ -53,7 +52,6 @@ use crate::{
 };
 use serde::{ Deserialize, Serialize };
 use serde_json::{ json, Value };
-use std::collections::HashSet;
 use uuid::Uuid;
 
 const TITLE: &str = "Variant filtering";
@@ -138,33 +136,8 @@ fn load_snv_data(
     let input: LoadRequest = serde_json
         ::from_slice(&request.body)
         .map_err(|error| {
-            PluginEndpointError::bad_request(
-                "invalid_snv_request",
-                "The SNV load request is invalid",
-                error.to_string()
-            )
+            error_response(&(VariantFilterError::InvalidLoadRequest { detail: error.to_string() }))
         })?;
-
-    if input.patient_ids.is_empty() {
-        return Err(
-            PluginEndpointError::bad_request(
-                "missing_patient_ids",
-                "At least one patient ID is required",
-                "patient_ids must not be empty"
-            )
-        );
-    }
-
-    let mut unique = HashSet::with_capacity(input.patient_ids.len());
-    if input.patient_ids.iter().any(|patient_id| !unique.insert(*patient_id)) {
-        return Err(
-            PluginEndpointError::bad_request(
-                "duplicate_patient_ids",
-                "Patient IDs must not contain duplicates",
-                "patient_ids contains at least one duplicate UUID"
-            )
-        );
-    }
 
     let load_request = LoadSnvDataRequest {
         session_key: request.principal.session_id.clone(),
@@ -176,7 +149,7 @@ fn load_snv_data(
         snv_cache,
         &load_request,
         &request.principal.user_id
-    ).map_err(load_error)?;
+    ).map_err(|error| error_response(&error))?;
 
     PluginEndpointResponse::json(200, &response)
 }
@@ -225,39 +198,23 @@ pub fn error_response(error: &VariantFilterError) -> PluginEndpointError {
                 "No SNV cache exists for the current session",
                 detail
             ),
-    }
-}
-
-/// Maps a load failure to a status that matches its kind (R-ERR-2).
-fn load_error(error: SnvLoadError) -> PluginEndpointError {
-    match &error {
-        SnvLoadError::Shared(
-            key @ (VariantFilterError::OwnerMismatch { .. } | VariantFilterError::CacheCapacity { .. }),
-        ) => error_response(key),
-        SnvLoadError::EmptyPatientList =>
+        VariantFilterError::InvalidLoadRequest { .. } =>
+            PluginEndpointError::bad_request(
+                "invalid_snv_request",
+                "The SNV load request is invalid",
+                detail
+            ),
+        VariantFilterError::MissingPatientIds { .. } =>
             PluginEndpointError::bad_request(
                 "missing_patient_ids",
                 "At least one patient ID is required",
-                error.to_string()
+                detail
             ),
-        SnvLoadError::DuplicatePatientIds =>
+        VariantFilterError::DuplicatePatientIds { .. } =>
             PluginEndpointError::bad_request(
                 "duplicate_patient_ids",
                 "Patient IDs must not contain duplicates",
-                error.to_string()
-            ),
-        SnvLoadError::Source(_) |
-        SnvLoadError::InvalidPayload(_) |
-        SnvLoadError::Abort { .. } |
-        SnvLoadError::SelectionMismatch |
-        SnvLoadError::MissingRawData |
-        SnvLoadError::InvalidRawData(_) |
-        SnvLoadError::InvalidModel(_) |
-        SnvLoadError::Shared(_) =>
-            PluginEndpointError::internal(
-                "variant_filter_load_failed",
-                "The SNV data could not be loaded",
-                error.to_string()
+                detail
             ),
     }
 }

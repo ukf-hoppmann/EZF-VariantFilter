@@ -58,10 +58,13 @@ the user message may be reworded.
 | `CacheCapacity` | 503 | `variant_filter_cache_capacity` | A cache is full or an entry exceeds its memory budget |
 | `SnvCacheFailed` | 500 | `variant_filter_cache_failed` | The SNV cache failed internally (lock, sizing, serialization) |
 | `FilteredCacheFailed` | 500 | `variant_filter_result_cache_failed` | The filtered-result cache failed internally (lock, sizing) |
-| `LoadFailed` | 500 | `variant_filter_load_failed` | A load attempt failed internally, for example an unknown or replaced load ticket |
+| `LoadFailed` | 500 | `variant_filter_load_failed` | A load attempt failed internally: unknown or replaced load ticket, database or query failure, unreadable payload, inconsistent data model (`SnvModelError` as text in `detail`) |
 | `SnvCacheNotFound` | 404 | `snv_cache_not_found` | The session has no cached SNV data |
+| `InvalidLoadRequest` | 400 | `invalid_snv_request` | The load request body is not valid JSON of the expected shape |
+| `MissingPatientIds` | 400 | `missing_patient_ids` | The load request names no patient |
+| `DuplicatePatientIds` | 400 | `duplicate_patient_ids` | The load request names a patient more than once |
 
-Load, filter, and request-validation failures still use their per-use-case
+Filter failures still use their per-use-case
 enums and translators until STORY-006 is completed (transitional clause of
 R-ERR-1).
 

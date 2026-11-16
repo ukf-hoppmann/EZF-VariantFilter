@@ -18,13 +18,13 @@
 ///
 /// * `Ok(SnvLoadResponse)` - A response containing load status, variant count, annotation names,
 ///   and any warnings that occurred during the load process
-/// * `Err(SnvLoadError)` - An error indicating what went wrong during validation, loading,
+/// * `Err(VariantFilterError)` - An error indicating what went wrong during validation, loading,
 ///   or cache operations. If an error occurs after cache initialization, an attempt is made
 ///   to abort the transaction.
 ///
 /// # Errors
 ///
-/// Returns `SnvLoadError` if:
+/// Returns a `VariantFilterError` if:
 /// - The requesting user does not match the authenticated user
 /// - The patient ID list is empty or contains duplicates
 /// - The data source fails to load data
@@ -34,7 +34,7 @@
 /// - Model validation fails
 use crate::{
     Application::cache::SnvCacheStore,
-    Application::snvloader::{ SnvLoadReadError, normalize_snv_payload },
+    Application::snvloader::normalize_snv_payload,
     Domain::{ SnvDataset, SnvRawData, VariantFilterError },
 };
 use crate::Domain::SnvLoad::{
@@ -50,100 +50,35 @@ use serde_json::Value;
 use std::{ collections::{ BTreeSet, HashSet }, time::Instant };
 use uuid::Uuid;
 
-/// Port for reading the raw SNV payload of the requested patients.
+/// Port for reading the raw SNV payload of the requested patients. A failure is returned as
+/// [`VariantFilterError::LoadFailed`] (internal failure; the cause goes into the detail).
 pub trait SnvLoadSource: Send + Sync {
-    fn load(&self, user_id: &str, patient_ids: &[Uuid]) -> Result<String, SnvSourceError>;
+    fn load(&self, user_id: &str, patient_ids: &[Uuid]) -> Result<String, VariantFilterError>;
 }
 
-/// Failure of an [`SnvLoadSource`]. All variants are internal failures.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SnvSourceError {
-    /// The query could not be prepared (missing SQL asset, unencodable parameters).
-    QueryUnavailable(String),
-    /// The host or the database failed to execute the query.
-    Database(String),
-    /// The query ran but returned no usable payload.
-    InvalidResult(String),
+fn load_failed(detail: String) -> VariantFilterError {
+    VariantFilterError::LoadFailed { detail }
 }
-
-impl std::fmt::Display for SnvSourceError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::QueryUnavailable(message) => write!(formatter, "SNV query unavailable: {message}"),
-            Self::Database(message) => write!(formatter, "SNV database query failed: {message}"),
-            Self::InvalidResult(message) => write!(formatter, "SNV query result is invalid: {message}"),
-        }
-    }
-}
-
-impl std::error::Error for SnvSourceError {}
-
-#[derive(Debug)]
-pub enum SnvLoadError {
-    /// A failure named by the shared error enum (cache failures and owner mismatch). Transitional
-    /// until the load errors move to the shared enum (TASK-018).
-    Shared(VariantFilterError),
-    EmptyPatientList,
-    DuplicatePatientIds,
-    Source(SnvSourceError),
-    InvalidPayload(SnvLoadReadError),
-    Abort {
-        cause: String,
-        abort: VariantFilterError,
-    },
-    SelectionMismatch,
-    MissingRawData,
-    InvalidRawData(serde_json::Error),
-    InvalidModel(crate::Domain::SnvModelError),
-}
-
-impl std::fmt::Display for SnvLoadError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Shared(error) => write!(formatter, "{error}"),
-            Self::EmptyPatientList => {
-                formatter.write_str("SNV load requires at least one patient ID")
-            }
-            Self::DuplicatePatientIds => {
-                formatter.write_str("SNV load contains duplicate patient IDs")
-            }
-            Self::Source(error) => write!(formatter, "{error}"),
-            Self::InvalidPayload(error) => write!(formatter, "invalid SNV payload: {error}"),
-            Self::Abort { cause, abort } => {
-                write!(formatter, "{cause}; SNV abort failed: {abort}")
-            }
-            Self::SelectionMismatch =>
-                formatter.write_str(
-                    "SNV analysis selections do not match the load ticket patients"
-                ),
-            Self::MissingRawData => formatter.write_str("successful SNV load has no raw data"),
-            Self::InvalidRawData(error) => {
-                write!(formatter, "invalid SNV raw-data transport: {error}")
-            }
-            Self::InvalidModel(error) => write!(formatter, "invalid SNV model: {error}"),
-        }
-    }
-}
-
-impl std::error::Error for SnvLoadError {}
 
 fn validate_request(
     request: &LoadSnvDataRequest,
     authenticated_user: &str
-) -> Result<(), SnvLoadError> {
+) -> Result<(), VariantFilterError> {
     if request.user_id != authenticated_user {
-        return Err(
-            SnvLoadError::Shared(VariantFilterError::OwnerMismatch {
-                detail: "SNV load session owner does not match authenticated user".to_owned(),
-            })
-        );
+        return Err(VariantFilterError::OwnerMismatch {
+            detail: "SNV load session owner does not match authenticated user".to_owned(),
+        });
     }
     if request.patient_ids.is_empty() {
-        return Err(SnvLoadError::EmptyPatientList);
+        return Err(VariantFilterError::MissingPatientIds {
+            detail: "patient_ids must not be empty".to_owned(),
+        });
     }
     let unique: HashSet<_> = request.patient_ids.iter().collect();
     if unique.len() != request.patient_ids.len() {
-        return Err(SnvLoadError::DuplicatePatientIds);
+        return Err(VariantFilterError::DuplicatePatientIds {
+            detail: "patient_ids contains at least one duplicate UUID".to_owned(),
+        });
     }
     Ok(())
 }
@@ -158,15 +93,11 @@ pub(crate) fn elapsed_millis(started: Instant) -> u64 {
 pub(crate) fn abort_with_error(
     cache: &dyn SnvCacheStore,
     ticket: &SnvLoadTicket,
-    error: SnvLoadError
-) -> SnvLoadError {
+    error: VariantFilterError
+) -> VariantFilterError {
     match cache.abort_load(ticket) {
         Ok(()) => error,
-        Err(abort) =>
-            SnvLoadError::Abort {
-                cause: error.to_string(),
-                abort,
-            },
+        Err(abort) => load_failed(format!("{error}; SNV abort failed: {abort}")),
     }
 }
 
@@ -175,23 +106,22 @@ pub fn load_snvs_with(
     cache: &dyn SnvCacheStore,
     request: &LoadSnvDataRequest,
     authenticated_user: &str
-) -> Result<SnvLoadResponse, SnvLoadError> {
+) -> Result<SnvLoadResponse, VariantFilterError> {
     validate_request(request, authenticated_user)?;
 
     let started = Instant::now();
     let ticket = cache
-        .begin_load(&request.session_key, &request.user_id, request.patient_ids.clone())
-        .map_err(SnvLoadError::Shared)?;
+        .begin_load(&request.session_key, &request.user_id, request.patient_ids.clone())?;
 
     let payload = match source.load(authenticated_user, &request.patient_ids) {
         Ok(result) => result,
         Err(source) => {
-            return Err(abort_with_error(cache, &ticket, SnvLoadError::Source(source)));
+            return Err(abort_with_error(cache, &ticket, source));
         }
     };
 
     let read_result = normalize_snv_payload(&payload)
-        .map_err(|error| abort_with_error(cache, &ticket, SnvLoadError::InvalidPayload(error)))?;
+        .map_err(|error| abort_with_error(cache, &ticket, error))?;
     let command = SnvLoadCommand {
         ticket,
         raw_data: read_result.raw_data,
@@ -199,7 +129,7 @@ pub fn load_snvs_with(
     };
 
     if command.selections.iter().any(|selection| selection.analysis_id.is_none()) {
-        cache.abort_load(&command.ticket).map_err(SnvLoadError::Shared)?;
+        cache.abort_load(&command.ticket)?;
         let mut response = build_not_loaded_response(&command);
         response.duration_ms = elapsed_millis(started);
         return Ok(response);
@@ -210,7 +140,10 @@ pub fn load_snvs_with(
         .map(|selection| selection.patient_id)
         .collect();
     if selected_patients != command.ticket.patient_ids {
-        return Err(abort_with_error(cache, &command.ticket, SnvLoadError::SelectionMismatch));
+        let mismatch = load_failed(
+            "SNV analysis selections do not match the load ticket patients".to_owned()
+        );
+        return Err(abort_with_error(cache, &command.ticket, mismatch));
     }
 
     let ticket = command.ticket.clone();
@@ -269,13 +202,19 @@ pub fn build_not_loaded_response(command: &SnvLoadCommand) -> SnvLoadResponse {
 pub fn publish_loaded(
     cache: &dyn SnvCacheStore,
     command: SnvLoadCommand
-) -> Result<SnvLoadResponse, SnvLoadError> {
-    let raw_value: Value = command.raw_data.clone().ok_or(SnvLoadError::MissingRawData)?;
+) -> Result<SnvLoadResponse, VariantFilterError> {
+    let raw_value: Value = command.raw_data
+        .clone()
+        .ok_or_else(|| load_failed("successful SNV load has no raw data".to_owned()))?;
     let raw_data: SnvRawData = serde_json
         ::from_value(raw_value)
-        .map_err(SnvLoadError::InvalidRawData)?;
-    let dataset = SnvDataset::try_from_raw_data(raw_data).map_err(SnvLoadError::InvalidModel)?;
-    let footprint = dataset.serialized_footprint().map_err(SnvLoadError::InvalidRawData)?;
+        .map_err(|error| load_failed(format!("invalid SNV raw-data transport: {error}")))?;
+    let dataset = SnvDataset::try_from_raw_data(raw_data).map_err(|error|
+        load_failed(format!("invalid SNV model: {error}"))
+    )?;
+    let footprint = dataset
+        .serialized_footprint()
+        .map_err(|error| load_failed(format!("invalid SNV raw-data transport: {error}")))?;
     let variant_count = dataset.raw_data.variants.len();
     let annotation_names: Vec<String> = dataset.raw_data.annotations
         .values()
@@ -285,8 +224,7 @@ pub fn publish_loaded(
         .collect();
     let warnings = selection_warnings(&command);
     let entry = cache
-        .publish(command.ticket.clone(), command.ticket.patient_ids.clone(), dataset)
-        .map_err(SnvLoadError::Shared)?;
+        .publish(command.ticket.clone(), command.ticket.patient_ids.clone(), dataset)?;
 
     Ok(SnvLoadResponse {
         status: SnvLoadStatus::Loaded,

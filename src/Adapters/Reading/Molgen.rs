@@ -1,6 +1,7 @@
 //! Molgen persistence adapter for the VariantFilter SNV source port.
 
-use crate::Application::load::{ SnvLoadSource, SnvSourceError };
+use crate::Application::load::SnvLoadSource;
+use crate::Domain::VariantFilterError;
 use crate::Support::read_sql_asset;
 use PluginContracts::DatabaseContracts::{
     DatabaseParameter,
@@ -19,17 +20,21 @@ struct SqlAssets;
 
 const SNV_QUERY: &str = "snv_loaded.sql";
 
+fn failed(detail: String) -> VariantFilterError {
+    VariantFilterError::LoadFailed { detail }
+}
+
 #[derive(Debug, Default)]
 pub struct MolgenSnvSource;
 
 impl SnvLoadSource for MolgenSnvSource {
-    fn load(&self, _user_id: &str, patient_ids: &[Uuid]) -> Result<String, SnvSourceError> {
+    fn load(&self, _user_id: &str, patient_ids: &[Uuid]) -> Result<String, VariantFilterError> {
         let encoded_patient_ids = serde_json
             ::to_string(patient_ids)
-            .map_err(|error| SnvSourceError::QueryUnavailable(error.to_string()))?;
+            .map_err(|error| failed(format!("SNV query unavailable: {error}")))?;
 
         let statement = read_sql_asset::<SqlAssets>(SNV_QUERY).ok_or_else(|| {
-            SnvSourceError::QueryUnavailable(format!("MolgenDB SQL asset '{SNV_QUERY}' is missing"))
+            failed(format!("SNV query unavailable: MolgenDB SQL asset '{SNV_QUERY}' is missing"))
         })?;
 
         let request = DatabaseRequest::Query(QueryRequest {
@@ -39,8 +44,8 @@ impl SnvLoadSource for MolgenSnvSource {
         });
 
         let result_set = PluginContracts::ApiContract::execute_database_query(request, "SNV load")
-            .map_err(SnvSourceError::Database)?;
-        let invalid = |message: &str| SnvSourceError::InvalidResult(message.to_owned());
+            .map_err(|error| failed(format!("SNV database query failed: {error}")))?;
+        let invalid = |message: &str| failed(format!("SNV query result is invalid: {message}"));
         let row = result_set.rows.first().ok_or_else(|| invalid("SNV payload was not returned"))?;
         match row.get("payload") {
             Some(DatabaseValue::Text(payload)) => Ok(payload.clone()),

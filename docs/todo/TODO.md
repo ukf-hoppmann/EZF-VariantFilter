@@ -343,7 +343,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Type: Task.
   - Parent: `STORY-006`.
   - Required for parent: Yes.
-  - Status: In progress.
+  - Status: Awaiting confirmation.
   - Created: 2026-11-13.
   - Area: VariantFilter / Api / Fehlerbehandlung.
   - Priority: Normal.
@@ -353,12 +353,14 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     und die eine Übersetzung in Api.
   - Completion criteria: 1. SnvLoadError, SnvSourceError und SnvLoadReadError sind durch Einträge
        des gemeinsamen Enums ersetzt.
-    2. SnvModelError reist als Detailangabe eines Eintrags „Datenmodell
-       ungültig“ mit (Variante A) und liegt am Ort des gemeinsamen Enums.
+    2. Ein Datenmodellfehler (SnvModelError) wird als Eintrag LoadFailed mit
+       der Meldung im Detail gemeldet; es gibt keinen eigenen Eintrag.
     3. load_error in Api ist entfernt; /loadSnvData nutzt die eine
        Übersetzung.
-    4. Status und Codes von /loadSnvData sind unverändert; die bestehenden
-       Lade-Tests bleiben ohne inhaltliche Änderung grün.
+    4. Status und Codes von /loadSnvData sind unverändert, außer: ein
+       Cache-Ausfall beim Laden meldet variant_filter_cache_failed statt
+       variant_filter_load_failed (Entscheidung D1, 2026-11-16); die
+       bestehenden Lade-Tests bleiben im Inhalt unverändert grün.
     5. Jeder neue Eintrag ist im Umsetzungsplan mit Begründung genannt
        (R-ERR-4).
     6. cargo test läuft grün.

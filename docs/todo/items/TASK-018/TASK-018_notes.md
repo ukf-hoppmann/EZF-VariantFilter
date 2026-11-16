@@ -2,19 +2,19 @@
 
 ## State
 
-- Goal/Status: In Arbeit; Umsetzungsplan (§1–§6) liegt dem Projektinhaber zur Freigabe vor, noch kein Code.
-- Next step: Entscheidungen D1–D4 und Freigabe des Plans abwarten, dann §1 (Tests zuerst).
+- Goal/Status: Umgesetzt und getestet (cargo test grün); wartet auf Bestätigung des Projektinhabers.
+- Next step: Bestätigung abwarten; danach TASK-019 (Filterfehler, Architekturtest, Übergangsklausel).
 - Open:
-  - D1: Cache-Ausfall beim Laden – Code variant_filter_load_failed behalten (Umschlüsseln auf LoadFailed in load.rs, Empfehlung) oder auf variant_filter_cache_failed wechseln (2026-11-16)
-  - D2: Eintrag „Datenmodell ungültig“ – eigener Benutzertext (Empfehlung, erfüllt R-ERR-4) und Domain-Funktionen liefern den Eintrag direkt (2026-11-16)
-  - D3: Fehler, die nur Api am Ladeendpunkt feststellt – Eintrag InvalidLoadRequest und Wegfall der doppelten Prüfungen im Handler (Empfehlung) (2026-11-16)
-  - D4: Bestehende Tests, die auf die entfallenden Typen prüfen, werden in der Form angepasst, nicht im Inhalt (2026-11-16)
+  - Ob SnvModelError physisch an den Ort des Enums zieht, bleibt für TASK-019 (Architekturtest „Fehler-Enum nur an einem Ort“) zu klären; er ist ein Detail-Typ und wird nur noch als Text gemeldet (2026-11-16)
 - Decided:
-  - SnvModelError reist als Detail eines Eintrags „Datenmodell ungültig“ mit (Variante A) und zieht an den Ort des gemeinsamen Enums (2026-11-13)
-  - Status und Codes von /loadSnvData bleiben unverändert (2026-11-13)
-- References: Spec der Story STORY-006_spec.md; TASK-017; docs/development/interfaces/error-handling.md; src/Domain/Error.rs, src/Application/load.rs (SnvLoadError, SnvSourceError), src/Application/snvloader.rs (SnvLoadReadError), src/Domain/RawData.rs (SnvModelError), src/Adapters/Reading/Molgen.rs, src/Api/mod.rs (load_error); tests/snv_load.rs, tests/process_tracker_redesign.rs, tests/implementation/integration/error_translation.rs, load_endpoint_errors.rs
+  - D1: Cache-Fehler beim Laden werden unverändert durchgereicht; Code am Ladeendpunkt wechselt auf variant_filter_cache_failed (2026-11-16)
+  - D2: LoadFailed wiederverwenden, kein Eintrag „Datenmodell ungültig“; Abschlusskriterium 2 entsprechend geändert (2026-11-16)
+  - D3: Fehler nur von Api (Body, leere und doppelte IDs) bekommen Einträge; Handprüfung im Handler entfällt (2026-11-16)
+  - D4: Bestehende Tests nur im Muster angepasst (2026-11-16)
+  - Status und Codes von /loadSnvData bleiben unverändert, außer der Änderung aus D1 (2026-11-16)
+- References: Spec der Story STORY-006_spec.md; docs/development/interfaces/error-handling.md; src/Domain/Error.rs, src/Application/load.rs, src/Application/snvloader.rs, src/Adapters/Reading/Molgen.rs, src/Api/mod.rs
 
-State confirmed after entry 2026-11-16 — Umsetzungsplan: Befunde aus dem Code und offene Entscheidungen (ac595499d1f3)
+State confirmed after entry 2026-11-16 — Entscheidungen und Umsetzung (ff73fc44214c)
 
 ## 2026-11-13 — Anlage
 
@@ -52,3 +52,22 @@ State confirmed after entry 2026-11-16 — Umsetzungsplan: Befunde aus dem Code 
 ### Open
 
 - D1–D4 siehe Kopf.
+
+## 2026-11-16 — Entscheidungen und Umsetzung
+
+### Discussed
+
+- D1: Durchreichen verletzt keine Architekturregel; „unverändert bis Api“ ist Konzept der Story-Spec. Umschlüsseln (b) hätte den Code erhalten, Durchreichen (a) ändert ihn für den Cache-Ausfall.
+- D2: R-ERR-4 verlangt Wiederverwendung, solange die Antwort gleich bleibt; ein Eintrag „Datenmodell ungültig“ hätte dieselbe Antwort wie LoadFailed.
+- D3: Der Handler prüfte leere und doppelte Patientenlisten vor validate_request; die zweite Prüfung war über den Endpunkt unerreichbar.
+
+### Decided
+
+- D1 = a (durchreichen). Der Projektinhaber nimmt die Codeänderung für den Cache-Ausfall beim Laden hin.
+- D2 = LoadFailed wiederverwenden (Vorschlag der KI vom Projektinhaber übernommen); Kriterium 2 geändert.
+- D3 wie vorgeschlagen; D4 = Tests im Muster anpassen.
+- Umsetzung nach Plan: Tests zuerst (Tabelle in error_translation, Duplikate in load_endpoint_errors), dann Enum und Übersetzung, Port/Loader/Adapter, Use Case und Api, Doku. cargo test grün, keine Warnungen.
+
+### Open
+
+- Siehe Kopf.

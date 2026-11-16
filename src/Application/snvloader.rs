@@ -22,36 +22,23 @@
 /// - `WeldsError::InsertFailed` if no payload is returned from the database query
 /// - `WeldsError::MigrationError` if payload normalization encounters invalid data format
 use serde_json::{ Map, Value };
-use std::{ collections::{ HashMap, HashSet }, fmt };
+use std::collections::{ HashMap, HashSet };
 use uuid::Uuid;
 
-use crate::Domain::SnvLoad::{ AnalysisSelection, SnvLoadReadResult };
+use crate::Domain::{ SnvLoad::{ AnalysisSelection, SnvLoadReadResult }, VariantFilterError };
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SnvLoadReadError {
-    DuplicatePatient(Uuid),
-    MissingResolution(Uuid),
-    InvalidPayload(String),
+/// A malformed or unreadable payload is an internal failure of the load (`LoadFailed`).
+fn invalid_payload(message: String) -> VariantFilterError {
+    VariantFilterError::LoadFailed { detail: format!("invalid SNV payload: {message}") }
 }
 
-impl fmt::Display for SnvLoadReadError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::DuplicatePatient(patient_id) =>
-                write!(formatter, "duplicate patient ID {patient_id}"),
-            Self::MissingResolution(patient_id) => {
-                write!(formatter, "database returned no resolution for patient {patient_id}")
-            }
-            Self::InvalidPayload(message) => formatter.write_str(message),
-        }
-    }
-}
-
-fn ensure_unique_patient_ids(patient_ids: &[Uuid]) -> Result<(), SnvLoadReadError> {
+fn ensure_unique_patient_ids(patient_ids: &[Uuid]) -> Result<(), VariantFilterError> {
     let mut seen = HashSet::new();
     for patient_id in patient_ids {
         if !seen.insert(*patient_id) {
-            return Err(SnvLoadReadError::DuplicatePatient(*patient_id));
+            return Err(VariantFilterError::DuplicatePatientIds {
+                detail: format!("duplicate patient ID {patient_id}"),
+            });
         }
     }
     Ok(())
@@ -61,7 +48,7 @@ fn ensure_unique_patient_ids(patient_ids: &[Uuid]) -> Result<(), SnvLoadReadErro
 pub fn resolve_analysis_selections(
     patient_ids: &[Uuid],
     analyses_by_patient: &[(Uuid, Vec<Uuid>)]
-) -> Result<Vec<AnalysisSelection>, SnvLoadReadError> {
+) -> Result<Vec<AnalysisSelection>, VariantFilterError> {
     ensure_unique_patient_ids(patient_ids)?;
 
     let analyses: HashMap<Uuid, Vec<Uuid>> = analyses_by_patient.iter().cloned().collect();
@@ -71,7 +58,9 @@ pub fn resolve_analysis_selections(
             let mut ids = analyses
                 .get(patient_id)
                 .cloned()
-                .ok_or(SnvLoadReadError::MissingResolution(*patient_id))?;
+                .ok_or_else(|| VariantFilterError::LoadFailed {
+                    detail: format!("database returned no resolution for patient {patient_id}"),
+                })?;
             ids.sort_unstable();
             Ok(AnalysisSelection {
                 patient_id: *patient_id,
@@ -81,10 +70,10 @@ pub fn resolve_analysis_selections(
         .collect()
 }
 
-fn decode_hash(value: &str) -> Result<Value, SnvLoadReadError> {
+fn decode_hash(value: &str) -> Result<Value, VariantFilterError> {
     if value.len() % 2 != 0 {
         return Err(
-            SnvLoadReadError::InvalidPayload(
+            invalid_payload(
                 "variant hash has an odd number of hexadecimal characters".into()
             )
         );
@@ -94,14 +83,14 @@ fn decode_hash(value: &str) -> Result<Value, SnvLoadReadError> {
         let byte = u8
             ::from_str_radix(&value[offset..offset + 2], 16)
             .map_err(|error| {
-                SnvLoadReadError::InvalidPayload(
+                invalid_payload(
                     format!("variant hash is not hexadecimal: {error}")
                 )
             })?;
         bytes.push(Value::from(byte));
     }
     if bytes.len() > 32 {
-        return Err(SnvLoadReadError::InvalidPayload("variant hash exceeds 32 bytes".into()));
+        return Err(invalid_payload("variant hash exceeds 32 bytes".into()));
     }
     bytes.resize(32, Value::from(0));
     Ok(Value::Array(bytes))
@@ -110,36 +99,36 @@ fn decode_hash(value: &str) -> Result<Value, SnvLoadReadError> {
 fn records_by_key(
     root: &mut Map<String, Value>,
     field: &str,
-    key: impl Fn(&Map<String, Value>) -> Result<String, SnvLoadReadError>
-) -> Result<Value, SnvLoadReadError> {
+    key: impl Fn(&Map<String, Value>) -> Result<String, VariantFilterError>
+) -> Result<Value, VariantFilterError> {
     let records = root
         .remove(field)
         .unwrap_or_else(|| Value::Array(Vec::new()))
         .as_array()
         .cloned()
-        .ok_or_else(|| SnvLoadReadError::InvalidPayload(format!("{field} must be an array")))?;
+        .ok_or_else(|| invalid_payload(format!("{field} must be an array")))?;
     let mut mapped = Map::new();
     for record in records {
         let object = record
             .as_object()
             .ok_or_else(|| {
-                SnvLoadReadError::InvalidPayload(format!("{field} record must be an object"))
+                invalid_payload(format!("{field} record must be an object"))
             })?;
         mapped.insert(key(object)?, record);
     }
     Ok(Value::Object(mapped))
 }
 
-pub fn normalize_snv_payload(payload: &str) -> Result<SnvLoadReadResult, SnvLoadReadError> {
+pub fn normalize_snv_payload(payload: &str) -> Result<SnvLoadReadResult, VariantFilterError> {
     let mut root = serde_json
         ::from_str::<Value>(payload)
-        .map_err(|error| SnvLoadReadError::InvalidPayload(error.to_string()))?
+        .map_err(|error| invalid_payload(error.to_string()))?
         .as_object()
         .cloned()
-        .ok_or_else(|| SnvLoadReadError::InvalidPayload("SNV payload must be an object".into()))?;
+        .ok_or_else(|| invalid_payload("SNV payload must be an object".into()))?;
     let selections: Vec<AnalysisSelection> = serde_json
         ::from_value(root.remove("selections").unwrap_or_else(|| Value::Array(Vec::new())))
-        .map_err(|error| SnvLoadReadError::InvalidPayload(error.to_string()))?;
+        .map_err(|error| invalid_payload(error.to_string()))?;
 
     if selections.iter().any(|selection| selection.analysis_id.is_none()) {
         return Ok(SnvLoadReadResult {
@@ -153,7 +142,7 @@ pub fn normalize_snv_payload(payload: &str) -> Result<SnvLoadReadResult, SnvLoad
             let object = record
                 .as_object_mut()
                 .ok_or_else(|| {
-                    SnvLoadReadError::InvalidPayload(
+                    invalid_payload(
                         "simple_variants record must be an object".into()
                     )
                 })?;
@@ -162,7 +151,7 @@ pub fn normalize_snv_payload(payload: &str) -> Result<SnvLoadReadResult, SnvLoad
                     .get(field)
                     .and_then(Value::as_str)
                     .ok_or_else(|| {
-                        SnvLoadReadError::InvalidPayload(
+                        invalid_payload(
                             format!("simple_variants.{field} must be hexadecimal text")
                         )
                     })?
@@ -177,7 +166,7 @@ pub fn normalize_snv_payload(payload: &str) -> Result<SnvLoadReadResult, SnvLoad
             .get("id")
             .and_then(Value::as_str)
             .map(str::to_owned)
-            .ok_or_else(|| SnvLoadReadError::InvalidPayload("record ID is missing".into()))
+            .ok_or_else(|| invalid_payload("record ID is missing".into()))
     };
     let mut normalized = Map::new();
     for field in [
@@ -199,13 +188,13 @@ pub fn normalize_snv_payload(payload: &str) -> Result<SnvLoadReadResult, SnvLoad
                 .get("analysis_id")
                 .and_then(Value::as_str)
                 .ok_or_else(|| {
-                    SnvLoadReadError::InvalidPayload("seq_ana_maps.analysis_id is missing".into())
+                    invalid_payload("seq_ana_maps.analysis_id is missing".into())
                 })?;
             let sequence = record
                 .get("sequence_id")
                 .and_then(Value::as_str)
                 .ok_or_else(|| {
-                    SnvLoadReadError::InvalidPayload("seq_ana_maps.sequence_id is missing".into())
+                    invalid_payload("seq_ana_maps.sequence_id is missing".into())
                 })?;
             Ok(format!("{analysis}:{sequence}"))
         })?
@@ -217,7 +206,7 @@ pub fn normalize_snv_payload(payload: &str) -> Result<SnvLoadReadResult, SnvLoad
                 .get("annotation_id")
                 .and_then(Value::as_str)
                 .ok_or_else(|| {
-                    SnvLoadReadError::InvalidPayload(
+                    invalid_payload(
                         "annotation_maps.annotation_id is missing".into()
                     )
                 })?;
@@ -225,7 +214,7 @@ pub fn normalize_snv_payload(payload: &str) -> Result<SnvLoadReadResult, SnvLoad
                 .get("analysis_specific_variant_id")
                 .and_then(Value::as_str)
                 .ok_or_else(|| {
-                    SnvLoadReadError::InvalidPayload(
+                    invalid_payload(
                         "annotation_maps.analysis_specific_variant_id is missing".into()
                     )
                 })?;

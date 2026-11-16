@@ -38,7 +38,8 @@ translates each entry once to status, code, and message; see
 | 400 | `duplicate_patient_ids` | `patient_ids` contains duplicates |
 | 403 | `variant_filter_owner_mismatch` | The session already holds data of another user (or another user is loading in it) |
 | 503 | `variant_filter_cache_capacity` | The SNV cache is at capacity |
-| 500 | `variant_filter_load_failed` | Database, payload, or other internal failure |
+| 500 | `variant_filter_load_failed` | Database, payload, or other internal load failure |
+| 500 | `variant_filter_cache_failed` | The SNV cache failed internally while loading (lock, size estimate) |
 | 499 | `plugin_cancelled` | The host cancelled the call before it started |
 
 ## GET /getSnvCache
@@ -67,8 +68,8 @@ translates each entry once to status, code, and message; see
 ## SnvLoadSource
 
 - Purpose: port through which the load use case reads the raw SNV payload.
-- Call: `fn load(&self, user_id: &str, patient_ids: &[Uuid]) -> Result<String, SnvSourceError>`.
+- Call: `fn load(&self, user_id: &str, patient_ids: &[Uuid]) -> Result<String, VariantFilterError>`.
 - Output: the JSON payload as text.
-- Errors: `SnvSourceError::QueryUnavailable` (query cannot be prepared),
-  `Database` (host or database failed), `InvalidResult` (no usable payload).
-  All are internal failures and map to `500 variant_filter_load_failed`.
+- Errors: `VariantFilterError::LoadFailed` for every failure (query cannot be
+  prepared, host or database failed, no usable payload); the cause is in the
+  detail. It maps to `500 variant_filter_load_failed`.

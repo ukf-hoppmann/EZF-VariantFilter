@@ -34,13 +34,26 @@ pub enum VariantFilterError {
     FilteredCacheFailed {
         detail: String,
     },
-    /// A load attempt failed internally, for example because its load ticket is unknown or was
-    /// replaced by a newer attempt of the same session.
+    /// A load attempt failed internally: its load ticket is unknown or was replaced by a newer
+    /// attempt, the database or query failed, the payload is unreadable, or the data model is
+    /// inconsistent. `detail` names the cause.
     LoadFailed {
         detail: String,
     },
     /// The session has no cached SNV data. Applies when reading or filtering before a load.
     SnvCacheNotFound {
+        detail: String,
+    },
+    /// The load request cannot be read: the body is not valid JSON of the expected shape.
+    InvalidLoadRequest {
+        detail: String,
+    },
+    /// The load request names no patient.
+    MissingPatientIds {
+        detail: String,
+    },
+    /// The load request names the same patient more than once.
+    DuplicatePatientIds {
         detail: String,
     },
 }
@@ -54,7 +67,10 @@ impl VariantFilterError {
             | Self::SnvCacheFailed { detail }
             | Self::FilteredCacheFailed { detail }
             | Self::LoadFailed { detail }
-            | Self::SnvCacheNotFound { detail } => detail,
+            | Self::SnvCacheNotFound { detail }
+            | Self::InvalidLoadRequest { detail }
+            | Self::MissingPatientIds { detail }
+            | Self::DuplicatePatientIds { detail } => detail,
         }
     }
 
@@ -66,6 +82,9 @@ impl VariantFilterError {
             Self::FilteredCacheFailed { .. } => "filtered result cache failed",
             Self::LoadFailed { .. } => "load failed",
             Self::SnvCacheNotFound { .. } => "SNV cache not found",
+            Self::InvalidLoadRequest { .. } => "invalid load request",
+            Self::MissingPatientIds { .. } => "missing patient IDs",
+            Self::DuplicatePatientIds { .. } => "duplicate patient IDs",
         }
     }
 }
