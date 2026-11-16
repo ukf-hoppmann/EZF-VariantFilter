@@ -373,3 +373,37 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Zweiter Schritt: Die Fehler beim Laden der SNV-Daten nutzen die
     gemeinsame Fehlerliste. Für Clients ändert sich nichts.
   - Resolution: Vom Projektinhaber am 2026-11-16 bestätigt.
+
+- `TASK-019` **Filterfehler umstellen und Fehlerkonzept absichern**
+  - Uid: fd55516f-6407-4802-bf27-da595e65ff76.
+  - Type: Task.
+  - Parent: `STORY-006`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-11-13.
+  - Area: VariantFilter / Api / Fehlerbehandlung.
+  - Priority: Normal.
+  - Dependencies: `TASK-018`.
+  - Goal: Die Fehler des Filterns (FilterEngineError, FilterSettingsError)
+    laufen über das gemeinsame Fehler-Enum; die alten Übersetzer sind
+    entfernt und ein Architekturtest sichert das Konzept ab.
+  - Completion criteria: 1. FilterEngineError ist durch Einträge des gemeinsamen Enums ersetzt.
+    2. FilterSettingsError reist als Detailangabe eines Eintrags
+       „Filtereinstellungen ungültig“ mit (Variante A) und liegt am Ort des
+       gemeinsamen Enums.
+    3. In Api gibt es keine Übersetzer je Bereich mehr und keine direkt im
+       Handler gebaute Fehlerantwort für Fehler aus Application.
+    4. Ein Architekturtest in
+       tests/implementation/unit/architecture_rules.rs schlägt fehl, wenn
+       ein Fehler-Enum außerhalb des einen Orts entsteht oder die
+       Übersetzung einen Pauschalzweig hat.
+    5. Die Übergangsklausel in R-ERR-1 ist entfernt (Freigabe des
+       Projektinhabers).
+    6. docs/techdocs/interfaces.md und docs/techdocs/architecture.md
+       beschreiben den Stand.
+    7. Status und Codes von /filterSnvData sind unverändert.
+    8. cargo test läuft grün.
+  - Summary: Letzter Schritt: Auch die Filterfehler nutzen die gemeinsame
+    Fehlerliste, die alten Übersetzungen entfallen, und ein Test verhindert,
+    dass wieder eigene Fehlerlisten entstehen.
+  - Resolution: Vom Projektinhaber am 2026-11-16 bestätigt.

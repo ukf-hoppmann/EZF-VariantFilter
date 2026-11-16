@@ -2,13 +2,9 @@
 
 ## State
 
-- Goal/Status: Offen; Konzept mit dem Projektinhaber entschieden, Spec aktuell, Architekturregeln R-ERR-1 und R-ERR-4 eingetragen, noch kein Code.
-- Next step: Umsetzungsplan für TASK-017 (Tests zuerst) erstellen und zur Freigabe vorlegen.
+- Goal/Status: Alle drei Kinder (TASK-017, TASK-018, TASK-019) abgeschlossen; Abschlusskriterien geprüft, Story wartet auf Bestätigung des Projektinhabers (2026-11-16).
+- Next step: Bestätigung der Story durch den Projektinhaber.
 - Open:
-  - Datei- und Typname des gemeinsamen Enums in Domain (2026-11-13)
-  - Ist SnvCacheError::OwnerMismatch (cache.rs:287) im Ladeablauf erreichbar (2026-11-13)
-  - Bedeuten die doppelt definierten Varianten in beiden Caches dasselbe; ein oder zwei Einträge bei 503 (2026-11-13)
-  - Bekommen Fehler, die nur Api feststellt, ebenfalls Schlüssel (2026-11-13)
   - „Required for parent: Yes“ gegenüber EPIC-001 von der KI gesetzt; Projektinhaber kann es auf No ändern (2026-11-13)
 - Decided:
   - Ein gemeinsames Fehler-Enum als Schlüssel; der Erzeuger wählt den Schlüssel, Api hält genau eine Übersetzung Schlüssel → Status, Code, Text; nur Api kennt Status und Code (2026-11-13)
@@ -22,7 +18,8 @@
   - Zuschnitt: Story unter EPIC-001 mit drei Tasks; TASK-017 ist der erste (2026-11-13)
 - References: Spec STORY-006_spec.md; TASK-017 (Notizen mit dem vollständigen Diskussionsverlauf), TASK-018, TASK-019; R-ERR-1, R-ERR-2, R-ERR-4, R-LAYER-1, R-SEC-2 in docs/development/architecture.md; docs/techdocs/interfaces.md; src/Api/mod.rs
 
-State confirmed after entry 2026-11-13 — Entstehung und Entscheidungen (ea3f5ef26dcf)
+State confirmed after entry 2026-11-16 — Alle Kinder abgeschlossen (dec0df78ddc8)
+
 
 ## 2026-11-13 — Entstehung und Entscheidungen
 
@@ -40,6 +37,20 @@ State confirmed after entry 2026-11-13 — Entstehung und Entscheidungen (ea3f5e
 ### Decided
 
 - Alle Punkte wie im Kopf unter „Decided“. Projektinhaber hat am 2026-11-13 den Wortlaut von R-ERR-1 und R-ERR-4, die Pflichtlektüre und das Anlegen von Story und Tasks freigegeben.
+
+### Open
+
+- Siehe Kopf.
+
+## 2026-11-16 — Alle Kinder abgeschlossen
+
+### Discussed
+
+- Abschlusskriterien geprüft: Ein Enum in Domain/Error.rs (1); eine Übersetzung ohne Pauschalzweig (2); fremder Cache-Eintrag überall 403 (3); Codes erhalten, Änderung dokumentiert (4); Architekturtests für Ort der Enums und Pauschalzweig (5); Übergangsklausel in R-ERR-1 entfernt (6); cargo test grün (7).
+
+### Decided
+
+- Story auf „Awaiting confirmation“ gesetzt; die Bestätigung liegt beim Projektinhaber.
 
 ### Open
 

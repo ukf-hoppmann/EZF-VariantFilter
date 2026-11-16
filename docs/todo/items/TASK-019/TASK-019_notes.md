@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Umgesetzt und getestet (cargo test grün); wartet auf Bestätigung des Projektinhabers (2026-11-16).
-- Next step: Bestätigung durch den Projektinhaber; danach Archivierung durch den Server bzw. das Backlog.
+- Goal/Status: Abgeschlossen; vom Projektinhaber am 2026-11-16 bestätigt und archiviert.
+- Next step: Keiner.
 - Open:
   - Keine offenen Punkte (2026-11-16)
 - Decided:
@@ -17,7 +17,8 @@
   - Übergangsklausel in R-ERR-1 wird entfernt, da mit diesem Task alles umgesetzt ist; Projektinhaber hat zugestimmt (2026-11-16)
 - References: Spec der Story STORY-006_spec.md; TASK-017, TASK-018; src/Application/filter_engine/mod.rs (FilterEngineError), src/Application/filter_settings.rs (FilterSettingsError), src/Domain/RawData.rs (SnvModelError), src/Api/mod.rs (filter_engine_error); tests/filter/pipeline.rs; tests/implementation/unit/architecture_rules.rs; docs/techdocs/interfaces.md, docs/techdocs/architecture.md
 
-State confirmed after entry 2026-11-16 — Umsetzung (37f7d02da865)
+State confirmed after entry 2026-11-16 — Bestätigung (50f3fb9aec9f)
+
 
 
 ## 2026-11-13 — Anlage
@@ -68,3 +69,9 @@ State confirmed after entry 2026-11-16 — Umsetzung (37f7d02da865)
 ### Open
 
 - Keine.
+
+## 2026-11-16 — Bestätigung
+
+### Decided
+
+- Der Projektinhaber hat den Task bestätigt; Merge in den Basiszweig angewiesen.
