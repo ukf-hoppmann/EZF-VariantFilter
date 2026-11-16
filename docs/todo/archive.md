@@ -407,3 +407,35 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     Fehlerliste, die alten Übersetzungen entfallen, und ein Test verhindert,
     dass wieder eigene Fehlerlisten entstehen.
   - Resolution: Vom Projektinhaber am 2026-11-16 bestätigt.
+
+- `STORY-006` **Fehler einheitlich melden: ein Schlüssel-Enum, eine Übersetzung**
+  - Uid: b89d231e-dd80-4777-a1c4-01ac4631e95d.
+  - Type: Story.
+  - Parent: `EPIC-001`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-11-13.
+  - Area: VariantFilter / Api / Fehlerbehandlung.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: Dieselbe Fehlerursache bekommt an jedem Endpunkt dieselbe Antwort.
+    Alle Fehler des Plugins stehen als Schlüssel in einem gemeinsamen Enum
+    in Domain; wer einen Fehler feststellt, wählt den vorhandenen Schlüssel;
+    Api schlägt an genau einer Stelle Status, Code und Text dazu nach.
+  - Completion criteria: 1. Alle Fehler von Domain und Application sind Einträge des gemeinsamen
+       Fehler-Enums an einem Ort in Domain; die bisherigen Fehler-Enums je
+       Use Case sind entfernt oder dorthin überführt.
+    2. Api enthält genau eine Übersetzung Schlüssel → Status, Code, Text
+       ohne Pauschalzweig; die Übersetzer je Bereich sind entfernt.
+    3. Ein fremder Cache-Eintrag wird an allen Endpunkten mit 403 gemeldet.
+    4. Die bestehenden Codes aus docs/techdocs/interfaces.md bleiben
+       erhalten; geänderte Status sind dort dokumentiert.
+    5. Ein Architekturtest schlägt fehl, wenn ein Fehler-Enum außerhalb des
+       einen Orts entsteht oder die Übersetzung einen Pauschalzweig hat.
+    6. Die Übergangsklausel in R-ERR-1 ist entfernt.
+    7. cargo test läuft grün.
+  - Summary: Heute übersetzt jeder Bereich seine Fehler selbst in eine
+    Antwort; dieselbe Ursache wird deshalb je Endpunkt verschieden gemeldet
+    (403 oder 500). Künftig gibt es eine gemeinsame Fehlerliste und eine
+    einzige Übersetzung in der API.
+  - Resolution: Vom Projektinhaber am 2026-11-16 bestätigt.

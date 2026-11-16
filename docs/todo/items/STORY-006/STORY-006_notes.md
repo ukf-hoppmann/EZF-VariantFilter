@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Alle drei Kinder (TASK-017, TASK-018, TASK-019) abgeschlossen; Abschlusskriterien geprüft, Story wartet auf Bestätigung des Projektinhabers (2026-11-16).
-- Next step: Bestätigung der Story durch den Projektinhaber.
+- Goal/Status: Abgeschlossen; vom Projektinhaber am 2026-11-16 bestätigt und archiviert.
+- Next step: Keiner.
 - Open:
   - „Required for parent: Yes“ gegenüber EPIC-001 von der KI gesetzt; Projektinhaber kann es auf No ändern (2026-11-13)
 - Decided:
@@ -18,7 +18,8 @@
   - Zuschnitt: Story unter EPIC-001 mit drei Tasks; TASK-017 ist der erste (2026-11-13)
 - References: Spec STORY-006_spec.md; TASK-017 (Notizen mit dem vollständigen Diskussionsverlauf), TASK-018, TASK-019; R-ERR-1, R-ERR-2, R-ERR-4, R-LAYER-1, R-SEC-2 in docs/development/architecture.md; docs/techdocs/interfaces.md; src/Api/mod.rs
 
-State confirmed after entry 2026-11-16 — Alle Kinder abgeschlossen (dec0df78ddc8)
+State confirmed after entry 2026-11-16 — Bestätigung (08243a227c25)
+
 
 ## 2026-11-13 — Entstehung und Entscheidungen
 
@@ -54,3 +55,9 @@ State confirmed after entry 2026-11-16 — Alle Kinder abgeschlossen (dec0df78dd
 ### Open
 
 - Siehe Kopf.
+
+## 2026-11-16 — Bestätigung
+
+### Decided
+
+- Der Projektinhaber hat die Story bestätigt; sie ist abgeschlossen und archiviert.
