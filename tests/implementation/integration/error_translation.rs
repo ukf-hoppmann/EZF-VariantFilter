@@ -24,6 +24,13 @@ fn every_entry_has_its_fixed_status_and_code() {
         (VariantFilterError::InvalidLoadRequest { detail: detail() }, 400, "invalid_snv_request"),
         (VariantFilterError::MissingPatientIds { detail: detail() }, 400, "missing_patient_ids"),
         (VariantFilterError::DuplicatePatientIds { detail: detail() }, 400, "duplicate_patient_ids"),
+        (VariantFilterError::InvalidFilterRequest { detail: detail() }, 400, "invalid_filter_request"),
+        (VariantFilterError::InvalidFilterBody { detail: detail() }, 400, "invalid_filter_settings"),
+        (
+            VariantFilterError::ResponseSerializationFailed { detail: detail() },
+            500,
+            "variant_filter_response_serialization_failed",
+        ),
     ];
 
     for (error, status, code) in table {

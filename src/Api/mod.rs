@@ -22,7 +22,6 @@
 /// - `filter_snv_data()` - Filters cached SNV data based on provided filter settings
 /// - `error_response()` - The one translation from the shared error enum to a plugin endpoint error
 ///   (public so that it can be tested from `tests/`)
-/// - `filter_engine_error()` - Converts filter engine errors to plugin endpoint errors (transitional, TASK-019)
 use PluginContracts::ApiContract::{
     PluginEndpointError,
     PluginEndpointRequest,
@@ -36,7 +35,7 @@ use crate::{
     Adapters::Reading::Molgen::MolgenSnvSource,
     Application::{
         cache::{ SnvCacheStore, current_cache_response },
-        filter_engine::{ FilterEngineError, run_filter },
+        filter_engine::run_filter,
         filtered_cache::{
             FilteredResultCacheStore,
             FilteredResultEntry,
@@ -216,6 +215,24 @@ pub fn error_response(error: &VariantFilterError) -> PluginEndpointError {
                 "Patient IDs must not contain duplicates",
                 detail
             ),
+        VariantFilterError::InvalidFilterRequest { .. } =>
+            PluginEndpointError::bad_request(
+                "invalid_filter_request",
+                "The filter request could not be evaluated",
+                detail
+            ),
+        VariantFilterError::InvalidFilterBody { .. } =>
+            PluginEndpointError::bad_request(
+                "invalid_filter_settings",
+                "The filter settings are invalid",
+                detail
+            ),
+        VariantFilterError::ResponseSerializationFailed { .. } =>
+            PluginEndpointError::internal(
+                "variant_filter_response_serialization_failed",
+                "The filtered result could not be serialized",
+                detail
+            ),
     }
 }
 
@@ -253,11 +270,7 @@ fn filter_snv_data(
     let settings: FilterSettings = serde_json
         ::from_slice(&request.body)
         .map_err(|error| {
-            PluginEndpointError::bad_request(
-                "invalid_filter_settings",
-                "The filter settings are invalid",
-                error.to_string()
-            )
+            error_response(&(VariantFilterError::InvalidFilterBody { detail: error.to_string() }))
         })?;
 
     let cache_entry = snv_cache
@@ -281,7 +294,7 @@ fn filter_snv_data(
         );
     }
 
-    let result = run_filter(&cache_entry.dataset, &settings).map_err(filter_engine_error)?;
+    let result = run_filter(&cache_entry.dataset, &settings).map_err(|error| error_response(&error))?;
 
     let fingerprint = settings_fingerprint(&settings).unwrap_or_default();
     filtered_result_cache
@@ -301,23 +314,13 @@ fn filter_snv_data(
         raw_data: serde_json
             ::to_value(&result.raw_data)
             .map_err(|error| {
-                PluginEndpointError::internal(
-                    "variant_filter_response_serialization_failed",
-                    "The filtered result could not be serialized",
-                    error.to_string()
+                error_response(
+                    &(VariantFilterError::ResponseSerializationFailed { detail: error.to_string() })
                 )
             })?,
     };
 
     PluginEndpointResponse::json(200, &response)
-}
-
-fn filter_engine_error(error: FilterEngineError) -> PluginEndpointError {
-    PluginEndpointError::bad_request(
-        "invalid_filter_request",
-        "The filter request could not be evaluated",
-        error.to_string()
-    )
 }
 
 #[cfg(test)]

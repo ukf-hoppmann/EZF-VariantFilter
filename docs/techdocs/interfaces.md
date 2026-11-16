@@ -57,13 +57,14 @@ translates each entry once to status, code, and message; see
   the cached dataset; active filters are combined with AND.
 - Input: JSON `FilterSettings`.
 - Output: `200` with the filtered rows.
-- Errors: `400 invalid_filter_settings` / `400 invalid_filter_request` for
-  invalid or not evaluable settings (including filter families whose source
-  data is not loaded yet); `403 variant_filter_owner_mismatch` when the cached
+- Errors: `400 invalid_filter_settings` when the body is not valid
+  `FilterSettings` JSON; `400 invalid_filter_request` for invalid or not
+  evaluable settings (including filter families whose source data is not
+  loaded yet and patients that are not in the cache); `403 variant_filter_owner_mismatch` when the cached
   data belongs to another user; `404 snv_cache_not_found` when nothing is
   cached; `503 variant_filter_cache_capacity` when the result cache is full;
-  `500 variant_filter_result_cache_failed` or another `500` for internal
-  failures.
+  `500 variant_filter_result_cache_failed` or
+  `500 variant_filter_response_serialization_failed` for internal failures.
 
 ## SnvLoadSource
 

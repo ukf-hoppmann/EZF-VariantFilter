@@ -47,6 +47,10 @@ name = "architecture_rules"
 path = "tests/implementation/unit/architecture_rules.rs"
 
 [[test]]
+name = "filter_endpoint_errors"
+path = "tests/implementation/integration/filter_endpoint_errors.rs"
+
+[[test]]
 name = "load_endpoint_errors"
 path = "tests/implementation/integration/load_endpoint_errors.rs"
 

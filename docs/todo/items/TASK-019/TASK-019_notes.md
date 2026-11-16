@@ -2,11 +2,12 @@
 
 ## State
 
-- Goal/Status: Offen; Fragen vor dem Plan am 2026-11-16 geklärt; Umsetzungsplan steht zur Freigabe aus.
-- Next step: Umsetzungsplan erstellen und dem Projektinhaber vorlegen (neue Einträge mit Begründung nach R-ERR-4).
+- Goal/Status: Umgesetzt und getestet (cargo test grün); wartet auf Bestätigung des Projektinhabers (2026-11-16).
+- Next step: Bestätigung durch den Projektinhaber; danach Archivierung durch den Server bzw. das Backlog.
 - Open:
-  - Konkrete Prüfregeln des Architekturtests (Scan nach enum …Error außerhalb Domain/Error.rs, kein `_ =>` in error_response) im Plan bestätigen (2026-11-16)
+  - Keine offenen Punkte (2026-11-16)
 - Decided:
+  - FilterSettingsError hält Operatoren und Datentypen als Text, damit Domain/Error.rs keine Filter-Vertragstypen nutzt (R-LAYER-3) (2026-11-16)
   - FilterSettingsError reist als Detail mit und zieht an den Ort des gemeinsamen Enums (2026-11-13)
   - Ein Eintrag InvalidFilterRequest für alle fünf Filterfälle (Gnomad, CNV, unbekannter Index-/Elternpatient, ungültige Einstellungen) mit 400 invalid_filter_request; Variante A mit zwei Einträgen entfällt (2026-11-16)
   - Fehler nur aus Api bekommen eigene Einträge: InvalidFilterBody (invalid_filter_settings) und ResponseSerializationFailed (variant_filter_response_serialization_failed) (2026-11-16)
@@ -16,7 +17,8 @@
   - Übergangsklausel in R-ERR-1 wird entfernt, da mit diesem Task alles umgesetzt ist; Projektinhaber hat zugestimmt (2026-11-16)
 - References: Spec der Story STORY-006_spec.md; TASK-017, TASK-018; src/Application/filter_engine/mod.rs (FilterEngineError), src/Application/filter_settings.rs (FilterSettingsError), src/Domain/RawData.rs (SnvModelError), src/Api/mod.rs (filter_engine_error); tests/filter/pipeline.rs; tests/implementation/unit/architecture_rules.rs; docs/techdocs/interfaces.md, docs/techdocs/architecture.md
 
-State confirmed after entry 2026-11-16 — Klärung vor dem Plan (36e2ed3034cf)
+State confirmed after entry 2026-11-16 — Umsetzung (37f7d02da865)
+
 
 ## 2026-11-13 — Anlage
 
@@ -50,3 +52,19 @@ State confirmed after entry 2026-11-16 — Klärung vor dem Plan (36e2ed3034cf)
 ### Open
 
 - Siehe Kopf.
+
+## 2026-11-16 — Umsetzung
+
+### Discussed
+
+- Konflikt mit R-LAYER-3: FilterSettingsError trug CustomFilterDataType und CustomFilterOperator aus dem Vertragsmodul SnvFilter; in Domain/Error.rs (Regeldatei) dürfen solche Typen nicht vorkommen. Option A: Felder als Text halten (gewählt, passt zur Spec-Regel „fremde Typen als Text“). Option B: Error.rs zur Vertragsdatei erklären (verworfen, ändert eine Regel).
+- Neue Einträge (R-ERR-4): InvalidFilterRequest (kein vorhandener passt: andere Code/Meldung als InvalidLoadRequest), InvalidFilterBody und ResponseSerializationFailed (je eigener Vertragscode).
+
+### Decided
+
+- Umgesetzt wie im Plan: FilterEngineError und filter_engine_error entfernt; FilterSettingsError und SnvModelError in Domain/Error.rs; Architekturtests (ein Ort für Fehler-Enums, kein Pauschalzweig in error_response, per Gegenprobe bestätigt); Test tests/implementation/integration/filter_endpoint_errors.rs; Übergangsklausel aus R-ERR-1 entfernt, Satz zu Host-Vertragsfehlern ergänzt; Techdocs aktualisiert.
+- Status und Codes von /filterSnvData unverändert.
+
+### Open
+
+- Keine.

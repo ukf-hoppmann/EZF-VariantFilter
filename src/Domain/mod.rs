@@ -72,10 +72,9 @@ pub use RawData::{
     SeqAnaMapRecord,
     SequenceRecord,
     SimpleVariantRecord,
-    SnvModelError,
     SnvRawData,
     VariantRecord,
     VariantType,
 };
 pub use Dataset::{ SerializedFootprint, SnvDataset, VariantMap };
-pub use Error::VariantFilterError;
+pub use Error::{ FilterSettingsError, SnvModelError, VariantFilterError };

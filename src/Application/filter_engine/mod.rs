@@ -27,8 +27,9 @@ mod simple;
 mod trim;
 
 use crate::{
-    Application::filter_settings::{ FilterSettingsError, validate_filter_settings },
+    Application::filter_settings::validate_filter_settings,
     Domain::{
+        VariantFilterError,
         Moi::MoiOptions,
         RawData::{ SimpleVariantRecord, SnvRawData },
         Dataset::SnvDataset,
@@ -37,41 +38,6 @@ use crate::{
 };
 use std::collections::{ BTreeSet, HashMap };
 use uuid::Uuid;
-
-#[derive(Debug, Clone, PartialEq)]
-pub enum FilterEngineError {
-    Settings(FilterSettingsError),
-    /// `isGnomadFilter` is active, but no supported frequency column is loaded in this release.
-    GnomadFilterUnavailable,
-    /// A CNV setting (`isCnvChangeFilter` or `includeCnvs`) is active, but no CNV data exists.
-    CnvFilterUnavailable,
-    UnknownIndexPatient,
-    UnknownParentPatient {
-        role: &'static str,
-    },
-}
-
-impl std::fmt::Display for FilterEngineError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Settings(error) => write!(formatter, "{error}"),
-            Self::GnomadFilterUnavailable =>
-                formatter.write_str(
-                    "the gnomAD filter is active, but no supported frequency column is loaded yet"
-                ),
-            Self::CnvFilterUnavailable =>
-                formatter.write_str(
-                    "a CNV filter setting is active, but no CNV data is loaded yet"
-                ),
-            Self::UnknownIndexPatient =>
-                formatter.write_str("the index patient is not part of the loaded SNV cache"),
-            Self::UnknownParentPatient { role } =>
-                write!(formatter, "the {role} patient is not part of the loaded SNV cache"),
-        }
-    }
-}
-
-impl std::error::Error for FilterEngineError {}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct FilterResult {
@@ -85,34 +51,44 @@ pub struct FilterResult {
 pub fn run_filter(
     dataset: &SnvDataset,
     settings: &FilterSettings
-) -> Result<FilterResult, FilterEngineError> {
+) -> Result<FilterResult, VariantFilterError> {
     if settings.simple_filter_parameter.is_gnomad_filter {
-        return Err(FilterEngineError::GnomadFilterUnavailable);
+        return Err(VariantFilterError::InvalidFilterRequest {
+            detail: "the gnomAD filter is active, but no supported frequency column is loaded yet".to_owned(),
+        });
     }
     if
         settings.simple_filter_parameter.is_cnv_change_filter ||
         settings.complex_filter_parameter.include_cnvs
     {
-        return Err(FilterEngineError::CnvFilterUnavailable);
+        return Err(VariantFilterError::InvalidFilterRequest {
+            detail: "a CNV filter setting is active, but no CNV data is loaded yet".to_owned(),
+        });
     }
 
     let known_columns = known_custom_filter_columns(&dataset.raw_data);
-    validate_filter_settings(settings, &known_columns).map_err(FilterEngineError::Settings)?;
+    validate_filter_settings(settings, &known_columns)?;
 
     if !dataset.raw_data.patients.contains_key(&settings.index_uuid) {
-        return Err(FilterEngineError::UnknownIndexPatient);
+        return Err(VariantFilterError::InvalidFilterRequest {
+            detail: "the index patient is not part of the loaded SNV cache".to_owned(),
+        });
     }
     if
         let Some(paternal) = settings.complex_filter_parameter.paternal_uuid &&
         !dataset.raw_data.patients.contains_key(&paternal)
     {
-        return Err(FilterEngineError::UnknownParentPatient { role: "paternal" });
+        return Err(VariantFilterError::InvalidFilterRequest {
+            detail: "the paternal patient is not part of the loaded SNV cache".to_owned(),
+        });
     }
     if
         let Some(maternal) = settings.complex_filter_parameter.maternal_uuid &&
         !dataset.raw_data.patients.contains_key(&maternal)
     {
-        return Err(FilterEngineError::UnknownParentPatient { role: "maternal" });
+        return Err(VariantFilterError::InvalidFilterRequest {
+            detail: "the maternal patient is not part of the loaded SNV cache".to_owned(),
+        });
     }
 
     let simple_variant_by_variant_id: HashMap<
