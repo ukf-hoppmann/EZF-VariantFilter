@@ -2,17 +2,21 @@
 
 ## State
 
-- Goal/Status: Offen; wartet auf TASK-018.
-- Next step: Nach Abschluss des Lade-Tasks Umsetzungsplan erstellen.
+- Goal/Status: Offen; Fragen vor dem Plan am 2026-11-16 geklärt; Umsetzungsplan steht zur Freigabe aus.
+- Next step: Umsetzungsplan erstellen und dem Projektinhaber vorlegen (neue Einträge mit Begründung nach R-ERR-4).
 - Open:
-  - Wie erkennt der Architekturtest einen Pauschalzweig in der Übersetzung und Fehler-Enums außerhalb des einen Orts (2026-11-13)
+  - Konkrete Prüfregeln des Architekturtests (Scan nach enum …Error außerhalb Domain/Error.rs, kein `_ =>` in error_response) im Plan bestätigen (2026-11-16)
 - Decided:
-  - FilterSettingsError reist als Detail eines Eintrags „Filtereinstellungen ungültig“ mit (Variante A) und zieht an den Ort des gemeinsamen Enums (2026-11-13)
+  - FilterSettingsError reist als Detail mit und zieht an den Ort des gemeinsamen Enums (2026-11-13)
+  - Ein Eintrag InvalidFilterRequest für alle fünf Filterfälle (Gnomad, CNV, unbekannter Index-/Elternpatient, ungültige Einstellungen) mit 400 invalid_filter_request; Variante A mit zwei Einträgen entfällt (2026-11-16)
+  - Fehler nur aus Api bekommen eigene Einträge: InvalidFilterBody (invalid_filter_settings) und ResponseSerializationFailed (variant_filter_response_serialization_failed) (2026-11-16)
+  - plugin_cancelled und not_supported bleiben bewusst außerhalb des Enums (Host-Vertrag, Cancellation → TASK-016); der Architekturtest nimmt sie aus, R-ERR-1 erhält einen Satz dazu (2026-11-16)
+  - Alle Fehler-Enums liegen in Domain/Error.rs; SnvModelError und FilterSettingsError werden dorthin verschoben (2026-11-16)
   - Status und Codes von /filterSnvData bleiben unverändert (2026-11-13)
-  - Dieser Task entfernt die Übergangsklausel aus R-ERR-1; die Regeländerung braucht die Freigabe des Projektinhabers (2026-11-13)
-- References: Spec der Story STORY-006_spec.md; TASK-017, TASK-018; src/Application/filter_engine/mod.rs (FilterEngineError), src/Application/filter_settings.rs (FilterSettingsError), src/Api/mod.rs (filter_engine_error); tests/filter/; tests/implementation/unit/architecture_rules.rs; docs/techdocs/interfaces.md, docs/techdocs/architecture.md
+  - Übergangsklausel in R-ERR-1 wird entfernt, da mit diesem Task alles umgesetzt ist; Projektinhaber hat zugestimmt (2026-11-16)
+- References: Spec der Story STORY-006_spec.md; TASK-017, TASK-018; src/Application/filter_engine/mod.rs (FilterEngineError), src/Application/filter_settings.rs (FilterSettingsError), src/Domain/RawData.rs (SnvModelError), src/Api/mod.rs (filter_engine_error); tests/filter/pipeline.rs; tests/implementation/unit/architecture_rules.rs; docs/techdocs/interfaces.md, docs/techdocs/architecture.md
 
-State confirmed after entry 2026-11-13 — Anlage (c70eb31aaaf5)
+State confirmed after entry 2026-11-16 — Klärung vor dem Plan (36e2ed3034cf)
 
 ## 2026-11-13 — Anlage
 
@@ -25,6 +29,23 @@ State confirmed after entry 2026-11-13 — Anlage (c70eb31aaaf5)
 ### Decided
 
 - Wie im Kopf.
+
+### Open
+
+- Siehe Kopf.
+
+## 2026-11-16 — Klärung vor dem Plan
+
+### Discussed
+
+- Ist die Aufteilung in zwei Einträge (Variante A) noch nötig? Nein: TASK-018 hat nur Ladefehler und den Cache-Ausfall geändert; im Filterpfad antworten weiterhin alle Fälle mit 400 `invalid_filter_request`. Nach R-ERR-4 genügt daher ein Eintrag, der Unterschied steht im Detail.
+- Fehler nur aus Api (JSON-Body, Serialisierung): wie bei InvalidLoadRequest eigene Einträge, weil Codes eigen und Vertrag sind.
+- plugin_cancelled / not_supported: lib.rs darf Domain nicht importieren; beide gehören zum Host-Vertrag. Verworfen: Aufnahme ins Enum.
+- Architekturtest: alle Fehler-Enums in Domain/Error.rs; Scan nach `enum …Error` und Pauschalzweig in error_response.
+
+### Decided
+
+- Wie im Kopf; Entscheidungen vom Projektinhaber am 2026-11-16.
 
 ### Open
 
