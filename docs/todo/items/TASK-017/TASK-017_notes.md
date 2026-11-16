@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Umgesetzt und verifiziert (cargo test grün, keine Warnungen); wartet auf Bestätigung des Projektinhabers. Commits auf dem Branch claude/task-017-plan-notes, noch nicht in main gemergt.
-- Next step: Bestätigung durch den Projektinhaber; danach Merge, Daily-Bericht und Versionserhöhung nach den Regeln der Skills daily und semver; dann TASK-018.
+- Goal/Status: Abgeschlossen; vom Projektinhaber am 2026-11-16 bestätigt und in main gemergt.
+- Next step: TASK-018 (Ladefehler auf das gemeinsame Enum).
 - Open:
   - Ob der Ladeendpunkt bei Cache-Ausfall auf variant_filter_cache_failed wechselt, klärt TASK-018 (2026-11-16)
   - plugin_cancelled und not_supported als Einträge: klärt TASK-019 (2026-11-16)
@@ -18,7 +18,7 @@
   - R-ERR-1 neu und R-ERR-4 sind freigegeben und in architecture.md eingetragen (2026-11-13)
 - References: Spec der Story STORY-006_spec.md; Notizen der Story; TASK-014; TASK-012; TASK-018, TASK-019; R-ERR-1, R-ERR-2, R-ERR-4, R-LAYER-3, R-SEC-2, R-SEC-3 in docs/development/architecture.md; src/Api/mod.rs; src/Application/cache.rs; src/Application/filtered_cache.rs; src/Application/load.rs; docs/techdocs/interfaces.md
 
-State confirmed after entry 2026-11-16 — Umsetzung abgeschlossen (48c9ab75feba)
+State confirmed after entry 2026-11-16 — Bestätigung und Merge (be6f9e81644d)
 
 ## 2026-11-13 — Verankerung in der Architektur, Gruppieren ähnlicher Fehler
 
@@ -136,4 +136,18 @@ State confirmed after entry 2026-11-16 — Umsetzung abgeschlossen (48c9ab75feba
 ### Open
 
 - Daily-Bericht und Versionserhöhung erst nach dem Merge.
+
+## 2026-11-16 — Bestätigung und Merge
+
+### Discussed
+
+- Projektinhaber bestätigt TASK-017 und beauftragt den Merge nach main.
+
+### Decided
+
+- TASK-017 ist Completed und archiviert.
+
+### Open
+
+- Offen bleiben die Punkte für TASK-018 und TASK-019 (siehe Kopf).
 
