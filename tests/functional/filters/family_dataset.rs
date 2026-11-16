@@ -76,3 +76,41 @@ pub fn build_family() -> Family {
     }
     Family { dataset: builder.build(), index, father, mother }
 }
+
+/// The family as the JSON text that the Molgen database query delivers to `/loadSnvData`
+/// (tables as arrays, allele hashes as hex text, one analysis selection per patient).
+pub fn family_payload(family: &Family) -> String {
+    use serde_json::{ Value, json };
+    let raw = &family.dataset.raw_data;
+    fn rows<K, V: serde::Serialize>(map: &std::collections::HashMap<K, V>) -> Vec<Value> {
+        map.values().map(|record| serde_json::to_value(record).expect("record serializes")).collect()
+    }
+    let mut simple_variants = rows(&raw.simple_variants);
+    for record in &mut simple_variants {
+        for field in ["reference_allele_hash", "alt_allele_hash"] {
+            record[field] = json!("00");
+        }
+    }
+    let selections: Vec<Value> = [family.index, family.father, family.mother]
+        .into_iter()
+        .map(|patient| {
+            let sample = raw.samples.values().find(|sample| sample.patient_id == patient).unwrap();
+            let sequence = raw.sequences.values().find(|sequence| sequence.sample_id == sample.id).unwrap();
+            let map = raw.seq_ana_maps.values().find(|map| map.sequence_id == sequence.id).unwrap();
+            json!({ "patient_id": patient, "analysis_id": map.analysis_id })
+        })
+        .collect();
+    json!({
+        "selections": selections,
+        "patients": rows(&raw.patients),
+        "samples": rows(&raw.samples),
+        "sequences": rows(&raw.sequences),
+        "seq_ana_maps": rows(&raw.seq_ana_maps),
+        "analyses": rows(&raw.analyses),
+        "variants": rows(&raw.variants),
+        "simple_variants": simple_variants,
+        "analysis_specific_variants": rows(&raw.analysis_specific_variants),
+        "annotations": rows(&raw.annotations),
+        "annotation_maps": rows(&raw.annotation_maps),
+    }).to_string()
+}

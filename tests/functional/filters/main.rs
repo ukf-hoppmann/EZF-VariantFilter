@@ -7,9 +7,12 @@
 #[path = "../../filter/common.rs"]
 mod common;
 mod family_dataset;
+#[allow(dead_code)]
+#[path = "../../helpers/fake_host.rs"]
+mod fake_host;
 mod ui_filter_settings;
 
-use family_dataset::{ ROWS, build_family };
+use family_dataset::{ ROWS, build_family, family_payload };
 use std::collections::BTreeSet;
 use ui_filter_settings::{ expected_kept_positions, ui_filter_settings };
 use VariantFilter::{
@@ -29,28 +32,11 @@ fn zyg(value: Option<&str>) -> String {
     value.map_or("-".to_owned(), str::to_owned)
 }
 
-#[test]
-fn which_variants_does_my_filter_keep() {
-    let family = build_family();
-    let json = ui_filter_settings(family.index, family.father, family.mother);
-    println!("\n=== Filtereinstellungen (JSON wie von der UI) ===");
-    println!("{}", serde_json::to_string_pretty(&json).unwrap());
-
-    let settings: FilterSettings = serde_json
-        ::from_value(json)
-        .expect("Die JSON-Einstellungen passen nicht zum Vertrag (Feldname oder Wert falsch)");
-    let result = run_filter(&family.dataset, &settings).unwrap_or_else(|error|
-        panic!("Der Filter lehnt diese Einstellungen ab: {error:?}")
-    );
-
-    let kept: BTreeSet<i64> = result.raw_data.simple_variants
-        .values()
-        .map(|variant| variant.start_position)
-        .collect();
+/// Prints the result table: every variant of the family as kept or removed.
+fn show_table(kept: &BTreeSet<i64>, reported_count: usize) {
     let expected = expected_kept_positions().map(|positions| positions.into_iter().collect::<BTreeSet<_>>());
-
     println!("\n=== Ergebnis ===");
-    println!("Index = Kind, V = Vater, M = Mutter; '-' = Variante nicht vorhanden\n");
+    println!("Idx = Kind (Index), V = Vater, M = Mutter; '-' = Variante nicht vorhanden\n");
     println!(
         "{:<5} {:<6} {:<34} {:>6} {:<18} {:<4} {:<4} {:<4} {:<9} {}",
         "Pos", "Gen", "Konsequenz", "Tiefe", "ClinVar", "Idx", "V", "M", "Ergebnis", "Bemerkung"
@@ -88,11 +74,76 @@ fn which_variants_does_my_filter_keep() {
     }
     println!("{}", "-".repeat(130));
     println!(
-        "{} von {} Index-Varianten bleiben (Engine meldet {}).\n",
-        kept.len(), index_candidates, result.kept_variant_count
+        "{} von {} Index-Varianten bleiben (Antwort meldet {}).\n",
+        kept.len(), index_candidates, reported_count
     );
-
     if let Some(expected) = expected {
-        assert_eq!(kept, expected, "Ergebnis weicht von expected_kept_positions() ab");
+        assert_eq!(kept, &expected, "Ergebnis weicht von expected_kept_positions() ab");
     }
+}
+
+fn print_settings(json: &serde_json::Value) {
+    println!("\n=== Filtereinstellungen (JSON wie von der UI) ===");
+    println!("{}", serde_json::to_string_pretty(json).unwrap());
+}
+
+/// Filter engine directly on the in-memory family (no load, no cache, no endpoint).
+#[test]
+fn which_variants_does_my_filter_keep() {
+    let family = build_family();
+    let json = ui_filter_settings(family.index, family.father, family.mother);
+    print_settings(&json);
+
+    let settings: FilterSettings = serde_json
+        ::from_value(json)
+        .expect("Die JSON-Einstellungen passen nicht zum Vertrag (Feldname oder Wert falsch)");
+    let result = run_filter(&family.dataset, &settings).unwrap_or_else(|error|
+        panic!("Der Filter lehnt diese Einstellungen ab: {error:?}")
+    );
+    let kept: BTreeSet<i64> = result.raw_data.simple_variants
+        .values()
+        .map(|variant| variant.start_position)
+        .collect();
+    show_table(&kept, result.kept_variant_count);
+}
+
+/// The same filter through the real endpoints: POST /loadSnvData, then POST /filterSnvData.
+/// Only the database of the host is replaced by the family; cache, owner check, JSON
+/// parsing, filter engine, and response serialization run as in production.
+#[test]
+fn which_variants_does_my_filter_keep_through_the_endpoints() {
+    let family = build_family();
+    let json = ui_filter_settings(family.index, family.father, family.mother);
+    print_settings(&json);
+
+    fake_host::set_fake_payload(family_payload(&family));
+    let plugin = fake_host::plugin_with_fake_database();
+    let patients = [family.index, family.father, family.mother];
+
+    let loaded = fake_host
+        ::load_patients(&*plugin, "tester", "session-1", &patients)
+        .unwrap_or_else(|error| panic!("POST /loadSnvData schlug fehl: {error:?}"));
+    println!("\nPOST /loadSnvData -> {}", loaded.status);
+    println!("{}", String::from_utf8_lossy(&loaded.body));
+
+    let filtered = fake_host
+        ::filter_with(&*plugin, "tester", "session-1", &json)
+        .unwrap_or_else(|error| panic!("POST /filterSnvData schlug fehl: {error:?}"));
+    println!("POST /filterSnvData -> {}", filtered.status);
+    let response: serde_json::Value = serde_json::from_slice(&filtered.body).expect("Antwort ist JSON");
+    let kept: BTreeSet<i64> = response["raw_data"]["simple_variants"]
+        .as_object()
+        .map(|variants| variants.values().filter_map(|v| v["start_position"].as_i64()).collect())
+        .unwrap_or_default();
+    show_table(&kept, response["kept_variant_count"].as_u64().unwrap_or(0) as usize);
+
+    // Beide Wege müssen dasselbe Ergebnis liefern.
+    let settings: FilterSettings = serde_json::from_value(json).expect("settings");
+    let direct: BTreeSet<i64> = run_filter(&family.dataset, &settings)
+        .expect("direct run")
+        .raw_data.simple_variants
+        .values()
+        .map(|variant| variant.start_position)
+        .collect();
+    assert_eq!(kept, direct, "Endpunkt und direkter Filterlauf liefern verschiedene Varianten");
 }

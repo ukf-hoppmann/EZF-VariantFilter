@@ -39,7 +39,10 @@ cargo test --test functional_filters -- --nocapture
 
 | Function | Scenario | What it checks |
 |---|---|---|
-| Filters (`tests/functional/filters/`) | Family trio (index, father, mother), 10 index variants | Which variants a `FilterSettings` JSON keeps and which it removes |
+| Filters (`tests/functional/filters/`) | `which_variants_does_my_filter_keep`: family trio (index, father, mother), 10 index variants, filter engine directly | Which variants a `FilterSettings` JSON keeps and which it removes |
+| Filters | `which_variants_does_my_filter_keep_through_the_endpoints`: the same family, loaded with `POST /loadSnvData` and filtered with `POST /filterSnvData` (fake host database) | The same result through cache, endpoints, and JSON; fails if it differs from the direct run |
+
+Run one scenario by adding a name part: `cargo test --test functional_filters through -- --nocapture`.
 
 Use: edit the JSON in `tests/functional/filters/ui_filter_settings.rs`
 (same shape as the UI sends it, for example `impact_set` from `["LOW"]` to
