@@ -343,3 +343,33 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     Cache-Fehler nutzen sie. Dadurch wird ein fremder Cache-Eintrag überall
     mit 403 statt 500 beantwortet.
   - Resolution: Vom Projektinhaber am 2026-11-16 bestätigt.
+
+- `TASK-018` **Ladefehler auf das gemeinsame Fehler-Enum umstellen**
+  - Uid: 68257561-816a-4537-9483-8efbde882a52.
+  - Type: Task.
+  - Parent: `STORY-006`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-11-13.
+  - Area: VariantFilter / Api / Fehlerbehandlung.
+  - Priority: Normal.
+  - Dependencies: `TASK-017`.
+  - Goal: Alle Fehler des SNV-Ladens (SnvLoadError, SnvSourceError,
+    SnvLoadReadError, SnvModelError) laufen über das gemeinsame Fehler-Enum
+    und die eine Übersetzung in Api.
+  - Completion criteria: 1. SnvLoadError, SnvSourceError und SnvLoadReadError sind durch Einträge
+       des gemeinsamen Enums ersetzt.
+    2. Ein Datenmodellfehler (SnvModelError) wird als Eintrag LoadFailed mit
+       der Meldung im Detail gemeldet; es gibt keinen eigenen Eintrag.
+    3. load_error in Api ist entfernt; /loadSnvData nutzt die eine
+       Übersetzung.
+    4. Status und Codes von /loadSnvData sind unverändert, außer: ein
+       Cache-Ausfall beim Laden meldet variant_filter_cache_failed statt
+       variant_filter_load_failed (Entscheidung D1, 2026-11-16); die
+       bestehenden Lade-Tests bleiben im Inhalt unverändert grün.
+    5. Jeder neue Eintrag ist im Umsetzungsplan mit Begründung genannt
+       (R-ERR-4).
+    6. cargo test läuft grün.
+  - Summary: Zweiter Schritt: Die Fehler beim Laden der SNV-Daten nutzen die
+    gemeinsame Fehlerliste. Für Clients ändert sich nichts.
+  - Resolution: Vom Projektinhaber am 2026-11-16 bestätigt.

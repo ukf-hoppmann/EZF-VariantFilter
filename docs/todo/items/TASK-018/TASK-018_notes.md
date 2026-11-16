@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Umgesetzt und getestet (cargo test grün); wartet auf Bestätigung des Projektinhabers.
-- Next step: Bestätigung abwarten; danach TASK-019 (Filterfehler, Architekturtest, Übergangsklausel).
+- Goal/Status: Abgeschlossen; vom Projektinhaber am 2026-11-16 bestätigt.
+- Next step: TASK-019 (Filterfehler, Architekturtest, Übergangsklausel).
 - Open:
   - Ob SnvModelError physisch an den Ort des Enums zieht, bleibt für TASK-019 (Architekturtest „Fehler-Enum nur an einem Ort“) zu klären; er ist ein Detail-Typ und wird nur noch als Text gemeldet (2026-11-16)
 - Decided:

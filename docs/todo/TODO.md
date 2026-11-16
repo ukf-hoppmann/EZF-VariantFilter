@@ -338,35 +338,6 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     (403 oder 500). Künftig gibt es eine gemeinsame Fehlerliste und eine
     einzige Übersetzung in der API.
 
-- `TASK-018` **Ladefehler auf das gemeinsame Fehler-Enum umstellen**
-  - Uid: 68257561-816a-4537-9483-8efbde882a52.
-  - Type: Task.
-  - Parent: `STORY-006`.
-  - Required for parent: Yes.
-  - Status: Awaiting confirmation.
-  - Created: 2026-11-13.
-  - Area: VariantFilter / Api / Fehlerbehandlung.
-  - Priority: Normal.
-  - Dependencies: `TASK-017`.
-  - Goal: Alle Fehler des SNV-Ladens (SnvLoadError, SnvSourceError,
-    SnvLoadReadError, SnvModelError) laufen über das gemeinsame Fehler-Enum
-    und die eine Übersetzung in Api.
-  - Completion criteria: 1. SnvLoadError, SnvSourceError und SnvLoadReadError sind durch Einträge
-       des gemeinsamen Enums ersetzt.
-    2. Ein Datenmodellfehler (SnvModelError) wird als Eintrag LoadFailed mit
-       der Meldung im Detail gemeldet; es gibt keinen eigenen Eintrag.
-    3. load_error in Api ist entfernt; /loadSnvData nutzt die eine
-       Übersetzung.
-    4. Status und Codes von /loadSnvData sind unverändert, außer: ein
-       Cache-Ausfall beim Laden meldet variant_filter_cache_failed statt
-       variant_filter_load_failed (Entscheidung D1, 2026-11-16); die
-       bestehenden Lade-Tests bleiben im Inhalt unverändert grün.
-    5. Jeder neue Eintrag ist im Umsetzungsplan mit Begründung genannt
-       (R-ERR-4).
-    6. cargo test läuft grün.
-  - Summary: Zweiter Schritt: Die Fehler beim Laden der SNV-Daten nutzen die
-    gemeinsame Fehlerliste. Für Clients ändert sich nichts.
-
 - `TASK-019` **Filterfehler umstellen und Fehlerkonzept absichern**
   - Uid: fd55516f-6407-4802-bf27-da595e65ff76.
   - Type: Task.
