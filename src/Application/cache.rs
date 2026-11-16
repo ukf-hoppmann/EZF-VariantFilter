@@ -212,6 +212,15 @@ impl SnvCacheStore for InMemorySnvCache {
         self.prune_expired(&mut sessions, Instant::now());
 
         if let Some(state) = sessions.get_mut(session_key) {
+            let owner = state.active_ticket
+                .as_ref()
+                .map(|active| active.user_id.as_str())
+                .or(state.current.as_ref().map(|current| current.user_id.as_str()));
+            if owner.is_some_and(|owner| owner != user_id) {
+                return Err(VariantFilterError::OwnerMismatch {
+                    detail: "SNV cache session is owned by another user".to_owned(),
+                });
+            }
             state.last_accessed = Instant::now();
             state.latest_attempt = state.latest_attempt.saturating_add(1);
             let ticket = SnvLoadTicket {

@@ -50,3 +50,16 @@ fn a_missing_cache_stays_404_at_both_endpoints() {
     assert_eq!((read.status, read.code.as_str()), (404, "snv_cache_not_found"));
     assert_eq!((filtered.status, filtered.code.as_str()), (404, "snv_cache_not_found"));
 }
+
+#[test]
+fn loading_under_the_session_of_another_user_is_forbidden_and_keeps_the_cache() {
+    let plugin = plugin_with_fake_database();
+    load(&*plugin, "user-a", SESSION).expect("load succeeds");
+
+    let error = load(&*plugin, "user-b", SESSION).expect_err("must be refused");
+
+    assert_eq!(error.status, 403);
+    assert_eq!(error.code, "variant_filter_owner_mismatch");
+    assert_eq!(get_cache(&*plugin, "user-a", SESSION).expect("owner still reads").status, 200);
+}
+

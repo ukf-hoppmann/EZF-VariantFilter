@@ -85,3 +85,40 @@ fn an_entry_larger_than_the_budget_is_reported_as_capacity() {
     assert!(matches!(error, VariantFilterError::CacheCapacity { .. }), "unexpected error: {error:?}");
 }
 
+
+#[test]
+fn a_load_under_the_session_of_another_user_is_refused_and_keeps_the_entry() {
+    let cache = InMemorySnvCache::default();
+    let session = "session-a";
+    let ticket = cache.begin_load(session, "user-a", vec![Uuid::from_u128(1)]).unwrap();
+    cache.publish(ticket, vec![Uuid::from_u128(1)], empty_dataset()).unwrap();
+
+    let error = cache.begin_load(session, "user-b", vec![Uuid::from_u128(2)]).unwrap_err();
+
+    assert!(matches!(error, VariantFilterError::OwnerMismatch { .. }), "unexpected error: {error:?}");
+    let kept = cache.current(session).unwrap().unwrap();
+    assert_eq!(kept.user_id, "user-a");
+    assert_eq!(kept.patient_ids, vec![Uuid::from_u128(1)]);
+}
+
+#[test]
+fn a_load_while_another_user_is_loading_in_the_session_is_refused() {
+    let cache = InMemorySnvCache::default();
+    let session = "session-a";
+    let ticket = cache.begin_load(session, "user-a", vec![Uuid::from_u128(1)]).unwrap();
+
+    let error = cache.begin_load(session, "user-b", vec![Uuid::from_u128(2)]).unwrap_err();
+
+    assert!(matches!(error, VariantFilterError::OwnerMismatch { .. }), "unexpected error: {error:?}");
+    assert!(cache.publish(ticket, vec![Uuid::from_u128(1)], empty_dataset()).is_ok());
+}
+
+#[test]
+fn the_owner_can_load_again_in_its_session() {
+    let cache = InMemorySnvCache::default();
+    let session = "session-a";
+    let first = cache.begin_load(session, "user-a", vec![Uuid::from_u128(1)]).unwrap();
+    cache.publish(first, vec![Uuid::from_u128(1)], empty_dataset()).unwrap();
+
+    assert!(cache.begin_load(session, "user-a", vec![Uuid::from_u128(2)]).is_ok());
+}
