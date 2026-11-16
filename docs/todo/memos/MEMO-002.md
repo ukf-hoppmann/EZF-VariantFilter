@@ -1,9 +1,14 @@
-# NEW
+# MEMO-002
+Uid: a600f7d5-797e-4b4e-984e-94983f8516c3
 Summary: Persistenter SNV-Cache als Gedankenspiel: SnvCacheStore durch Datenbank-Speicher ersetzen
 Status: waiting
 Topic:
 Review: 2027-01-11T08:00:00Z
 Mode: any
+Created: 2026-11-16T14:35:57.675812Z
+Updated: 2026-11-16T14:35:57.675812Z
+Archived: false
+Deleted:
 
 Der SNV-Cache liegt nur im Arbeitsspeicher; nach Neustart des Backends oder
 Plugin-Reload müssen alle Nutzer neu laden. Das Trait `SnvCacheStore`

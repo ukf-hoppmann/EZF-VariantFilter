@@ -20,7 +20,6 @@
 
 State confirmed after entry 2026-11-16 — Bestätigung (08243a227c25)
 
-
 ## 2026-11-13 — Entstehung und Entscheidungen
 
 ### Discussed
