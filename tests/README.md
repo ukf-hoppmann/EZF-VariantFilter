@@ -20,4 +20,9 @@ Architecture rules only (`docs/development/architecture.md`):
 cargo test --test architecture_rules
 ```
 
+Endpoint tests that need a cache entry of a user call the plugin through
+`handle_endpoint` with a fake host database
+(`tests/helpers/fake_host.rs`, payload `tests/fixtures/snv_payload_one_patient.json`);
+only the database function of the host is replaced.
+
 There are no functional tests yet.

@@ -160,6 +160,16 @@ part, `**` spans any number of parts. Example row:
 | Scope | Paths | Covers |
 |---|---|---|
 
+## Required on use
+
+<!-- Files that must be read in full before new code uses certain identifiers
+from them. Uses: identifiers in backticks; Read: files relative to the project
+root in backticks. -->
+
+| Uses | Read |
+|---|---|
+| `PluginEndpointError`, `VariantFilterError` | `docs/development/interfaces/error-handling.md` |
+
 ## Inherited rules
 
 <!-- Only in a repository with subprojects: rules of another project that

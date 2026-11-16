@@ -7,6 +7,9 @@ described here in full. Endpoints are declared in the plugin manifest
 (`src/Api/mod.rs`) and published by the backend below its base path; the
 backend adds authentication. All errors are `PluginEndpointError` values with
 a status, a stable `code`, a user message, and an optional diagnostic detail.
+Failures are named by the shared error enum `VariantFilterError`, and `Api`
+translates each entry once to status, code, and message; see
+[error handling](../development/interfaces/error-handling.md).
 
 ## Overview
 
@@ -33,7 +36,7 @@ a status, a stable `code`, a user message, and an optional diagnostic detail.
 | 400 | `invalid_snv_request` | Body is not valid JSON of the expected shape |
 | 400 | `missing_patient_ids` | `patient_ids` is empty |
 | 400 | `duplicate_patient_ids` | `patient_ids` contains duplicates |
-| 403 | `variant_filter_owner_mismatch` | The load does not belong to the authenticated user |
+| 403 | `variant_filter_owner_mismatch` | The session already holds data of another user (or another user is loading in it) |
 | 503 | `variant_filter_cache_capacity` | The SNV cache is at capacity |
 | 500 | `variant_filter_load_failed` | Database, payload, or other internal failure |
 | 499 | `plugin_cancelled` | The host cancelled the call before it started |
@@ -43,7 +46,8 @@ a status, a stable `code`, a user message, and an optional diagnostic detail.
 - Purpose: return the dataset cached for the caller's session.
 - Input: none besides the authenticated session.
 - Output: `200` with the cached dataset.
-- Errors: `404 snv_cache_not_found` when nothing is cached;
+- Errors: `403 variant_filter_owner_mismatch` when the cached data belongs to
+  another user; `404 snv_cache_not_found` when nothing is cached;
   `500 variant_filter_cache_failed` on an internal cache failure.
 
 ## POST /filterSnvData
@@ -54,9 +58,11 @@ a status, a stable `code`, a user message, and an optional diagnostic detail.
 - Output: `200` with the filtered rows.
 - Errors: `400 invalid_filter_settings` / `400 invalid_filter_request` for
   invalid or not evaluable settings (including filter families whose source
-  data is not loaded yet); `404 snv_cache_not_found` when nothing is cached;
-  `503 variant_filter_cache_capacity` when the result cache is full; `500`
-  for internal failures.
+  data is not loaded yet); `403 variant_filter_owner_mismatch` when the cached
+  data belongs to another user; `404 snv_cache_not_found` when nothing is
+  cached; `503 variant_filter_cache_capacity` when the result cache is full;
+  `500 variant_filter_result_cache_failed` or another `500` for internal
+  failures.
 
 ## SnvLoadSource
 

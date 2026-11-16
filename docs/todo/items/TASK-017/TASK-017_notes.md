@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: In Arbeit; Plan §1–§7 und alle Entscheidungen D1–D8 am 2026-11-16 freigegeben; Umsetzung auf dem Branch claude/task-017-plan-notes (Worktree-Skill in der Cloud-Kopie nicht vorhanden).
-- Next step: §1 Testhilfe (Fake-Host-Datenbank) und rote Endpunkt-Tests, dann §2–§7.
+- Goal/Status: Umgesetzt und verifiziert (cargo test grün, keine Warnungen); wartet auf Bestätigung des Projektinhabers. Commits auf dem Branch claude/task-017-plan-notes, noch nicht in main gemergt.
+- Next step: Bestätigung durch den Projektinhaber; danach Merge, Daily-Bericht und Versionserhöhung nach den Regeln der Skills daily und semver; dann TASK-018.
 - Open:
   - Ob der Ladeendpunkt bei Cache-Ausfall auf variant_filter_cache_failed wechselt, klärt TASK-018 (2026-11-16)
   - plugin_cancelled und not_supported als Einträge: klärt TASK-019 (2026-11-16)
@@ -18,7 +18,7 @@
   - R-ERR-1 neu und R-ERR-4 sind freigegeben und in architecture.md eingetragen (2026-11-13)
 - References: Spec der Story STORY-006_spec.md; Notizen der Story; TASK-014; TASK-012; TASK-018, TASK-019; R-ERR-1, R-ERR-2, R-ERR-4, R-LAYER-3, R-SEC-2, R-SEC-3 in docs/development/architecture.md; src/Api/mod.rs; src/Application/cache.rs; src/Application/filtered_cache.rs; src/Application/load.rs; docs/techdocs/interfaces.md
 
-State confirmed after entry 2026-11-16 — Freigabe des Plans (23e9ec2f6400)
+State confirmed after entry 2026-11-16 — Umsetzung abgeschlossen (48c9ab75feba)
 
 ## 2026-11-13 — Verankerung in der Architektur, Gruppieren ähnlicher Fehler
 
@@ -118,4 +118,22 @@ State confirmed after entry 2026-11-16 — Freigabe des Plans (23e9ec2f6400)
 ### Open
 
 - Open from 2026-11-16 (D1–D5, D8, D2b) resolved. Offen: TASK-018 (Code bei Cache-Ausfall im Ladeendpunkt), TASK-019 (plugin_cancelled, not_supported).
+
+## 2026-11-16 — Umsetzung abgeschlossen
+
+### Discussed
+
+- §1 Fake-Host-Datenbank lief ohne Produktionsänderung; die Fixture brauchte ein vollständiges Patienten- und Analyse-Objekt (synthetische Testdaten), sonst scheitert das Laden an fehlenden Feldern.
+- §1–§4: Die Endpunkt-Tests für fremde Benutzer waren rot (500 statt 403) und wurden mit §3 grün. Der Filterergebnis-Cache wurde zusammen mit §3 umgestellt, weil Api ihn sonst nicht über die Übersetzung nutzen konnte.
+- §5: begin_load lehnt eine fremde Session ab (aktives Ticket oder Eintrag eines anderen Benutzers); /loadSnvData liefert dann 403 und der Eintrag von A bleibt lesbar. Die Prüfung in publish bleibt als Absicherung.
+- Der 403 für den Filterergebnis-Cache ist über keinen Endpunkt auslösbar (current wird von Api nicht aufgerufen); abgesichert durch Store-Test und Übersetzungstest.
+- §6: Beschreibung unter docs/development/interfaces/error-handling.md mit Index, Required on use in architecture.md, techdocs/interfaces.md und techdocs/architecture.md, Kopfkommentar von Api, tests/README.md.
+
+### Decided
+
+- Abschlusskriterien 1–9 erfüllt; Status Awaiting confirmation.
+
+### Open
+
+- Daily-Bericht und Versionserhöhung erst nach dem Merge.
 

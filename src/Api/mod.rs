@@ -20,8 +20,10 @@
 /// - `load_snv_data()` - Loads SNV data for specified patients into session cache
 /// - `get_snv_cache()` - Retrieves the current session's cached SNV data
 /// - `filter_snv_data()` - Filters cached SNV data based on provided filter settings
-/// - `cache_error()` - Converts cache errors to plugin endpoint errors
-/// - `filter_engine_error()` - Converts filter engine errors to plugin endpoint errors
+/// - `error_response()` - The one translation from the shared error enum to a plugin endpoint error
+///   (public so that it can be tested from `tests/`)
+/// - `load_error()` - Converts load errors to plugin endpoint errors (transitional, TASK-018)
+/// - `filter_engine_error()` - Converts filter engine errors to plugin endpoint errors (transitional, TASK-019)
 use PluginContracts::ApiContract::{
     PluginEndpointError,
     PluginEndpointRequest,
