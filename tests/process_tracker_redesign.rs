@@ -6,7 +6,7 @@ use VariantFilter::{
         cache::{ InMemorySnvCache, SnvCacheStore, current_cache_response },
         load::{ SnvLoadError, SnvLoadSource, SnvSourceError, load_snvs_with },
     },
-    Domain::{ SnvDataset, SnvRawData },
+    Domain::{ SnvDataset, SnvRawData, VariantFilterError },
     Domain::SnvLoad::{ LoadSnvDataRequest, SnvLoadStatus },
 };
 
@@ -146,10 +146,30 @@ fn cache_response_enforces_the_owner_and_keeps_sessions_separate() {
 
     let current = current_cache_response(&cache, &session_key, "user-cache").unwrap().unwrap();
     assert_eq!(current.patient_ids, vec![patient_id]);
-    assert!(current_cache_response(&cache, &session_key, "other-user").is_err());
+    let foreign = current_cache_response(&cache, &session_key, "other-user").unwrap_err();
+    assert!(matches!(foreign, VariantFilterError::OwnerMismatch { .. }), "unexpected error: {foreign:?}");
 
     assert!(cache.current(&session_key).unwrap().is_some());
     assert!(cache.current(&other_session_key).unwrap().is_some());
+}
+
+#[test]
+fn a_load_for_another_user_than_the_authenticated_one_is_an_owner_mismatch() {
+    let source = Source::returning(Ok("{}".to_owned()));
+    let request = LoadSnvDataRequest {
+        session_key: "session-owner".to_owned(),
+        user_id: "user-a".to_owned(),
+        patient_ids: vec![Uuid::from_u128(6)],
+    };
+    let cache = InMemorySnvCache::default();
+
+    let error = load_snvs_with(&source, &cache, &request, "user-b").unwrap_err();
+
+    assert!(
+        matches!(error, SnvLoadError::Shared(VariantFilterError::OwnerMismatch { .. })),
+        "unexpected error: {error:?}"
+    );
+    assert_eq!(source.calls.load(Ordering::SeqCst), 0);
 }
 
 #[test]

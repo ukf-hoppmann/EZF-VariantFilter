@@ -307,3 +307,39 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Daten und Fachregeln in einem Ordner Domain/ bündeln, wie im
     Cookbook des Backends beschrieben.
   - Resolution: Vom Projektinhaber am 2026-11-13 bestätigt.
+
+- `TASK-017` **Gemeinsames Fehler-Enum einführen und Cache-/Owner-Fehler umstellen**
+  - Uid: d9dcaeac-f067-4b2e-be2f-4bd5776f501f.
+  - Type: Task.
+  - Parent: `STORY-006`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-11-13.
+  - Area: VariantFilter / Api / Fehlerbehandlung.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: Das gemeinsame Fehler-Enum in Domain und die eine Übersetzung in
+    Api (Schlüssel → Status, Code, Text) bestehen; die Cache- und
+    Owner-Fehler beider Caches laufen darüber, sodass ein fremder
+    Cache-Eintrag an allen Endpunkten mit 403 statt 500 gemeldet wird.
+  - Completion criteria: 1. Das gemeinsame Fehler-Enum liegt an einem Ort in Domain; jeder
+       Eintrag hat einen Kommentar, wann er gilt.
+    2. Api hat genau eine Übersetzung für das Enum, ohne Pauschalzweig.
+    3. Die Fehler aus SnvCacheError, SnvCacheAccessError und
+       FilteredCacheError sowie der Owner-Vergleich in filter_snv_data und
+       SnvLoadError::OwnerMismatch laufen über das gemeinsame Enum.
+    4. /loadSnvData, /getSnvCache und /filterSnvData (Lesen des Caches und
+       Veröffentlichen des Filterergebnisses) antworten bei fremdem
+       Cache-Eintrag mit 403 variant_filter_owner_mismatch.
+    5. Tests zuerst: je Endpunkt ein Test für den 403-Fall.
+    6. Alle übrigen Status und Codes bleiben unverändert.
+    7. Die Beschreibung des Fehlerkonzepts besteht und ist in
+       docs/development/architecture.md als Pflichtlektüre für
+       PluginEndpointError eingetragen (Required on use).
+    8. docs/techdocs/interfaces.md nennt die geänderten Status.
+    9. cargo test läuft grün.
+  - Summary: Erster Schritt der einheitlichen Fehlermeldungen: Die eine
+    Fehlerliste und die eine Übersetzung in der API entstehen, und die
+    Cache-Fehler nutzen sie. Dadurch wird ein fremder Cache-Eintrag überall
+    mit 403 statt 500 beantwortet.
+  - Resolution: Vom Projektinhaber am 2026-11-16 bestätigt.

@@ -82,7 +82,11 @@ Die bestehenden Codes bleiben die Werte der Übersetzung
 Einzige beabsichtigte Änderung für Clients: fremder Cache-Eintrag liefert an
 allen Endpunkten 403 `variant_filter_owner_mismatch` statt 500
 (`snv_cache_owner_mismatch`, `variant_filter_cache_failed`,
-`variant_filter_result_cache_failed`).
+`variant_filter_result_cache_failed`). An `/loadSnvData` war das vorher nicht
+der Fall: Ein Benutzer, der unter der `session_id` eines anderen lud, ersetzte
+dessen Eintrag mit 200; `begin_load` prüft jetzt den Besitzer (TASK-017).
+Die Benutzertexte zusammengeführter Einträge (`OwnerMismatch`, `CacheCapacity`)
+sind neutral formuliert; Status und Codes sind unverändert.
 
 ## Ist-Zustand (main 0e1dfe2)
 
@@ -143,16 +147,27 @@ endet baubar und mit grünen Tests.
 
 Siehe Abschlusskriterien der Story in TODO.md.
 
-## Offen (im Umsetzungsplan zu klären)
+## Umgesetzt in TASK-017
 
-- Datei- und Typname des gemeinsamen Enums in `Domain`.
-- Ist `SnvCacheError::OwnerMismatch` (`cache.rs:287`, Prüfung des
-  Load-Tickets) im Ladeablauf erreichbar? Wenn ja, ist es ein weiterer
-  403-Fall; wenn es nur eine interne Absicherung ist, bleibt es 500 mit
-  Begründung.
-- Bedeuten die doppelt definierten Varianten (`OwnerMismatch`, `Poisoned`,
-  `CapacityExceeded`, …) in allen Stores dasselbe? Vor dem Zusammenführen
-  prüfen. Heute unterscheiden sich die Texte bei 503 („SNV cache“ /
-  „filtered result cache“); nach R-ERR-4 entscheidet das, ob es ein oder
-  zwei Einträge sind.
-- Bekommen Fehler, die nur `Api` feststellt, ebenfalls Schlüssel?
+- Enum `VariantFilterError` in `src/Domain/Error.rs`, Übersetzung
+  `Api::error_response` (öffentlich, damit sie aus `tests/` prüfbar ist).
+- Einträge: `OwnerMismatch` (403), `CacheCapacity` (503), `SnvCacheFailed` (500
+  `variant_filter_cache_failed`), `FilteredCacheFailed` (500
+  `variant_filter_result_cache_failed`), `LoadFailed` (500
+  `variant_filter_load_failed`), `SnvCacheNotFound` (404). Zwei Fehlereinträge
+  statt einem, weil die Codes verschieden und Vertrag sind.
+- Beschreibung des Fehlerkonzepts:
+  `docs/development/interfaces/error-handling.md`; `PluginEndpointError` und
+  `VariantFilterError` stehen unter „Required on use“.
+- Fehler nur von `Api`: jetzt nur `SnvCacheNotFound`; die übrigen folgen mit
+  TASK-018 und TASK-019.
+
+## Offen (für die folgenden Tasks)
+
+- TASK-018: `SnvLoadError::Shared` ist übergangsweise; `Cache(_)` bleibt dort
+  `variant_filter_load_failed`. Zu klären, ob der Ladeendpunkt bei Cache-Ausfall
+  auf `variant_filter_cache_failed` wechselt (Codeänderung) oder einen eigenen
+  Schlüssel behält.
+- TASK-019: `plugin_cancelled` (in `lib.rs` gebaut) und `not_supported` (SDK):
+  Einträge im Enum oder bewusst außerhalb; R-ERR-1 sagt „jeder Fehler“, `lib.rs`
+  darf `Domain` nicht importieren.

@@ -40,6 +40,7 @@
 /// - [`annotation_kind`]: Determines the kind of an annotation
 /// - [`interpret_annotation`]: Interprets annotation values
 pub mod Annotation;
+pub mod Error;
 pub mod Derived;
 pub mod SnvFilter;
 pub mod SnvLoad;
@@ -77,3 +78,4 @@ pub use RawData::{
     VariantType,
 };
 pub use Dataset::{ SerializedFootprint, SnvDataset, VariantMap };
+pub use Error::VariantFilterError;

@@ -1,0 +1,85 @@
+# Interface: Error handling
+
+<!-- One interface of the project, stored below interfaces/ and listed in
+interfaces.md. Always English, current state only; update it in the same
+change as the code. -->
+
+## Purpose
+
+Every failure of the plugin is named by one entry of the shared enum
+`VariantFilterError` (`src/Domain/Error.rs`). The code that detects a failure
+chooses the entry and returns it unchanged up to `Api`. `Api` holds the only
+translation from an entry to status, code, and user message:
+`Api::error_response` in `src/Api/mod.rs`. This is rule R-ERR-1 of
+[architecture.md](../architecture.md); R-ERR-2 and R-ERR-4 apply as well.
+
+Who knows what:
+
+| Layer | Knows | Must not know |
+|---|---|---|
+| `Domain` | the enum and its entries | HTTP status, error code, `PluginEndpointError` |
+| `Application` | returns entries | HTTP status, error code, `PluginEndpointError` |
+| `Api` | `error_response` (entry → status, code, message) | — |
+
+## Use
+
+Return an entry where the failure is detected:
+
+```rust
+return Err(VariantFilterError::OwnerMismatch {
+    detail: "SNV cache session owner does not match authenticated user".to_owned(),
+});
+```
+
+In an endpoint handler, turn an entry into the SDK error only through the
+translation:
+
+```rust
+.map_err(|error| error_response(&error))?
+```
+
+Never build a `PluginEndpointError` for an `Application` failure by hand, and
+never add a catch-all arm to `error_response`: a new entry without a row must
+not compile.
+
+`detail` is diagnostic text. It contains no patient or variant data, no
+tokens, and no `session_id` (R-SEC-2). Types of other modules are not embedded
+in an entry (R-LAYER-1); carry them as text in `detail`.
+
+## Behavior
+
+Current entries and their answers. Status and code are part of the API
+contract ([interfaces.md of the technical docs](../../techdocs/interfaces.md));
+the user message may be reworded.
+
+| Entry | Status | Code | Applies when |
+|---|---|---|---|
+| `OwnerMismatch` | 403 | `variant_filter_owner_mismatch` | Cached data or a load belongs to another user than the authenticated one |
+| `CacheCapacity` | 503 | `variant_filter_cache_capacity` | A cache is full or an entry exceeds its memory budget |
+| `SnvCacheFailed` | 500 | `variant_filter_cache_failed` | The SNV cache failed internally (lock, sizing, serialization) |
+| `FilteredCacheFailed` | 500 | `variant_filter_result_cache_failed` | The filtered-result cache failed internally (lock, sizing) |
+| `LoadFailed` | 500 | `variant_filter_load_failed` | A load attempt failed internally, for example an unknown or replaced load ticket |
+| `SnvCacheNotFound` | 404 | `snv_cache_not_found` | The session has no cached SNV data |
+
+Load, filter, and request-validation failures still use their per-use-case
+enums and translators until STORY-006 is completed (transitional clause of
+R-ERR-1).
+
+Adding an entry (R-ERR-4):
+
+1. Reuse an existing entry if the caller gets the same status and message;
+   put the difference into `detail`.
+2. Add a new entry only if the caller needs a different status or message.
+   Name the entry in the implementation plan with the reason why no existing
+   entry fits.
+3. Give the entry a doc comment that states when it applies, and add its row
+   to `error_response` and to the table above.
+4. Entry names must not contain `SnvFilter` or `SnvLoad`; the architecture test
+   for R-LAYER-3 treats such lines in `Domain` model files as contract-type use.
+
+## Related
+
+- [architecture.md](../architecture.md), rules R-ERR-1, R-ERR-2, R-ERR-4, R-SEC-2
+- Endpoint error tables: [docs/techdocs/interfaces.md](../../techdocs/interfaces.md)
+- Tests: `tests/implementation/integration/error_translation.rs`,
+  `tests/implementation/integration/owner_mismatch_endpoints.rs`
