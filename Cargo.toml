@@ -61,3 +61,9 @@ path = "tests/implementation/integration/owner_mismatch_endpoints.rs"
 [[test]]
 name = "error_translation"
 path = "tests/implementation/integration/error_translation.rs"
+
+# Functional tests of the owner: not part of `cargo test`; run with `cargo test --test functional_filters -- --nocapture`.
+[[test]]
+name = "functional_filters"
+path = "tests/functional/filters/main.rs"
+test = false
