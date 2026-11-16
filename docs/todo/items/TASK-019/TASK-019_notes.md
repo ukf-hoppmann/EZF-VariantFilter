@@ -19,8 +19,6 @@
 
 State confirmed after entry 2026-11-16 — Bestätigung (50f3fb9aec9f)
 
-
-
 ## 2026-11-13 — Anlage
 
 ### Discussed

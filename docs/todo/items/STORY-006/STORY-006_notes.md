@@ -20,7 +20,6 @@
 
 State confirmed after entry 2026-11-16 — Alle Kinder abgeschlossen (dec0df78ddc8)
 
-
 ## 2026-11-13 — Entstehung und Entscheidungen
 
 ### Discussed
