@@ -11,10 +11,10 @@
   - D3 Cache voll: Empfehlung ein Eintrag CacheCapacity mit neutralem Text; Fehlerfälle bleiben zwei Einträge, weil die Codes verschieden und Vertrag sind (2026-11-16)
   - D4 Api-eigene Fehler: nur SnvCacheNotFound jetzt; übrige in TASK-018/019; plugin_cancelled und not_supported in TASK-019 klären (2026-11-16)
   - D5 Fehlerkonzept-Beschreibung: Empfehlung docs/development/interfaces/error-handling.md mit Index; Required on use für PluginEndpointError und VariantFilterError (2026-11-16)
-  - D6 Ort des Tests der Übersetzungstabelle: Empfehlung vorübergehend inline in src/Api/mod.rs (TASK-012 verschiebt) (2026-11-16)
-  - D7 Fremden Eintrag in Endpunkt-Tests erzeugen: Empfehlung Testhilfe mit Fake-Host-Datenbank, keine Produktionsänderung (2026-11-16)
+  - D7 Fremden Eintrag in Endpunkt-Tests erzeugen: Empfehlung Testhilfe mit Fake-Host-Datenbank (Ersatz für die Host-Schnittstelle, keine Produktionsänderung); Projektinhaber hat Rückfrage gestellt, Entscheidung steht aus (2026-11-16)
   - D8 Benutzertexte zusammengeführter Einträge ändern sich leicht (Status und Codes nicht) (2026-11-16)
 - Decided:
+  - D6: Die Übersetzungsfunktion wird für Tests sichtbar gemacht (Api und nur error_response auf pub); der Tabellentest liegt in tests/, kein Inline-Test (2026-11-16)
   - Konzept, Ort, Feinheit, Gruppieren, Variante A: siehe Spec der Story (2026-11-13)
   - Umfang dieses Tasks: Enum, Übersetzung, Fehler beider Caches, Owner-Vergleich in filter_snv_data, SnvLoadError::OwnerMismatch; Beschreibung des Fehlerkonzepts und Eintrag Required on use (2026-11-13)
   - Fremder Cache-Eintrag liefert an allen Endpunkten 403 variant_filter_owner_mismatch; alle übrigen Status und Codes bleiben (2026-11-13)
@@ -22,7 +22,7 @@
   - R-ERR-1 neu und R-ERR-4 sind freigegeben und in architecture.md eingetragen (2026-11-13)
 - References: Spec der Story STORY-006_spec.md; Notizen der Story; TASK-014; TASK-012; TASK-018, TASK-019; R-ERR-1, R-ERR-2, R-ERR-4, R-LAYER-3, R-SEC-2, R-SEC-3 in docs/development/architecture.md; src/Api/mod.rs; src/Application/cache.rs; src/Application/filtered_cache.rs; src/Application/load.rs; docs/techdocs/interfaces.md
 
-State confirmed after entry 2026-11-16 — Umsetzungsplan: Klärung der offenen Punkte aus dem Code (7a501c0a9e10)
+State confirmed after entry 2026-11-16 — D6 entschieden, D7 erläutert (90c72ce8d631)
 
 ## 2026-11-13 — Verankerung in der Architektur, Gruppieren ähnlicher Fehler
 
@@ -79,3 +79,19 @@ State confirmed after entry 2026-11-16 — Umsetzungsplan: Klärung der offenen 
 ### Open
 
 - D1–D8 siehe Kopf.
+
+## 2026-11-16 — D6 entschieden, D7 erläutert
+
+### Discussed
+
+- D6: Die Funktion liegt im privaten Modul Api und ist aus tests/ (eigene externe Crate) nicht erreichbar. Optionen: (A) Inline-Test in src/Api/mod.rs: weicht von der Testing-Regel ab und vergrößert TASK-012; (B) Api und nur error_response auf pub, Tabellentest in tests/: vergrößert die Oberfläche um eine Funktion, manifest und handle bleiben pub(crate); (C) nur Endpunkte, CacheCapacity über Umgebungsvariable: Fehlereinträge und Filter-OwnerMismatch blieben ohne Wertprüfung. Empfehlung der KI nach erneuter Prüfung: B.
+- D7: Rückfrage des Projektinhabers, ob dahinter ein Mock für den Datenbankaufruf stehe. Antwort der KI: ja, im Kern ein Ersatz für die Schnittstelle des Hosts; der gesamte Plugin-Code läuft echt, nur die vom Host gelieferte Datenbankfunktion liefert eine feste Antwort.
+
+### Decided
+
+- D6: Variante B.
+
+### Open
+
+- D7 (Entscheidung steht aus), D1–D5, D8 und D2b unverändert.
+
