@@ -25,4 +25,30 @@ Endpoint tests that need a cache entry of a user call the plugin through
 (`tests/helpers/fake_host.rs`, payload `tests/fixtures/snv_payload_one_patient.json`);
 only the database function of the host is replaced.
 
-There are no functional tests yet.
+## Functional tests
+
+Functional tests are run by the owner on purpose. They are not part of
+`cargo test`.
+
+| Function | Scenario | What it checks |
+| --- | --- | --- |
+| Complex filter (MOI) | `moi_matrix` | Runs DOM, REC and COMP_HET over every Idx/V/M genotype combination (het, hom, -), every parent topology (index-only, duo-father, duo-mother, trio) and all combinations of `check_for_denovo`, `paternal_disease_known` (flag `V`), `maternal_disease_known` (flag `M`). Prints a Markdown matrix of the kept variants and compares it with the contract (`docs/development/interfaces/filter-contract.md`). `include_cnvs` and `stringent` are fixed to false. |
+
+```bash
+cargo test --test moi_matrix
+```
+
+Options (after `--`): `--mode dom|rec|comp_het|all`,
+`--topology index|duo-father|duo-mother|trio|all`, `--out <file>`, `--stdout`.
+Without `--out` the report is stored automatically as
+`docs/test/filter_test/YYYY-MM-DD_moi_matrix[_<mode>][_<topology>].md`; an
+existing file is never overwritten (a counter `_2`, `_3`, ... is appended).
+`--stdout` prints instead of writing a file. Example:
+
+```bash
+cargo test --test moi_matrix -- --mode comp_het --topology trio --out report.md
+```
+
+In the report, `!` marks a result that differs from the contract, `(x)` an
+invalid option combination (no expectation) and `[x]` a case the contract
+leaves open. The code is in `tests/functional/filters/moi_matrix/`.
