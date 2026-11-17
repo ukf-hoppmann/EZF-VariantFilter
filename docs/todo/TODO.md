@@ -306,3 +306,31 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     grün.
   - Summary: Abbruch-Merker des Hosts während Laden und Filtern regelmäßig
     prüfen; zurückgestellt bis zur Klärung am 24.11.
+
+- `NEW-comp-het-duo-known` **COMP_HET im Duo: Known-Disease-Flag des Elternteils auswerten**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Area: VariantFilter / Genetik.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: Die COMP_HET-Auswertung im Duo beachtet `paternal_disease_known`
+    bzw. `maternal_disease_known` des gewählten Elternteils so, wie es der
+    Filtervertrag verlangt: Ein Elternteil mit bekannter Erkrankung muss
+    mindestens eine der beiden Komponenten liefern.
+  - Completion criteria: 1. Im Duo (Vater oder Mutter) mit gesetztem Known-Flag dieses Elternteils
+       wird ein COMP_HET-Paar verworfen, wenn der Elternteil keine der beiden
+       Varianten trägt, auch bei `check_for_denovo = true`.
+    2. Trägt der Elternteil mindestens eine Komponente, bleibt das Ergebnis
+       unverändert (Paar wird behalten, ein de-novo-Anteil nur mit
+       `check_for_denovo`).
+    3. Index-only und Trio sowie DOM und REC ändern sich nicht.
+    4. Ein Implementierungstest deckt den Fall ab; die Funktionsprüfung
+       `cargo test --test moi_matrix` meldet danach keine Abweichung mehr.
+    5. `docs/development/interfaces/filter-contract.md` bleibt unverändert
+       gültig oder wird bei Bedarf in der Duo-Zeile der COMP_HET-Tabelle
+       präzisiert.
+  - Summary: Ein Filterfehler bei COMP_HET im Duo: Das Flag „Erkrankung des
+    Elternteils bekannt“ wird dort bisher ignoriert, sodass Paare behalten
+    werden, die laut Vertrag verworfen werden müssen.
