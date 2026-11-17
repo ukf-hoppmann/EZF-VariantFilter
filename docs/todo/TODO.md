@@ -576,3 +576,30 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Instead of copying the surviving variants twice, the filter keeps
     only their ids; the cache is a lookup into the cached dataset. This saves
     the trimming and the copies and is the basis for pagination.
+
+- `NEW-cache-size-estimate` **Estimate the size of a cache entry without building JSON**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Open.
+  - Area: VariantFilter / Cache.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: Loading a dataset no longer spends seconds and gigabytes on sizing.
+    The size used for the cache budget and for `cache_size_bytes` of the load
+    response is determined without building JSON and once per load, instead of
+    three serializations in `serialized_footprint()` called twice.
+  - Completion criteria: 1. The size of a dataset is counted in one pass
+       without building the JSON text (a counting writer, or a structural
+       estimate), and the third serialization of both parts together is gone.
+    2. It is computed once per load; the cache publication and the load
+       response use the same value.
+    3. `cache_size_bytes` keeps its documented meaning (serialized size of
+       `raw_data` plus `variant_map`), or the owner decides a new meaning that
+       is then documented; the budget and eviction behave as before on the test
+       fixtures.
+    4. Time and peak memory of a load are measured before and after on
+       generated data at several sizes and recorded.
+    5. The technical docs and the interface docs match.
+  - Summary: Every load currently serializes the whole dataset to JSON several
+    times only to count its bytes. This task replaces that by a cheap count.

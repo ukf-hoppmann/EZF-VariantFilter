@@ -14,7 +14,7 @@
   - `GET /getSnvCache` is a stopgap and will be removed separately (2026-11-17)
 - References: Spec NEW-filter-result-ids_spec.md; NEW-snv-cache-shared-dataset; NEW-filter-setup-cache; TASK-010; docs/development/architecture.md (R-CACHE-1..3)
 
-State confirmed after entry 2026-11-17 — Time and memory trade-off (measurement) (2cbef77977f6)
+State confirmed after entry 2026-11-17 — Findings while planning the implementation (5dea851a2bd8)
 
 ## 2026-11-17 — Origin and first findings
 
@@ -84,6 +84,24 @@ State confirmed after entry 2026-11-17 — Time and memory trade-off (measuremen
 ### Decided
 
 - No change of the decision; the measurement is recorded.
+
+### Open
+
+- None new.
+
+## 2026-11-17 — Findings while planning the implementation
+
+### Discussed
+
+- The filtered-result cache is written on every filter request but never read: `Api` calls `FilteredResultCacheStore::publish` only (already noted in the notes of `TASK-017`); `current` is used by tests only. Today every request pays a copy of the result and a JSON serialization of it (`estimate_entry_bytes` serializes the result to count its bytes) for a cache nobody reads yet.
+- The Api builds the response through `serde_json::to_value` (a JSON tree) and then serializes it again; `PluginEndpointResponse::json` accepts any `Serialize` value, so a borrowed view can be written directly.
+- `FilterResultResponse` (Domain) is not referenced by the manifest, only by the response assembly in `Api`.
+- Tests that read `run_filter(...).raw_data`: five assertions in `tests/filter/` and two places in the owner-run functional test `functional_filters`; the moi_matrix check only uses the count.
+- The size estimate of the SNV cache has its own task `NEW-cache-size-estimate`.
+
+### Decided
+
+- As in the spec; the cache estimate for ids is the number of ids times the size of an id plus the fixed parts, without serialization.
 
 ### Open
 
