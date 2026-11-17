@@ -25,7 +25,7 @@ pub fn render(tables: &[Table]) -> String {
     let _ = writeln!(out, "# MOI matrix – complex filter\n");
     let _ = writeln!(out, "Fixed inputs: `include_cnvs=false`, `stringent=false`, no simple/custom filters.");
     let _ = writeln!(out, "Variant(s) at chr7, gene `GENE1`. Genotypes: `het`, `hom`, `-` (variant not present = wild type); `*` = parent not selected.");
-    let _ = writeln!(out, "Flags: `dn` = check_for_denovo, `P` = paternal_disease_known, `M` = maternal_disease_known.\n");
+    let _ = writeln!(out, "Flags: `dn` = check_for_denovo, `V` = paternal_disease_known (Vater), `M` = maternal_disease_known (Mutter). Same letters as the genotype columns `V` (father) and `M` (mother).\n");
     let _ = writeln!(out, "Legend: `✓` kept, `·` rejected, `E` error, `!` = differs from the contract expectation, `(x)` = configuration invalid per contract (no expectation), `[x]` = case left open by the contract.\n");
 
     let mut deviations = Vec::new();

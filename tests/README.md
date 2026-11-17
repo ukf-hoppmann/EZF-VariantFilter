@@ -32,7 +32,7 @@ Functional tests are run by the owner on purpose. They are not part of
 
 | Function | Scenario | What it checks |
 | --- | --- | --- |
-| Complex filter (MOI) | `moi_matrix` | Runs DOM, REC and COMP_HET over every Idx/V/M genotype combination (het, hom, -), every parent topology (index-only, duo-father, duo-mother, trio) and all combinations of `check_for_denovo`, `paternal_disease_known`, `maternal_disease_known`. Prints a Markdown matrix of the kept variants and compares it with the contract (`docs/development/interfaces/filter-contract.md`). `include_cnvs` and `stringent` are fixed to false. |
+| Complex filter (MOI) | `moi_matrix` | Runs DOM, REC and COMP_HET over every Idx/V/M genotype combination (het, hom, -), every parent topology (index-only, duo-father, duo-mother, trio) and all combinations of `check_for_denovo`, `paternal_disease_known` (flag `V`), `maternal_disease_known` (flag `M`). Prints a Markdown matrix of the kept variants and compares it with the contract (`docs/development/interfaces/filter-contract.md`). `include_cnvs` and `stringent` are fixed to false. |
 
 ```bash
 cargo test --test moi_matrix

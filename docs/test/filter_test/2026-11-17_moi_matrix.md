@@ -2,20 +2,20 @@
 
 Fixed inputs: `include_cnvs=false`, `stringent=false`, no simple/custom filters.
 Variant(s) at chr7, gene `GENE1`. Genotypes: `het`, `hom`, `-` (variant not present = wild type); `*` = parent not selected.
-Flags: `dn` = check_for_denovo, `P` = paternal_disease_known, `M` = maternal_disease_known.
+Flags: `dn` = check_for_denovo, `V` = paternal_disease_known (Vater), `M` = maternal_disease_known (Mutter). Same letters as the genotype columns `V` (father) and `M` (mother).
 
 Legend: `✓` kept, `·` rejected, `E` error, `!` = differs from the contract expectation, `(x)` = configuration invalid per contract (no expectation), `[x]` = case left open by the contract.
 
 ## DOM – index-only
 
-| Idx · V · M | none | M | P | P+M | dn | dn+M | dn+P | dn+P+M |
+| Idx · V · M | none | M | V | V+M | dn | dn+M | dn+V | dn+V+M |
 |---|---|---|---|---|---|---|---|---|
 | het · * · * | ✓ | (✓) | (✓) | (✓) | ✓ | (✓) | (✓) | (✓) |
 | hom · * · * | · | (·) | (·) | (·) | · | (·) | (·) | (·) |
 
 ## DOM – duo-father
 
-| Idx · V · M | none | M | P | P+M | dn | dn+M | dn+P | dn+P+M |
+| Idx · V · M | none | M | V | V+M | dn | dn+M | dn+V | dn+V+M |
 |---|---|---|---|---|---|---|---|---|
 | het · het · * | ✓ | (✓) | ✓ | (✓) | ✓ | (✓) | ✓ | (✓) |
 | het · hom · * | ✓ | (✓) | · | (·) | ✓ | (✓) | · | (·) |
@@ -28,7 +28,7 @@ Legend: `✓` kept, `·` rejected, `E` error, `!` = differs from the contract ex
 
 ## DOM – duo-mother
 
-| Idx · V · M | none | M | P | P+M | dn | dn+M | dn+P | dn+P+M |
+| Idx · V · M | none | M | V | V+M | dn | dn+M | dn+V | dn+V+M |
 |---|---|---|---|---|---|---|---|---|
 | het · * · het | ✓ | ✓ | (✓) | (✓) | ✓ | ✓ | (✓) | (✓) |
 | het · * · hom | ✓ | · | (✓) | (·) | ✓ | · | (✓) | (·) |
@@ -41,7 +41,7 @@ Legend: `✓` kept, `·` rejected, `E` error, `!` = differs from the contract ex
 
 ## DOM – trio
 
-| Idx · V · M | none | M | P | P+M | dn | dn+M | dn+P | dn+P+M |
+| Idx · V · M | none | M | V | V+M | dn | dn+M | dn+V | dn+V+M |
 |---|---|---|---|---|---|---|---|---|
 | het · het · het | [✓] | · | · | (·) | [✓] | · | · | (·) |
 | het · het · hom | [✓] | · | · | (·) | [✓] | · | · | (·) |
@@ -72,14 +72,14 @@ Legend: `✓` kept, `·` rejected, `E` error, `!` = differs from the contract ex
 
 ## REC – index-only
 
-| Idx · V · M | none | M | P | P+M | dn | dn+M | dn+P | dn+P+M |
+| Idx · V · M | none | M | V | V+M | dn | dn+M | dn+V | dn+V+M |
 |---|---|---|---|---|---|---|---|---|
 | het · * · * | · | (·) | (·) | (·) | · | (·) | (·) | (·) |
 | hom · * · * | ✓ | (✓) | (✓) | (✓) | ✓ | (✓) | (✓) | (✓) |
 
 ## REC – duo-father
 
-| Idx · V · M | none | M | P | P+M | dn | dn+M | dn+P | dn+P+M |
+| Idx · V · M | none | M | V | V+M | dn | dn+M | dn+V | dn+V+M |
 |---|---|---|---|---|---|---|---|---|
 | het · het · * | · | (·) | · | (·) | · | (·) | · | (·) |
 | het · hom · * | · | (·) | · | (·) | · | (·) | · | (·) |
@@ -92,7 +92,7 @@ Legend: `✓` kept, `·` rejected, `E` error, `!` = differs from the contract ex
 
 ## REC – duo-mother
 
-| Idx · V · M | none | M | P | P+M | dn | dn+M | dn+P | dn+P+M |
+| Idx · V · M | none | M | V | V+M | dn | dn+M | dn+V | dn+V+M |
 |---|---|---|---|---|---|---|---|---|
 | het · * · het | · | · | (·) | (·) | · | · | (·) | (·) |
 | het · * · hom | · | · | (·) | (·) | · | · | (·) | (·) |
@@ -105,7 +105,7 @@ Legend: `✓` kept, `·` rejected, `E` error, `!` = differs from the contract ex
 
 ## REC – trio
 
-| Idx · V · M | none | M | P | P+M | dn | dn+M | dn+P | dn+P+M |
+| Idx · V · M | none | M | V | V+M | dn | dn+M | dn+V | dn+V+M |
 |---|---|---|---|---|---|---|---|---|
 | het · het · het | · | · | · | (·) | · | · | · | (·) |
 | het · het · hom | · | · | · | (·) | · | · | · | (·) |
@@ -136,13 +136,13 @@ Legend: `✓` kept, `·` rejected, `E` error, `!` = differs from the contract ex
 
 ## COMP_HET – index-only
 
-| Components (father,mother) | none | M | P | P+M | dn | dn+M | dn+P | dn+P+M |
+| Components (father,mother) | none | M | V | V+M | dn | dn+M | dn+V | dn+V+M |
 |---|---|---|---|---|---|---|---|---|
 | A(*,*) + B(*,*) | ✓ | (✓) | (✓) | (✓) | ✓ | (✓) | (✓) | (✓) |
 
 ## COMP_HET – duo-father
 
-| Components (father,mother) | none | M | P | P+M | dn | dn+M | dn+P | dn+P+M |
+| Components (father,mother) | none | M | V | V+M | dn | dn+M | dn+V | dn+V+M |
 |---|---|---|---|---|---|---|---|---|
 | A(het,*) + B(het,*) | ✓ | (✓) | ✓ | (✓) | ✓ | (✓) | ✓ | (✓) |
 | A(het,*) + B(hom,*) | ✓ | (✓) | ✓ | (✓) | ✓ | (✓) | ✓ | (✓) |
@@ -153,7 +153,7 @@ Legend: `✓` kept, `·` rejected, `E` error, `!` = differs from the contract ex
 
 ## COMP_HET – duo-mother
 
-| Components (father,mother) | none | M | P | P+M | dn | dn+M | dn+P | dn+P+M |
+| Components (father,mother) | none | M | V | V+M | dn | dn+M | dn+V | dn+V+M |
 |---|---|---|---|---|---|---|---|---|
 | A(*,het) + B(*,het) | ✓ | ✓ | (✓) | (✓) | ✓ | ✓ | (✓) | (✓) |
 | A(*,het) + B(*,hom) | ✓ | ✓ | (✓) | (✓) | ✓ | ✓ | (✓) | (✓) |
@@ -164,7 +164,7 @@ Legend: `✓` kept, `·` rejected, `E` error, `!` = differs from the contract ex
 
 ## COMP_HET – trio
 
-| Components (father,mother) | none | M | P | P+M | dn | dn+M | dn+P | dn+P+M |
+| Components (father,mother) | none | M | V | V+M | dn | dn+M | dn+V | dn+V+M |
 |---|---|---|---|---|---|---|---|---|
 | A(het,het) + B(het,het) | ✓ | · | · | · | ✓ | · | · | · |
 | A(het,het) + B(het,hom) | ✓ | · | · | · | ✓ | · | · | · |
@@ -231,5 +231,5 @@ Legend: `✓` kept, `·` rejected, `E` error, `!` = differs from the contract ex
 
 ## Deviations from the contract (2)
 
-- COMP_HET / duo-father / flags `dn+P` / `A(-,*) + B(-,*)`: engine Kept, contract expects Reject
+- COMP_HET / duo-father / flags `dn+V` / `A(-,*) + B(-,*)`: engine Kept, contract expects Reject
 - COMP_HET / duo-mother / flags `dn+M` / `A(*,-) + B(*,-)`: engine Kept, contract expects Reject

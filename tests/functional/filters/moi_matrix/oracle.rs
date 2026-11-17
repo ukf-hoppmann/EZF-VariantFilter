@@ -51,7 +51,7 @@ impl Flags {
             parts.push("dn");
         }
         if self.paternal_known {
-            parts.push("P");
+            parts.push("V");
         }
         if self.maternal_known {
             parts.push("M");
