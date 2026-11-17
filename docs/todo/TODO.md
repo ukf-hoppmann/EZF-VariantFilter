@@ -410,7 +410,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Type: Task.
   - Parent: `STORY-002`.
   - Required for parent: No.
-  - Status: Open.
+  - Status: In progress.
   - Area: VariantFilter / Filter engine.
   - Priority: Normal.
   - Dependencies: `NEW-ifilter-refactor`.
@@ -422,9 +422,10 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
        reads; the context materializes only those.
     2. Filters read typed values from columns; no string-keyed map lookup and
        no string clone per row and filter.
-    3. `SnvKey` matching uses chromosome, position, and the stored allele
-       hashes (after verifying that they are always set and equal exactly when
-       the alleles are) or borrowed strings.
+    3. `SnvKey` matching uses borrowed strings (chromosome, position, and the
+       two alleles as references), without copying. The stored allele hashes
+       are not used (verified: they come from an undocumented database
+       column and the test fixtures set them to zero).
     4. The existing filter tests and the MOI matrix check give the same
        results; the benchmark of `NEW-filter-benchmark` shows the effect.
   - Summary: Prepare only what the active filters need instead of every
