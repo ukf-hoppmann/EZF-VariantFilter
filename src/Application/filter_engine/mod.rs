@@ -20,8 +20,8 @@
 /// 4. `FilterMain` runs the filters: consecutive per-variant filters (simple, custom, DOM/REC) in one
 ///    pass over blocks of candidates, whole-set filters (COMP_HET) as their own stage. Parent
 ///    variants are only evidence for MOI and never have to pass simple/custom filters.
-/// 5. `trim` turns the surviving occurrence ids into a trimmed, still-referentially-valid
-///    subset of the original `SnvRawData`.
+/// 5. The result is the ordered list of surviving occurrence ids. `Api` writes the response
+///    from the cached dataset and these ids (`FilterResponseView`); no trimmed copy is built.
 pub mod comparators;
 mod complex;
 mod factory;
@@ -64,8 +64,6 @@ use uuid::Uuid;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct FilterResult {
-    /// The unfiltered variant shape (`SnvRawData`), trimmed to only the variants that survived
-    /// filtering. Still referentially valid (`SnvRawData::validate` succeeds on it).
     /// The surviving occurrences, ordered by chromosome, start position, and occurrence id, so
     /// the order is the same for every run (and usable for pagination).
     pub occurrence_ids: Vec<Uuid>,

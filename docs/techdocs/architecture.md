@@ -55,7 +55,9 @@ flowchart LR
    it to the SNV cache. A failed load leaves the previous dataset untouched.
 2. `GET /getSnvCache`: returns the session's cached dataset.
 3. `POST /filterSnvData`: evaluates `FilterSettings` against the cached
-   dataset and caches the result per session and settings. The filter engine
+   dataset. The result is the ordered list of surviving occurrence ids; it is
+   cached per session and settings (ids only, no records) and the response is
+   written from the cached dataset by these ids. The filter engine
    builds a list of independent filters from the settings, orders them by cost,
    and runs consecutive per-variant filters in one pass over blocks of
    candidates. Each filter declares the annotations and parents it reads, so a

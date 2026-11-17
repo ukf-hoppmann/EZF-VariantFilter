@@ -22,10 +22,12 @@ mutating the session-scoped SNV cache.
 
 The first release returns a complete subset of the unfiltered variant
 representation. A filter only keeps or removes variants; a successful
-compound-heterozygous match keeps both variants in its pair. Pagination is a
-separate later concern. It must reuse one complete filter evaluation through a
-separate, user-scoped filtered-result cache and must not add a "last filter"
-result to the immutable raw-data cache.
+compound-heterozygous match keeps both variants in its pair. The result of a filter run is
+the ordered list of the surviving occurrence ids (`filter_engine::FilterResult`); the response
+is written from the SNV cache's dataset by these ids (`FilterResponseView`), with the shape of
+the unfiltered data. Pagination is a separate later concern. It must reuse one complete filter
+evaluation through a separate, user-scoped filtered-result cache, which holds only these ids,
+and must not add a "last filter" result to the immutable raw-data cache.
 
 ## Use
 
@@ -118,10 +120,14 @@ short-lived filtered-result cache:
    contains stable occurrence IDs for patient/variant lookups and is rebuilt
    from the same dataset before atomic publication. Filtering must not mutate
    either part.
-2. `FilteredResultCache` stores one successful complete filtered result for
-   the active session, identified by the raw-load generation and a canonical
-   `FilterSettings` fingerprint. It is prepared for a later paginated response
-   without reevaluating complex filters.
+2. `FilteredResultCache` stores one successful filtered result for the active
+   session as its identity only (R-CACHE-1): the ordered occurrence ids, their
+   count, the raw-load generation, a canonical `FilterSettings` fingerprint, and
+   the owner. It holds no records. A reader asks with the generation of the
+   current dataset (`current_for_generation`); a result of another generation
+   counts as not found (R-CACHE-3). It is prepared for a later paginated
+   response, which reads a slice of the ids and looks the records up in the
+   `SnvCache` dataset, without reevaluating complex filters.
 
 `SnvCache` is atomically replaced by a successful new load and cleared when the
 session ends. A successful filter evaluation atomically replaces the prior
@@ -197,6 +203,13 @@ list. `run_filter(dataset, settings)` is the single entry point (default tuning)
   lookup genes, read depth (flag and value set), impact (flag and non-empty set), one custom
   column filter per `CustomFilter`, and the MOI filter of the selected mode
   (`MoiVariantFilter` for DOM/REC, `CompHetFilter` for COMP_HET). There is no add/remove API.
+- `FilterResult` has the surviving occurrence ids ordered by chromosome (1 to 22, X, Y), start
+  position, and occurrence id, and their count. `SurvivorsView` / `FilterResponseView` borrow the
+  records those occurrences refer to (occurrence, variant, simple variant, analysis, sequences,
+  samples, patients, annotations) from the dataset and serialize them with the shape of
+  `SnvRawData`; records shared by several occurrences are written once. Until the SNV cache keeps
+  an index from an occurrence to its annotations, building the view makes one pass over the
+  annotation map.
 - `FilterMain::new(filters, &FilterTuning)` sorts the list by `complexity()` (stable). Consecutive
   per-variant filters form one bundle: one pass over the candidates, in blocks of
   `FilterTuning::block_size`, each candidate going through the bundle in order and stopping at the
@@ -318,5 +331,5 @@ the surrounding filter contract.
 
 - [architecture.md](../architecture.md), rules R-LAYER-3 (contract types vs. rules), R-ERR-1
 - [error-handling.md](error-handling.md): `InvalidFilterRequest`, `InvalidFilterBody`
-- Tests: `tests/filter/` (simple, custom, complex, pipeline) and `tests/implementation/unit/filter_engine/` (traits, runner, factory, tuning, individual filters)
+- Tests: `tests/filter/` (simple, custom, complex, pipeline), `tests/filtered_cache.rs`, `tests/implementation/integration/filter_endpoint_response.rs`, and `tests/implementation/unit/filter_engine/` (traits, runner, factory, tuning, individual filters)
 - Open work: pagination `TASK-010`, real gene-MOI source `STORY-003`
