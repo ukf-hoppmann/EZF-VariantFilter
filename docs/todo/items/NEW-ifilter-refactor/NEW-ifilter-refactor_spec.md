@@ -87,6 +87,51 @@ complexity values keep MOI after all other filters.
   filters) must fit the traits but is not part of this task.
 - `Domain` (DTOs, MOI, derived values) does not change.
 
+## Performance goals
+
+Expected scale: about 10,000 index variants typically, up to several million
+(trios add the parents' variants). Reading the current code shows that the
+time and memory go into the per-request setup, not into the passes over the
+index variants:
+
+- `annotations_by_occurrence()` materializes the annotations of every
+  occurrence of every patient (names, raw values, interpreted values) on each
+  filter request.
+- `build_patient_snv_index` and `simple_variant_by_variant_id` are built over
+  all patients on each request; `SnvKey` clones two strings per variant.
+- Survivors get cloned genes and keys.
+
+Requirements (the numbers are estimates until the baseline exists):
+
+1. **Baseline first.** A benchmark under `tests/` (ignored by default) builds
+   synthetic trio data with 10,000 and 1,000,000 index variants and records
+   setup time, filter time, and extra memory per filter request. It is run
+   before and after the refactor; 10,000,000 only if the memory allows it.
+2. **Filters declare what they read.** `IFilter` gets
+   `required_annotations(&self) -> &[&str]` (or an owned list). The context
+   materializes only those annotation names, only for the index candidates.
+   Parents are reached by lookup only for candidates that arrive at MOI.
+3. **Typed access.** Values are interpreted once per run into typed
+   per-candidate columns; no string-keyed hash lookup and no string clone per
+   row and filter.
+4. **Allocation-free matching key.** `SnvKey` equality uses chromosome,
+   position, and the allele hashes already stored in `SimpleVariantRecord`
+   (to verify: the hashes are always set and equal exactly when the alleles
+   are), or borrowed strings. Genes are borrowed.
+5. **Setup once, not per request.** The derived lookups are built once per
+   dataset (at publication or on first use) and count against `CachePolicy`
+   bytes. Which of the two is decided in the plan.
+6. **Parallel-ready.** A per-variant bundle is independent per candidate. The
+   traits are `Send + Sync` and the pass works on chunks, so a later
+   parallelization needs no redesign. Parallelism itself is not part of the
+   first delivery; the tool (scoped threads or a plugin-owned pool, see
+   R-CONC-3) is decided when it is added.
+7. **Safe points.** Chunked passes give places to check the host's
+   cancellation token (R-CONC-5, `TASK-016`).
+
+Out of scope: the memory shape of `SnvRawData` and the cache itself at several
+million variants (maps of records). That is a separate concern for the cache.
+
 ## Constraints
 
 - Architecture: everything lives in `Application` and imports only `Domain`
