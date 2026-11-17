@@ -121,15 +121,4 @@ mod ordered_ids {
         expected.sort();
         assert_eq!(result.occurrence_ids, expected);
     }
-
-    #[test]
-    fn the_ids_are_the_occurrences_of_the_kept_variants() {
-        let (dataset, index_id) = scrambled_dataset();
-        let result = run_filter(&dataset, &minimal_settings(index_id)).expect("filter");
-        let mut from_ids: Vec<Uuid> = result.occurrence_ids.clone();
-        from_ids.sort();
-        let mut from_copy: Vec<Uuid> = result.raw_data.analysis_specific_variants.keys().copied().collect();
-        from_copy.sort();
-        assert_eq!(from_ids, from_copy);
-    }
 }

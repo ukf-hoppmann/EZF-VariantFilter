@@ -1,6 +1,8 @@
 //! `SurvivorsView`: the response written from the cached dataset and the surviving ids has the
 //! content of the trimmed copy the filter engine returned before.
 use crate::common::{ FixtureBuilder, minimal_settings };
+use crate::trim_oracle::trim_to_occurrences;
+use std::collections::BTreeSet;
 use serde_json::Value;
 use uuid::Uuid;
 use VariantFilter::{
@@ -77,7 +79,9 @@ fn the_view_has_the_content_of_the_trimmed_copy() {
     ];
     for (number, case) in cases.iter().enumerate() {
         let result = run_filter(&family.dataset, case).expect("filter should succeed");
-        let expected = serde_json::to_value(&result.raw_data).expect("trimmed copy serializes");
+        let kept: BTreeSet<Uuid> = result.occurrence_ids.iter().copied().collect();
+        let expected = serde_json::to_value(trim_to_occurrences(&family.dataset.raw_data, &kept))
+            .expect("trimmed copy serializes");
         assert_eq!(written(&family.dataset, &result.occurrence_ids), expected, "case {number}");
     }
 }
@@ -158,5 +162,7 @@ fn the_response_has_the_shape_of_the_filter_result_response() {
 
     let response: FilterResultResponse = serde_json::from_slice(&bytes).expect("response shape");
     assert_eq!(response.kept_variant_count, 3);
-    assert_eq!(response.raw_data, serde_json::to_value(&result.raw_data).unwrap());
+    let kept: BTreeSet<Uuid> = result.occurrence_ids.iter().copied().collect();
+    let expected = serde_json::to_value(trim_to_occurrences(&family.dataset.raw_data, &kept)).unwrap();
+    assert_eq!(response.raw_data, expected);
 }

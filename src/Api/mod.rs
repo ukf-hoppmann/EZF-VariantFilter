@@ -35,7 +35,7 @@ use crate::{
     Adapters::{ Reading::Molgen::MolgenSnvSource, Settings::FileSettingsSource },
     Application::{
         cache::{ SnvCacheStore, current_cache_response },
-        filter_engine::run_filter_with,
+        filter_engine::{ FilterResponseView, run_filter_with },
         filter_tuning::FilterTuning,
         filtered_cache::{
             FilteredResultCacheStore,
@@ -46,7 +46,7 @@ use crate::{
         settings::{ SETTINGS_FILE_NAME, SettingsFileSource },
     },
     Domain::{
-        SnvFilter::{ FilterResultResponse, FilterSettings },
+        SnvFilter::FilterSettings,
         SnvLoad::{ LoadSnvDataRequest, SnvCacheResponse },
         VariantFilterError,
     },
@@ -318,16 +318,11 @@ fn filter_snv_data(
         })
         .map_err(|error| error_response(&error))?;
 
-    let response = FilterResultResponse {
-        kept_variant_count: result.kept_variant_count,
-        raw_data: serde_json
-            ::to_value(&result.raw_data)
-            .map_err(|error| {
-                error_response(
-                    &(VariantFilterError::ResponseSerializationFailed { detail: error.to_string() })
-                )
-            })?,
-    };
+    // The response is written straight from the cached dataset and the surviving ids (R-CACHE-1):
+    // no trimmed copy and no intermediate JSON tree.
+    let response = FilterResponseView::new(&cache_entry.dataset, &result.occurrence_ids).map_err(
+        |error| error_response(&error)
+    )?;
 
     PluginEndpointResponse::json(200, &response)
 }

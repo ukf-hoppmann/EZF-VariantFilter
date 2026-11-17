@@ -142,7 +142,7 @@ fn lookup_filter_keeps_only_variants_in_the_lookup_genes() {
 
     let result = run_filter(&dataset, &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 1);
-    assert!(result.raw_data.analysis_specific_variants.contains_key(&kept_occurrence));
+    assert!(result.occurrence_ids.contains(&kept_occurrence));
 }
 
 #[test]

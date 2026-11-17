@@ -33,7 +33,6 @@ mod response;
 mod runner;
 mod custom;
 mod simple;
-mod trim;
 
 pub use factory::FilterFactory;
 pub use filter::{
@@ -67,7 +66,6 @@ use uuid::Uuid;
 pub struct FilterResult {
     /// The unfiltered variant shape (`SnvRawData`), trimmed to only the variants that survived
     /// filtering. Still referentially valid (`SnvRawData::validate` succeeds on it).
-    pub raw_data: SnvRawData,
     /// The surviving occurrences, ordered by chromosome, start position, and occurrence id, so
     /// the order is the same for every run (and usable for pagination).
     pub occurrence_ids: Vec<Uuid>,
@@ -142,12 +140,9 @@ pub fn run_filter_with(
         .iter()
         .map(|candidate| candidate.occurrence_id)
         .collect();
-    let kept_occurrence_ids: BTreeSet<Uuid> = occurrence_ids.iter().copied().collect();
-    let raw_data = trim::trim_to_occurrences(&dataset.raw_data, &kept_occurrence_ids);
     Ok(FilterResult {
         kept_variant_count: occurrence_ids.len(),
         occurrence_ids,
-        raw_data,
     })
 }
 
