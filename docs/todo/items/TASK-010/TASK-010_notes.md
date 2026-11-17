@@ -1,15 +1,15 @@
-# TASK-010 – Notes: Paginierte Filter-API bereitstellen
+# TASK-010 — Paginierte Filter-API bereitstellen
 
 ## State
 
 - Goal/Status: Not started. The filtered-result cache will hold ordered occurrence ids, so a page is a slice of the ids read from the main cache. (2026-11-17)
-- Next step: Wait for `NEW-filter-result-ids` and `NEW-filter-setup-cache`. (2026-11-17)
+- Next step: Wait for `TASK-029` and `TASK-022`. (2026-11-17)
 - Open:
   - Offset or cursor pagination (2026-07-27)
 - Decided:
   - Pagination is not a prerequisite of the first filter release; it later reads a user-isolated, short-lived result snapshot identified by load id and filter description, never mixed into the raw-data cache (2026-07-27)
   - The snapshot is a list of ordered occurrence ids; a page is built from it by lookup in the main cache (2026-11-17)
-- References: STORY-002 notes (2026-11-17); NEW-filter-result-ids; NEW-filter-setup-cache
+- References: STORY-002 notes (2026-11-17); TASK-029; TASK-022
 
 State confirmed after entry 2026-11-17 — Reference to the cache decision (4df6c8c66244)
 

@@ -1,18 +1,18 @@
-# STORY-002 – Notes: Gecachte SNVs filtern und tabellarisch bereitstellen
+# STORY-002 — Gecachte SNVs filtern und tabellarisch bereitstellen
 
 ## State
 
-- Goal/Status: Filter engine rebuilt as a list of filters, settings file, projection, shared dataset reference, and filtered result as occurrence ids: all five tasks confirmed by the owner on 2026-11-17. Open follow-ups: `NEW-filter-setup-cache`, `NEW-filter-benchmark`, `NEW-filter-parallel`, `NEW-cache-size-estimate`, and the paginated API `TASK-010`. (2026-11-17)
-- Next step: `NEW-filter-setup-cache` (builds the annotation index and the distinct annotation names inside the cache entry); then the paginated API. (2026-11-17)
+- Goal/Status: Filter engine rebuilt as a list of filters, settings file, projection, shared dataset reference, and filtered result as occurrence ids: all five tasks confirmed by the owner on 2026-11-17. Open follow-ups: `TASK-022`, `TASK-021`, `TASK-023`, `TASK-024`, and the paginated API `TASK-010`. (2026-11-17)
+- Next step: `TASK-022` (builds the annotation index and the distinct annotation names inside the cache entry); then the paginated API. (2026-11-17)
 - Open:
-  - Genes, order of rows, and which derived facts the UI wants per survivor (for example the MOI outcome); decided in the plan of `NEW-filter-result-ids` (2026-11-17)
+  - Genes, order of rows, and which derived facts the UI wants per survivor (for example the MOI outcome); decided in the plan of `TASK-029` (2026-11-17)
   - Genlisten comparison and storage form of gene names from 2026-07-27 stays open (2026-07-27)
 - Decided:
   - Main cache holds all loaded data; the filtered-result cache holds ordered occurrence ids (plus generation, fingerprint, owner), no records; the response is read from the main cache by lookup (R-CACHE-1) (2026-11-17)
   - The main cache hands out datasets by shared reference, not by copy (R-CACHE-2); a result is valid only for its load generation (R-CACHE-3); derived lookup data belongs to the main cache entry (R-CACHE-4) (2026-11-17)
   - Values the dataset holds, such as the zygosity, are looked up and not copied into the result (2026-11-17)
   - All active filters are combined with AND; MOI, SNV matching, and the stringent gate as decided on 2026-07-27 (2026-07-27)
-- References: NEW-ifilter-refactor, NEW-filter-config-file, NEW-filter-projection, NEW-snv-cache-shared-dataset, NEW-filter-result-ids, NEW-filter-setup-cache, TASK-010; docs/development/architecture.md (R-CACHE-1..4)
+- References: TASK-025, TASK-026, TASK-027, TASK-028, TASK-029, TASK-022, TASK-010; docs/development/architecture.md (R-CACHE-1..4)
 
 State confirmed after entry 2026-11-17 — Owner confirmation of the engine and cache tasks (1860b2067729)
 
@@ -67,7 +67,7 @@ Keine neuen.
 
 ### Discussed
 
-- Measurements on generated trio data showed that, after the filter engine itself was made cheap, the cost of a filter request is mostly the copy of the whole dataset out of the cache, the trimmed copy of the survivors, its clone into the filtered-result cache, and the conversion to a JSON tree (about 11 s of which the filter engine is 1.5 s at 50,000 index variants). Details and numbers: notes of `NEW-filter-result-ids`.
+- Measurements on generated trio data showed that, after the filter engine itself was made cheap, the cost of a filter request is mostly the copy of the whole dataset out of the cache, the trimmed copy of the survivors, its clone into the filtered-result cache, and the conversion to a JSON tree (about 11 s of which the filter engine is 1.5 s at 50,000 index variants). Details and numbers: notes of `TASK-029`.
 - The owner wants one main cache that holds all data. The filter result consists only of ids, and the cache acts as a lookup; the annotations are read from the main cache. The earlier backlog text only said that the filtered-result cache holds one result for the later pagination; the decision between records and ids had not been recorded.
 - Cost of the lookup: cheap (hash lookups by id); only finding the annotations of an occurrence needs an index (occurrence to annotation ids), about 5 percent of the dataset in memory, which makes a page independent of the dataset size.
 - Zygosity in the result: the zygosity is an annotation of the dataset and is looked up; copying it would duplicate data. Facts that the filter computes and the dataset does not hold (the MOI outcome, the partner of a compound-heterozygous pair) could be stored next to the id if the UI needs them; whether it does is open.
@@ -75,7 +75,7 @@ Keine neuen.
 ### Decided
 
 - As in the head. The architecture rules R-CACHE-1 to R-CACHE-4 record it (provisional until the tasks are done).
-- Order of the tasks: `NEW-snv-cache-shared-dataset`, `NEW-filter-result-ids` (first with one pass over the annotation map), `NEW-filter-setup-cache` (builds the index and moves it into the cache entry). The engine tasks stay as they are; only the last step of the filter run changes (the trimming is replaced by the id list).
+- Order of the tasks: `TASK-028`, `TASK-029` (first with one pass over the annotation map), `TASK-022` (builds the index and moves it into the cache entry). The engine tasks stay as they are; only the last step of the filter run changes (the trimming is replaced by the id list).
 
 ### Open
 
@@ -85,8 +85,8 @@ Keine neuen.
 
 ### Discussed
 
-- `NEW-ifilter-refactor`, `NEW-filter-config-file`, `NEW-filter-projection`, `NEW-snv-cache-shared-dataset`, and `NEW-filter-result-ids` were implemented, verified (273 tests, the MOI matrix report identical, response content equal to the old trimmed copy), and merged into `main`.
-- Measured on generated trio data, one filter request at 50,000 index variants went from about 13 s and 3.9 GB peak (with the copy of the dataset and the trimmed result) to about 5.5 s and 0.4 GB. The remaining parts are the preparation, the validation scan over all annotations, building the view, and writing the bytes (notes of `NEW-filter-result-ids`).
+- `TASK-025`, `TASK-026`, `TASK-027`, `TASK-028`, and `TASK-029` were implemented, verified (273 tests, the MOI matrix report identical, response content equal to the old trimmed copy), and merged into `main`.
+- Measured on generated trio data, one filter request at 50,000 index variants went from about 13 s and 3.9 GB peak (with the copy of the dataset and the trimmed result) to about 5.5 s and 0.4 GB. The remaining parts are the preparation, the validation scan over all annotations, building the view, and writing the bytes (notes of `TASK-029`).
 
 ### Decided
 
@@ -94,4 +94,4 @@ Keine neuen.
 
 ### Open
 
-- The validation scan over all annotations (own task or part of `NEW-filter-setup-cache`).
+- The validation scan over all annotations (own task or part of `TASK-022`).

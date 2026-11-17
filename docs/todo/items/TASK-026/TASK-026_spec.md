@@ -1,4 +1,4 @@
-# NEW-filter-config-file – Spec: configuration file for plugin settings
+# TASK-026 – Spec: configuration file for plugin settings
 
 ## What and why
 
@@ -28,7 +28,7 @@ Environment variables stay as overrides, so existing setups keep working.
 - Contents (all keys optional, positive integers):
   `filter.block_size`, `snv_cache.{ttl_secs, max_sessions, max_bytes}`,
   `filtered_cache.{ttl_secs, max_sessions, max_bytes}`. The thread count
-  (`filter.threads`) is added by `NEW-filter-parallel`. The environment names
+  (`filter.threads`) is added by `TASK-023`. The environment names
   do not change (`VARIANT_FILTER_FILTER_BLOCK_SIZE`,
   `VARIANT_FILTER_SNV_CACHE_*`, `VARIANT_FILTER_FILTERED_CACHE_*`).
 - Unknown keys are not an error: they are reported in a log warning, so a typo

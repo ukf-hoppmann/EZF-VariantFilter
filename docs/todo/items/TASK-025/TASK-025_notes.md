@@ -1,9 +1,9 @@
-# NEW-ifilter-refactor — Restructure the filter engine around an IFilter trait
+# TASK-025 — Restructure the filter engine around an IFilter trait
 
 ## State
 
 - Goal/Status: Implemented and verified; waiting for the owner's confirmation. The engine is a factory-built, complexity-ordered list of `IFilter` filters (per-variant bundle in blocks, COMP_HET as set stage), single-threaded and parallel-ready. (2026-11-17)
-- Next step: Owner confirms; then `NEW-filter-config-file` and the further tasks. (2026-11-17)
+- Next step: Owner confirms; then `TASK-026` and the further tasks. (2026-11-17)
 - Open:
   - CNV hook (`applyCnv`): default method or separate trait; deferred (2026-11-17)
 - Decided:
@@ -11,8 +11,8 @@
   - Complexity values 10/20/30/40/100 (2026-11-17)
   - Block size is the environment setting `VARIANT_FILTER_FILTER_BLOCK_SIZE` (default 4096) in `FilterTuning`; `run_filter` keeps its signature, `run_filter_with` takes the tuning (2026-11-17)
   - Setup (`PreparedDataset`) is unchanged in cost; projection, caching, and threads are the follow-up tasks (2026-11-17)
-  - Split into `NEW-filter-benchmark`, `NEW-filter-projection`, `NEW-filter-setup-cache`, `NEW-filter-parallel`, `NEW-filter-config-file` (2026-11-17)
-- References: Spec NEW-ifilter-refactor_spec.md; STORY-002, TASK-009, TASK-016; docs/development/interfaces/filter-contract.md; NEW-filter-benchmark, NEW-filter-projection, NEW-filter-setup-cache, NEW-filter-parallel, NEW-filter-config-file
+  - Split into `TASK-021`, `TASK-027`, `TASK-022`, `TASK-023`, `TASK-026` (2026-11-17)
+- References: Spec TASK-025_spec.md; STORY-002, TASK-009, TASK-016; docs/development/interfaces/filter-contract.md; TASK-021, TASK-027, TASK-022, TASK-023, TASK-026
 
 State confirmed after entry 2026-11-17 — Implementation (4fcf6f7d9053)
 
@@ -99,7 +99,7 @@ State confirmed after entry 2026-11-17 — Implementation (4fcf6f7d9053)
 
 ### Decided
 
-- Block size and thread count become environment settings in a `FilterTuning` structure next to the cache policy: `VARIANT_FILTER_FILTER_BLOCK_SIZE` (default 4096) with this task, `VARIANT_FILTER_FILTER_THREADS` (default 1) with `NEW-filter-parallel`. Invalid or `0` values fall back to the default.
+- Block size and thread count become environment settings in a `FilterTuning` structure next to the cache policy: `VARIANT_FILTER_FILTER_BLOCK_SIZE` (default 4096) with this task, `VARIANT_FILTER_FILTER_THREADS` (default 1) with `TASK-023`. Invalid or `0` values fall back to the default.
 - `run_filter` keeps its signature (defaults); `run_filter_with` takes the tuning.
 
 ### Open
@@ -115,7 +115,7 @@ State confirmed after entry 2026-11-17 — Implementation (4fcf6f7d9053)
 
 ### Decided
 
-- Variant C as its own task `NEW-filter-config-file`, which first verifies the plugin-directory question. This task stays with environment variables.
+- Variant C as its own task `TASK-026`, which first verifies the plugin-directory question. This task stays with environment variables.
 
 ### Open
 
@@ -129,7 +129,7 @@ State confirmed after entry 2026-11-17 — Implementation (4fcf6f7d9053)
 - Verification: `cargo test` passes (209 tests); the 45 tests under `tests/filter/` were not changed; the MOI matrix check produces a report identical to the one from before the change; new tests under `tests/implementation/unit/filter_engine/` cover the runner (order, short-circuit, bundle equals sequential, block-size independence, set stage), the factory, the tuning, each filter, and `run_filter_with`.
 - `Api::handle` got one more parameter (the tuning) so the plugin instance can pass the settings it read at creation; the endpoint behavior is unchanged.
 - Documentation: filter contract (new "Engine structure"), techdocs architecture and configuration. There is no catalog file for building blocks in this project, so no catalog row was added.
-- Not run: real-data or large-size measurements (no data, see `NEW-filter-benchmark`).
+- Not run: real-data or large-size measurements (no data, see `TASK-021`).
 
 ### Decided
 

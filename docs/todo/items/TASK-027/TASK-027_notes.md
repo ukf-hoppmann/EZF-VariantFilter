@@ -1,9 +1,9 @@
-# NEW-filter-projection — Filters declare the annotations they read
+# TASK-027 — Filters declare the annotations they read; typed columns and allocation-free keys
 
 ## State
 
 - Goal/Status: Implemented and verified; waiting for the owner's confirmation. A filter request prepares only the declared annotations for the index candidates and the declared parents; results are unchanged. (2026-11-17)
-- Next step: Owner confirms; then `NEW-filter-setup-cache`. The measurement showed that building the result and the validation scan were the largest parts (corrected on 2026-11-17, see the last entry). (2026-11-17)
+- Next step: Owner confirms; then `TASK-022`. The measurement showed that building the result and the validation scan were the largest parts (corrected on 2026-11-17, see the last entry). (2026-11-17)
 - Open:
   - Whether to add a task for the cost of trimming the result (2026-11-17)
 - Decided:
@@ -11,7 +11,7 @@
   - One borrowing interpretation of annotation values; the owning form is built on it (2026-11-17)
   - `IFilter` declares annotation names and parents; the projection covers only the index and the declared parents (2026-11-17)
   - `SnvRawData::annotations_by_occurrence` was removed, because nothing uses it any more (2026-11-17)
-- References: Spec NEW-filter-projection_spec.md; NEW-ifilter-refactor; NEW-filter-setup-cache; src/Application/filter_engine/
+- References: Spec TASK-027_spec.md; TASK-025; TASK-022; src/Application/filter_engine/
 
 State confirmed after entry 2026-11-17 — Correction of the breakdown (0f2a2acd887c)
 
@@ -20,7 +20,7 @@ State confirmed after entry 2026-11-17 — Correction of the breakdown (0f2a2acd
 ### Discussed
 
 - The allele hashes: loaded from the database column `reference_allele_hash` / `alt_allele_hash` (hexadecimal text, decoded to 32 bytes); the load only checks that they are hexadecimal. Test fixtures set them to zero. Equality of hashes is therefore not a guarantee for equality of alleles. Borrowed strings need no copy and keep the contract rule (chromosome, position, reference, alternate).
-- Cost today: per request every annotation of every occurrence of every patient is copied into maps. With the projection only the declared names of the index candidates and of the declared parents are touched, as references. The pass over `annotation_maps` remains until `NEW-filter-setup-cache`.
+- Cost today: per request every annotation of every occurrence of every patient is copied into maps. With the projection only the declared names of the index candidates and of the declared parents are touched, as references. The pass over `annotation_maps` remains until `TASK-022`.
 - The mapping from raw to typed value exists once in `interpret_annotation`; the borrowing form must agree with it.
 
 ### Decided
@@ -53,7 +53,7 @@ State confirmed after entry 2026-11-17 — Correction of the breakdown (0f2a2acd
 
 ### Discussed
 
-- The breakdown after the change (preparation 1.55 s, filter passes 0.08 s, trimming about 2.4 s at 50,000 index variants) attributed the whole difference between `run_filter` and the engine parts to trimming. It also contained the scan for known columns in the validation (about 1.25 s); trimming was about 1 s. See the notes of `NEW-filter-result-ids`. The measured totals (1.33 s to 0.60 s and 8.84 s to 4.23 s) are unaffected.
+- The breakdown after the change (preparation 1.55 s, filter passes 0.08 s, trimming about 2.4 s at 50,000 index variants) attributed the whole difference between `run_filter` and the engine parts to trimming. It also contained the scan for known columns in the validation (about 1.25 s); trimming was about 1 s. See the notes of `TASK-029`. The measured totals (1.33 s to 0.60 s and 8.84 s to 4.23 s) are unaffected.
 
 ### Decided
 

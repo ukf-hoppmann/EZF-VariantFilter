@@ -1,15 +1,15 @@
-# NEW-snv-cache-shared-dataset — The SNV cache hands out the dataset by shared reference
+# TASK-028 — The SNV cache hands out the dataset by shared reference
 
 ## State
 
 - Goal/Status: Implemented and verified; waiting for the owner's confirmation. `SnvCacheEntry.dataset` is an `Arc<SnvDataset>`; reading an entry copies a reference. (2026-11-17)
-- Next step: Owner confirms; then `NEW-filter-result-ids`. A separate finding about the size estimate at publication is open. (2026-11-17)
+- Next step: Owner confirms; then `TASK-029`. A separate finding about the size estimate at publication is open. (2026-11-17)
 - Open:
   - Whether to replace the serialization-based size estimate (computed twice per load, three serializations each) by a cheaper one (2026-11-17)
 - Decided:
   - The dataset sits in an `Arc` inside the cache entry; `publish` keeps its signature and wraps the dataset once (2026-11-17)
   - Rule R-CACHE-2 is no longer provisional and names its test (2026-11-17)
-- References: Spec NEW-snv-cache-shared-dataset_spec.md; STORY-002 notes (2026-11-17); NEW-filter-result-ids; tests/implementation/unit/snv_cache_sharing.rs
+- References: Spec TASK-028_spec.md; STORY-002 notes (2026-11-17); TASK-029; tests/implementation/unit/snv_cache_sharing.rs
 
 State confirmed after entry 2026-11-17 — Implementation and measurement (0c6b57f6f2af)
 

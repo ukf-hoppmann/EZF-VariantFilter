@@ -1,4 +1,4 @@
-# NEW-filter-benchmark – Spec: generated benchmark data
+# TASK-021 – Spec: generated benchmark data
 
 ## What and why
 
@@ -6,7 +6,7 @@ There is no real data to measure the filter engine at the expected sizes
 (about 10,000 up to several million index variants). A generator builds trio
 data (index, father, mother) with a configurable number of index variants and
 annotations per occurrence, so the engine can be compared before and after
-`NEW-ifilter-refactor`, `NEW-filter-projection`, and `NEW-filter-setup-cache`.
+`TASK-025`, `TASK-027`, and `TASK-022`.
 The numbers show relative change, not absolute production times.
 
 ## Design

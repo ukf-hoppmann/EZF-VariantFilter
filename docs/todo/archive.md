@@ -440,11 +440,13 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     einzige Übersetzung in der API.
   - Resolution: Vom Projektinhaber am 2026-11-16 bestätigt.
 
-- `NEW-ifilter-refactor` **Restructure the filter engine around an IFilter trait**
+- `TASK-025` **Restructure the filter engine around an IFilter trait**
+  - Uid: 2a8ea14d-0f5f-4a02-9892-a4385ed71656.
   - Type: Task.
   - Parent: `STORY-002`.
   - Required for parent: No.
   - Status: Completed.
+  - Created: 2026-11-17.
   - Area: VariantFilter / Filter engine.
   - Priority: Normal.
   - Dependencies: None.
@@ -486,14 +488,16 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     added without changing the pipeline.
   - Resolution: Confirmed by the project owner on 2026-11-17.
 
-- `NEW-filter-config-file` **Read the plugin settings from a configuration file**
+- `TASK-026` **Read the plugin settings from a configuration file**
+  - Uid: 941f8315-f75a-4b03-b02b-58501e872ab2.
   - Type: Task.
   - Parent: `STORY-002`.
   - Required for parent: No.
   - Status: Completed.
+  - Created: 2026-11-17.
   - Area: VariantFilter / Configuration.
   - Priority: Normal.
-  - Dependencies: `NEW-ifilter-refactor`.
+  - Dependencies: `TASK-025`.
   - Goal: The settings of the plugin (filter block size, thread count, and the
     cache limits) can be set in one configuration file, so the operator sees
     in one place what is configured. Environment variables stay as overrides,
@@ -518,37 +522,41 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     variables as overrides and a log line showing what is in effect.
   - Resolution: Confirmed by the project owner on 2026-11-17.
 
-- `NEW-filter-projection` **Filters declare the annotations they read; typed columns and allocation-free keys**
+- `TASK-027` **Filters declare the annotations they read; typed columns and allocation-free keys**
+  - Uid: b4bb49f6-8595-4069-b2ca-01fe4cb18000.
   - Type: Task.
   - Parent: `STORY-002`.
   - Required for parent: No.
   - Status: Completed.
+  - Created: 2026-11-17.
   - Area: VariantFilter / Filter engine.
   - Priority: Normal.
-  - Dependencies: `NEW-ifilter-refactor`.
+  - Dependencies: `TASK-025`.
   - Goal: A filter request prepares only the annotations the active filters
     declare, only for the index candidates, in typed per-candidate columns.
     Variant matching needs no string copies. Parents are looked up only for
     candidates that reach the MOI filter. Results do not change.
   - Completion criteria: 1. `IFilter` exposes the annotation names a filter
-       reads; the context materializes only those.
-    2. Filters read typed values from columns; no string-keyed map lookup and
-       no string clone per row and filter.
-    3. `SnvKey` matching uses borrowed strings (chromosome, position, and the
-       two alleles as references), without copying. The stored allele hashes
-       are not used (verified: they come from an undocumented database
-       column and the test fixtures set them to zero).
+    reads; the context materializes only those.
+    2. Filters read typed values from columns; no string-keyed map lookup
+    and no string clone per row and filter.
+    3. `SnvKey` matching uses borrowed strings (chromosome, position, and
+    the two alleles as references), without copying. The stored allele
+    hashes are not used (verified: they come from an undocumented database
+    column and the test fixtures set them to zero).
     4. The existing filter tests and the MOI matrix check give the same
-       results; the benchmark of `NEW-filter-benchmark` shows the effect.
+    results; the benchmark of `TASK-021` shows the effect.
   - Summary: Prepare only what the active filters need instead of every
     annotation of every patient; the main saving for large datasets.
   - Resolution: Confirmed by the project owner on 2026-11-17.
 
-- `NEW-snv-cache-shared-dataset` **The SNV cache hands out the dataset by shared reference**
+- `TASK-028` **The SNV cache hands out the dataset by shared reference**
+  - Uid: aedba25f-3217-4072-8ce2-1d81564e859f.
   - Type: Task.
   - Parent: `STORY-002`.
   - Required for parent: No.
   - Status: Completed.
+  - Created: 2026-11-17.
   - Area: VariantFilter / Cache.
   - Priority: Important.
   - Dependencies: None.
@@ -574,14 +582,16 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     and does so while holding the cache lock. This task removes that copy.
   - Resolution: Confirmed by the project owner on 2026-11-17.
 
-- `NEW-filter-result-ids` **Keep the filtered result as surviving occurrence ids and read the response from the cached dataset**
+- `TASK-029` **Keep the filtered result as surviving occurrence ids and read the response from the cached dataset**
+  - Uid: fc17a4dd-9d6f-438b-9d8e-7cfbb4ef02d2.
   - Type: Task.
   - Parent: `STORY-002`.
   - Required for parent: No.
   - Status: Completed.
+  - Created: 2026-11-17.
   - Area: VariantFilter / Filter engine.
   - Priority: Important.
-  - Dependencies: `NEW-snv-cache-shared-dataset`.
+  - Dependencies: `TASK-028`.
   - Goal: A filter run returns only the ordered ids of the surviving
     occurrences. The filtered-result cache keeps these ids (with the load
     generation, the settings fingerprint, and the owner) and acts as a lookup:
@@ -589,27 +599,28 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     cache's dataset by these ids. The trimmed copy of the data
     (`trim_to_occurrences`), its clone for the cache, and the intermediate JSON
     tree disappear. The REST response keeps its shape (R-CACHE-1, R-CACHE-3).
-  - Completion criteria: 1. `run_filter` returns the surviving occurrence ids
-       in a defined, deterministic order (for pagination); `trim` is removed.
+  - Completion criteria: 1. `run_filter` returns the surviving occurrence
+    ids in a defined, deterministic order (for pagination); `trim` is
+    removed.
     2. The filtered-result cache entry holds only identity data (ids, count,
-       generation, fingerprint, owner) and no `SnvRawData` (R-CACHE-1).
+    generation, fingerprint, owner) and no `SnvRawData` (R-CACHE-1).
     3. The response is written from the cached dataset by lookup of the ids,
-       with the same JSON shape as today, without an intermediate `SnvRawData`
-       or `serde_json::Value`.
-    4. A filtered result whose generation differs from the current dataset, or
-       whose dataset is gone, counts as not found; the owner checks stay
-       (R-CACHE-3, R-SEC-3).
+    with the same JSON shape as today, without an intermediate `SnvRawData`
+    or `serde_json::Value`.
+    4. A filtered result whose generation differs from the current dataset,
+    or whose dataset is gone, counts as not found; the owner checks stay
+    (R-CACHE-3, R-SEC-3).
     5. The annotations of the surviving occurrences are found without a pass
-       over the whole annotation map once an occurrence-to-annotation index
-       exists (`NEW-filter-setup-cache`); until then at most one such pass,
-       stated in the plan.
-    6. The existing filter and endpoint tests give the same response content on
-       their fixtures; new tests cover the ids, the order, the generation
-       check, and the response built from ids.
-    7. Time and memory of a request are measured before and after on generated
-       data and recorded.
-    8. The filter contract, the technical docs, and the interface docs describe
-       the new structure.
+    over the whole annotation map once an occurrence-to-annotation index
+    exists (`TASK-022`); until then at most one such pass, stated in the
+    plan.
+    6. The existing filter and endpoint tests give the same response content
+    on their fixtures; new tests cover the ids, the order, the generation
+    check, and the response built from ids.
+    7. Time and memory of a request are measured before and after on
+    generated data and recorded.
+    8. The filter contract, the technical docs, and the interface docs
+    describe the new structure.
   - Summary: Instead of copying the surviving variants twice, the filter keeps
     only their ids; the cache is a lookup into the cached dataset. This saves
     the trimming and the copies and is the basis for pagination.

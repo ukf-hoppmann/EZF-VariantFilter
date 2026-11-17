@@ -337,11 +337,13 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     Elternteils bekannt“ wird dort bisher ignoriert, sodass Paare behalten
     werden, die laut Vertrag verworfen werden müssen.
 
-- `NEW-filter-benchmark` **Benchmark the filter engine with generated trio data**
+- `TASK-021` **Benchmark the filter engine with generated trio data**
+  - Uid: df5bab9f-d13a-4388-9296-f85749f10547.
   - Type: Task.
   - Parent: `STORY-002`.
   - Required for parent: No.
   - Status: Open.
+  - Created: 2026-11-17.
   - Area: VariantFilter / Filter engine.
   - Priority: Normal.
   - Dependencies: None.
@@ -361,14 +363,16 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Generated test data and a benchmark to see whether the filter
     changes really help for large variant counts.
 
-- `NEW-filter-setup-cache` **Build the filter lookup data once per dataset**
+- `TASK-022` **Build the filter lookup data once per dataset**
+  - Uid: cc895c7d-78ec-443d-9852-aa5a9eec5f65.
   - Type: Task.
   - Parent: `STORY-002`.
   - Required for parent: No.
   - Status: Open.
+  - Created: 2026-11-17.
   - Area: VariantFilter / Cache.
   - Priority: Normal.
-  - Dependencies: `NEW-filter-result-ids`.
+  - Dependencies: `TASK-029`.
   - Goal: The lookup data that every filter request needs is built once per
     cached dataset (on the first filter request) and reused by later requests
     of the same session, counted against the cache budget.
@@ -384,14 +388,16 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Do the heavy preparation once per loaded dataset instead of on
     every filter request.
 
-- `NEW-filter-parallel` **Run the per-variant filter pass on several threads**
+- `TASK-023` **Run the per-variant filter pass on several threads**
+  - Uid: 93be7b62-a652-4c0d-a48a-8ce60f9d6402.
   - Type: Task.
   - Parent: `STORY-002`.
   - Required for parent: No.
   - Status: Open.
+  - Created: 2026-11-17.
   - Area: VariantFilter / Filter engine.
   - Priority: Prospective.
-  - Dependencies: `NEW-ifilter-refactor`.
+  - Dependencies: `TASK-025`.
   - Goal: The chunks of the per-variant pass run in parallel on several
     threads; results stay identical to the single-thread run.
   - Completion criteria: 1. The thread count is an environment setting
@@ -407,11 +413,13 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Use several processor cores for the filter pass once the data
     sizes call for it.
 
-- `NEW-cache-size-estimate` **Estimate the size of a cache entry without building JSON**
+- `TASK-024` **Estimate the size of a cache entry without building JSON**
+  - Uid: 3969f1d5-52d5-4c98-945b-0cc6a7e3a590.
   - Type: Task.
   - Parent: `STORY-002`.
   - Required for parent: No.
   - Status: Open.
+  - Created: 2026-11-17.
   - Area: VariantFilter / Cache.
   - Priority: Normal.
   - Dependencies: None.
