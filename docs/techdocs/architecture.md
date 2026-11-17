@@ -22,9 +22,9 @@ plugin specification of the backend team is kept as an unchanged copy in
 |---|---|---|
 | Plugin entry | `IPlugin` implementation, owns caches and the database capability, lifecycle callbacks | `src/lib.rs` |
 | Api | Manifest, endpoint dispatch, request validation, mapping of results and errors to SDK responses | `src/Api/` |
-| Application | Load use case with ticket-based publication, SNV and filtered-result caches, filter engine, filter settings | `src/Application/` |
-| Adapters | Molgen database adapter implementing the `SnvLoadSource` port | `src/Adapters/Reading/` |
-| Domain | SNV data model and validation, MOI rules, derived-value resolvers, request/response and filter contract types | `src/Domain/` |
+| Application | Load use case with ticket-based publication, SNV and filtered-result caches, filter engine, filter settings, plugin settings (environment, settings file, defaults) | `src/Application/` |
+| Adapters | Molgen database adapter implementing the `SnvLoadSource` port; reader of the settings file implementing the `SettingsFileSource` port | `src/Adapters/` |
+| Domain | SNV data model and validation, MOI rules, derived-value resolvers, request/response and filter contract types, the shared error enum `VariantFilterError` | `src/Domain/` |
 | Support | Technical helpers (embedded SQL assets) | `src/Support/` |
 | SQL | Query for the SNV payload | `sql/snv_loaded.sql` |
 
@@ -55,7 +55,25 @@ flowchart LR
    it to the SNV cache. A failed load leaves the previous dataset untouched.
 2. `GET /getSnvCache`: returns the session's cached dataset.
 3. `POST /filterSnvData`: evaluates `FilterSettings` against the cached
-   dataset and caches the result per session and settings.
+   dataset and caches the result per session and settings. The filter engine
+   builds a list of independent filters from the settings, orders them by cost,
+   and runs consecutive per-variant filters in one pass over blocks of
+   candidates. Each filter declares the annotations and parents it reads, so a
+   request prepares only those for the index patient and the selected parents; the inheritance filter COMP_HET, which needs the whole set, is
+   its own stage (see the [filter contract](../development/interfaces/filter-contract.md#engine-structure)).
+
+## Data model
+
+One load is held as two related structures (`src/Domain/`): `SnvRawData`, the
+authoritative record set aligned with the MolgenDB tables (patients, samples,
+sequences, analyses, variants, occurrences, annotations and their mapping
+tables), and `VariantMap`, a derived index `variant → patient → occurrences`
+that holds IDs only. `SnvDataset::try_from_raw_data` validates the records
+before it builds the index, so a dataset exists only complete and consistent;
+the load use case publishes it atomically. Annotations are loaded by name
+without a closed list; the raw value is always kept, and known names get a
+typed interpretation (`Annotation.rs`). The model changes nothing in
+MolgenDB.
 
 ## State and storage
 
@@ -63,7 +81,7 @@ All state is in memory and belongs to the plugin instance; there is no
 process-wide state. Both caches are keyed by the opaque `session_id` from
 `PluginPrincipal`, check the owning `user_id`, and are bounded by idle TTL,
 session count, and memory budget (see [configuration](configuration.md)).
-`on_session_closed` clears a session, `on_unload` clears everything. Writes
+The plugin resolves its settings (environment, settings file in the plugin directory, defaults) when the host loads it and rebuilds the caches with the resulting limits. `on_session_closed` clears a session, `on_unload` clears everything. Writes
 to the SNV cache use load tickets with a generation counter, so concurrent or
 stale loads cannot overwrite newer data.
 
@@ -75,3 +93,5 @@ stale loads cannot overwrite newer data.
 | Other repositories (EZF-Backend, Plugin-Platform, Plugin-SDK) are never changed from here; nothing is rebuilt locally | The backend is developed largely without AI | TASK-014 notes |
 | Cancellation is checked only at the start of a call until the intended use is clarified (deadline 2026-11-24) | Behavior of the host is not yet clear | TASK-014 notes, TASK-016 |
 | Data types and the rules that handle them live together in one `Domain/` (no separate `Entities/`); `ImpactSeverity` exists once, in `Domain/Annotation.rs` | Matches the backend cookbook; a data type and its rules belong together in Rust | TASK-015 |
+| The filter engine is a factory-built list of filters behind one `IFilter` trait; per-variant filters run bundled in blocks, set-level filters (COMP_HET) as their own stage | New filters are one type plus one factory entry; the pass is prepared for parallel runs without changing results | NEW-ifilter-refactor notes |
+| Failures are named by one shared error enum in `Domain`; `Api` translates it once to status, code, and message; the architecture test guards both | The same cause gets the same answer at every endpoint | [error handling](../development/interfaces/error-handling.md), STORY-006 |

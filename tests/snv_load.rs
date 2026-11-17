@@ -1,7 +1,6 @@
-use VariantFilter::Application::snvloader::{
-    SnvLoadReadError::InvalidPayload,
-    normalize_snv_payload,
-    resolve_analysis_selections,
+use VariantFilter::{
+    Application::snvloader::{ normalize_snv_payload, resolve_analysis_selections },
+    Domain::VariantFilterError,
 };
 use uuid::Uuid;
 
@@ -125,6 +124,6 @@ fn malformed_variant_hashes_are_rejected() {
             }).to_string()
         ).unwrap_err();
 
-        assert!(matches!(error, InvalidPayload(_)));
+        assert!(matches!(error, VariantFilterError::LoadFailed { .. }));
     }
 }

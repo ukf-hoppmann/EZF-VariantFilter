@@ -1,7 +1,7 @@
-/// Wire-format contract for the SNV filter request (`EZF-EFI-T-007`).
+/// Wire-format contract for the SNV filter request (`TASK-008`).
 ///
 /// This module defines the typed `FilterSettings` POST payload described in
-/// `docs/guides/variant-filter-contract.md`. It is the transport/REST-facing DTO layer only:
+/// `docs/development/interfaces/filter-contract.md`. It is the transport/REST-facing DTO layer only:
 /// structural (de)serialization, `JsonSchema` for Swagger, and simple derive-based equality.
 /// Business validation (operator arity, datatype matching, parent-role constraints, ...) is
 /// implemented in `Plugins/VariantFilter/src/Application/filter_settings.rs`, which is allowed
@@ -104,7 +104,7 @@ pub struct SimpleFilterParameter {
 
 /// The inheritance-mode (MOI) filter. `paternal_uuid`/`maternal_uuid` are optional: no parent
 /// selects Index-only, one parent selects Duo, both select Trio. `stringent` gates the
-/// gene-MOI check (`docs/guides/variant-filter-contract.md`, "Gene-MOI and Stringent") and is a
+/// gene-MOI check (`docs/development/interfaces/filter-contract.md`, "Gene-MOI and Stringent") and is a
 /// complex-filter option, not a simple filter.
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct ComplexFilterParameter {
@@ -135,7 +135,7 @@ pub struct CustomFilter {
 /// The full typed POST payload. Exactly one canonical index patient. Simple filters apply only
 /// to index variants. All active filters (simple, custom, complex) are combined with AND in
 /// this first release; the contract must permit a later OR extension without breaking this
-/// shape (see `docs/guides/variant-filter-contract.md`, "Evaluation order").
+/// shape (see `docs/development/interfaces/filter-contract.md`, "Evaluation order").
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct FilterSettings {
     #[schemars(with = "String")]
@@ -147,7 +147,7 @@ pub struct FilterSettings {
 
 /// The filter response. Keeps the unfiltered variant *shape* (`raw_data` has the same structure
 /// `SnvCacheResponse::raw_data` does) but contains only the variants that survived filtering;
-/// pagination over this result is a separate later concern (`EZF-EFI-T-009`).
+/// pagination over this result is a separate later concern (`TASK-010`).
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct FilterResultResponse {
     pub kept_variant_count: usize,

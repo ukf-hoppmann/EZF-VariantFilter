@@ -1,6 +1,6 @@
 [package]
 name = "VariantFilter"
-version = "0.9.97"
+version = "0.9.99"
 edition = "2024"
 authors = [
     "Anselm Hoppmann <anselm.hoppmann@uniklinik-freiburg.de>",
@@ -47,5 +47,45 @@ name = "architecture_rules"
 path = "tests/implementation/unit/architecture_rules.rs"
 
 [[test]]
+name = "filter_endpoint_errors"
+path = "tests/implementation/integration/filter_endpoint_errors.rs"
+
+[[test]]
 name = "load_endpoint_errors"
 path = "tests/implementation/integration/load_endpoint_errors.rs"
+
+[[test]]
+name = "owner_mismatch_endpoints"
+path = "tests/implementation/integration/owner_mismatch_endpoints.rs"
+
+[[test]]
+name = "error_translation"
+path = "tests/implementation/integration/error_translation.rs"
+
+# Owner-run functional checks, see tests/README.md. `test = false`: not part of `cargo test`.
+[[test]]
+name = "moi_matrix"
+path = "tests/functional/filters/moi_matrix/main.rs"
+harness = false
+test = false
+
+[[test]]
+name = "functional_filters"
+path = "tests/functional/filters/main.rs"
+test = false
+
+[[test]]
+name = "filter_engine"
+path = "tests/implementation/unit/filter_engine/main.rs"
+
+[[test]]
+name = "settings"
+path = "tests/implementation/unit/settings.rs"
+
+[[test]]
+name = "settings_file"
+path = "tests/implementation/integration/settings_file.rs"
+
+[[test]]
+name = "domain_values"
+path = "tests/implementation/unit/domain_values.rs"

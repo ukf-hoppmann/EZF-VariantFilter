@@ -1,6 +1,6 @@
-/// Loading-time-derived simple-filter values (`EZF-EFI-T-008`), isolated behind resolver
+/// Loading-time-derived simple-filter values (`TASK-009`), isolated behind resolver
 /// functions so a later native column can replace them without changing filter evaluation (see
-/// "Derived simple-filter values" in `docs/guides/variant-filter-contract.md`).
+/// "Derived simple-filter values" in `docs/development/interfaces/filter-contract.md`).
 
 use super::Annotation::ImpactSeverity;
 
@@ -15,8 +15,8 @@ fn severity_rank(severity: ImpactSeverity) -> u8 {
     }
 }
 
-/// Maps one `sequence_ontology` consequence term onto its severity, per the table in the
-/// contract. Unknown terms resolve to `None`.
+/// Maps one `sequence_ontology` consequence term onto its severity. This function is the single
+/// source of the mapping (the interface doc refers here). Unknown terms resolve to `None`.
 pub fn sequence_ontology_severity(term: &str) -> Option<ImpactSeverity> {
     match term {
         | "splice_acceptor_variant"

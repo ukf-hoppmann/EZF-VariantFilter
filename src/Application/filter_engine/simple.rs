@@ -1,160 +1,142 @@
-use crate::{
-    Domain::{
-        Annotation::{ AnnotationValuesByName, TypedAnnotationValue, Zygosity },
-        Derived::{
-            resolve_impact_severity,
-            resolve_read_depth,
-        },
-        Moi::{ SnvKey, ZygosityCall, classify_presence },
-        RawData::SimpleVariantRecord,
-        Dataset::SnvDataset,
-    },
-    Domain::SnvFilter::{ CustomFilter, SimpleFilterParameter },
+use crate::Domain::{
+    Annotation::ImpactSeverity,
+    Derived::{ resolve_impact_severity, resolve_read_depth },
 };
 use super::{
-    comparators::{ NumberOp, compare_number, is_one_of, list_intersects_text },
-    custom::passes_custom_filters,
+    comparators::{ NumberOp, any_in_text, compare_number, is_one_of },
+    filter::{ Candidate, Evaluation, FilterContext, IFilter, VariantFilter, complexity },
 };
-use std::collections::HashMap;
-use uuid::Uuid;
 
-/// One index variant surviving simple+custom reduction, ready for MOI evaluation.
-pub(super) struct ReducedVariant {
-    pub(super) occurrence_id: Uuid,
-    pub(super) key: SnvKey,
-    pub(super) zygosity: ZygosityCall,
-    pub(super) genes: Vec<String>,
+/// Keeps a candidate whose read depth is at least `min_depth`. A candidate without a derivable
+/// depth is kept: missing evidence must never exclude a variant.
+pub struct ReadDepthFilter {
+    min_depth: i64,
 }
 
-pub(super) fn reduce_index_variants(
-    dataset: &SnvDataset,
-    index_uuid: &Uuid,
-    simple_variant_by_variant_id: &HashMap<Uuid, &SimpleVariantRecord>,
-    annotations_by_occurrence: &HashMap<Uuid, AnnotationValuesByName>,
-    simple_params: &SimpleFilterParameter,
-    custom_filters: &[CustomFilter]
-) -> Vec<ReducedVariant> {
-    let mut reduced = Vec::new();
-    for (&variant_id, patients) in &dataset.variant_map.by_variant {
-        let Some(occurrence_id) = patients
-            .get(index_uuid)
-            .and_then(|occurrences| occurrences.first()) else {
-            continue;
-        };
-        let Some(&simple_variant) = simple_variant_by_variant_id.get(&variant_id) else {
-            continue;
-        };
-        let empty = AnnotationValuesByName::new();
-        let annotations = annotations_by_occurrence.get(occurrence_id).unwrap_or(&empty);
-
-        if !passes_simple_filters(annotations, simple_params) {
-            continue;
-        }
-        if !passes_custom_filters(annotations, custom_filters) {
-            continue;
-        }
-
-        let zygosity = match extract_zygosity(annotations) {
-            Some(zygosity) => classify_presence(Some(zygosity)),
-            None => ZygosityCall::Indeterminate,
-        };
-
-        reduced.push(ReducedVariant {
-            occurrence_id: *occurrence_id,
-            key: SnvKey::from_variant(simple_variant),
-            zygosity,
-            genes: extract_genes(annotations),
-        });
+impl ReadDepthFilter {
+    pub fn new(min_depth: i64) -> Self {
+        Self { min_depth }
     }
-    reduced
 }
 
-/// Each active filter prepares its value from the annotations, decides how a missing value is
-/// treated, and hands the comparison itself to `comparators`.
-fn passes_simple_filters(annotations: &AnnotationValuesByName, params: &SimpleFilterParameter) -> bool {
-    if params.is_panel_filter || params.is_lookup_filter {
-        let genes = extract_genes(annotations);
-        if params.is_panel_filter && !list_intersects_text(&genes, &params.panel_gene_set) {
-            return false;
-        }
-        if params.is_lookup_filter && !list_intersects_text(&genes, &params.lookup_gene_set) {
-            return false;
-        }
-    }
-    if params.is_read_depth_filter && let Some(min_depth) = params.min_read_depth {
+impl VariantFilter for ReadDepthFilter {
+    fn keep(&self, _ctx: &FilterContext<'_>, candidate: &Candidate<'_>) -> bool {
         let depth = resolve_read_depth(
-            annotation_integer(annotations, "t_ref_count"),
-            annotation_integer(annotations, "t_alt_count"),
-            annotation_integer(annotations, "n_ref_count"),
-            annotation_integer(annotations, "n_alt_count")
+            candidate.integer("t_ref_count"),
+            candidate.integer("t_alt_count"),
+            candidate.integer("n_ref_count"),
+            candidate.integer("n_alt_count")
         );
-        // Missing evidence must never exclude a variant: `depth == None` passes.
-        if depth.is_some_and(|depth| !compare_number(depth, &NumberOp::Ge(min_depth))) {
-            return false;
-        }
+        depth.is_none_or(|depth| compare_number(depth, &NumberOp::Ge(self.min_depth)))
     }
-    if params.is_impact_filter && !params.impact_set.is_empty() {
-        // No recognizable consequence cannot satisfy an active impact filter.
-        let Some(severity) = resolve_impact_severity(sequence_ontology_terms(annotations)) else {
-            return false;
-        };
-        if !is_one_of(&severity, &params.impact_set) {
-            return false;
-        }
+}
+
+impl IFilter for ReadDepthFilter {
+    fn complexity(&self) -> u32 {
+        complexity::READ_DEPTH
     }
-    true
+
+    fn required_annotations(&self) -> Vec<&str> {
+        vec!["t_ref_count", "t_alt_count", "n_ref_count", "n_alt_count"]
+    }
+
+    fn evaluation(&self) -> Evaluation<'_> {
+        Evaluation::PerVariant(self)
+    }
 }
 
-fn extract_genes(annotations: &AnnotationValuesByName) -> Vec<String> {
-    annotations
-        .get("hugo_symbol")
-        .map(|values| {
-            values
-                .iter()
-                .filter_map(|value| {
-                    match &value.interpreted_value {
-                        Some(TypedAnnotationValue::String(gene)) => Some(gene.clone()),
-                        _ => None,
-                    }
-                })
-                .collect()
-        })
-        .unwrap_or_default()
+/// Keeps a candidate with at least one gene in the panel gene set (ignoring case).
+pub struct PanelGeneFilter {
+    genes: Vec<String>,
 }
 
-pub(super) fn extract_zygosity(annotations: &AnnotationValuesByName) -> Option<Zygosity> {
-    annotations
-        .get("zygosity")?
-        .first()
-        .and_then(|value| {
-            match value.interpreted_value {
-                Some(TypedAnnotationValue::Zygosity(zygosity)) => Some(zygosity),
-                _ => None,
-            }
-        })
+impl PanelGeneFilter {
+    pub fn new(genes: Vec<String>) -> Self {
+        Self { genes }
+    }
 }
 
-fn annotation_integer(annotations: &AnnotationValuesByName, name: &str) -> Option<i64> {
-    annotations
-        .get(name)?
-        .first()
-        .and_then(|value| {
-            match value.interpreted_value {
-                Some(TypedAnnotationValue::Integer(number)) => Some(number),
-                _ => None,
-            }
-        })
+impl VariantFilter for PanelGeneFilter {
+    fn keep(&self, _ctx: &FilterContext<'_>, candidate: &Candidate<'_>) -> bool {
+        any_in_text(candidate.genes(), &self.genes)
+    }
 }
 
-fn sequence_ontology_terms(annotations: &AnnotationValuesByName) -> impl Iterator<Item = &str> {
-    annotations
-        .get("sequence_ontology")
-        .into_iter()
-        .flatten()
-        .filter_map(|value| {
-            match &value.interpreted_value {
-                Some(TypedAnnotationValue::String(term)) => Some(term.as_str()),
-                _ => None,
-            }
-        })
+impl IFilter for PanelGeneFilter {
+    fn complexity(&self) -> u32 {
+        complexity::PANEL_GENES
+    }
+
+    fn required_annotations(&self) -> Vec<&str> {
+        vec!["hugo_symbol"]
+    }
+
+    fn evaluation(&self) -> Evaluation<'_> {
+        Evaluation::PerVariant(self)
+    }
+}
+
+/// Keeps a candidate with at least one gene in the lookup gene set (ignoring case).
+pub struct LookupGeneFilter {
+    genes: Vec<String>,
+}
+
+impl LookupGeneFilter {
+    pub fn new(genes: Vec<String>) -> Self {
+        Self { genes }
+    }
+}
+
+impl VariantFilter for LookupGeneFilter {
+    fn keep(&self, _ctx: &FilterContext<'_>, candidate: &Candidate<'_>) -> bool {
+        any_in_text(candidate.genes(), &self.genes)
+    }
+}
+
+impl IFilter for LookupGeneFilter {
+    fn complexity(&self) -> u32 {
+        complexity::LOOKUP_GENES
+    }
+
+    fn required_annotations(&self) -> Vec<&str> {
+        vec!["hugo_symbol"]
+    }
+
+    fn evaluation(&self) -> Evaluation<'_> {
+        Evaluation::PerVariant(self)
+    }
+}
+
+/// Keeps a candidate whose impact severity is in the selected set. A candidate without a
+/// recognizable consequence cannot satisfy the filter.
+pub struct ImpactFilter {
+    impact_set: Vec<ImpactSeverity>,
+}
+
+impl ImpactFilter {
+    pub fn new(impact_set: Vec<ImpactSeverity>) -> Self {
+        Self { impact_set }
+    }
+}
+
+impl VariantFilter for ImpactFilter {
+    fn keep(&self, _ctx: &FilterContext<'_>, candidate: &Candidate<'_>) -> bool {
+        resolve_impact_severity(candidate.sequence_ontology_terms()).is_some_and(|severity|
+            is_one_of(&severity, &self.impact_set)
+        )
+    }
+}
+
+impl IFilter for ImpactFilter {
+    fn complexity(&self) -> u32 {
+        complexity::IMPACT
+    }
+
+    fn required_annotations(&self) -> Vec<&str> {
+        vec!["sequence_ontology"]
+    }
+
+    fn evaluation(&self) -> Evaluation<'_> {
+        Evaluation::PerVariant(self)
+    }
 }

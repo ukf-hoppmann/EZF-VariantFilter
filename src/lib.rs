@@ -19,7 +19,7 @@
 /// The plugin is instantiated via the side-effect-free `CreatePlugin()` factory. REST metadata and
 /// handlers are exported through the framework-neutral plugin contract, while Rocket and
 /// authentication remain in `UserApi`.
-mod Api;
+pub mod Api;
 mod Adapters;
 mod Support;
 pub mod Domain;
@@ -28,6 +28,7 @@ pub mod Application;
 use crate::Application::{
     cache::{ InMemorySnvCache, SnvCacheStore },
     filtered_cache::{ FilteredResultCacheStore, InMemoryFilteredResultCache },
+    settings::{ ResolvedSettings, SettingsFileSource, SettingsFileState },
 };
 use PluginContracts::{
     ApiContract::{
@@ -44,6 +45,9 @@ pub struct VariantFilter {
     // Cache ownership follows the plugin instance. No process-wide cache is shared between hosts.
     snv_cache: InMemorySnvCache,
     filtered_result_cache: InMemoryFilteredResultCache,
+    // Environment and defaults when the instance is created; the settings file is added when the
+    // host loads the plugin (`on_load_with_host`).
+    settings: ResolvedSettings,
 }
 
 pub type VariantFilterPlugin = VariantFilter;
@@ -56,9 +60,13 @@ impl Clone for VariantFilter {
         Self {
             loaded: self.loaded,
             database_executor: self.database_executor,
-            // `to_box()` must create an independent plugin instance, not copy session data.
-            snv_cache: InMemorySnvCache::default(),
-            filtered_result_cache: InMemoryFilteredResultCache::default(),
+            // `to_box()` must create an independent plugin instance, not copy session data. The
+            // resolved settings (including the settings file) are kept, the caches start empty.
+            snv_cache: InMemorySnvCache::with_policy(self.settings.snv_cache),
+            filtered_result_cache: InMemoryFilteredResultCache::with_policy(
+                self.settings.filtered_cache
+            ),
+            settings: self.settings.clone(),
         }
     }
 }
@@ -79,6 +87,8 @@ impl IPlugin for VariantFilter {
 
     fn on_load_with_host(&mut self, host_services: &PluginHostServices) -> bool {
         self.database_executor = host_services.database;
+        let settings_file = host_services.plugin_directory().map(Api::settings_file_source);
+        self.apply_settings(settings_file.as_deref());
         self.on_load()
     }
 
@@ -155,7 +165,7 @@ impl IPlugin for VariantFilter {
             ));
         }
         PluginContracts::ApiContract::with_database_executor(self.database_executor, ||
-            Api::handle(request, &self.snv_cache, &self.filtered_result_cache)
+            Api::handle(request, &self.snv_cache, &self.filtered_result_cache, &self.settings.filter)
         )
     }
 }
@@ -163,6 +173,29 @@ impl IPlugin for VariantFilter {
 impl VariantFilter {
     pub(crate) fn new() -> Self {
         Self::default()
+    }
+
+    /// The settings in effect (environment, settings file, defaults) with the source of each
+    /// value and the warnings found while reading them.
+    pub fn effective_settings(&self) -> &ResolvedSettings {
+        &self.settings
+    }
+
+    /// Resolves the settings with the settings file (if any), rebuilds the caches with the
+    /// resulting limits, and logs the effective values. Called while the plugin is being loaded,
+    /// when the caches are still empty.
+    fn apply_settings(&mut self, settings_file: Option<&dyn SettingsFileSource>) {
+        let file = settings_file.map_or(SettingsFileState::Missing, |source| source.read());
+        let settings = ResolvedSettings::resolve(&file, |key| std::env::var(key).ok());
+        self.snv_cache = InMemorySnvCache::with_policy(settings.snv_cache);
+        self.filtered_result_cache = InMemoryFilteredResultCache::with_policy(settings.filtered_cache);
+        for line in settings.value_lines() {
+            log::info!(target: "VariantFilter", "setting {line}");
+        }
+        for warning in &settings.warnings {
+            log::warn!(target: "VariantFilter", "settings: {warning}");
+        }
+        self.settings = settings;
     }
 }
 

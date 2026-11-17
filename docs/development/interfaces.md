@@ -1,0 +1,15 @@
+# Interfaces
+
+<!-- Index of the interface docs for the AI: how things are done (APIs, file
+formats, shared building blocks). Always English and current-state only. One
+line per file below interfaces/, each with a link; add the line when you add
+the file. A file X.md may sit next to a folder X/ with its parts. Catalogs
+list the reusable building blocks of one owner (start them from catalog.md),
+single interfaces start from interface.md. What is mandatory is decided in
+architecture.md and its scopes, not here. -->
+
+| File | Covers |
+|---|---|
+| [interfaces/error-handling.md](interfaces/error-handling.md) | The shared error enum `VariantFilterError`, the one translation to status, code, and message in `Api`, and the rules for adding an entry |
+| [interfaces/filter-contract.md](interfaces/filter-contract.md) | The typed filter request `FilterSettings`, its validation, the evaluation order, the inheritance (MOI) rules, Gene-MOI/Stringent, and derived values for `POST /filterSnvData` |
+| [interfaces/snv-load.md](interfaces/snv-load.md) | `POST /loadSnvData` and `GET /getSnvCache`: request and response fields, the temporary analysis selection and its warnings, the `not_loaded` outcome, atomic publication, generations, and session reset |

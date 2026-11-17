@@ -1,8 +1,15 @@
-use crate::Domain::RawData::{ SnvModelError, SnvRawData };
+use crate::Domain::{ Error::SnvModelError, RawData::SnvRawData };
 use serde::{ Deserialize, Serialize };
 use std::collections::{ BTreeSet, HashMap };
 use uuid::Uuid;
 
+/// Filter index `variant_id -> patient_id -> [analysis_specific_variant_id]`.
+///
+/// It holds IDs only, no copied records; every occurrence ID resolves against
+/// `SnvRawData::analysis_specific_variants`, which keeps the analysis, tool, and variant IDs.
+/// One analysis may belong to several patients (through its sequences), and one variant may
+/// have occurrences from several analyses and callers; the occurrence lists are sorted and
+/// free of duplicates. The map can always be rebuilt from the raw data.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct VariantMap {
     pub by_variant: HashMap<Uuid, HashMap<Uuid, Vec<Uuid>>>,
@@ -22,6 +29,9 @@ pub struct SnvDataset {
 }
 
 impl SnvDataset {
+    /// Validates the raw data and builds the variant map from it. Returns the complete pair or
+    /// an error, never a partly built dataset. Every occurrence's analysis must resolve to at
+    /// least one patient through `seq_ana_maps -> sequences -> samples`.
     pub fn try_from_raw_data(raw_data: SnvRawData) -> Result<Self, SnvModelError> {
         raw_data.validate()?;
 

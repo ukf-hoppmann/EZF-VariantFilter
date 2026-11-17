@@ -39,7 +39,9 @@
 /// # Functions
 /// - [`annotation_kind`]: Determines the kind of an annotation
 /// - [`interpret_annotation`]: Interprets annotation values
+/// - [`interpret_annotation_ref`]: The same interpretation, borrowing instead of copying
 pub mod Annotation;
+pub mod Error;
 pub mod Derived;
 pub mod SnvFilter;
 pub mod SnvLoad;
@@ -53,9 +55,11 @@ pub use Annotation::{
     AnnotationValuesByName,
     ImpactSeverity,
     TypedAnnotationValue,
+    TypedValueRef,
     Zygosity,
     annotation_kind,
     interpret_annotation,
+    interpret_annotation_ref,
 };
 pub use RawData::{
     AnalysisRecord,
@@ -71,9 +75,9 @@ pub use RawData::{
     SeqAnaMapRecord,
     SequenceRecord,
     SimpleVariantRecord,
-    SnvModelError,
     SnvRawData,
     VariantRecord,
     VariantType,
 };
 pub use Dataset::{ SerializedFootprint, SnvDataset, VariantMap };
+pub use Error::{ FilterSettingsError, SnvModelError, VariantFilterError };

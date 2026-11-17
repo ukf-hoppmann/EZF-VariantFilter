@@ -94,32 +94,70 @@ pub fn annotation_kind(name: &str) -> AnnotationKind {
     }
 }
 
-pub fn interpret_annotation(annotation_id: Uuid, name: &str, raw_value: &str) -> AnnotationValue {
-    let kind = annotation_kind(name);
+/// A typed annotation value that borrows its text from the raw value (`Text`) instead of
+/// copying it. The borrowing form of [`TypedAnnotationValue`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TypedValueRef<'a> {
+    Zygosity(Zygosity),
+    Integer(i64),
+    Boolean(bool),
+    Text(&'a str),
+}
+
+impl TypedValueRef<'_> {
+    pub fn to_owned_value(self) -> TypedAnnotationValue {
+        match self {
+            Self::Zygosity(zygosity) => TypedAnnotationValue::Zygosity(zygosity),
+            Self::Integer(number) => TypedAnnotationValue::Integer(number),
+            Self::Boolean(flag) => TypedAnnotationValue::Boolean(flag),
+            Self::Text(text) => TypedAnnotationValue::String(text.to_owned()),
+        }
+    }
+}
+
+/// Interprets one raw annotation value according to its name (`annotation_kind`) without
+/// copying it; `None` when the interpretation fails.
+///
+/// This is the one mapping from raw to typed values; [`interpret_annotation`] is built on it.
+/// Boolean accepts `true`, `false`, `1`, `0` (case-insensitive); boolean, integer, and zygosity
+/// are read from the trimmed value; text keeps the raw value byte for byte.
+pub fn interpret_annotation_ref<'a>(name: &str, raw_value: &'a str) -> Option<TypedValueRef<'a>> {
     let normalized = raw_value.trim();
-    let interpreted_value = match kind {
+    match annotation_kind(name) {
         AnnotationKind::Zygosity =>
             match normalized.to_ascii_lowercase().as_str() {
-                "het" => Some(TypedAnnotationValue::Zygosity(Zygosity::Het)),
-                "hom" => Some(TypedAnnotationValue::Zygosity(Zygosity::Hom)),
-                "loh" => Some(TypedAnnotationValue::Zygosity(Zygosity::Loh)),
-                "unk" => Some(TypedAnnotationValue::Zygosity(Zygosity::Unk)),
+                "het" => Some(TypedValueRef::Zygosity(Zygosity::Het)),
+                "hom" => Some(TypedValueRef::Zygosity(Zygosity::Hom)),
+                "loh" => Some(TypedValueRef::Zygosity(Zygosity::Loh)),
+                "unk" => Some(TypedValueRef::Zygosity(Zygosity::Unk)),
                 _ => None,
             }
-        AnnotationKind::Integer => normalized.parse().ok().map(TypedAnnotationValue::Integer),
+        AnnotationKind::Integer => normalized.parse().ok().map(TypedValueRef::Integer),
         AnnotationKind::Boolean =>
             match normalized.to_ascii_lowercase().as_str() {
-                "true" | "1" => Some(TypedAnnotationValue::Boolean(true)),
-                "false" | "0" => Some(TypedAnnotationValue::Boolean(false)),
+                "true" | "1" => Some(TypedValueRef::Boolean(true)),
+                "false" | "0" => Some(TypedValueRef::Boolean(false)),
                 _ => None,
             }
-        AnnotationKind::String => Some(TypedAnnotationValue::String(raw_value.to_owned())),
-    };
+        AnnotationKind::String => Some(TypedValueRef::Text(raw_value)),
+    }
+}
 
+/// Interprets one raw annotation value according to its name (`annotation_kind`).
+///
+/// All annotations are loaded by name; there is no closed list, and unknown names stay
+/// strings. The raw value is kept byte for byte and is never rewritten, also when the
+/// interpretation fails (`interpreted_value` is then `None`). Several records with the same
+/// name stay separate values in the vector of `AnnotationValuesByName`. The interpretation
+/// itself is [`interpret_annotation_ref`]. A change of the mapping increments
+/// `ANNOTATION_TYPE_MAPPING_VERSION`.
+pub fn interpret_annotation(annotation_id: Uuid, name: &str, raw_value: &str) -> AnnotationValue {
     AnnotationValue {
         annotation_id,
         raw_value: raw_value.to_owned(),
-        kind,
-        interpreted_value,
+        kind: annotation_kind(name),
+        interpreted_value: interpret_annotation_ref(name, raw_value).map(
+            TypedValueRef::to_owned_value
+        ),
     }
 }

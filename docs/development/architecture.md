@@ -112,11 +112,43 @@ The host may call one plugin instance from several threads at the same time.
   before any change to `Api`, `Application/load*`, or
   `Application/filter_engine` and ask the project owner to resolve it.
 
+- **R-CACHE-1 (MUST, provisional until `NEW-snv-cache-shared-dataset` and
+  `NEW-filter-result-ids` are done; the code deviates until then):** The
+  filtered-result cache holds the identity of a filter result only: the ordered
+  ids of the surviving occurrences, their count, the load generation of the
+  dataset they refer to, the settings fingerprint, and the owner. It holds no
+  copy of data records (no `SnvRawData`, no JSON tree). A response or a page of
+  it is built from the SNV cache's dataset by lookup of these ids. Values the
+  dataset holds (for example the zygosity) are looked up, not copied into the
+  result. Facts the filter derives and the dataset does not hold (for example
+  the MOI outcome of a survivor) MAY be stored next to the id.
+- **R-CACHE-2 (MUST, provisional as above):** The SNV cache hands out a dataset
+  by shared reference (`Arc`), never by a deep copy. The lock is held only to
+  clone the reference (R-CONC-1).
+- **R-CACHE-3 (MUST, provisional as above):** A filtered result is valid only
+  for the load generation it was built from. If the dataset has another
+  generation or is gone, the result counts as not found; it is never combined
+  with another dataset. The owner checks of R-SEC-3 apply to both caches.
+
+- **R-CACHE-4 (MUST, provisional as above):** The SNV cache is the one place
+  that holds the loaded data. Lookup data derived from a dataset (for example
+  the index from an occurrence to its annotations) belongs to the SNV cache
+  entry of that dataset: it is built once per dataset, counted in the cache's
+  byte budget, and dropped with the entry. A filter request does not rebuild
+  it and no other cache keeps a copy of it.
+
 ### 5. Error handling
 
-- **R-ERR-1 (MUST):** Each use case in `Application` returns its own error
-  enum. `Application` knows no HTTP status and no `PluginEndpointError`; only
-  `Api` maps errors to status, code, and messages.
+- **R-ERR-1 (MUST):** Every failure of this plugin is named by an entry of
+  the shared error enum in `Domain`. It lives in one place and MAY be split
+  into several enums there if it grows. Code that detects a failure returns
+  an entry of this enum. `Domain` and `Application` know no HTTP status, no
+  error code, and no `PluginEndpointError`. `Api` holds exactly one mapping
+  from every entry to status, code, and message; it has no catch-all arm.
+  Failures that belong to the host contract (`plugin_cancelled`,
+  `not_supported`, lifecycle errors) are built in `lib.rs` or by the SDK and
+  are not entries of the enum.
+  Enforced by: `tests/implementation/unit/architecture_rules.rs`.
 - **R-ERR-2 (MUST):** The status matches the kind of failure: errors caused
   by the client map to 4xx, only internal failures to 5xx. An error enum is
   not mapped to 500 as a whole.
@@ -124,6 +156,12 @@ The host may call one plugin instance from several threads at the same time.
   outside tests. `expect("…")` is allowed only for an invariant checked
   directly before, with a message that states it.
   Enforced by: `tests/implementation/unit/architecture_rules.rs`.
+- **R-ERR-4 (MUST):** Entries of the shared error enum are grouped by what
+  the caller receives. Two failures get separate entries only if the caller
+  needs a different status or a different message; otherwise the existing
+  entry is reused and the difference goes into the diagnostic detail. Each
+  entry has a doc comment that states when it applies. A new entry is named
+  in the implementation plan with the reason why no existing entry fits.
 
 ### 6. Security
 
@@ -145,6 +183,16 @@ part, `**` spans any number of parts. Example row:
 
 | Scope | Paths | Covers |
 |---|---|---|
+
+## Required on use
+
+<!-- Files that must be read in full before new code uses certain identifiers
+from them. Uses: identifiers in backticks; Read: files relative to the project
+root in backticks. -->
+
+| Uses | Read |
+|---|---|
+| `PluginEndpointError`, `VariantFilterError` | `docs/development/interfaces/error-handling.md` |
 
 ## Inherited rules
 

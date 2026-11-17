@@ -1,5 +1,21 @@
 # STORY-002 – Notes: Gecachte SNVs filtern und tabellarisch bereitstellen
 
+## State
+
+- Goal/Status: Filter engine rebuilt as a list of filters (done, awaiting confirmation: `NEW-ifilter-refactor`, `NEW-filter-config-file`, `NEW-filter-projection`). Decision: one main cache holds all data; a filter result is only a list of occurrence ids and the response is read from the main cache by lookup. Tasks for this are planned. (2026-11-17)
+- Next step: `NEW-snv-cache-shared-dataset`, then `NEW-filter-result-ids`, then `NEW-filter-setup-cache`. (2026-11-17)
+- Open:
+  - Genes, order of rows, and which derived facts the UI wants per survivor (for example the MOI outcome); decided in the plan of `NEW-filter-result-ids` (2026-11-17)
+  - Genlisten comparison and storage form of gene names from 2026-07-27 stays open (2026-07-27)
+- Decided:
+  - Main cache holds all loaded data; the filtered-result cache holds ordered occurrence ids (plus generation, fingerprint, owner), no records; the response is read from the main cache by lookup (R-CACHE-1) (2026-11-17)
+  - The main cache hands out datasets by shared reference, not by copy (R-CACHE-2); a result is valid only for its load generation (R-CACHE-3); derived lookup data belongs to the main cache entry (R-CACHE-4) (2026-11-17)
+  - Values the dataset holds, such as the zygosity, are looked up and not copied into the result (2026-11-17)
+  - All active filters are combined with AND; MOI, SNV matching, and the stringent gate as decided on 2026-07-27 (2026-07-27)
+- References: NEW-ifilter-refactor, NEW-filter-config-file, NEW-filter-projection, NEW-snv-cache-shared-dataset, NEW-filter-result-ids, NEW-filter-setup-cache, TASK-010; docs/development/architecture.md (R-CACHE-1..4)
+
+State confirmed after entry 2026-11-17 — One main cache, filtered result as ids (360937dc06e5)
+
 ## 2026-07-27 — Filtersemantik
 
 ### Discussed
@@ -46,3 +62,21 @@ weiterhin in `Application/filtered_cache.rs`.
 
 ### Open
 Keine neuen.
+
+## 2026-11-17 — One main cache, filtered result as ids
+
+### Discussed
+
+- Measurements on generated trio data showed that, after the filter engine itself was made cheap, the cost of a filter request is mostly the copy of the whole dataset out of the cache, the trimmed copy of the survivors, its clone into the filtered-result cache, and the conversion to a JSON tree (about 11 s of which the filter engine is 1.5 s at 50,000 index variants). Details and numbers: notes of `NEW-filter-result-ids`.
+- The owner wants one main cache that holds all data. The filter result consists only of ids, and the cache acts as a lookup; the annotations are read from the main cache. The earlier backlog text only said that the filtered-result cache holds one result for the later pagination; the decision between records and ids had not been recorded.
+- Cost of the lookup: cheap (hash lookups by id); only finding the annotations of an occurrence needs an index (occurrence to annotation ids), about 5 percent of the dataset in memory, which makes a page independent of the dataset size.
+- Zygosity in the result: the zygosity is an annotation of the dataset and is looked up; copying it would duplicate data. Facts that the filter computes and the dataset does not hold (the MOI outcome, the partner of a compound-heterozygous pair) could be stored next to the id if the UI needs them; whether it does is open.
+
+### Decided
+
+- As in the head. The architecture rules R-CACHE-1 to R-CACHE-4 record it (provisional until the tasks are done).
+- Order of the tasks: `NEW-snv-cache-shared-dataset`, `NEW-filter-result-ids` (first with one pass over the annotation map), `NEW-filter-setup-cache` (builds the index and moves it into the cache entry). The engine tasks stay as they are; only the last step of the filter run changes (the trimming is replaced by the id list).
+
+### Open
+
+- The derived facts the UI wants per survivor; the order of rows.

@@ -1,9 +1,9 @@
-/// Pure Mode-of-Inheritance (MOI) classification rules (`EZF-EFI-T-008`).
+/// Pure Mode-of-Inheritance (MOI) classification rules (`TASK-009`).
 ///
 /// This module has no knowledge of the REST contract, the session cache, or I/O — only
 /// other `Domain` data types (`Zygosity`, `SimpleVariantRecord`/`Chromosome`) plus `std`. It
 /// implements the "Complex MOI filter" and "MOI test matrix" sections of
-/// `docs/guides/variant-filter-contract.md`.
+/// `docs/development/interfaces/filter-contract.md`.
 ///
 /// # Building blocks
 ///
@@ -20,7 +20,7 @@
 ///   the same gene) is not a MOI rule and stays in `Application/filter_engine/complex.rs`.
 /// - [`GeneMoiStatus`]/[`gene_moi_status`]/[`apply_gene_moi_gate`]: the "Gene-MOI and Stringent"
 ///   section — a deliberately prepared checker that always returns `NotKnown` until a validated
-///   gene-MOI source is connected (`EZF-EFI-S-004`), plus the `stringent` gate applied on top of
+///   gene-MOI source is connected (`STORY-003`), plus the `stringent` gate applied on top of
 ///   an already-accepted zygosity/family match.
 ///
 /// # Documented interpretation choices
@@ -37,21 +37,23 @@ use crate::Domain::RawData::{ Chromosome, SimpleVariantRecord };
 
 /// The four-field identity two SNVs are compared by (chromosome, position, reference allele,
 /// alternate allele). CNV matching is out of scope.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct SnvKey {
+///
+/// The alleles are borrowed from the variant record, so building a key copies nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct SnvKey<'a> {
     pub chromosome: Chromosome,
     pub position: i64,
-    pub reference_allele: String,
-    pub alt_allele: String,
+    pub reference_allele: &'a str,
+    pub alt_allele: &'a str,
 }
 
-impl SnvKey {
-    pub fn from_variant(variant: &SimpleVariantRecord) -> Self {
+impl<'a> SnvKey<'a> {
+    pub fn from_variant(variant: &'a SimpleVariantRecord) -> Self {
         Self {
             chromosome: variant.chromosome,
             position: variant.start_position,
-            reference_allele: variant.reference_allele.clone(),
-            alt_allele: variant.alt_allele.clone(),
+            reference_allele: &variant.reference_allele,
+            alt_allele: &variant.alt_allele,
         }
     }
 }
@@ -352,7 +354,7 @@ pub fn comp_het_disease_known_satisfied(
 }
 
 /// Gene-level MOI knowledge, separate from the zygosity-derived candidate mode evaluated above.
-/// `EZF-EFI-S-004` replaces [`gene_moi_status`] with a real, validated source; that later change
+/// `STORY-003` replaces [`gene_moi_status`] with a real, validated source; that later change
 /// must not alter this filter contract, so callers only ever see this enum and the gate below.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GeneMoiStatus {
@@ -360,7 +362,7 @@ pub enum GeneMoiStatus {
 }
 
 /// Deliberately prepared but not yet connected to any gene-MOI source: every gene resolves to
-/// `NotKnown` until `EZF-EFI-S-004` lands.
+/// `NotKnown` until `STORY-003` lands.
 pub fn gene_moi_status(_gene: &str) -> GeneMoiStatus {
     GeneMoiStatus::NotKnown
 }

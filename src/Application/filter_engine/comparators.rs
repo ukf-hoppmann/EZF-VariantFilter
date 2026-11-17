@@ -61,8 +61,13 @@ pub fn compare_bool(actual: bool, op: &BoolOp) -> bool {
 
 /// True if any entry of `actual` matches any entry of `allowed`, ignoring ASCII case.
 pub fn list_intersects_text(actual: &[String], allowed: &[String]) -> bool {
+    any_in_text(actual.iter().map(String::as_str), allowed)
+}
+
+/// Like [`list_intersects_text`] for borrowed values.
+pub fn any_in_text<'a>(actual: impl IntoIterator<Item = &'a str>, allowed: &[String]) -> bool {
     actual
-        .iter()
+        .into_iter()
         .any(|value| allowed.iter().any(|expected| value.eq_ignore_ascii_case(expected)))
 }
 

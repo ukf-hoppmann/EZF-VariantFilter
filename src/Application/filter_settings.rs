@@ -1,8 +1,8 @@
-/// Structural validation for the `FilterSettings` REST contract (`EZF-EFI-T-007`).
+/// Structural validation for the `FilterSettings` REST contract (`TASK-008`).
 ///
 /// This is placed in `Application`: it operates directly on the `Domain::SnvFilter` wire DTOs.
 /// It mirrors the existing precedent in
-/// `Application/load.rs`, where `SnvLoadError` validates `Domain::Data::SnvLoad` types
+/// `Application/load.rs`, where the load use case validates `Domain::Data::SnvLoad` types
 /// directly for the same reason.
 ///
 /// # Scope
@@ -10,118 +10,24 @@
 /// Validates only what can be decided from the settings payload itself:
 /// - `max_frequency` lies in the inclusive `0.0..=1.0` range.
 /// - Every `CustomFilter` has an operator/value-count/value-type combination that matches its
-///   declared `data_type` and `operator` (see `docs/guides/variant-filter-contract.md`).
+///   declared `data_type` and `operator` (see `docs/development/interfaces/filter-contract.md`).
 /// - Every `CustomFilter::filter_column` is a member of the backend-supplied known-column list.
 ///
 /// Validation that requires the loaded patient cache (parent UUIDs must name loaded patients;
 /// selecting the index as a parent or the same patient twice is tolerated but semantically
-/// invalid) is out of scope here and belongs to the filter engine (`EZF-EFI-T-008`), which has
+/// invalid) is out of scope here and belongs to the filter engine (`TASK-009`), which has
 /// access to the cache.
-use crate::Domain::SnvFilter::{
-    CustomFilter,
-    CustomFilterDataType,
-    CustomFilterOperator,
-    CustomFilterValue,
-    FilterSettings,
+use crate::Domain::{
+    FilterSettingsError,
+    SnvFilter::{
+        CustomFilter,
+        CustomFilterDataType,
+        CustomFilterOperator,
+        CustomFilterValue,
+        FilterSettings,
+    },
 };
 use std::collections::BTreeSet;
-use std::fmt;
-
-#[derive(Debug, Clone, PartialEq)]
-pub enum FilterSettingsError {
-    MaxFrequencyOutOfRange {
-        value: f64,
-    },
-    EqualsRequiresExactlyOneValue {
-        column: String,
-        actual: usize,
-    },
-    InRequiresAtLeastOneValue {
-        column: String,
-    },
-    OrderedOperatorRequiresExactlyOneValue {
-        column: String,
-        actual: usize,
-    },
-    OrderedOperatorRequiresNumericType {
-        column: String,
-        data_type: CustomFilterDataType,
-    },
-    BetweenRequiresExactlyTwoValues {
-        column: String,
-        actual: usize,
-    },
-    BetweenBoundsInverted {
-        column: String,
-        lower: f64,
-        upper: f64,
-    },
-    BooleanOnlyAllowsEqualsOrIn {
-        column: String,
-        operator: CustomFilterOperator,
-    },
-    ValueTypeMismatch {
-        column: String,
-        expected: CustomFilterDataType,
-        index: usize,
-    },
-    UnknownColumn {
-        column: String,
-    },
-}
-
-impl fmt::Display for FilterSettingsError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::MaxFrequencyOutOfRange { value } =>
-                write!(formatter, "maxFrequency {value} is outside the inclusive range 0.0..=1.0"),
-            Self::EqualsRequiresExactlyOneValue { column, actual } =>
-                write!(
-                    formatter,
-                    "custom filter on '{column}' uses 'equals' and requires exactly one value, found {actual}"
-                ),
-            Self::InRequiresAtLeastOneValue { column } =>
-                write!(
-                    formatter,
-                    "custom filter on '{column}' uses 'in' and requires at least one value"
-                ),
-            Self::OrderedOperatorRequiresExactlyOneValue { column, actual } =>
-                write!(
-                    formatter,
-                    "custom filter on '{column}' uses an ordered numeric operator and requires exactly one value, found {actual}"
-                ),
-            Self::OrderedOperatorRequiresNumericType { column, data_type } =>
-                write!(
-                    formatter,
-                    "custom filter on '{column}' uses an ordered numeric operator, which requires an Integer or Float data type, found {data_type:?}"
-                ),
-            Self::BetweenRequiresExactlyTwoValues { column, actual } =>
-                write!(
-                    formatter,
-                    "custom filter on '{column}' uses 'between' and requires exactly two values, found {actual}"
-                ),
-            Self::BetweenBoundsInverted { column, lower, upper } =>
-                write!(
-                    formatter,
-                    "custom filter on '{column}' uses 'between' with lower bound {lower} greater than upper bound {upper}"
-                ),
-            Self::BooleanOnlyAllowsEqualsOrIn { column, operator } =>
-                write!(
-                    formatter,
-                    "custom filter on '{column}' has data type Boolean, which only allows 'equals' or 'in', found {operator:?}"
-                ),
-            Self::ValueTypeMismatch { column, expected, index } =>
-                write!(
-                    formatter,
-                    "custom filter on '{column}' declares data type {expected:?}, but value at index {index} does not match it"
-                ),
-            Self::UnknownColumn { column } =>
-                write!(formatter, "custom filter references unknown column '{column}'"),
-        }
-    }
-}
-
-impl std::error::Error for FilterSettingsError {}
 
 /// Validates a complete `FilterSettings` payload. `known_columns` is the backend-supplied list
 /// of columns the UI was allowed to choose from; every `CustomFilter::filter_column` must be a
@@ -155,7 +61,7 @@ fn validate_custom_filter(
         if !value_matches_data_type(value, filter.data_type) {
             return Err(FilterSettingsError::ValueTypeMismatch {
                 column: filter.filter_column.clone(),
-                expected: filter.data_type,
+                expected: format!("{:?}", filter.data_type),
                 index,
             });
         }
@@ -167,7 +73,7 @@ fn validate_custom_filter(
             _ => {
                 return Err(FilterSettingsError::BooleanOnlyAllowsEqualsOrIn {
                     column: filter.filter_column.clone(),
-                    operator: filter.operator,
+                    operator: format!("{:?}", filter.operator),
                 });
             }
         }
@@ -201,7 +107,7 @@ fn validate_custom_filter(
             if !is_numeric_type {
                 return Err(FilterSettingsError::OrderedOperatorRequiresNumericType {
                     column: filter.filter_column.clone(),
-                    data_type: filter.data_type,
+                    data_type: format!("{:?}", filter.data_type),
                 });
             }
             if filter.values.len() != 1 {
@@ -215,7 +121,7 @@ fn validate_custom_filter(
             if !is_numeric_type {
                 return Err(FilterSettingsError::OrderedOperatorRequiresNumericType {
                     column: filter.filter_column.clone(),
-                    data_type: filter.data_type,
+                    data_type: format!("{:?}", filter.data_type),
                 });
             }
             if filter.values.len() != 2 {
@@ -400,7 +306,7 @@ mod tests {
             validate_filter_settings(&settings, &known_columns()),
             Err(FilterSettingsError::OrderedOperatorRequiresNumericType {
                 column: "read_depth".into(),
-                data_type: CustomFilterDataType::String,
+                data_type: "String".into(),
             })
         );
     }
@@ -485,7 +391,7 @@ mod tests {
             validate_filter_settings(&settings, &known_columns()),
             Err(FilterSettingsError::BooleanOnlyAllowsEqualsOrIn {
                 column: "is_hotspot".into(),
-                operator: CustomFilterOperator::GreaterThan,
+                operator: "GreaterThan".into(),
             })
         );
     }
@@ -515,7 +421,7 @@ mod tests {
             validate_filter_settings(&settings, &known_columns()),
             Err(FilterSettingsError::ValueTypeMismatch {
                 column: "read_depth".into(),
-                expected: CustomFilterDataType::Integer,
+                expected: "Integer".into(),
                 index: 0,
             })
         );

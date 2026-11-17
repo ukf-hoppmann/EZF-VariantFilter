@@ -34,7 +34,8 @@ use crate::Domain::Annotation::{ AnnotationValuesByName, interpret_annotation };
 use chrono::{ NaiveDate, NaiveDateTime };
 use serde::{ Deserialize, Deserializer, Serialize, Serializer, de::Error as DeError };
 use serde_json::Value;
-use std::{ collections::HashMap, error::Error, fmt };
+use std::collections::HashMap;
+use crate::Domain::Error::SnvModelError;
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -268,67 +269,18 @@ pub struct SnvRawData {
     pub annotation_maps: HashMap<AnnotationMapKey, AnnotationMapRecord>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SnvModelError {
-    RecordKeyMismatch {
-        table: &'static str,
-        key: Uuid,
-        record_id: Uuid,
-    },
-    CompositeKeyMismatch {
-        table: &'static str,
-        key: String,
-        record_key: String,
-    },
-    MissingReference {
-        relationship: &'static str,
-        source_id: Uuid,
-        target_id: Uuid,
-    },
-    OccurrenceNotFound {
-        occurrence_id: Uuid,
-    },
-    InvalidSimpleVariantCount {
-        variant_id: Uuid,
-        count: usize,
-    },
-    AnalysisWithoutPatient {
-        analysis_id: Uuid,
-    },
-}
-
-impl fmt::Display for SnvModelError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::RecordKeyMismatch { table, key, record_id } =>
-                write!(formatter, "{table} map key {key} does not match record id {record_id}"),
-            Self::CompositeKeyMismatch { table, key, record_key } =>
-                write!(formatter, "{table} map key {key} does not match record key {record_key}"),
-            Self::MissingReference { relationship, source_id, target_id } =>
-                write!(
-                    formatter,
-                    "{relationship} from record {source_id} references missing record {target_id}"
-                ),
-            Self::OccurrenceNotFound { occurrence_id } => {
-                write!(formatter, "analysis_specific_variants.id {occurrence_id} was not found")
-            }
-            Self::InvalidSimpleVariantCount { variant_id, count } =>
-                write!(
-                    formatter,
-                    "variants.id {variant_id} requires exactly one simple_variants record, found {count}"
-                ),
-            Self::AnalysisWithoutPatient { analysis_id } =>
-                write!(
-                    formatter,
-                    "analyses.id {analysis_id} cannot be resolved to a patient through seq_ana_maps, sequences, and samples"
-                ),
-        }
-    }
-}
-
-impl Error for SnvModelError {}
-
 impl SnvRawData {
+    /// Checks the identity and the relationships of all records. Fails with the first of:
+    ///
+    /// - a UUID map key differs from the record's primary key;
+    /// - a composite map key differs from the foreign keys stored in its record;
+    /// - a required patient, sample, sequence, analysis, variant, occurrence, or annotation
+    ///   reference is missing;
+    /// - an occurrence cannot be resolved to exactly one `simple_variants` record.
+    ///
+    /// The error names the broken relationship and keeps the IDs involved. Whether every
+    /// analysis belongs to a patient is checked when the variant map is built
+    /// (`SnvDataset::try_from_raw_data`).
     pub fn validate(&self) -> Result<(), SnvModelError> {
         macro_rules! validate_record_keys {
             ($records:expr, $table:literal) => {
@@ -503,38 +455,5 @@ impl SnvRawData {
             values.sort_by_key(|value| value.annotation_id);
         }
         Ok(grouped)
-    }
-
-    /// Groups every annotation by occurrence in one pass, instead of calling
-    /// [`Self::annotations_for_occurrence`] (which revalidates the whole dataset) once per
-    /// occurrence. Used by the filter engine, which needs annotations for many occurrences at
-    /// once and must avoid rescanning the cache per filter (see "Evaluation order" in
-    /// `docs/guides/variant-filter-contract.md`). Callers are expected to have already
-    /// validated the dataset once (e.g. via `SnvDataset::try_from_raw_data`).
-    pub fn annotations_by_occurrence(&self) -> HashMap<Uuid, AnnotationValuesByName> {
-        let mut grouped: HashMap<Uuid, AnnotationValuesByName> = HashMap::new();
-        for annotation_map in self.annotation_maps.values() {
-            let Some(annotation) = self.annotations.get(&annotation_map.annotation_id) else {
-                continue;
-            };
-            grouped
-                .entry(annotation_map.analysis_specific_variant_id)
-                .or_default()
-                .entry(annotation.annotation_name.clone())
-                .or_default()
-                .push(
-                    interpret_annotation(
-                        annotation.id,
-                        &annotation.annotation_name,
-                        &annotation.annotation_value
-                    )
-                );
-        }
-        for by_name in grouped.values_mut() {
-            for values in by_name.values_mut() {
-                values.sort_by_key(|value| value.annotation_id);
-            }
-        }
-        grouped
     }
 }

@@ -6,6 +6,7 @@
 use crate::{
     Application::cache_policy::CachePolicy,
     Domain::RawData::SnvRawData,
+    Domain::VariantFilterError,
 };
 use chrono::{ NaiveDateTime, Utc };
 use std::{
@@ -14,9 +15,9 @@ use std::{
     time::{ Duration, Instant },
 };
 
-const DEFAULT_IDLE_TTL: Duration = Duration::from_secs(10 * 60);
-const DEFAULT_MAX_SESSIONS: usize = 16;
-const DEFAULT_MAX_BYTES: usize = 128 * 1024 * 1024;
+pub const DEFAULT_IDLE_TTL: Duration = Duration::from_secs(10 * 60);
+pub const DEFAULT_MAX_SESSIONS: usize = 16;
+pub const DEFAULT_MAX_BYTES: usize = 128 * 1024 * 1024;
 const RESIDENT_MEMORY_MULTIPLIER: usize = 2;
 const ENTRY_OVERHEAD_BYTES: usize = 2 * 1024;
 
@@ -31,37 +32,38 @@ pub struct FilteredResultEntry {
     pub created_at: NaiveDateTime,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FilteredCacheError {
-    Poisoned,
-    OwnerMismatch,
-    CapacityExceeded,
-    EntryTooLarge,
-    SizingFailed,
-}
-
-impl std::fmt::Display for FilteredCacheError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str(match self {
-            Self::Poisoned => "filtered result cache lock is poisoned",
-            Self::OwnerMismatch => "filtered result cache session owner does not match authenticated user",
-            Self::CapacityExceeded => "filtered result cache capacity is exhausted",
-            Self::EntryTooLarge => "filtered result cache entry exceeds the configured memory budget",
-            Self::SizingFailed => "filtered result cache entry size could not be estimated",
-        })
+fn poisoned() -> VariantFilterError {
+    VariantFilterError::FilteredCacheFailed {
+        detail: "filtered result cache lock is poisoned".to_owned(),
     }
 }
 
-impl std::error::Error for FilteredCacheError {}
+fn sizing_failed() -> VariantFilterError {
+    VariantFilterError::FilteredCacheFailed {
+        detail: "filtered result cache entry size could not be estimated".to_owned(),
+    }
+}
+
+fn capacity_exhausted() -> VariantFilterError {
+    VariantFilterError::CacheCapacity {
+        detail: "filtered result cache capacity is exhausted".to_owned(),
+    }
+}
+
+fn entry_too_large() -> VariantFilterError {
+    VariantFilterError::CacheCapacity {
+        detail: "filtered result cache entry exceeds the configured memory budget".to_owned(),
+    }
+}
 
 pub trait FilteredResultCacheStore: Send + Sync {
-    fn publish(&self, entry: FilteredResultEntry) -> Result<(), FilteredCacheError>;
+    fn publish(&self, entry: FilteredResultEntry) -> Result<(), VariantFilterError>;
     fn current(
         &self,
         session_key: &str,
         user_id: &str
-    ) -> Result<Option<FilteredResultEntry>, FilteredCacheError>;
-    fn clear(&self, session_key: &str) -> Result<(), FilteredCacheError>;
+    ) -> Result<Option<FilteredResultEntry>, VariantFilterError>;
+    fn clear(&self, session_key: &str) -> Result<(), VariantFilterError>;
 }
 
 #[derive(Debug)]
@@ -91,12 +93,12 @@ impl InMemoryFilteredResultCache {
         Self { sessions: Mutex::new(HashMap::new()), policy }
     }
 
-    fn lock(&self) -> Result<MutexGuard<'_, HashMap<String, CachedEntry>>, FilteredCacheError> {
-        self.sessions.lock().map_err(|_| FilteredCacheError::Poisoned)
+    fn lock(&self) -> Result<MutexGuard<'_, HashMap<String, CachedEntry>>, VariantFilterError> {
+        self.sessions.lock().map_err(|_| poisoned())
     }
 
     /// Removes every filtered result owned by this cache instance.
-    pub fn clear_all(&self) -> Result<(), FilteredCacheError> {
+    pub fn clear_all(&self) -> Result<(), VariantFilterError> {
         self.lock()?.clear();
         Ok(())
     }
@@ -106,9 +108,9 @@ impl InMemoryFilteredResultCache {
         sessions.retain(|_, state| now.duration_since(state.last_accessed) <= ttl);
     }
 
-    fn estimate_entry_bytes(&self, entry: &FilteredResultEntry) -> Result<usize, FilteredCacheError> {
+    fn estimate_entry_bytes(&self, entry: &FilteredResultEntry) -> Result<usize, VariantFilterError> {
         let serialized = serde_json::to_vec(&entry.raw_data)
-            .map_err(|_| FilteredCacheError::SizingFailed)?
+            .map_err(|_| sizing_failed())?
             .len();
         Ok(
             serialized
@@ -148,10 +150,10 @@ impl InMemoryFilteredResultCache {
 }
 
 impl FilteredResultCacheStore for InMemoryFilteredResultCache {
-    fn publish(&self, entry: FilteredResultEntry) -> Result<(), FilteredCacheError> {
+    fn publish(&self, entry: FilteredResultEntry) -> Result<(), VariantFilterError> {
         let resident_bytes = self.estimate_entry_bytes(&entry)?;
         if resident_bytes > self.policy.max_bytes {
-            return Err(FilteredCacheError::EntryTooLarge);
+            return Err(entry_too_large());
         }
 
         let mut sessions = self.lock()?;
@@ -160,7 +162,7 @@ impl FilteredResultCacheStore for InMemoryFilteredResultCache {
             let _ = existing;
         }
         if !self.evict_until_room(&mut sessions, resident_bytes, Some(&entry.session_key)) {
-            return Err(FilteredCacheError::CapacityExceeded);
+            return Err(capacity_exhausted());
         }
         sessions.insert(
             entry.session_key.clone(),
@@ -173,7 +175,7 @@ impl FilteredResultCacheStore for InMemoryFilteredResultCache {
         &self,
         session_key: &str,
         user_id: &str
-    ) -> Result<Option<FilteredResultEntry>, FilteredCacheError> {
+    ) -> Result<Option<FilteredResultEntry>, VariantFilterError> {
         let mut sessions = self.lock()?;
         self.prune_expired(&mut sessions, Instant::now());
         match sessions.get_mut(session_key) {
@@ -182,11 +184,14 @@ impl FilteredResultCacheStore for InMemoryFilteredResultCache {
                 state.last_accessed = Instant::now();
                 Ok(Some(state.entry.clone()))
             }
-            Some(_) => Err(FilteredCacheError::OwnerMismatch),
+            Some(_) =>
+                Err(VariantFilterError::OwnerMismatch {
+                    detail: "filtered result cache session owner does not match authenticated user".to_owned(),
+                }),
         }
     }
 
-    fn clear(&self, session_key: &str) -> Result<(), FilteredCacheError> {
+    fn clear(&self, session_key: &str) -> Result<(), VariantFilterError> {
         self.lock()?.remove(session_key);
         Ok(())
     }
@@ -241,7 +246,7 @@ mod tests {
     #[test]
     fn entry_larger_than_memory_budget_is_rejected() {
         let cache = InMemoryFilteredResultCache::with_policy(CachePolicy::new(Duration::from_secs(60), 16, 1));
-        assert_eq!(cache.publish(entry("session-a", "user")), Err(FilteredCacheError::EntryTooLarge));
+        assert_eq!(cache.publish(entry("session-a", "user")), Err(entry_too_large()));
     }
 
     #[test]

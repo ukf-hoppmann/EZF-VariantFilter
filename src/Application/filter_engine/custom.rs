@@ -3,7 +3,6 @@
 //! `Application/filter_settings.rs` already validated operator/value-count/data-type
 //! consistency; a combination that still does not fit simply does not match.
 use crate::{
-    Domain::Annotation::AnnotationValuesByName,
     Domain::SnvFilter::{
         CustomFilter,
         CustomFilterDataType,
@@ -11,22 +10,10 @@ use crate::{
         CustomFilterValue,
     },
 };
-use super::comparators::{ BoolOp, NumberOp, TextOp, compare_bool, compare_number, compare_text };
-
-pub(super) fn passes_custom_filters(
-    annotations: &AnnotationValuesByName,
-    filters: &[CustomFilter]
-) -> bool {
-    filters.iter().all(|filter| passes_custom_filter(annotations, filter))
-}
-
-fn passes_custom_filter(annotations: &AnnotationValuesByName, filter: &CustomFilter) -> bool {
-    // Missing values do not satisfy a normal comparison (no `is_missing` operator yet).
-    let Some(values) = annotations.get(&filter.filter_column) else {
-        return false;
-    };
-    values.iter().any(|value| custom_filter_matches_raw_value(&value.raw_value, filter))
-}
+use super::{
+    comparators::{ BoolOp, NumberOp, TextOp, compare_bool, compare_number, compare_text },
+    filter::{ Candidate, Evaluation, FilterContext, IFilter, VariantFilter, complexity },
+};
 
 fn custom_filter_matches_raw_value(raw_value: &str, filter: &CustomFilter) -> bool {
     let trimmed = raw_value.trim();
@@ -134,5 +121,41 @@ fn parse_bool(value: &str) -> Option<bool> {
         "true" | "1" => Some(true),
         "false" | "0" => Some(false),
         _ => None,
+    }
+}
+
+/// One custom column comparison as a filter. A column that is missing or cannot be parsed as the
+/// declared data type does not satisfy the comparison.
+pub struct CustomColumnFilter {
+    filter: CustomFilter,
+}
+
+impl CustomColumnFilter {
+    pub fn new(filter: CustomFilter) -> Self {
+        Self { filter }
+    }
+}
+
+impl VariantFilter for CustomColumnFilter {
+    fn keep(&self, _ctx: &FilterContext<'_>, candidate: &Candidate<'_>) -> bool {
+        // Missing values do not satisfy a normal comparison (no `is_missing` operator yet).
+        candidate
+            .values(&self.filter.filter_column)
+            .iter()
+            .any(|value| custom_filter_matches_raw_value(value.raw, &self.filter))
+    }
+}
+
+impl IFilter for CustomColumnFilter {
+    fn complexity(&self) -> u32 {
+        complexity::CUSTOM_COLUMN
+    }
+
+    fn required_annotations(&self) -> Vec<&str> {
+        vec![self.filter.filter_column.as_str()]
+    }
+
+    fn evaluation(&self) -> Evaluation<'_> {
+        Evaluation::PerVariant(self)
     }
 }

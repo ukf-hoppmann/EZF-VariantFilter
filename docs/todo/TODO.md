@@ -307,27 +307,272 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Abbruch-Merker des Hosts während Laden und Filtern regelmäßig
     prüfen; zurückgestellt bis zur Klärung am 24.11.
 
-- `TASK-017` **Owner-Mismatch der Caches mit Status 403 melden**
-  - Uid: d9dcaeac-f067-4b2e-be2f-4bd5776f501f.
+- `TASK-020` **COMP_HET im Duo: Known-Disease-Flag des Elternteils auswerten**
+  - Uid: 36e3a233-930c-46e9-98f0-c7bb15e42d2a.
   - Type: Task.
-  - Parent: None.
+  - Parent: `STORY-002`.
+  - Required for parent: Yes.
   - Status: Open.
-  - Created: 2026-11-13.
-  - Area: VariantFilter / Api / Fehlerbehandlung.
+  - Created: 2026-11-17.
+  - Area: VariantFilter / Genetik.
   - Priority: Normal.
   - Dependencies: None.
-  - Goal: Alle Endpunkte melden einen Cache-Zugriff auf einen Eintrag eines
-    anderen Benutzers mit einem passenden 4xx-Status (403) statt mit einem
-    pauschalen 500, sodass VariantFilter die Regel R-ERR-2 in
-    docs/development/architecture.md erfüllt und /loadSnvData,
-    /getSnvCache und /filterSnvData sich gleich verhalten.
-  - Completion criteria: /filterSnvData antwortet bei fremdem Cache-Eintrag
-    (snv_cache_owner_mismatch) mit 403 statt 500; die gleiche Prüfung für
-    /getSnvCache (SnvCacheAccessError::OwnerMismatch) und für das
-    Veröffentlichen des Filterergebnisses (FilteredCacheError::OwnerMismatch)
-    ist entschieden und umgesetzt oder begründet ausgenommen; Code und
-    Meldungen für die Fälle stehen in docs/techdocs/interfaces.md; Tests
-    zuerst, je Endpunkt ein Test für den 403-Fall; cargo test läuft grün.
-  - Summary: Ein fremder Cache-Eintrag wird beim Filtern bisher als
-    interner Fehler (500) gemeldet; er soll wie beim Laden mit 403
-    beantwortet werden.
+  - Goal: Die COMP_HET-Auswertung im Duo beachtet `paternal_disease_known`
+    bzw. `maternal_disease_known` des gewählten Elternteils so, wie es der
+    Filtervertrag verlangt: Ein Elternteil mit bekannter Erkrankung muss
+    mindestens eine der beiden Komponenten liefern.
+  - Completion criteria: 1. Im Duo (Vater oder Mutter) mit gesetztem Known-Flag dieses Elternteils
+       wird ein COMP_HET-Paar verworfen, wenn der Elternteil keine der beiden
+       Varianten trägt, auch bei `check_for_denovo = true`.
+    2. Trägt der Elternteil mindestens eine Komponente, bleibt das Ergebnis
+       unverändert (Paar wird behalten, ein de-novo-Anteil nur mit
+       `check_for_denovo`).
+    3. Index-only und Trio sowie DOM und REC ändern sich nicht.
+    4. Ein Implementierungstest deckt den Fall ab; die Funktionsprüfung
+       `cargo test --test moi_matrix` meldet danach keine Abweichung mehr.
+    5. `docs/development/interfaces/filter-contract.md` bleibt unverändert
+       gültig oder wird bei Bedarf in der Duo-Zeile der COMP_HET-Tabelle
+       präzisiert.
+  - Summary: Ein Filterfehler bei COMP_HET im Duo: Das Flag „Erkrankung des
+    Elternteils bekannt“ wird dort bisher ignoriert, sodass Paare behalten
+    werden, die laut Vertrag verworfen werden müssen.
+
+- `NEW-ifilter-refactor` **Restructure the filter engine around an IFilter trait**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Awaiting confirmation.
+  - Area: VariantFilter / Filter engine.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: The filter engine in `Application/filter_engine` is built from
+    independent filters behind one `IFilter` trait, created from the validated
+    `FilterSettings` by a factory and run in the order of their complexity.
+    Filters that decide one variant at a time are bundled into a single pass
+    over the candidates; filters that need the whole set (COMP_HET) run as
+    their own stage.
+    New filters (for example PublicMaf, gnomAD, CNV) are added as one struct
+    plus one factory line, without touching the pipeline. The observable
+    behavior of `POST /filterSnvData` does not change.
+  - Completion criteria: 1. Every existing filter (panel genes, lookup genes,
+       read depth, impact, each custom filter, MOI) is its own type that
+       implements `IFilter`; `passes_simple_filters` and the fixed call
+       sequence in `run_filter` are gone.
+    2. A factory builds the filter list from a validated `FilterSettings`;
+       inactive filters are not created.
+    3. The engine orders the filters by `complexity()` (stable for equal
+       values), runs consecutive per-variant filters in one pass with
+       short-circuit, runs whole-set filters as their own stage, keeps MOI
+       after all simple and custom filters, and passes one shared read-only
+       context to each. The result equals sequential application.
+    4. The filter traits are `Send + Sync`, and the per-variant pass works on
+       chunks that are processed one after the other on a single thread; the
+       result does not depend on the chunk size. The chunk size is an
+       environment setting (`VARIANT_FILTER_FILTER_BLOCK_SIZE`, default 4096)
+       documented in `docs/techdocs/configuration.md`. This keeps a later
+       parallel run possible without a redesign.
+    5. The existing filter tests under `tests/filter/` and the MOI matrix
+       functional check give the same results as before the change.
+    6. Each filter type has an isolated implementation test; the factory, the
+       ordering, the bundling, and the chunk size have their own tests.
+    7. `docs/development/interfaces/filter-contract.md`, the techdocs, and
+       the interface docs describe the new structure.
+    8. `cargo build` and `cargo test` pass.
+  - Summary: Planned refactoring of the filter engine from a fixed function
+    pipeline to a list of pluggable filters, so that upcoming filters can be
+    added without changing the pipeline.
+
+- `NEW-filter-benchmark` **Benchmark the filter engine with generated trio data**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Open.
+  - Area: VariantFilter / Filter engine.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: A repeatable benchmark with generated (synthetic) trio data shows how
+    setup time, filter time, and extra memory of one filter request grow with
+    the number of index variants. There is no real data; the numbers are
+    compared before and after the filter engine changes, not read as absolute
+    values.
+  - Completion criteria: 1. A generator builds a trio dataset (index, father,
+       mother) with a configurable number of index variants and annotations
+       per occurrence, without real patient data.
+    2. An ignored test under `tests/` runs one filter request at 10,000 and
+       1,000,000 index variants and prints setup time, filter time, and
+       extra memory; 10,000,000 only if the memory allows it.
+    3. The README of `tests/` explains how to run it.
+    4. A first result for the current engine is stored in the item's notes.
+  - Summary: Generated test data and a benchmark to see whether the filter
+    changes really help for large variant counts.
+
+- `NEW-filter-projection` **Filters declare the annotations they read; typed columns and allocation-free keys**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Awaiting confirmation.
+  - Area: VariantFilter / Filter engine.
+  - Priority: Normal.
+  - Dependencies: `NEW-ifilter-refactor`.
+  - Goal: A filter request prepares only the annotations the active filters
+    declare, only for the index candidates, in typed per-candidate columns.
+    Variant matching needs no string copies. Parents are looked up only for
+    candidates that reach the MOI filter. Results do not change.
+  - Completion criteria: 1. `IFilter` exposes the annotation names a filter
+       reads; the context materializes only those.
+    2. Filters read typed values from columns; no string-keyed map lookup and
+       no string clone per row and filter.
+    3. `SnvKey` matching uses borrowed strings (chromosome, position, and the
+       two alleles as references), without copying. The stored allele hashes
+       are not used (verified: they come from an undocumented database
+       column and the test fixtures set them to zero).
+    4. The existing filter tests and the MOI matrix check give the same
+       results; the benchmark of `NEW-filter-benchmark` shows the effect.
+  - Summary: Prepare only what the active filters need instead of every
+    annotation of every patient; the main saving for large datasets.
+
+- `NEW-filter-setup-cache` **Build the filter lookup data once per dataset**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Open.
+  - Area: VariantFilter / Cache.
+  - Priority: Normal.
+  - Dependencies: `NEW-filter-result-ids`.
+  - Goal: The lookup data that every filter request needs is built once per
+    cached dataset (on the first filter request) and reused by later requests
+    of the same session, counted against the cache budget.
+  - Completion criteria: 1. The lookups are built on the first filter request
+       of a dataset and reused afterwards; a changed filter value does not
+       rebuild them.
+    2. They are removed with the dataset (session close, unload, eviction)
+       and counted in the `CachePolicy` byte budget.
+    3. No lock is held while they are built (R-CONC-1) and concurrent first
+       requests build them once or without wrong results (R-CONC-2).
+    4. Filter results do not change; tests cover reuse, eviction, and
+       concurrent first requests.
+  - Summary: Do the heavy preparation once per loaded dataset instead of on
+    every filter request.
+
+- `NEW-filter-parallel` **Run the per-variant filter pass on several threads**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Open.
+  - Area: VariantFilter / Filter engine.
+  - Priority: Prospective.
+  - Dependencies: `NEW-ifilter-refactor`.
+  - Goal: The chunks of the per-variant pass run in parallel on several
+    threads; results stay identical to the single-thread run.
+  - Completion criteria: 1. The thread count is an environment setting
+       (`VARIANT_FILTER_FILTER_THREADS`, default 1 = today's behavior)
+       documented in `docs/techdocs/configuration.md`; the tool (scoped threads or a plugin-owned pool) follows
+       R-CONC-3 and adds no process-wide state.
+    2. Results equal the single-thread run for several chunk sizes and thread
+       counts.
+    3. COMP_HET grouping still sees the whole set; any partial results are
+       merged before the set stage.
+    4. The benchmark shows the effect; cancellation is checked between chunks
+       if `TASK-016` has defined the check.
+  - Summary: Use several processor cores for the filter pass once the data
+    sizes call for it.
+
+- `NEW-filter-config-file` **Read the plugin settings from a configuration file**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Awaiting confirmation.
+  - Area: VariantFilter / Configuration.
+  - Priority: Normal.
+  - Dependencies: `NEW-ifilter-refactor`.
+  - Goal: The settings of the plugin (filter block size, thread count, and the
+    cache limits) can be set in one configuration file, so the operator sees
+    in one place what is configured. Environment variables stay as overrides,
+    and the effective values are written to the log when the plugin loads.
+  - Completion criteria: 1. It is verified (read-only, in the SDK) how the
+       plugin finds its own directory. If the SDK offers no way, work stops and
+       the owner decides (R-EXT-3).
+    2. A plugin-specific file is read once when a plugin instance is created;
+       the order is environment variable, then file, then default. Without a
+       file the behavior is the same as today.
+    3. Missing, empty, invalid, or `0` values are ignored with a log warning
+       and the default applies; a file that cannot be parsed is ignored as a
+       whole with a log warning.
+    4. The effective values are logged once per plugin instance at load,
+       without any patient data or secrets.
+    5. File reading lives in an adapter; the settings types stay in
+       `Application`; tests cover the order, invalid values, and a missing
+       file.
+    6. `docs/techdocs/configuration.md` lists every setting with file key,
+       environment variable, default, and effect, and an example file exists.
+  - Summary: One configuration file for the plugin settings, with environment
+    variables as overrides and a log line showing what is in effect.
+
+- `NEW-snv-cache-shared-dataset` **The SNV cache hands out the dataset by shared reference**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Open.
+  - Area: VariantFilter / Cache.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: Reading the SNV cache no longer deep-copies the whole dataset.
+    `SnvCacheStore::current` returns the entry with the dataset behind a
+    shared reference (`Arc`), so a filter request costs no copy of the
+    dataset, and the lock is held only to clone that reference (R-CONC-1,
+    R-CACHE-2). Behavior and responses do not change.
+  - Completion criteria: 1. The dataset of a cache entry is held in an `Arc`;
+       `current` clones the reference, not the data, while the lock is held
+       (R-CACHE-2).
+    2. A test shows that two reads of the same entry share one dataset (same
+       allocation) and that publishing a new load does not change a dataset
+       that a running request still holds.
+    3. All existing tests give the same results; the cache size estimate and
+       the eviction rules do not change.
+    4. The measurement of the copy (10,000 index variants: 0.25 s and 231 MB;
+       50,000: 1.13 s and 963 MB on generated data) is repeated and the result
+       is recorded.
+    5. The technical docs and the interface docs describe the shared
+       reference.
+  - Summary: Every filter request currently copies the whole cached dataset,
+    and does so while holding the cache lock. This task removes that copy.
+
+- `NEW-filter-result-ids` **Keep the filtered result as surviving occurrence ids and read the response from the cached dataset**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Open.
+  - Area: VariantFilter / Filter engine.
+  - Priority: Important.
+  - Dependencies: `NEW-snv-cache-shared-dataset`.
+  - Goal: A filter run returns only the ordered ids of the surviving
+    occurrences. The filtered-result cache keeps these ids (with the load
+    generation, the settings fingerprint, and the owner) and acts as a lookup:
+    the response, or later a page of it (`TASK-010`), is read from the SNV
+    cache's dataset by these ids. The trimmed copy of the data
+    (`trim_to_occurrences`), its clone for the cache, and the intermediate JSON
+    tree disappear. The REST response keeps its shape (R-CACHE-1, R-CACHE-3).
+  - Completion criteria: 1. `run_filter` returns the surviving occurrence ids
+       in a defined, deterministic order (for pagination); `trim` is removed.
+    2. The filtered-result cache entry holds only identity data (ids, count,
+       generation, fingerprint, owner) and no `SnvRawData` (R-CACHE-1).
+    3. The response is written from the cached dataset by lookup of the ids,
+       with the same JSON shape as today, without an intermediate `SnvRawData`
+       or `serde_json::Value`.
+    4. A filtered result whose generation differs from the current dataset, or
+       whose dataset is gone, counts as not found; the owner checks stay
+       (R-CACHE-3, R-SEC-3).
+    5. The annotations of the surviving occurrences are found without a pass
+       over the whole annotation map once an occurrence-to-annotation index
+       exists (`NEW-filter-setup-cache`); until then at most one such pass,
+       stated in the plan.
+    6. The existing filter and endpoint tests give the same response content on
+       their fixtures; new tests cover the ids, the order, the generation
+       check, and the response built from ids.
+    7. Time and memory of a request are measured before and after on generated
+       data and recorded.
+    8. The filter contract, the technical docs, and the interface docs describe
+       the new structure.
+  - Summary: Instead of copying the surviving variants twice, the filter keeps
+    only their ids; the cache is a lookup into the cached dataset. This saves
+    the trimming and the copies and is the basis for pagination.
