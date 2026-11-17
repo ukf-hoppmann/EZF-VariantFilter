@@ -2,23 +2,22 @@
 
 ## State
 
-- Goal/Status: Filter engine becomes a factory-built, complexity-ordered list of filters (per-variant bundle, COMP_HET as set stage), designed for up to several million variants; spec current; implementation later. (2026-11-17)
-- Next step: Owner decides how to split the work (baseline benchmark, IFilter refactor, annotation projection and cached setup, parallelism); then present the plan. (2026-11-17)
+- Goal/Status: Filter engine becomes a factory-built, complexity-ordered list of filters (per-variant bundle in chunks, COMP_HET as set stage), parallel-ready but single-threaded; spec current; the optimization work is split into four further tasks; implementation later. (2026-11-17)
+- Next step: Owner approves the implementation plan for this task. (2026-11-17)
 - Open:
-  - Split into several tasks under STORY-002 or keep one task (2026-11-17)
-  - Setup data built at publication or on first filter request (2026-11-17)
-  - Parallelism tool, later (2026-11-17)
-  - CNV hook (`applyCnv`), deferred (2026-11-17)
+  - CNV hook (`applyCnv`): default method or separate trait; deferred (2026-11-17)
+  - Chunk size value, to be fixed in the plan (2026-11-17)
 - Decided:
   - Highly structured variant: every filter, MOI included, implements `IFilter` (2026-11-17)
-  - Two kinds: `VariantFilter` (one candidate) and `SetFilter` (whole set, only COMP_HET); per-variant filters run bundled in one pass (2026-11-17)
-  - Complexity values 10/20/30/40/100 (confirmed by the owner, 2026-11-17)
-  - Optimization targets the per-request setup first, not the number of passes; baseline benchmark comes first (2026-11-17)
+  - Two kinds: `VariantFilter` (one candidate) and `SetFilter` (whole set, only COMP_HET); consecutive per-variant filters run bundled (2026-11-17)
+  - Complexity values 10/20/30/40/100 (2026-11-17)
+  - Traits are `Send + Sync`, the pass works on chunks on one thread; parallel run is `NEW-filter-parallel` (2026-11-17)
+  - Split: `NEW-filter-benchmark`, `NEW-filter-projection`, `NEW-filter-setup-cache`, `NEW-filter-parallel`; the setup is built on the first filter request (2026-11-17)
+  - No real data to measure; benchmark uses generated trio data (2026-11-17)
   - Factory builds the list from the validated `FilterSettings`; behavior, REST contract, and validation unchanged (2026-11-17)
-  - Planning and spec only for now (2026-11-17)
-- References: Spec NEW-ifilter-refactor_spec.md; STORY-002, TASK-009, TASK-016; docs/development/interfaces/filter-contract.md
+- References: Spec NEW-ifilter-refactor_spec.md; STORY-002, TASK-009, TASK-016; NEW-filter-benchmark, NEW-filter-projection, NEW-filter-setup-cache, NEW-filter-parallel
 
-State confirmed after entry 2026-11-17 — Scale and where the time goes (23fd9bc2353d)
+State confirmed after entry 2026-11-17 — Split and parallel readiness (2c7734d43707)
 
 ## 2026-11-17 — Choice of structure
 
@@ -75,3 +74,21 @@ State confirmed after entry 2026-11-17 — Scale and where the time goes (23fd9b
 ### Open
 
 - Whether to split into several tasks; when the setup is built; parallelism tool.
+
+
+## 2026-11-17 — Split and parallel readiness
+
+### Discussed
+
+- Owner: split into several tasks; no real data for measuring; wants the work done as discussed, prepared for several processors but single-threaded for now.
+- Effort of preparing for parallelism: small. The per-variant filters already decide each candidate alone. The preparation is discipline, not a new mechanism: thread-safe traits, no shared mutable state, a chunked pass whose result does not depend on the chunk size. A single thread simply runs the chunks one after another. The actual parallel run (threads, merging) is a separate task.
+- Split: benchmark with generated data (A), this refactor (B), projection of declared annotations and cheap keys (C, depends on B), setup built once per dataset on the first filter request (D, depends on C), parallel run (E, later, depends on B).
+
+### Decided
+
+- The split above; the setup is built on the first filter request; this task keeps the parallel-ready design but no threads.
+- Performance details moved from this spec to the specs of the new tasks.
+
+### Open
+
+- Chunk size value; CNV hook.

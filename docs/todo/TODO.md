@@ -365,13 +365,110 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
        short-circuit, runs whole-set filters as their own stage, keeps MOI
        after all simple and custom filters, and passes one shared read-only
        context to each. The result equals sequential application.
-    4. The existing filter tests under `tests/filter/` and the MOI matrix
+    4. The filter traits are `Send + Sync`, and the per-variant pass works on
+       chunks that are processed one after the other on a single thread; the
+       result does not depend on the chunk size. This keeps a later parallel
+       run possible without a redesign.
+    5. The existing filter tests under `tests/filter/` and the MOI matrix
        functional check give the same results as before the change.
-    5. Each filter type has an isolated implementation test; the factory and
-       the ordering have their own tests.
-    6. `docs/development/interfaces/filter-contract.md`, the techdocs, and
+    6. Each filter type has an isolated implementation test; the factory, the
+       ordering, the bundling, and the chunk size have their own tests.
+    7. `docs/development/interfaces/filter-contract.md`, the techdocs, and
        the interface docs describe the new structure.
-    7. `cargo build` and `cargo test` pass.
+    8. `cargo build` and `cargo test` pass.
   - Summary: Planned refactoring of the filter engine from a fixed function
     pipeline to a list of pluggable filters, so that upcoming filters can be
     added without changing the pipeline.
+
+- `NEW-filter-benchmark` **Benchmark the filter engine with generated trio data**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Open.
+  - Area: VariantFilter / Filter engine.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: A repeatable benchmark with generated (synthetic) trio data shows how
+    setup time, filter time, and extra memory of one filter request grow with
+    the number of index variants. There is no real data; the numbers are
+    compared before and after the filter engine changes, not read as absolute
+    values.
+  - Completion criteria: 1. A generator builds a trio dataset (index, father,
+       mother) with a configurable number of index variants and annotations
+       per occurrence, without real patient data.
+    2. An ignored test under `tests/` runs one filter request at 10,000 and
+       1,000,000 index variants and prints setup time, filter time, and
+       extra memory; 10,000,000 only if the memory allows it.
+    3. The README of `tests/` explains how to run it.
+    4. A first result for the current engine is stored in the item's notes.
+  - Summary: Generated test data and a benchmark to see whether the filter
+    changes really help for large variant counts.
+
+- `NEW-filter-projection` **Filters declare the annotations they read; typed columns and allocation-free keys**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Open.
+  - Area: VariantFilter / Filter engine.
+  - Priority: Normal.
+  - Dependencies: `NEW-ifilter-refactor`.
+  - Goal: A filter request prepares only the annotations the active filters
+    declare, only for the index candidates, in typed per-candidate columns.
+    Variant matching needs no string copies. Parents are looked up only for
+    candidates that reach the MOI filter. Results do not change.
+  - Completion criteria: 1. `IFilter` exposes the annotation names a filter
+       reads; the context materializes only those.
+    2. Filters read typed values from columns; no string-keyed map lookup and
+       no string clone per row and filter.
+    3. `SnvKey` matching uses chromosome, position, and the stored allele
+       hashes (after verifying that they are always set and equal exactly when
+       the alleles are) or borrowed strings.
+    4. The existing filter tests and the MOI matrix check give the same
+       results; the benchmark of `NEW-filter-benchmark` shows the effect.
+  - Summary: Prepare only what the active filters need instead of every
+    annotation of every patient; the main saving for large datasets.
+
+- `NEW-filter-setup-cache` **Build the filter lookup data once per dataset**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Open.
+  - Area: VariantFilter / Cache.
+  - Priority: Normal.
+  - Dependencies: `NEW-filter-projection`.
+  - Goal: The lookup data that every filter request needs is built once per
+    cached dataset (on the first filter request) and reused by later requests
+    of the same session, counted against the cache budget.
+  - Completion criteria: 1. The lookups are built on the first filter request
+       of a dataset and reused afterwards; a changed filter value does not
+       rebuild them.
+    2. They are removed with the dataset (session close, unload, eviction)
+       and counted in the `CachePolicy` byte budget.
+    3. No lock is held while they are built (R-CONC-1) and concurrent first
+       requests build them once or without wrong results (R-CONC-2).
+    4. Filter results do not change; tests cover reuse, eviction, and
+       concurrent first requests.
+  - Summary: Do the heavy preparation once per loaded dataset instead of on
+    every filter request.
+
+- `NEW-filter-parallel` **Run the per-variant filter pass on several threads**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Open.
+  - Area: VariantFilter / Filter engine.
+  - Priority: Prospective.
+  - Dependencies: `NEW-ifilter-refactor`.
+  - Goal: The chunks of the per-variant pass run in parallel on several
+    threads; results stay identical to the single-thread run.
+  - Completion criteria: 1. The thread count is configurable (one = today's
+       behavior); the tool (scoped threads or a plugin-owned pool) follows
+       R-CONC-3 and adds no process-wide state.
+    2. Results equal the single-thread run for several chunk sizes and thread
+       counts.
+    3. COMP_HET grouping still sees the whole set; any partial results are
+       merged before the set stage.
+    4. The benchmark shows the effect; cancellation is checked between chunks
+       if `TASK-016` has defined the check.
+  - Summary: Use several processor cores for the filter pass once the data
+    sizes call for it.
