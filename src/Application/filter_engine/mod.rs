@@ -12,13 +12,15 @@
 ///    column; any CNV setting — no CNV data exists yet) and validate the rest of the contract
 ///    (`Application::filter_settings::validate_filter_settings`) against the columns actually
 ///    present in the loaded dataset.
-/// 2. `PreparedDataset` builds the lookup structures once (annotations per occurrence, a
-///    patient→SNV index) so no filter rescans the whole cache.
-/// 3. `FilterFactory` creates the active filters from the settings; `FilterMain` orders them by
-///    complexity and runs them: consecutive per-variant filters (simple, custom, DOM/REC) in one
+/// 2. `FilterFactory` creates the active filters from the settings; `FilterMain` orders them by
+///    complexity and collects what they declare to read (`FilterNeeds`).
+/// 3. `PreparedDataset` builds the data of the run for these needs only: an annotation
+///    projection for the index candidates and the declared parents, and a parent index; no
+///    filter rescans the whole cache.
+/// 4. `FilterMain` runs the filters: consecutive per-variant filters (simple, custom, DOM/REC) in one
 ///    pass over blocks of candidates, whole-set filters (COMP_HET) as their own stage. Parent
 ///    variants are only evidence for MOI and never have to pass simple/custom filters.
-/// 4. `trim` turns the surviving occurrence ids into a trimmed, still-referentially-valid
+/// 5. `trim` turns the surviving occurrence ids into a trimmed, still-referentially-valid
 ///    subset of the original `SnvRawData`.
 pub mod comparators;
 mod complex;

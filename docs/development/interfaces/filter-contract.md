@@ -178,10 +178,21 @@ list. `run_filter(dataset, settings)` is the single entry point (default tuning)
   own: `keep(ctx, candidate) -> bool`) or `WholeSet(&dyn SetFilter)` (needs the whole candidate
   set: `apply(ctx, set) -> set`). The traits are `Send + Sync` and filters hold no shared mutable
   state.
-- `Candidate` is a light view of one index variant (occurrence id, variant record, annotations);
-  genes, zygosity, and the matching key are derived on demand. `FilterContext` carries the
-  read-only lookups shared by all filters (index patient, annotations per occurrence, per-patient
-  SNV index). `PreparedDataset` builds them from a cached `SnvDataset`.
+- `Candidate` is a light view of one index variant (occurrence id, variant record, and its
+  projected annotation values); genes, zygosity, integers, consequence terms, and the matching key
+  are derived on demand. A filter declares the annotation names it reads
+  (`IFilter::required_annotations`) and the patients (parents) whose variants it compares the index
+  with (`IFilter::required_patients`); `FilterMain::needs()` combines them (`FilterNeeds`).
+  `PreparedDataset::new(dataset, index_uuid, &needs)` builds the data of one run for these needs
+  only: an `AnnotationProjection` (the declared names for the first occurrence of every index
+  variant and of every variant of the declared parents; raw text borrowed from the dataset, typed
+  by `interpret_annotation_ref`, values of one name ordered by annotation id) and a `ParentIndex`
+  (per declared parent: `SnvKey` to occurrence). A name nobody declared is not available to the
+  filters. `FilterContext` carries the projection and the parent index; `parent_zygosity` gives the
+  zygosity of a key in a parent (no matching occurrence is wild type, a match without a readable
+  zygosity is indeterminate).
+- `SnvKey<'a>` borrows chromosome, position, and the two alleles from the variant record. The
+  stored allele hashes are not used for matching.
 - `FilterFactory::from_settings(&FilterSettings)` creates only the active filters: panel genes,
   lookup genes, read depth (flag and value set), impact (flag and non-empty set), one custom
   column filter per `CustomFilter`, and the MOI filter of the selected mode
@@ -200,9 +211,9 @@ list. `run_filter(dataset, settings)` is the single entry point (default tuning)
   [configuration](../../techdocs/configuration.md)): `filter.block_size` /
   `VARIANT_FILTER_FILTER_BLOCK_SIZE` (default 4096; missing, empty, invalid, or `0` falls back to
   the next source). `FilterTuning::DEFAULT` is the fixed default used by `run_filter`.
-- To add a filter: a type that implements `VariantFilter` (or `SetFilter`) and `IFilter`, a
-  complexity value, an entry in `FilterFactory::from_settings`, and validation in
-  `filter_settings.rs`.
+- To add a filter: a type that implements `VariantFilter` (or `SetFilter`) and `IFilter` (with the
+  annotation names and parents it reads), a complexity value, an entry in
+  `FilterFactory::from_settings`, and validation in `filter_settings.rs`.
 
 ### SNV matching and absence
 

@@ -1,7 +1,7 @@
 //! The annotation values the active filters read, for the occurrences they look at only.
 //!
-//! The plain interpretation (`SnvRawData::annotations_by_occurrence`) copies every annotation of
-//! every occurrence. The projection keeps the declared names of the given occurrences only, and
+//! The plain interpretation (`SnvRawData::annotations_for_occurrence`) copies every annotation of
+//! an occurrence. The projection keeps the declared names of the given occurrences only, and
 //! borrows the raw text from the dataset. Values of one name are ordered by annotation id, so
 //! "the first value" means the same as in the plain interpretation.
 use crate::Domain::{

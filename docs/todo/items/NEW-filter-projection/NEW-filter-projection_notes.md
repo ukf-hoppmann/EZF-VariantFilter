@@ -2,17 +2,18 @@
 
 ## State
 
-- Goal/Status: Design fixed after checking the allele hashes; implementation plan to be approved. (2026-11-17)
-- Next step: Owner approves the implementation plan. (2026-11-17)
+- Goal/Status: Implemented and verified; waiting for the owner's confirmation. A filter request prepares only the declared annotations for the index candidates and the declared parents; results are unchanged. (2026-11-17)
+- Next step: Owner confirms; then `NEW-filter-setup-cache`. The measurement shows that the result trimming (`trim`) is now the largest part and not yet covered by a task. (2026-11-17)
 - Open:
-  - None (2026-11-17)
+  - Whether to add a task for the cost of trimming the result (2026-11-17)
 - Decided:
   - Matching key uses borrowed strings, not the allele hashes (2026-11-17)
   - One borrowing interpretation of annotation values; the owning form is built on it (2026-11-17)
   - `IFilter` declares annotation names and parents; the projection covers only the index and the declared parents (2026-11-17)
+  - `SnvRawData::annotations_by_occurrence` was removed, because nothing uses it any more (2026-11-17)
 - References: Spec NEW-filter-projection_spec.md; NEW-ifilter-refactor; NEW-filter-setup-cache; src/Application/filter_engine/
 
-State confirmed after entry 2026-11-17 — Hash check and design (ece701acfad2)
+State confirmed after entry 2026-11-17 — Implementation and measurement (e3a6bd220905)
 
 ## 2026-11-17 — Hash check and design
 
@@ -29,3 +30,21 @@ State confirmed after entry 2026-11-17 — Hash check and design (ece701acfad2)
 ### Open
 
 - None.
+
+## 2026-11-17 — Implementation and measurement
+
+### Discussed
+
+- Sections 1-6 in order: borrowing `SnvKey` and one interpretation rule (commit 1757b9f); projection and parent index (1f7c0c7); declarations, candidates, wiring (542b44c); measurement and documentation.
+- Verification: `cargo test` passes (249 tests, including the architecture rules); the 45 tests under `tests/filter/` are unchanged; the `moi_matrix` report is identical to the one before the change; new tests cover both interpretation forms, the key, the projection against `annotations_for_occurrence` as oracle, the parent index, the declarations, and the needs.
+- Measurement (throwaway test, not in the repository; generated trio data, 29 annotations per occurrence, read depth + impact + DOM trio with de-novo, release build, 4 cores, best of 3 runs; peak extra memory is the process peak after a reset minus the resident size before, an approximation): 10,000 index variants: 1.33 s to 0.60 s, 364 MB to 110 MB; 50,000 index variants: 8.84 s to 4.23 s, 1668 MB to 418 MB. The number of kept variants is identical before and after (4,250 and 21,250).
+- Breakdown after the change at 50,000 variants: preparation 1.55 s (one pass over all annotation maps), filter passes 0.08 s, trimming the result about 2.4 s. The block-wise filter pass is about 2 percent of the time. These are measurements on generated data on one machine, not production figures.
+- The trimming (`trim_to_occurrences`) copies every record of every surviving variant, including all annotations; it is now the largest part and scales with the number of survivors.
+
+### Decided
+
+- Status set to `Awaiting confirmation`.
+
+### Open
+
+- Whether to add a task for the trimming cost.

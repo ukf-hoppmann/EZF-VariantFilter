@@ -58,7 +58,8 @@ flowchart LR
    dataset and caches the result per session and settings. The filter engine
    builds a list of independent filters from the settings, orders them by cost,
    and runs consecutive per-variant filters in one pass over blocks of
-   candidates; the inheritance filter COMP_HET, which needs the whole set, is
+   candidates. Each filter declares the annotations and parents it reads, so a
+   request prepares only those for the index patient and the selected parents; the inheritance filter COMP_HET, which needs the whole set, is
    its own stage (see the [filter contract](../development/interfaces/filter-contract.md#engine-structure)).
 
 ## Data model
