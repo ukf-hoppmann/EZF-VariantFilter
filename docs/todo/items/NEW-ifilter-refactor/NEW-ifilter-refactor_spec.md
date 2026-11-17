@@ -11,34 +11,80 @@ behind one trait. Behavior and the REST contract stay unchanged.
 
 ## Target design
 
-- `FilterContext` (read-only, built once per run): index patient id,
-  `annotations_by_occurrence`, `patient_snv_index`, and what a filter needs for
-  lookups. No filter rescans the cache.
-- Trait `IFilter`:
-  - `apply(&self, ctx: &FilterContext, set: Vec<ReducedVariant>) -> Vec<ReducedVariant>`
-  - `complexity(&self) -> u32` (low = cheap, runs first).
-- The unit is the candidate set, not the single variant, because MOI (COMP_HET
-  pairs per gene, parent evidence) needs the whole set. Per-variant filters
-  implement `apply` with `retain`.
-- Filter types: `ReadDepthFilter`, `PanelGeneFilter`, `LookupGeneFilter`,
-  `ImpactFilter`, `CustomColumnFilter` (one instance per `CustomFilter`),
-  `MoiFilter`. MOI has the highest complexity and therefore always runs last.
-- `FilterFactory::from_settings(&FilterSettings) -> Vec<Box<dyn IFilter>>`
-  creates only active filters. It runs after validation and replaces
-  add/remove of filters; the payload stays the single source of truth.
-- `FilterMain` sorts the list by `complexity()` (stable) and folds the start
-  set through it. The surviving occurrence ids go to `trim` unchanged.
-- Shared value comparisons stay in `comparators.rs`; MOI/derived rules stay in
-  `Domain::Moi` and `Domain::Derived`.
+### Candidate and context
 
-## Unchanged
+- `Candidate`: a light view of one index variant (occurrence id, variant id,
+  reference to its annotations). Derived values (genes, zygosity, `SnvKey`) are
+  computed on demand by methods, not stored up front, so a variant rejected by
+  a cheap filter costs nothing more.
+- `FilterContext` (read-only, built once per run): index patient id,
+  `annotations_by_occurrence`, `patient_snv_index`, MOI options. No filter
+  rescans the cache.
+
+### Two kinds of filter
+
+- `VariantFilter`: decides one candidate alone, `keep(&self, ctx, &Candidate)
+  -> bool`. Panel genes, lookup genes, read depth, impact, each custom column
+  filter, and MOI for DOM and REC (DOM/REC decide each candidate from its own
+  and its parents' zygosity).
+- `SetFilter`: needs the whole candidate set, `apply(&self, ctx,
+  Vec<Candidate>) -> Vec<Candidate>`. Only COMP_HET today (pairs of
+  heterozygous candidates per gene).
+- `IFilter` is what every filter type implements: `complexity(&self) -> u32`
+  (low = cheap, runs first) and `evaluation(&self) -> Evaluation`, where
+  `Evaluation` is `PerVariant(&dyn VariantFilter)` or `WholeSet(&dyn
+  SetFilter)`.
+
+### Filter types
+
+`ReadDepthFilter`, `PanelGeneFilter`, `LookupGeneFilter`, `ImpactFilter`,
+`CustomColumnFilter` (one instance per `CustomFilter`), `MoiVariantFilter`
+(DOM/REC), `CompHetFilter` (`SetFilter`). Initial complexity values: read depth
+10, panel/lookup genes 20, impact 30, custom column 40, MOI 100. Only their
+order matters; gaps leave room for new filters.
+
+### Factory
+
+`FilterFactory::from_settings(&FilterSettings) -> Vec<Box<dyn IFilter>>`
+creates only active filters, after validation. The payload stays the single
+source of truth; there is no add/remove API. The factory chooses
+`MoiVariantFilter` or `CompHetFilter` from `mode_of_inheritance`.
+
+### Execution and bundling
+
+`FilterMain` sorts the list by `complexity()` (stable) and splits it into
+stages:
+
+- Every maximal run of consecutive `PerVariant` filters is one bundle: one pass
+  over the candidates; each candidate runs through the bundle in complexity
+  order and stops at the first filter that rejects it (short-circuit).
+- Every `WholeSet` filter is its own stage and receives the output of the
+  previous stage.
+- The first bundle reads the index candidates straight from `variant_map`; the
+  complete candidate set is not built first.
+- The surviving occurrence ids go to `trim` unchanged.
+
+The result equals applying every filter one after the other (all filters are
+combined with AND). Bundling only saves intermediate sets and repeated passes.
+It is not expected to change the run time noticeably, because later passes work
+on an already reduced set; no benchmark is required, but a clear slowdown on
+the test fixtures counts as a defect.
+
+### Order invariant
+
+The contract's evaluation order stays: all simple and custom filters run
+before the complex (MOI) filter, and a `SetFilter` sees the set after every
+`PerVariant` filter of lower complexity. A test checks that the factory's
+complexity values keep MOI after all other filters.
+
+### Unchanged
 
 - `run_filter` stays the single entry point with the same signature and
   `FilterResult`; `Api` does not change.
 - Validation stays in `Application/filter_settings.rs` and in the up-front
   checks of `run_filter` (gnomAD, CNV, known patients).
-- AND combination. A later OR extension (`AnyOf(Vec<Box<dyn IFilter>>)`) must
-  fit the trait but is not part of this task.
+- AND combination. A later OR extension (an `AnyOf` filter that holds several
+  filters) must fit the traits but is not part of this task.
 - `Domain` (DTOs, MOI, derived values) does not change.
 
 ## Constraints
@@ -50,17 +96,17 @@ behind one trait. Behavior and the REST contract stay unchanged.
 - R-CONC-5: after 2026-11-24, changes to `Application/filter_engine` need the
   owner's clarification recorded in `TASK-014` or `TASK-016`; implement before
   that date or get the clarification first.
-- Tests live under `tests/` only (skill testing). The refactor itself adds no
-  behavior, so existing tests stay unchanged and must pass before and after.
+- Tests live under `tests/` only (skill testing). The refactor adds no behavior,
+  so the existing tests stay unchanged and must pass before and after.
 
 ## Affected files
 
 - `src/Application/filter_engine/` (`mod.rs`, `simple.rs`, `custom.rs`,
-  `complex.rs`, `trim.rs`, `comparators.rs`; new files for the trait, the
-  context, and the factory).
-- `tests/filter/` (new isolated tests for filters, factory, ordering).
+  `complex.rs`, `trim.rs`, `comparators.rs`; new files for the traits, the
+  candidate and context, the factory, and the stage runner).
+- `tests/filter/` (new isolated tests for filters, factory, ordering, bundling).
 - `docs/development/interfaces/filter-contract.md`, `docs/techdocs/`,
-  `docs/development/interfaces.md` (catalog line for the trait).
+  `docs/development/interfaces.md` (catalog line for the traits).
 
 ## Not in scope
 

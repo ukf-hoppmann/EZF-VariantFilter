@@ -348,6 +348,9 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Goal: The filter engine in `Application/filter_engine` is built from
     independent filters behind one `IFilter` trait, created from the validated
     `FilterSettings` by a factory and run in the order of their complexity.
+    Filters that decide one variant at a time are bundled into a single pass
+    over the candidates; filters that need the whole set (COMP_HET) run as
+    their own stage.
     New filters (for example PublicMaf, gnomAD, CNV) are added as one struct
     plus one factory line, without touching the pipeline. The observable
     behavior of `POST /filterSnvData` does not change.
@@ -357,8 +360,11 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
        sequence in `run_filter` are gone.
     2. A factory builds the filter list from a validated `FilterSettings`;
        inactive filters are not created.
-    3. The engine runs the filters ordered by `complexity()` (stable for equal
-       values), with MOI last, and passes one shared read-only context to each.
+    3. The engine orders the filters by `complexity()` (stable for equal
+       values), runs consecutive per-variant filters in one pass with
+       short-circuit, runs whole-set filters as their own stage, keeps MOI
+       after all simple and custom filters, and passes one shared read-only
+       context to each. The result equals sequential application.
     4. The existing filter tests under `tests/filter/` and the MOI matrix
        functional check give the same results as before the change.
     5. Each filter type has an isolated implementation test; the factory and
