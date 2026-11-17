@@ -77,3 +77,11 @@ test = false
 [[test]]
 name = "filter_engine"
 path = "tests/implementation/unit/filter_engine/main.rs"
+
+[[test]]
+name = "settings"
+path = "tests/implementation/unit/settings.rs"
+
+[[test]]
+name = "settings_file"
+path = "tests/implementation/integration/settings_file.rs"

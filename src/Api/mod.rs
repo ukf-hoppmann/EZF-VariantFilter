@@ -32,7 +32,7 @@ use PluginContracts::ApiContract::{
     post,
 };
 use crate::{
-    Adapters::Reading::Molgen::MolgenSnvSource,
+    Adapters::{ Reading::Molgen::MolgenSnvSource, Settings::FileSettingsSource },
     Application::{
         cache::{ SnvCacheStore, current_cache_response },
         filter_engine::run_filter_with,
@@ -43,6 +43,7 @@ use crate::{
             settings_fingerprint,
         },
         load::load_snvs_with,
+        settings::{ SETTINGS_FILE_NAME, SettingsFileSource },
     },
     Domain::{
         SnvFilter::{ FilterResultResponse, FilterSettings },
@@ -114,6 +115,11 @@ pub(crate) fn manifest() -> PluginManifest {
     ];
 
     manifest
+}
+
+/// The settings file in the plugin's directory (wiring of the `SettingsFileSource` port).
+pub(crate) fn settings_file_source(plugin_directory: std::path::PathBuf) -> Box<dyn SettingsFileSource> {
+    Box::new(FileSettingsSource::new(plugin_directory.join(SETTINGS_FILE_NAME)))
 }
 
 pub(crate) fn handle(

@@ -22,8 +22,8 @@ plugin specification of the backend team is kept as an unchanged copy in
 |---|---|---|
 | Plugin entry | `IPlugin` implementation, owns caches and the database capability, lifecycle callbacks | `src/lib.rs` |
 | Api | Manifest, endpoint dispatch, request validation, mapping of results and errors to SDK responses | `src/Api/` |
-| Application | Load use case with ticket-based publication, SNV and filtered-result caches, filter engine, filter settings | `src/Application/` |
-| Adapters | Molgen database adapter implementing the `SnvLoadSource` port | `src/Adapters/Reading/` |
+| Application | Load use case with ticket-based publication, SNV and filtered-result caches, filter engine, filter settings, plugin settings (environment, settings file, defaults) | `src/Application/` |
+| Adapters | Molgen database adapter implementing the `SnvLoadSource` port; reader of the settings file implementing the `SettingsFileSource` port | `src/Adapters/` |
 | Domain | SNV data model and validation, MOI rules, derived-value resolvers, request/response and filter contract types, the shared error enum `VariantFilterError` | `src/Domain/` |
 | Support | Technical helpers (embedded SQL assets) | `src/Support/` |
 | SQL | Query for the SNV payload | `sql/snv_loaded.sql` |
@@ -80,7 +80,7 @@ All state is in memory and belongs to the plugin instance; there is no
 process-wide state. Both caches are keyed by the opaque `session_id` from
 `PluginPrincipal`, check the owning `user_id`, and are bounded by idle TTL,
 session count, and memory budget (see [configuration](configuration.md)).
-`on_session_closed` clears a session, `on_unload` clears everything. Writes
+The plugin resolves its settings (environment, settings file in the plugin directory, defaults) when the host loads it and rebuilds the caches with the resulting limits. `on_session_closed` clears a session, `on_unload` clears everything. Writes
 to the SNV cache use load tickets with a generation counter, so concurrent or
 stale loads cannot overwrite newer data.
 

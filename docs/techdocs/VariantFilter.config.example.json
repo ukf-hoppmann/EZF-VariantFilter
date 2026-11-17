@@ -1,0 +1,15 @@
+{
+    "filter": {
+        "block_size": 4096
+    },
+    "snv_cache": {
+        "ttl_secs": 1800,
+        "max_sessions": 16,
+        "max_bytes": 268435456
+    },
+    "filtered_cache": {
+        "ttl_secs": 600,
+        "max_sessions": 16,
+        "max_bytes": 134217728
+    }
+}

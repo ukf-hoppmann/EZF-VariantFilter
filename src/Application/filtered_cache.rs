@@ -15,9 +15,9 @@ use std::{
     time::{ Duration, Instant },
 };
 
-const DEFAULT_IDLE_TTL: Duration = Duration::from_secs(10 * 60);
-const DEFAULT_MAX_SESSIONS: usize = 16;
-const DEFAULT_MAX_BYTES: usize = 128 * 1024 * 1024;
+pub const DEFAULT_IDLE_TTL: Duration = Duration::from_secs(10 * 60);
+pub const DEFAULT_MAX_SESSIONS: usize = 16;
+pub const DEFAULT_MAX_BYTES: usize = 128 * 1024 * 1024;
 const RESIDENT_MEMORY_MULTIPLIER: usize = 2;
 const ENTRY_OVERHEAD_BYTES: usize = 2 * 1024;
 

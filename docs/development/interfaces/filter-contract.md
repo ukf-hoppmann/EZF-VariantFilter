@@ -195,10 +195,11 @@ list. `run_filter(dataset, settings)` is the single entry point (default tuning)
 - Complexity values (`filter_engine::complexity`): read depth 10, panel and lookup genes 20,
   impact 30, custom column 40, MOI 100. Only their order matters; MOI stays after all simple and
   custom filters, as required by "Evaluation order".
-- `FilterTuning` (`Application/filter_tuning.rs`) holds the engine settings, read from the
-  environment when a plugin instance is created: `VARIANT_FILTER_FILTER_BLOCK_SIZE` (default
-  4096; missing, empty, invalid, or `0` falls back to the default). See
-  [configuration](../../techdocs/configuration.md).
+- `FilterTuning` (`Application/filter_tuning.rs`) holds the engine settings. The plugin resolves
+  them in `Application/settings.rs` (environment variable, then settings file, then default; see
+  [configuration](../../techdocs/configuration.md)): `filter.block_size` /
+  `VARIANT_FILTER_FILTER_BLOCK_SIZE` (default 4096; missing, empty, invalid, or `0` falls back to
+  the next source). `FilterTuning::DEFAULT` is the fixed default used by `run_filter`.
 - To add a filter: a type that implements `VariantFilter` (or `SetFilter`) and `IFilter`, a
   complexity value, an entry in `FilterFactory::from_settings`, and validation in
   `filter_settings.rs`.
