@@ -307,11 +307,13 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Abbruch-Merker des Hosts während Laden und Filtern regelmäßig
     prüfen; zurückgestellt bis zur Klärung am 24.11.
 
-- `NEW-comp-het-duo-known` **COMP_HET im Duo: Known-Disease-Flag des Elternteils auswerten**
+- `TASK-020` **COMP_HET im Duo: Known-Disease-Flag des Elternteils auswerten**
+  - Uid: 36e3a233-930c-46e9-98f0-c7bb15e42d2a.
   - Type: Task.
   - Parent: `STORY-002`.
   - Required for parent: Yes.
   - Status: Open.
+  - Created: 2026-11-17.
   - Area: VariantFilter / Genetik.
   - Priority: Normal.
   - Dependencies: None.

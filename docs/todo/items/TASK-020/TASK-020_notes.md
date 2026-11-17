@@ -1,4 +1,4 @@
-# NEW-comp-het-duo-known — COMP_HET im Duo: Known-Disease-Flag des Elternteils auswerten
+# TASK-020 — COMP_HET im Duo: Known-Disease-Flag des Elternteils auswerten
 
 ## State
 
