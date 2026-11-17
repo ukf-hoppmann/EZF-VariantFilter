@@ -14,7 +14,7 @@
   - `GET /getSnvCache` is a stopgap and will be removed separately (2026-11-17)
 - References: Spec NEW-filter-result-ids_spec.md; NEW-snv-cache-shared-dataset; NEW-filter-setup-cache; TASK-010; docs/development/architecture.md (R-CACHE-1..3)
 
-State confirmed after entry 2026-11-17 — Decision: ids in the cache, response from the dataset (8f37e1323355)
+State confirmed after entry 2026-11-17 — Time and memory trade-off (measurement) (2cbef77977f6)
 
 ## 2026-11-17 — Origin and first findings
 
@@ -68,3 +68,23 @@ State confirmed after entry 2026-11-17 — Decision: ids in the cache, response 
 ### Open
 
 - Writer form and row order, in the plan.
+
+## 2026-11-17 — Time and memory trade-off (measurement)
+
+### Discussed
+
+- The owner asked for the trade-off between time and memory, not only memory.
+- Measurement on generated trio data (29 annotations per occurrence, filters keep 42 percent of the index variants, release build, one machine, single run per size; JSON size 61 MB at 10,000 and 307 MB at 50,000 index variants). Seconds at 10,000 / 50,000 index variants: copy of the dataset out of the cache 0.25 / 1.13; filter engine 0.25 / 1.49; trimming 0.40 / 2.65; conversion of the trimmed copy to a JSON tree 0.76 / 4.49; tree to bytes 0.25 / 1.65; serialization of the trimmed copy straight to bytes 0.20 / 1.00.
+- Delivery by lookup from ids (annotation part only, the other tables were not measured): one pass over the whole annotation map 0.05 / 0.33 s; with an occurrence-to-annotation index: all survivors 0.017 / 0.10 s, one page of 100 rows 0.0003 / 0.0004 s. The index cost 11 MB (10,000) and 56 MB (50,000), about 5 percent of the dataset (235 MB and 970 MB), and 0.04 / 0.29 s to build.
+- Memory of the trimmed copy: about 100 MB at 10,000 index variants (4,250 survivors), about 24 KB per survivor, extrapolated to about 500 MB at 50,000; ids: 16 bytes per survivor.
+- Reading: the path from a copy takes about 11 s at 50,000 index variants (dataset copy, engine, trimming, tree, bytes; the clone of the trimmed copy into the cache was not measured); the path from ids would take about 3 s (engine, lookup, direct serialization), the last part assumed equal to the measured serialization of the copy. Without the index every page needs the 0.33 s scan, which grows with the dataset; with the index a page is independent of the dataset size.
+- The conversion to a JSON tree (`serde_json::to_value`) is the largest single step in the current path and can be avoided independently of the ids.
+- Caveat: the generated data keep 42 percent of the variants; with a selective filter the copy and the trimming are small and the dataset copy and the tree conversion dominate. The default budget of the filtered-result cache is 128 MiB, which the copy of the 10,000-variant result (about 100 MB) nearly fills.
+
+### Decided
+
+- No change of the decision; the measurement is recorded.
+
+### Open
+
+- None new.
