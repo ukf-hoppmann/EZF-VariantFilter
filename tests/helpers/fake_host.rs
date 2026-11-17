@@ -23,6 +23,17 @@ const PAYLOAD: &str = include_str!("../fixtures/snv_payload_one_patient.json");
 /// The patient contained in the fixture payload.
 pub const PATIENT: Uuid = Uuid::from_u128(1);
 
+thread_local! {
+    /// Payload that the fake database returns on this thread instead of the fixture payload.
+    static PAYLOAD_OVERRIDE: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Makes the fake database of the calling thread return `payload` (the JSON text the Molgen
+/// query would deliver) instead of the fixture payload.
+pub fn set_fake_payload(payload: String) {
+    PAYLOAD_OVERRIDE.with(|cell| *cell.borrow_mut() = Some(payload));
+}
+
 unsafe extern "C" fn log(_level: u8, _message: AbiSlice) {}
 
 unsafe extern "C" fn execute(
@@ -33,7 +44,9 @@ unsafe extern "C" fn execute(
     let row = DatabaseRow {
         columns: vec![DatabaseColumn {
             name: "payload".to_owned(),
-            value: DatabaseValue::Text(PAYLOAD.to_owned()),
+            value: DatabaseValue::Text(
+                PAYLOAD_OVERRIDE.with(|cell| cell.borrow().clone()).unwrap_or_else(|| PAYLOAD.to_owned())
+            ),
         }],
     };
     let response: Result<DatabaseResponse, DatabaseError> =
@@ -115,5 +128,16 @@ pub fn filter(plugin: &dyn IPlugin, user_id: &str, session_id: &str) -> Result<P
         ..Default::default()
     };
     let body = serde_json::to_vec(&settings).expect("body");
+    call(plugin, request("filter-snv-data", PluginHttpMethod::Post, "/filterSnvData", body, user_id, session_id))
+}
+
+pub fn load_patients(plugin: &dyn IPlugin, user_id: &str, session_id: &str, patient_ids: &[Uuid]) -> Result<PluginEndpointResponse, PluginEndpointError> {
+    let body = serde_json::to_vec(&serde_json::json!({ "patient_ids": patient_ids })).expect("body");
+    call(plugin, request("load-snv-data", PluginHttpMethod::Post, "/loadSnvData", body, user_id, session_id))
+}
+
+/// Posts `settings` (the JSON the UI sends) to `/filterSnvData`.
+pub fn filter_with(plugin: &dyn IPlugin, user_id: &str, session_id: &str, settings: &serde_json::Value) -> Result<PluginEndpointResponse, PluginEndpointError> {
+    let body = serde_json::to_vec(settings).expect("body");
     call(plugin, request("filter-snv-data", PluginHttpMethod::Post, "/filterSnvData", body, user_id, session_id))
 }
