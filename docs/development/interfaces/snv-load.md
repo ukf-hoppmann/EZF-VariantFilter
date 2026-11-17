@@ -50,7 +50,7 @@ text is German and for display only; callers use `code`.
 Returns the session's published dataset without touching the database or
 filtering it: `status`, `load_id`, `generation`, `patient_ids`, `created_at`,
 `raw_data`, and the derived `variant_map` of the same generation. Without a
-published dataset the answer is `404 snv_cache_not_found`. This endpoint is
+published dataset the answer is `404 snv_cache_not_found`. The cache hands out its dataset by shared reference (`SnvCacheEntry.dataset` is an `Arc`), so reading copies no data (R-CACHE-2). This endpoint is
 temporary: it serves integration testing and is to be removed once the cache
 is verified independently of the filter endpoint.
 

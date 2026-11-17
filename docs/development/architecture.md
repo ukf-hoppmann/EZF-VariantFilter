@@ -112,8 +112,8 @@ The host may call one plugin instance from several threads at the same time.
   before any change to `Api`, `Application/load*`, or
   `Application/filter_engine` and ask the project owner to resolve it.
 
-- **R-CACHE-1 (MUST, provisional until `NEW-snv-cache-shared-dataset` and
-  `NEW-filter-result-ids` are done; the code deviates until then):** The
+- **R-CACHE-1 (MUST, provisional until `NEW-filter-result-ids` is done; the
+  code deviates until then):** The
   filtered-result cache holds the identity of a filter result only: the ordered
   ids of the surviving occurrences, their count, the load generation of the
   dataset they refer to, the settings fingerprint, and the owner. It holds no
@@ -122,15 +122,15 @@ The host may call one plugin instance from several threads at the same time.
   dataset holds (for example the zygosity) are looked up, not copied into the
   result. Facts the filter derives and the dataset does not hold (for example
   the MOI outcome of a survivor) MAY be stored next to the id.
-- **R-CACHE-2 (MUST, provisional as above):** The SNV cache hands out a dataset
-  by shared reference (`Arc`), never by a deep copy. The lock is held only to
-  clone the reference (R-CONC-1).
-- **R-CACHE-3 (MUST, provisional as above):** A filtered result is valid only
+- **R-CACHE-2 (MUST):** The SNV cache hands out a dataset by shared reference
+  (`Arc`), never by a deep copy. The lock is held only to clone the reference
+  (R-CONC-1).
+  Enforced by: `tests/implementation/unit/snv_cache_sharing.rs`.
+- **R-CACHE-3 (MUST, provisional until `NEW-filter-result-ids` is done):** A filtered result is valid only
   for the load generation it was built from. If the dataset has another
   generation or is gone, the result counts as not found; it is never combined
   with another dataset. The owner checks of R-SEC-3 apply to both caches.
-
-- **R-CACHE-4 (MUST, provisional as above):** The SNV cache is the one place
+- **R-CACHE-4 (MUST, provisional until `NEW-filter-setup-cache` is done):** The SNV cache is the one place
   that holds the loaded data. Lookup data derived from a dataset (for example
   the index from an occurrence to its annotations) belongs to the SNV cache
   entry of that dataset: it is built once per dataset, counted in the cache's
