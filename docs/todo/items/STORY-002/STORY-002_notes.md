@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Filter engine rebuilt as a list of filters (done, awaiting confirmation: `NEW-ifilter-refactor`, `NEW-filter-config-file`, `NEW-filter-projection`). Decision: one main cache holds all data; a filter result is only a list of occurrence ids and the response is read from the main cache by lookup. Tasks for this are planned. (2026-11-17)
-- Next step: `NEW-snv-cache-shared-dataset`, then `NEW-filter-result-ids`, then `NEW-filter-setup-cache`. (2026-11-17)
+- Goal/Status: Filter engine rebuilt as a list of filters, settings file, projection, shared dataset reference, and filtered result as occurrence ids: all five tasks confirmed by the owner on 2026-11-17. Open follow-ups: `NEW-filter-setup-cache`, `NEW-filter-benchmark`, `NEW-filter-parallel`, `NEW-cache-size-estimate`, and the paginated API `TASK-010`. (2026-11-17)
+- Next step: `NEW-filter-setup-cache` (builds the annotation index and the distinct annotation names inside the cache entry); then the paginated API. (2026-11-17)
 - Open:
   - Genes, order of rows, and which derived facts the UI wants per survivor (for example the MOI outcome); decided in the plan of `NEW-filter-result-ids` (2026-11-17)
   - Genlisten comparison and storage form of gene names from 2026-07-27 stays open (2026-07-27)
@@ -14,7 +14,7 @@
   - All active filters are combined with AND; MOI, SNV matching, and the stringent gate as decided on 2026-07-27 (2026-07-27)
 - References: NEW-ifilter-refactor, NEW-filter-config-file, NEW-filter-projection, NEW-snv-cache-shared-dataset, NEW-filter-result-ids, NEW-filter-setup-cache, TASK-010; docs/development/architecture.md (R-CACHE-1..4)
 
-State confirmed after entry 2026-11-17 — One main cache, filtered result as ids (360937dc06e5)
+State confirmed after entry 2026-11-17 — Owner confirmation of the engine and cache tasks (1860b2067729)
 
 ## 2026-07-27 — Filtersemantik
 
@@ -80,3 +80,18 @@ Keine neuen.
 ### Open
 
 - The derived facts the UI wants per survivor; the order of rows.
+
+## 2026-11-17 — Owner confirmation of the engine and cache tasks
+
+### Discussed
+
+- `NEW-ifilter-refactor`, `NEW-filter-config-file`, `NEW-filter-projection`, `NEW-snv-cache-shared-dataset`, and `NEW-filter-result-ids` were implemented, verified (273 tests, the MOI matrix report identical, response content equal to the old trimmed copy), and merged into `main`.
+- Measured on generated trio data, one filter request at 50,000 index variants went from about 13 s and 3.9 GB peak (with the copy of the dataset and the trimmed result) to about 5.5 s and 0.4 GB. The remaining parts are the preparation, the validation scan over all annotations, building the view, and writing the bytes (notes of `NEW-filter-result-ids`).
+
+### Decided
+
+- The owner confirmed the five tasks on 2026-11-17; they are archived as completed.
+
+### Open
+
+- The validation scan over all annotations (own task or part of `NEW-filter-setup-cache`).

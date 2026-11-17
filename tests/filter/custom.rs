@@ -120,7 +120,7 @@ fn a_variant_without_the_column_is_excluded() {
     settings.custom_filters = vec![filter("custom_score", Type::Integer, Op::GreaterOrEqual, vec![Value::Integer(0)])];
     let result = run_filter(&dataset, &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 1);
-    assert!(result.raw_data.analysis_specific_variants.contains_key(&kept_occurrence));
+    assert!(result.occurrence_ids.contains(&kept_occurrence));
 }
 
 #[test]

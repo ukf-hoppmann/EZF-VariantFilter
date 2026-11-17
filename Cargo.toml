@@ -89,3 +89,11 @@ path = "tests/implementation/integration/settings_file.rs"
 [[test]]
 name = "domain_values"
 path = "tests/implementation/unit/domain_values.rs"
+
+[[test]]
+name = "snv_cache_sharing"
+path = "tests/implementation/unit/snv_cache_sharing.rs"
+
+[[test]]
+name = "filter_endpoint_response"
+path = "tests/implementation/integration/filter_endpoint_response.rs"

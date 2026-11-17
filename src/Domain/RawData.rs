@@ -48,7 +48,8 @@ pub enum PatientSex {
     Undefined,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+/// Ordered like a genome listing: 1 to 22, X, Y (the order of the variants below).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum Chromosome {
     #[serde(rename = "1")]
     One,

@@ -25,6 +25,11 @@ dataset avoids repeating the same work on every request.
   the whole annotation map) and the response of `NEW-filter-result-ids` (which reads
   the annotations of the surviving occurrences by lookup).
 
+- The distinct annotation names of the dataset are part of the cached data too. The
+  validation of custom filters and the load response need them; today the validation
+  copies the name of every annotation (2.75 million at 50,000 index variants, 1.25 s)
+  into a set to find about 30 names.
+
 ## Not in scope
 
 Changing filter results, the filtered-result cache, parallelism.

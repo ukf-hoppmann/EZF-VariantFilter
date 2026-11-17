@@ -20,6 +20,20 @@ use VariantFilter::{
     Domain::SnvFilter::FilterSettings,
 };
 
+/// The start positions of the variants the surviving occurrences belong to.
+fn positions_of(dataset: &VariantFilter::Domain::SnvDataset, occurrence_ids: &[uuid::Uuid]) -> BTreeSet<i64> {
+    occurrence_ids
+        .iter()
+        .filter_map(|occurrence_id| dataset.raw_data.analysis_specific_variants.get(occurrence_id))
+        .filter_map(|occurrence| {
+            dataset.raw_data.simple_variants
+                .values()
+                .find(|variant| variant.variant_id == occurrence.variant_id)
+        })
+        .map(|variant| variant.start_position)
+        .collect()
+}
+
 fn paint(code: &str, text: &str) -> String {
     if std::env::var_os("NO_COLOR").is_some() {
         text.to_owned()
@@ -100,10 +114,7 @@ fn which_variants_does_my_filter_keep() {
     let result = run_filter(&family.dataset, &settings).unwrap_or_else(|error|
         panic!("Der Filter lehnt diese Einstellungen ab: {error:?}")
     );
-    let kept: BTreeSet<i64> = result.raw_data.simple_variants
-        .values()
-        .map(|variant| variant.start_position)
-        .collect();
+    let kept = positions_of(&family.dataset, &result.occurrence_ids);
     show_table(&kept, result.kept_variant_count);
 }
 
@@ -139,11 +150,9 @@ fn which_variants_does_my_filter_keep_through_the_endpoints() {
 
     // Beide Wege müssen dasselbe Ergebnis liefern.
     let settings: FilterSettings = serde_json::from_value(json).expect("settings");
-    let direct: BTreeSet<i64> = run_filter(&family.dataset, &settings)
-        .expect("direct run")
-        .raw_data.simple_variants
-        .values()
-        .map(|variant| variant.start_position)
-        .collect();
+    let direct = positions_of(
+        &family.dataset,
+        &run_filter(&family.dataset, &settings).expect("direct run").occurrence_ids
+    );
     assert_eq!(kept, direct, "Endpunkt und direkter Filterlauf liefern verschiedene Varianten");
 }

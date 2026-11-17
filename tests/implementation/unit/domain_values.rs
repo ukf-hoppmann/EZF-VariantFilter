@@ -107,3 +107,20 @@ fn a_key_borrows_the_alleles_of_the_variant() {
     assert_eq!(key.position, 100);
     assert_eq!(key.chromosome, Chromosome::Seven);
 }
+
+#[test]
+fn chromosomes_are_ordered_like_a_genome_listing() {
+    let ordered = [
+        Chromosome::One,
+        Chromosome::Two,
+        Chromosome::Nine,
+        Chromosome::Ten,
+        Chromosome::Twenty,
+        Chromosome::TwentyTwo,
+        Chromosome::X,
+        Chromosome::Y,
+    ];
+    for pair in ordered.windows(2) {
+        assert!(pair[0] < pair[1], "{:?} must come before {:?}", pair[0], pair[1]);
+    }
+}

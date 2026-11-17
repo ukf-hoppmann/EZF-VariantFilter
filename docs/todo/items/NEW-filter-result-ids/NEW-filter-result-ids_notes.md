@@ -2,19 +2,20 @@
 
 ## State
 
-- Goal/Status: Decision made: the filtered result is kept as ordered occurrence ids and the response is read from the cached dataset; the item became the implementation task. Architecture rules R-CACHE-1..3 added (provisional until done). Plan to be approved. (2026-11-17)
-- Next step: Implement `NEW-snv-cache-shared-dataset` first, then plan this task. (2026-11-17)
+- Goal/Status: Implemented and verified; waiting for the owner's confirmation. The filter result is the ordered list of occurrence ids, the filtered-result cache holds only ids, and the response is written from the cached dataset. (2026-11-17)
+- Next step: Owner confirms; then `NEW-filter-setup-cache`. The validation scan over all annotations is now a large part of a request (see the last entry). (2026-11-17)
 - Open:
-  - Whether the response writer is a custom `Serialize` view or an equivalent without an intermediate tree; decided in the plan (2026-11-17)
-  - Order of rows: chromosome, start position, occurrence id proposed (2026-11-17)
+  - Whether to remove the scan for known columns in the validation (own small task or part of `NEW-filter-setup-cache`) (2026-11-17)
+  - Which derived facts the UI wants per survivor (2026-11-17)
 - Decided:
-  - Filtered-result cache holds ids, count, generation, fingerprint, owner; no records (2026-11-17)
-  - The response (later a page) is read from the SNV cache's dataset by lookup; `trim` is removed (2026-11-17)
-  - The SNV cache hands out the dataset by shared reference (own task) (2026-11-17)
+  - Filtered-result cache holds ids, count, generation, fingerprint, owner; no records; checked by an architecture test (R-CACHE-1) (2026-11-17)
+  - The response is written from the SNV cache's dataset by lookup of the ids (`FilterResponseView`); `trim` was removed and moved into the test helpers as an oracle (2026-11-17)
+  - A result of another generation counts as not found (`current_for_generation`, R-CACHE-3) (2026-11-17)
+  - Order of the ids: chromosome (1 to 22, X, Y), start position, occurrence id (2026-11-17)
   - `GET /getSnvCache` is a stopgap and will be removed separately (2026-11-17)
-- References: Spec NEW-filter-result-ids_spec.md; NEW-snv-cache-shared-dataset; NEW-filter-setup-cache; TASK-010; docs/development/architecture.md (R-CACHE-1..3)
+- References: Spec NEW-filter-result-ids_spec.md; NEW-snv-cache-shared-dataset; NEW-filter-setup-cache; TASK-010; docs/development/architecture.md (R-CACHE-1..4)
 
-State confirmed after entry 2026-11-17 — Time and memory trade-off (measurement) (2cbef77977f6)
+State confirmed after entry 2026-11-17 — Implementation, measurement, and a correction (28ce18d50028)
 
 ## 2026-11-17 — Origin and first findings
 
@@ -88,3 +89,39 @@ State confirmed after entry 2026-11-17 — Time and memory trade-off (measuremen
 ### Open
 
 - None new.
+
+## 2026-11-17 — Findings while planning the implementation
+
+### Discussed
+
+- The filtered-result cache is written on every filter request but never read: `Api` calls `FilteredResultCacheStore::publish` only (already noted in the notes of `TASK-017`); `current` is used by tests only. Today every request pays a copy of the result and a JSON serialization of it (`estimate_entry_bytes` serializes the result to count its bytes) for a cache nobody reads yet.
+- The Api builds the response through `serde_json::to_value` (a JSON tree) and then serializes it again; `PluginEndpointResponse::json` accepts any `Serialize` value, so a borrowed view can be written directly.
+- `FilterResultResponse` (Domain) is not referenced by the manifest, only by the response assembly in `Api`.
+- Tests that read `run_filter(...).raw_data`: five assertions in `tests/filter/` and two places in the owner-run functional test `functional_filters`; the moi_matrix check only uses the count.
+- The size estimate of the SNV cache has its own task `NEW-cache-size-estimate`.
+
+### Decided
+
+- As in the spec; the cache estimate for ids is the number of ids times the size of an id plus the fixed parts, without serialization.
+
+### Open
+
+- None new.
+
+## 2026-11-17 — Implementation, measurement, and a correction
+
+### Discussed
+
+- Sections in order, with the first two swapped (the ordered ids before the writer, so the writer could be compared with the existing trimmed copy): ordered ids (`Chromosome` ordering, `FilterResult.occurrence_ids`); `SurvivorsView` / `FilterResponseView` tested against the trimmed copy as oracle; the filtered-result cache entry as ids with `current_for_generation`; the Api handler writes the response from the view, `trim` removed, five assertions in `tests/filter/` and two places in the owner-run functional test now read ids; rules R-CACHE-1 and R-CACHE-3 name their tests; documentation.
+- Verification: `cargo test` passes (273 tests, including the architecture rules); the response through the endpoint equals the oracle on the family data; both owner-run functional tests pass; the `moi_matrix` report is identical to the one before.
+- Measurement of a whole request (generated trio data, 29 annotations per occurrence, release build, one machine, best of 2; filter engine, publication in the filtered-result cache, response bytes; before = the state with the shared dataset reference and the trimmed copy): 10,000 index variants 1.81 s and 795 MB peak extra to 0.82 s and 107 MB; 50,000 index variants 12.96 s and 3,893 MB to 5.54 s and 392 MB. The response is the same size (61 MB and 307 MB). The estimate of about 3 s at 50,000 was too optimistic; it assumed only the lookup and the serialization.
+- Where the 5.5 s go at 50,000 index variants (measured in pieces): `run_filter` 3.0 s, building the view 1.15 s, writing the bytes 1.3 s. Inside `run_filter`: the scan for known columns in the validation 1.25 s, preparation 1.8 s, the filter pass 0.07 s.
+- Correction of an earlier statement: the 2.4 to 2.65 s that were attributed to trimming (notes of 2026-11-17 and the projection task) were the difference between `run_filter` and the engine parts, and therefore contained the validation scan (`known_custom_filter_columns` copies the name of every annotation, 2.75 million, into a set although only 30 names exist, and the set is used only when custom filters are given). Trimming was about 1 s, the scan about 1.25 s. The result of the decision is unaffected, but the order of the remaining costs is: preparation 1.8 s, validation scan 1.25 s, view 1.15 s, writing 1.3 s.
+
+### Decided
+
+- Status set to `Awaiting confirmation`. The validation scan is not changed here.
+
+### Open
+
+- Remove the scan: build the known columns only when custom filters exist and check them by lookup (or cache the distinct annotation names with the dataset, R-CACHE-4); own task or part of `NEW-filter-setup-cache`.

@@ -1,10 +1,12 @@
-use crate::Domain::RawData::{ SimpleVariantRecord, SnvRawData };
+//! Test oracle: the trimmed copy of the dataset that the filter engine returned before the result
+//! became a list of ids. The response written from the ids must have the content of this copy.
+use VariantFilter::Domain::{ SimpleVariantRecord, SnvRawData };
 use std::collections::{ BTreeSet, HashMap };
 use uuid::Uuid;
 
 /// Trims `raw` to the given occurrences and every record they reference, keeping the result
 /// referentially valid (`SnvRawData::validate` still succeeds on it).
-pub(super) fn trim_to_occurrences(
+pub fn trim_to_occurrences(
     raw: &SnvRawData,
     kept_occurrence_ids: &BTreeSet<Uuid>
 ) -> SnvRawData {

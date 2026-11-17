@@ -3,6 +3,9 @@
 #[path = "../../../filter/common.rs"]
 mod common;
 
+#[path = "../../../helpers/trim_oracle.rs"]
+mod trim_oracle;
+
 mod support;
 
 mod factory;
@@ -11,5 +14,6 @@ mod moi;
 mod parents;
 mod pipeline;
 mod projection;
+mod response;
 mod runner;
 mod tuning;

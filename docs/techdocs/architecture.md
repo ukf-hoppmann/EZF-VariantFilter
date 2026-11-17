@@ -55,7 +55,9 @@ flowchart LR
    it to the SNV cache. A failed load leaves the previous dataset untouched.
 2. `GET /getSnvCache`: returns the session's cached dataset.
 3. `POST /filterSnvData`: evaluates `FilterSettings` against the cached
-   dataset and caches the result per session and settings. The filter engine
+   dataset. The result is the ordered list of surviving occurrence ids; it is
+   cached per session and settings (ids only, no records) and the response is
+   written from the cached dataset by these ids. The filter engine
    builds a list of independent filters from the settings, orders them by cost,
    and runs consecutive per-variant filters in one pass over blocks of
    candidates. Each filter declares the annotations and parents it reads, so a
@@ -81,7 +83,7 @@ All state is in memory and belongs to the plugin instance; there is no
 process-wide state. Both caches are keyed by the opaque `session_id` from
 `PluginPrincipal`, check the owning `user_id`, and are bounded by idle TTL,
 session count, and memory budget (see [configuration](configuration.md)).
-The plugin resolves its settings (environment, settings file in the plugin directory, defaults) when the host loads it and rebuilds the caches with the resulting limits. `on_session_closed` clears a session, `on_unload` clears everything. Writes
+The SNV cache hands out a dataset by shared reference (`Arc`), so reading an entry copies no data; a request keeps the data it started with even if a newer load replaces the entry or the entry is evicted meanwhile, and the data is freed when the last request lets go. The plugin resolves its settings (environment, settings file in the plugin directory, defaults) when the host loads it and rebuilds the caches with the resulting limits. `on_session_closed` clears a session, `on_unload` clears everything. Writes
 to the SNV cache use load tickets with a generation counter, so concurrent or
 stale loads cannot overwrite newer data.
 

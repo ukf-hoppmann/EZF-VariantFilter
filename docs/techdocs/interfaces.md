@@ -61,7 +61,7 @@ translates each entry once to status, code, and message; see
   gate, and derived values (read depth, impact severity) are defined in the
   [filter contract](../development/interfaces/filter-contract.md).
 - Input: JSON `FilterSettings`.
-- Output: `200` with the filtered rows.
+- Output: `200` with `kept_variant_count` and `raw_data` (the records of the surviving variants, in the shape of the unfiltered data). The response is written from the cached dataset and the surviving ids.
 - Errors: `400 invalid_filter_settings` when the body is not valid
   `FilterSettings` JSON; `400 invalid_filter_request` for invalid or not
   evaluable settings (including filter families whose source data is not

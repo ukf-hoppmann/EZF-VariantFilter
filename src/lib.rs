@@ -241,7 +241,7 @@ mod instance_state_tests {
                 user_id: user_id.to_owned(),
                 raw_load_generation: 1,
                 settings_fingerprint: "test-settings".to_owned(),
-                raw_data: SnvRawData::default(),
+                occurrence_ids: Vec::new(),
                 kept_variant_count: 0,
                 created_at: crate::Application::filtered_cache::now(),
             })

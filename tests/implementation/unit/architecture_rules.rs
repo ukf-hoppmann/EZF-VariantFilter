@@ -184,6 +184,29 @@ fn error_translation_has_no_catch_all_arm() {
 }
 
 #[test]
+fn the_filtered_result_cache_holds_no_records() {
+    // R-CACHE-1: only ids and identity data; records are read from the SNV cache's dataset.
+    const FORBIDDEN: [&str; 4] = ["SnvRawData", "SnvDataset", "serde_json::Value", "to_value"];
+    let mut violations = Vec::new();
+    let mut found = false;
+    for file in source_files() {
+        if !file.path.ends_with("Application/filtered_cache.rs") {
+            continue;
+        }
+        found = true;
+        for (number, line) in &file.lines {
+            for forbidden in FORBIDDEN {
+                if line.contains(forbidden) {
+                    violations.push(format!("{}:{number}: {forbidden}", file.path.display()));
+                }
+            }
+        }
+    }
+    assert!(found, "Application/filtered_cache.rs must exist");
+    report(&violations, "R-CACHE-1");
+}
+
+#[test]
 fn production_code_does_not_panic() {
     const FORBIDDEN: [&str; 4] = [".unwrap()", "panic!(", "todo!(", "unimplemented!("];
     let mut violations = Vec::new();

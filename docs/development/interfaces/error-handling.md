@@ -57,7 +57,7 @@ the user message may be reworded.
 | `OwnerMismatch` | 403 | `variant_filter_owner_mismatch` | Cached data or a load belongs to another user than the authenticated one |
 | `CacheCapacity` | 503 | `variant_filter_cache_capacity` | A cache is full or an entry exceeds its memory budget |
 | `SnvCacheFailed` | 500 | `variant_filter_cache_failed` | The SNV cache failed internally (lock, sizing, serialization) |
-| `FilteredCacheFailed` | 500 | `variant_filter_result_cache_failed` | The filtered-result cache failed internally (lock, sizing) |
+| `FilteredCacheFailed` | 500 | `variant_filter_result_cache_failed` | The filtered-result cache failed internally (lock) |
 | `LoadFailed` | 500 | `variant_filter_load_failed` | A load attempt failed internally: unknown or replaced load ticket, database or query failure, unreadable payload, inconsistent data model (`SnvModelError` as text in `detail`) |
 | `SnvCacheNotFound` | 404 | `snv_cache_not_found` | The session has no cached SNV data |
 | `InvalidLoadRequest` | 400 | `invalid_snv_request` | The load request body is not valid JSON of the expected shape |
@@ -65,7 +65,7 @@ the user message may be reworded.
 | `DuplicatePatientIds` | 400 | `duplicate_patient_ids` | The load request names a patient more than once |
 | `InvalidFilterRequest` | 400 | `invalid_filter_request` | The filter request cannot be evaluated: invalid settings (`FilterSettingsError` as text in `detail`), a filter needs data that is not loaded (gnomAD, CNV), or the index or a parent patient is not in the cache |
 | `InvalidFilterBody` | 400 | `invalid_filter_settings` | The filter request body is not valid JSON of the expected shape |
-| `ResponseSerializationFailed` | 500 | `variant_filter_response_serialization_failed` | The filtered result could not be serialized into the response |
+| `ResponseSerializationFailed` | 500 | `variant_filter_response_serialization_failed` | The filtered result could not be built from the cached dataset or serialized into the response |
 
 All error enums live in `src/Domain/Error.rs`: `VariantFilterError` and its
 detail enums `FilterSettingsError` and `SnvModelError`. A detail enum carries

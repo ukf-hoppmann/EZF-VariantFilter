@@ -12,7 +12,7 @@ use crate::{
 use chrono::{ NaiveDateTime, Utc };
 use std::{
     collections::HashMap,
-    sync::{ Mutex, MutexGuard },
+    sync::{ Arc, Mutex, MutexGuard },
     time::{ Duration, Instant },
 };
 use uuid::Uuid;
@@ -30,7 +30,10 @@ pub struct SnvCacheEntry {
     pub load_id: Uuid,
     pub generation: u64,
     pub patient_ids: Vec<Uuid>,
-    pub dataset: SnvDataset,
+    /// Shared by every reader (R-CACHE-2): reading an entry copies the reference, never the data.
+    /// The dataset is immutable once published; an evicted or replaced entry stays alive as long
+    /// as a request still holds this reference.
+    pub dataset: Arc<SnvDataset>,
     pub created_at: NaiveDateTime,
 }
 
@@ -290,7 +293,7 @@ impl SnvCacheStore for InMemorySnvCache {
                 load_id: ticket.load_id,
                 generation,
                 patient_ids,
-                dataset,
+                dataset: Arc::new(dataset),
                 created_at: Utc::now().naive_utc(),
             };
             let entry_bytes = self.estimate_entry_bytes(&entry)?;
@@ -391,10 +394,10 @@ pub fn current_cache_response(
                 patient_ids: entry.patient_ids,
                 created_at: entry.created_at.to_string(),
                 raw_data: serde_json
-                    ::to_value(entry.dataset.raw_data)
+                    ::to_value(&entry.dataset.raw_data)
                     .map_err(serialization_failed)?,
                 variant_map: serde_json
-                    ::to_value(entry.dataset.variant_map)
+                    ::to_value(&entry.dataset.variant_map)
                     .map_err(serialization_failed)?,
             })
         })

@@ -1,7 +1,7 @@
 use crate::common::{ FixtureBuilder, minimal_settings };
 use VariantFilter::{
-    Application::filter_engine::run_filter,
-    Domain::Chromosome,
+    Application::filter_engine::{ SurvivorsView, run_filter },
+    Domain::{ Chromosome, SnvRawData },
     Domain::SnvFilter::ModeOfInheritance,
 };
 
@@ -23,8 +23,14 @@ fn dom_index_only_keeps_a_heterozygous_variant() {
 
     let result = run_filter(&dataset, &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 1);
-    assert!(result.raw_data.analysis_specific_variants.contains_key(&occurrence_id));
-    result.raw_data.validate().expect("trimmed result must stay referentially valid");
+    assert!(result.occurrence_ids.contains(&occurrence_id));
+    // The written response (not a trimmed copy any more) must stay referentially valid.
+    let written: SnvRawData = serde_json
+        ::from_value(
+            serde_json::to_value(&SurvivorsView::new(&dataset, &result.occurrence_ids).expect("view")).expect("serializes")
+        )
+        .expect("same shape as SnvRawData");
+    written.validate().expect("the written result must stay referentially valid");
 }
 
 #[test]
@@ -162,8 +168,8 @@ fn comp_het_index_only_keeps_both_variants_of_a_matching_pair() {
 
     let result = run_filter(&dataset, &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 2);
-    assert!(result.raw_data.analysis_specific_variants.contains_key(&occurrence_a));
-    assert!(result.raw_data.analysis_specific_variants.contains_key(&occurrence_b));
+    assert!(result.occurrence_ids.contains(&occurrence_a));
+    assert!(result.occurrence_ids.contains(&occurrence_b));
 }
 
 #[test]
