@@ -3,7 +3,7 @@
 ## State
 
 - Goal/Status: Implemented and verified; waiting for the owner's confirmation. A filter request prepares only the declared annotations for the index candidates and the declared parents; results are unchanged. (2026-11-17)
-- Next step: Owner confirms; then `NEW-filter-setup-cache`. The measurement shows that the result trimming (`trim`) is now the largest part and not yet covered by a task. (2026-11-17)
+- Next step: Owner confirms; then `NEW-filter-setup-cache`. The measurement showed that building the result and the validation scan were the largest parts (corrected on 2026-11-17, see the last entry). (2026-11-17)
 - Open:
   - Whether to add a task for the cost of trimming the result (2026-11-17)
 - Decided:
@@ -13,7 +13,7 @@
   - `SnvRawData::annotations_by_occurrence` was removed, because nothing uses it any more (2026-11-17)
 - References: Spec NEW-filter-projection_spec.md; NEW-ifilter-refactor; NEW-filter-setup-cache; src/Application/filter_engine/
 
-State confirmed after entry 2026-11-17 — Implementation and measurement (e3a6bd220905)
+State confirmed after entry 2026-11-17 — Correction of the breakdown (0f2a2acd887c)
 
 ## 2026-11-17 — Hash check and design
 
@@ -48,3 +48,17 @@ State confirmed after entry 2026-11-17 — Implementation and measurement (e3a6b
 ### Open
 
 - Whether to add a task for the trimming cost.
+
+## 2026-11-17 — Correction of the breakdown
+
+### Discussed
+
+- The breakdown after the change (preparation 1.55 s, filter passes 0.08 s, trimming about 2.4 s at 50,000 index variants) attributed the whole difference between `run_filter` and the engine parts to trimming. It also contained the scan for known columns in the validation (about 1.25 s); trimming was about 1 s. See the notes of `NEW-filter-result-ids`. The measured totals (1.33 s to 0.60 s and 8.84 s to 4.23 s) are unaffected.
+
+### Decided
+
+- Correction recorded; no change of the task.
+
+### Open
+
+- None.
