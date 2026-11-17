@@ -508,34 +508,71 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: One configuration file for the plugin settings, with environment
     variables as overrides and a log line showing what is in effect.
 
-- `NEW-filter-result-cost` **Analyze the cost of building and delivering the filtered result**
+- `NEW-snv-cache-shared-dataset` **The SNV cache hands out the dataset by shared reference**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Open.
+  - Area: VariantFilter / Cache.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: Reading the SNV cache no longer deep-copies the whole dataset.
+    `SnvCacheStore::current` returns the entry with the dataset behind a
+    shared reference (`Arc`), so a filter request costs no copy of the
+    dataset, and the lock is held only to clone that reference (R-CONC-1,
+    R-CACHE-2). Behavior and responses do not change.
+  - Completion criteria: 1. The dataset of a cache entry is held in an `Arc`;
+       `current` clones the reference, not the data, while the lock is held
+       (R-CACHE-2).
+    2. A test shows that two reads of the same entry share one dataset (same
+       allocation) and that publishing a new load does not change a dataset
+       that a running request still holds.
+    3. All existing tests give the same results; the cache size estimate and
+       the eviction rules do not change.
+    4. The measurement of the copy (10,000 index variants: 0.25 s and 231 MB;
+       50,000: 1.13 s and 963 MB on generated data) is repeated and the result
+       is recorded.
+    5. The technical docs and the interface docs describe the shared
+       reference.
+  - Summary: Every filter request currently copies the whole cached dataset,
+    and does so while holding the cache lock. This task removes that copy.
+
+- `NEW-filter-result-ids` **Keep the filtered result as surviving occurrence ids and read the response from the cached dataset**
   - Type: Task.
   - Parent: `STORY-002`.
   - Required for parent: No.
   - Status: Open.
   - Area: VariantFilter / Filter engine.
-  - Priority: Normal.
-  - Dependencies: None.
-  - Goal: It is clear what the plugin does with the variants that survive a
-    filter request (trimming, caching, serialization), how much time and
-    memory that takes, what a change would gain, and how it would be done. The
-    owner decides on the basis of this analysis; implementation tasks follow
-    from the decision.
-  - Completion criteria: 1. The spec describes exactly what happens from the
-       cached dataset to the response of a filter request (every copy and
-       conversion, including the copy of the whole dataset out of the SNV
-       cache and the copies of the surviving variants), and why each step
-       exists.
-    2. The cost of each step is measured on generated data (time and extra
-       memory at several sizes) and recorded in the notes; the benchmark of
-       `NEW-filter-benchmark` is used if it exists by then.
-    3. At least three ways to reduce the cost are described with their gain,
-       their risk, and what they change for the REST response and the
-       filtered-result cache; one is recommended.
-    4. The relation to the paginated filter API (`TASK-010`) is stated.
-    5. The owner's decision is recorded and the implementation is proposed as
-       new items; no production code changes in this task.
-  - Summary: First findings show that building and delivering the result is
-    now the largest part of a filter request on generated data. This task
-    explains what happens, what a change would gain, and how to do it, before
-    anything is changed.
+  - Priority: Important.
+  - Dependencies: `NEW-snv-cache-shared-dataset`.
+  - Goal: A filter run returns only the ordered ids of the surviving
+    occurrences. The filtered-result cache keeps these ids (with the load
+    generation, the settings fingerprint, and the owner) and acts as a lookup:
+    the response, or later a page of it (`TASK-010`), is read from the SNV
+    cache's dataset by these ids. The trimmed copy of the data
+    (`trim_to_occurrences`), its clone for the cache, and the intermediate JSON
+    tree disappear. The REST response keeps its shape (R-CACHE-1, R-CACHE-3).
+  - Completion criteria: 1. `run_filter` returns the surviving occurrence ids
+       in a defined, deterministic order (for pagination); `trim` is removed.
+    2. The filtered-result cache entry holds only identity data (ids, count,
+       generation, fingerprint, owner) and no `SnvRawData` (R-CACHE-1).
+    3. The response is written from the cached dataset by lookup of the ids,
+       with the same JSON shape as today, without an intermediate `SnvRawData`
+       or `serde_json::Value`.
+    4. A filtered result whose generation differs from the current dataset, or
+       whose dataset is gone, counts as not found; the owner checks stay
+       (R-CACHE-3, R-SEC-3).
+    5. The annotations of the surviving occurrences are found without a pass
+       over the whole annotation map once an occurrence-to-annotation index
+       exists (`NEW-filter-setup-cache`); until then at most one such pass,
+       stated in the plan.
+    6. The existing filter and endpoint tests give the same response content on
+       their fixtures; new tests cover the ids, the order, the generation
+       check, and the response built from ids.
+    7. Time and memory of a request are measured before and after on generated
+       data and recorded.
+    8. The filter contract, the technical docs, and the interface docs describe
+       the new structure.
+  - Summary: Instead of copying the surviving variants twice, the filter keeps
+    only their ids; the cache is a lookup into the cached dataset. This saves
+    the trimming and the copies and is the basis for pagination.

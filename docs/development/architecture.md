@@ -112,6 +112,21 @@ The host may call one plugin instance from several threads at the same time.
   before any change to `Api`, `Application/load*`, or
   `Application/filter_engine` and ask the project owner to resolve it.
 
+- **R-CACHE-1 (MUST, provisional until `NEW-snv-cache-shared-dataset` and
+  `NEW-filter-result-ids` are done; the code deviates until then):** The
+  filtered-result cache holds the identity of a filter result only: the ordered
+  ids of the surviving occurrences, their count, the load generation of the
+  dataset they refer to, the settings fingerprint, and the owner. It holds no
+  copy of data records (no `SnvRawData`, no JSON tree). A response or a page of
+  it is built from the SNV cache's dataset by lookup of these ids.
+- **R-CACHE-2 (MUST, provisional as above):** The SNV cache hands out a dataset
+  by shared reference (`Arc`), never by a deep copy. The lock is held only to
+  clone the reference (R-CONC-1).
+- **R-CACHE-3 (MUST, provisional as above):** A filtered result is valid only
+  for the load generation it was built from. If the dataset has another
+  generation or is gone, the result counts as not found; it is never combined
+  with another dataset. The owner checks of R-SEC-3 apply to both caches.
+
 ### 5. Error handling
 
 - **R-ERR-1 (MUST):** Every failure of this plugin is named by an entry of

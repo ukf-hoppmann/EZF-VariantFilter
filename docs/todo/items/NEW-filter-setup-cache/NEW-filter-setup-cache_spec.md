@@ -20,6 +20,11 @@ dataset avoids repeating the same work on every request.
   index candidate list and the parent lookup), not annotation columns that
   depend on the active filters unless the plan shows they are shared.
 
+- An index from an occurrence to its annotation ids is part of the cached data. It
+  serves the annotation projection of a filter run (which today needs one pass over
+  the whole annotation map) and the response of `NEW-filter-result-ids` (which reads
+  the annotations of the surviving occurrences by lookup).
+
 ## Not in scope
 
 Changing filter results, the filtered-result cache, parallelism.
