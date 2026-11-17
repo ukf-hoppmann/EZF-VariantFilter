@@ -29,6 +29,7 @@ mod filter;
 mod parents;
 mod prepared;
 mod projection;
+mod response;
 mod runner;
 mod custom;
 mod simple;
@@ -50,6 +51,7 @@ pub use custom::CustomColumnFilter;
 pub use parents::ParentIndex;
 pub use prepared::PreparedDataset;
 pub use projection::{ AnnotationProjection, ProjectedValue };
+pub use response::{ FilterResponseView, SurvivorsView };
 pub use runner::FilterMain;
 pub use simple::{ ImpactFilter, LookupGeneFilter, PanelGeneFilter, ReadDepthFilter };
 
