@@ -12,6 +12,12 @@ would gain, and how it would be done.
 
 From reading the code:
 
+0. `SnvCacheStore::current` returns the cache entry by value
+   (`state.current.clone()`), so every filter request (and every
+   `GET /getSnvCache`) first deep-copies the whole cached `SnvDataset`.
+   Measured on generated trio data: 10,000 index variants 0.25 s and 231 MB;
+   50,000 index variants 1.13 s and 963 MB, held for the whole request.
+
 1. `trim::trim_to_occurrences` builds a new `SnvRawData` that holds the
    surviving occurrences and every record they reference: variants, analyses,
    sequences, samples, patients, and all annotations of the survivors. Every
@@ -24,8 +30,10 @@ From reading the code:
 4. `PluginEndpointResponse::json` serializes the response to bytes, a fourth
    representation.
 
-So a filter request holds the same survivors up to four times, and the
-response always carries the full records of all survivors.
+So a filter request holds the whole dataset once more, and the survivors up
+to four times, and the response always carries the full records of all
+survivors. The filtered-result cache keeps a complete copy of the survivors,
+although the cached dataset already holds the same records.
 
 ## Questions to answer
 
@@ -39,6 +47,14 @@ response always carries the full records of all survivors.
 
 ## Ways to evaluate (not decided)
 
+- Idea of the owner, likely the largest gain: the filter only decides which
+  occurrences survive. The filtered-result cache keeps the surviving occurrence
+  ids (and the generation of the dataset they belong to), and the response (or
+  a page of it) is read straight from the cached dataset. This needs the SNV
+  cache to hand out the dataset by shared reference (`Arc`) instead of a copy.
+  To check: invalidation when the dataset is replaced or evicted (the entry
+  already stores the load generation), the user and session checks
+  (`R-SEC-3`), and the ordering of the rows for pagination.
 - Share instead of copy: keep the trimmed data in a shared reference (`Arc`)
   so the cache and the response use the same copy.
 - Serialize straight from a borrowed view of the survivors, without the

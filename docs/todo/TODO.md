@@ -521,9 +521,11 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     memory that takes, what a change would gain, and how it would be done. The
     owner decides on the basis of this analysis; implementation tasks follow
     from the decision.
-  - Completion criteria: 1. The spec describes exactly what happens to the
-       surviving variants from the end of the filter pass to the response
-       (every copy and conversion), and why each step exists.
+  - Completion criteria: 1. The spec describes exactly what happens from the
+       cached dataset to the response of a filter request (every copy and
+       conversion, including the copy of the whole dataset out of the SNV
+       cache and the copies of the surviving variants), and why each step
+       exists.
     2. The cost of each step is measured on generated data (time and extra
        memory at several sizes) and recorded in the notes; the benchmark of
        `NEW-filter-benchmark` is used if it exists by then.
