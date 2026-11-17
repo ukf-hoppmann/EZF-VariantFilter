@@ -13,11 +13,12 @@
   - Traits are `Send + Sync`, the pass works on chunks on one thread; parallel run is `NEW-filter-parallel` (2026-11-17)
   - Split: `NEW-filter-benchmark`, `NEW-filter-projection`, `NEW-filter-setup-cache`, `NEW-filter-parallel`; the setup is built on the first filter request (2026-11-17)
   - Block size 4096 as default, thread count default 1, both as environment settings in `FilterTuning` (like `CachePolicy`); the block size comes with this task, the thread count with `NEW-filter-parallel` (2026-11-17)
+  - Settings file with environment overrides (variant C) is the separate task `NEW-filter-config-file`; the environment is the only source until then (2026-11-17)
   - No real data to measure; benchmark uses generated trio data (2026-11-17)
   - Factory builds the list from the validated `FilterSettings`; behavior, REST contract, and validation unchanged (2026-11-17)
-- References: Spec NEW-ifilter-refactor_spec.md; STORY-002, TASK-009, TASK-016; NEW-filter-benchmark, NEW-filter-projection, NEW-filter-setup-cache, NEW-filter-parallel
+- References: Spec NEW-ifilter-refactor_spec.md; STORY-002, TASK-009, TASK-016; NEW-filter-benchmark, NEW-filter-projection, NEW-filter-setup-cache, NEW-filter-parallel, NEW-filter-config-file
 
-State confirmed after entry 2026-11-17 — Block size and configuration (e18d20f398e0)
+State confirmed after entry 2026-11-17 — Settings in a file (6ddcc24c928c)
 
 ## 2026-11-17 — Choice of structure
 
@@ -104,6 +105,21 @@ State confirmed after entry 2026-11-17 — Block size and configuration (e18d20f
 
 - Block size and thread count become environment settings in a `FilterTuning` structure next to the cache policy: `VARIANT_FILTER_FILTER_BLOCK_SIZE` (default 4096) with this task, `VARIANT_FILTER_FILTER_THREADS` (default 1) with `NEW-filter-parallel`. Invalid or `0` values fall back to the default.
 - `run_filter` keeps its signature (defaults); `run_filter_with` takes the tuning.
+
+### Open
+
+- None new; CNV hook remains.
+
+## 2026-11-17 — Settings in a file
+
+### Discussed
+
+- Owner wants to see the settings in a file instead of exporting variables. Options: A load an environment file in the service (no code change, operations side), B a plugin file, C a plugin file with environment variables as overrides and a log of the effective values.
+- The plugin only receives the database capability from the host; whether it can learn its own directory is unverified (the DB plugin docs mention it for their `config.json`). R-EXT-2/3 forbid rebuilding host functions.
+
+### Decided
+
+- Variant C as its own task `NEW-filter-config-file`, which first verifies the plugin-directory question. This task stays with environment variables.
 
 ### Open
 

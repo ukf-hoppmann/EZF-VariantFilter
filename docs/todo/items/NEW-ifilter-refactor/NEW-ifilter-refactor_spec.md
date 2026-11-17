@@ -121,6 +121,8 @@ filter settings follow the same pattern:
   (R-CONC-3).
 - The thread count setting `VARIANT_FILTER_FILTER_THREADS` is added by
   `NEW-filter-parallel`; it has no effect before.
+- A configuration file with the environment variables as overrides follows in
+  `NEW-filter-config-file`; until then the environment is the only source.
 
 ## Constraints
 

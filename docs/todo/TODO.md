@@ -475,3 +475,34 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
        if `TASK-016` has defined the check.
   - Summary: Use several processor cores for the filter pass once the data
     sizes call for it.
+
+- `NEW-filter-config-file` **Read the plugin settings from a configuration file**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Open.
+  - Area: VariantFilter / Configuration.
+  - Priority: Normal.
+  - Dependencies: `NEW-ifilter-refactor`.
+  - Goal: The settings of the plugin (filter block size, thread count, and the
+    cache limits) can be set in one configuration file, so the operator sees
+    in one place what is configured. Environment variables stay as overrides,
+    and the effective values are written to the log when the plugin loads.
+  - Completion criteria: 1. It is verified (read-only, in the SDK) how the
+       plugin finds its own directory. If the SDK offers no way, work stops and
+       the owner decides (R-EXT-3).
+    2. A plugin-specific file is read once when a plugin instance is created;
+       the order is environment variable, then file, then default. Without a
+       file the behavior is the same as today.
+    3. Missing, empty, invalid, or `0` values are ignored with a log warning
+       and the default applies; a file that cannot be parsed is ignored as a
+       whole with a log warning.
+    4. The effective values are logged once per plugin instance at load,
+       without any patient data or secrets.
+    5. File reading lives in an adapter; the settings types stay in
+       `Application`; tests cover the order, invalid values, and a missing
+       file.
+    6. `docs/techdocs/configuration.md` lists every setting with file key,
+       environment variable, default, and effect, and an example file exists.
+  - Summary: One configuration file for the plugin settings, with environment
+    variables as overrides and a log line showing what is in effect.
