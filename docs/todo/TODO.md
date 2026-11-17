@@ -507,3 +507,33 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
        environment variable, default, and effect, and an example file exists.
   - Summary: One configuration file for the plugin settings, with environment
     variables as overrides and a log line showing what is in effect.
+
+- `NEW-filter-result-cost` **Analyze the cost of building and delivering the filtered result**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Open.
+  - Area: VariantFilter / Filter engine.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: It is clear what the plugin does with the variants that survive a
+    filter request (trimming, caching, serialization), how much time and
+    memory that takes, what a change would gain, and how it would be done. The
+    owner decides on the basis of this analysis; implementation tasks follow
+    from the decision.
+  - Completion criteria: 1. The spec describes exactly what happens to the
+       surviving variants from the end of the filter pass to the response
+       (every copy and conversion), and why each step exists.
+    2. The cost of each step is measured on generated data (time and extra
+       memory at several sizes) and recorded in the notes; the benchmark of
+       `NEW-filter-benchmark` is used if it exists by then.
+    3. At least three ways to reduce the cost are described with their gain,
+       their risk, and what they change for the REST response and the
+       filtered-result cache; one is recommended.
+    4. The relation to the paginated filter API (`TASK-010`) is stated.
+    5. The owner's decision is recorded and the implementation is proposed as
+       new items; no production code changes in this task.
+  - Summary: First findings show that building and delivering the result is
+    now the largest part of a filter request on generated data. This task
+    explains what happens, what a change would gain, and how to do it, before
+    anything is changed.
