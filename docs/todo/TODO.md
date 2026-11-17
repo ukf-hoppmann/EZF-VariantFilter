@@ -336,3 +336,36 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Ein Filterfehler bei COMP_HET im Duo: Das Flag „Erkrankung des
     Elternteils bekannt“ wird dort bisher ignoriert, sodass Paare behalten
     werden, die laut Vertrag verworfen werden müssen.
+
+- `NEW-ifilter-refactor` **Restructure the filter engine around an IFilter trait**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Open.
+  - Area: VariantFilter / Filter engine.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: The filter engine in `Application/filter_engine` is built from
+    independent filters behind one `IFilter` trait, created from the validated
+    `FilterSettings` by a factory and run in the order of their complexity.
+    New filters (for example PublicMaf, gnomAD, CNV) are added as one struct
+    plus one factory line, without touching the pipeline. The observable
+    behavior of `POST /filterSnvData` does not change.
+  - Completion criteria: 1. Every existing filter (panel genes, lookup genes,
+       read depth, impact, each custom filter, MOI) is its own type that
+       implements `IFilter`; `passes_simple_filters` and the fixed call
+       sequence in `run_filter` are gone.
+    2. A factory builds the filter list from a validated `FilterSettings`;
+       inactive filters are not created.
+    3. The engine runs the filters ordered by `complexity()` (stable for equal
+       values), with MOI last, and passes one shared read-only context to each.
+    4. The existing filter tests under `tests/filter/` and the MOI matrix
+       functional check give the same results as before the change.
+    5. Each filter type has an isolated implementation test; the factory and
+       the ordering have their own tests.
+    6. `docs/development/interfaces/filter-contract.md`, the techdocs, and
+       the interface docs describe the new structure.
+    7. `cargo build` and `cargo test` pass.
+  - Summary: Planned refactoring of the filter engine from a fixed function
+    pipeline to a list of pluggable filters, so that upcoming filters can be
+    added without changing the pipeline.
