@@ -72,6 +72,10 @@ impl IFilter for RecordingFilter {
     fn evaluation(&self) -> Evaluation<'_> {
         Evaluation::PerVariant(self)
     }
+
+    fn required_annotations(&self) -> Vec<&str> {
+        Vec::new()
+    }
 }
 
 /// A whole-set filter that keeps the `limit` candidates with the lowest positions and records
@@ -98,5 +102,9 @@ impl IFilter for LowestPositionsFilter {
 
     fn evaluation(&self) -> Evaluation<'_> {
         Evaluation::WholeSet(self)
+    }
+
+    fn required_annotations(&self) -> Vec<&str> {
+        Vec::new()
     }
 }

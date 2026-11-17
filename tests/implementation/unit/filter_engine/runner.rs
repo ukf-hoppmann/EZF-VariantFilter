@@ -16,10 +16,10 @@ fn run(
     count: i64
 ) -> BTreeSet<i64> {
     let (dataset, index_id) = dataset_with_positions(count);
-    let prepared = PreparedDataset::new(&dataset);
-    let ctx = prepared.context(index_id);
     let main = FilterMain::new(filters, &tuning(block_size));
-    main.run(&ctx, prepared.index_candidates(&index_id))
+    let prepared = PreparedDataset::new(&dataset, index_id, &main.needs());
+    let ctx = prepared.context();
+    main.run(&ctx, prepared.index_candidates())
         .iter()
         .map(|candidate: &Candidate<'_>| position(candidate))
         .collect()

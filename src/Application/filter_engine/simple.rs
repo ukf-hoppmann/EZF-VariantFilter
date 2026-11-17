@@ -3,7 +3,7 @@ use crate::Domain::{
     Derived::{ resolve_impact_severity, resolve_read_depth },
 };
 use super::{
-    comparators::{ NumberOp, compare_number, is_one_of, list_intersects_text },
+    comparators::{ NumberOp, any_in_text, compare_number, is_one_of },
     filter::{ Candidate, Evaluation, FilterContext, IFilter, VariantFilter, complexity },
 };
 
@@ -36,6 +36,10 @@ impl IFilter for ReadDepthFilter {
         complexity::READ_DEPTH
     }
 
+    fn required_annotations(&self) -> Vec<&str> {
+        vec!["t_ref_count", "t_alt_count", "n_ref_count", "n_alt_count"]
+    }
+
     fn evaluation(&self) -> Evaluation<'_> {
         Evaluation::PerVariant(self)
     }
@@ -54,13 +58,17 @@ impl PanelGeneFilter {
 
 impl VariantFilter for PanelGeneFilter {
     fn keep(&self, _ctx: &FilterContext<'_>, candidate: &Candidate<'_>) -> bool {
-        list_intersects_text(&candidate.genes(), &self.genes)
+        any_in_text(candidate.genes(), &self.genes)
     }
 }
 
 impl IFilter for PanelGeneFilter {
     fn complexity(&self) -> u32 {
         complexity::PANEL_GENES
+    }
+
+    fn required_annotations(&self) -> Vec<&str> {
+        vec!["hugo_symbol"]
     }
 
     fn evaluation(&self) -> Evaluation<'_> {
@@ -81,13 +89,17 @@ impl LookupGeneFilter {
 
 impl VariantFilter for LookupGeneFilter {
     fn keep(&self, _ctx: &FilterContext<'_>, candidate: &Candidate<'_>) -> bool {
-        list_intersects_text(&candidate.genes(), &self.genes)
+        any_in_text(candidate.genes(), &self.genes)
     }
 }
 
 impl IFilter for LookupGeneFilter {
     fn complexity(&self) -> u32 {
         complexity::LOOKUP_GENES
+    }
+
+    fn required_annotations(&self) -> Vec<&str> {
+        vec!["hugo_symbol"]
     }
 
     fn evaluation(&self) -> Evaluation<'_> {
@@ -118,6 +130,10 @@ impl VariantFilter for ImpactFilter {
 impl IFilter for ImpactFilter {
     fn complexity(&self) -> u32 {
         complexity::IMPACT
+    }
+
+    fn required_annotations(&self) -> Vec<&str> {
+        vec!["sequence_ontology"]
     }
 
     fn evaluation(&self) -> Evaluation<'_> {

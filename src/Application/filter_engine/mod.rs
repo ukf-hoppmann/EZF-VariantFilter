@@ -21,7 +21,6 @@
 /// 4. `trim` turns the surviving occurrence ids into a trimmed, still-referentially-valid
 ///    subset of the original `SnvRawData`.
 pub mod comparators;
-mod annotation_access;
 mod complex;
 mod factory;
 mod filter;
@@ -34,7 +33,16 @@ mod simple;
 mod trim;
 
 pub use factory::FilterFactory;
-pub use filter::{ Candidate, Evaluation, FilterContext, IFilter, SetFilter, VariantFilter, complexity };
+pub use filter::{
+    Candidate,
+    Evaluation,
+    FilterContext,
+    FilterNeeds,
+    IFilter,
+    SetFilter,
+    VariantFilter,
+    complexity,
+};
 pub use complex::{ CompHetFilter, MoiVariantFilter };
 pub use custom::CustomColumnFilter;
 pub use parents::ParentIndex;
@@ -113,13 +121,12 @@ pub fn run_filter_with(
         });
     }
 
-    let prepared = PreparedDataset::new(dataset);
-    let ctx = prepared.context(settings.index_uuid);
     let filters = FilterFactory::from_settings(settings);
-    let survivors = FilterMain::new(filters, tuning).run(
-        &ctx,
-        prepared.index_candidates(&settings.index_uuid)
-    );
+    let main = FilterMain::new(filters, tuning);
+    let needs = main.needs();
+    let prepared = PreparedDataset::new(dataset, settings.index_uuid, &needs);
+    let ctx = prepared.context();
+    let survivors = main.run(&ctx, prepared.index_candidates());
 
     let kept_occurrence_ids: BTreeSet<Uuid> = survivors
         .iter()

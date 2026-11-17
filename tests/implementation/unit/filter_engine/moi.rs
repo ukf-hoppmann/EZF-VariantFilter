@@ -7,6 +7,7 @@ use VariantFilter::{
         Candidate,
         CompHetFilter,
         Evaluation,
+        FilterNeeds,
         IFilter,
         MoiVariantFilter,
         PreparedDataset,
@@ -38,9 +39,10 @@ fn family(index_zygosity: &str, father_zygosity: Option<&str>, gene: &str) -> (S
 }
 
 fn keeps(filter: &MoiVariantFilter, dataset: &SnvDataset, index_id: Uuid) -> bool {
-    let prepared = PreparedDataset::new(dataset);
-    let ctx = prepared.context(index_id);
-    let candidate = prepared.index_candidates(&index_id).next().expect("one index variant");
+    let needs = FilterNeeds::of([filter as &dyn IFilter]);
+    let prepared = PreparedDataset::new(dataset, index_id, &needs);
+    let ctx = prepared.context();
+    let candidate = prepared.index_candidates().next().expect("one index variant");
     filter.keep(&ctx, &candidate)
 }
 
@@ -132,10 +134,11 @@ mod comp_het {
     }
 
     fn kept_positions(dataset: &SnvDataset, index_id: Uuid) -> Vec<i64> {
-        let prepared = PreparedDataset::new(dataset);
-        let ctx = prepared.context(index_id);
-        let set: Vec<Candidate<'_>> = prepared.index_candidates(&index_id).collect();
         let filter = CompHetFilter::new(&params(None, false, false));
+        let needs = FilterNeeds::of([&filter as &dyn IFilter]);
+        let prepared = PreparedDataset::new(dataset, index_id, &needs);
+        let ctx = prepared.context();
+        let set: Vec<Candidate<'_>> = prepared.index_candidates().collect();
         let mut positions: Vec<i64> = filter
             .apply(&ctx, set)
             .iter()
@@ -170,4 +173,24 @@ mod comp_het {
         );
         assert_eq!(kept_positions(&dataset, index_id), vec![100, 200]);
     }
+}
+
+#[test]
+fn the_moi_filters_declare_zygosity_genes_and_their_parents() {
+    let father = Uuid::from_u128(1);
+    let mother = Uuid::from_u128(2);
+    let mut settings = minimal_settings(Uuid::nil());
+    settings.complex_filter_parameter.paternal_uuid = Some(father);
+    settings.complex_filter_parameter.maternal_uuid = Some(mother);
+    let parameter = settings.complex_filter_parameter;
+
+    let dom = MoiVariantFilter::dom(&parameter);
+    let comp_het = CompHetFilter::new(&parameter);
+    for filter in [&dom as &dyn IFilter, &comp_het as &dyn IFilter] {
+        let mut names = filter.required_annotations();
+        names.sort_unstable();
+        assert_eq!(names, vec!["hugo_symbol", "zygosity"]);
+        assert_eq!(filter.required_patients(), vec![father, mother]);
+    }
+    assert!(MoiVariantFilter::dom(&params(None, false, false)).required_patients().is_empty());
 }

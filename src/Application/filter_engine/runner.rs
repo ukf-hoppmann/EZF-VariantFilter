@@ -4,7 +4,15 @@
 //! The result equals applying every filter one after the other (all filters are combined with
 //! AND). The per-variant pass works on blocks of candidates, one block after the other on a
 //! single thread; the result does not depend on the block size.
-use super::filter::{ Candidate, Evaluation, FilterContext, IFilter, SetFilter, VariantFilter };
+use super::filter::{
+    Candidate,
+    Evaluation,
+    FilterContext,
+    FilterNeeds,
+    IFilter,
+    SetFilter,
+    VariantFilter,
+};
 use crate::Application::filter_tuning::FilterTuning;
 
 enum Stage<'f> {
@@ -27,6 +35,11 @@ impl FilterMain {
 
     pub fn filter_count(&self) -> usize {
         self.filters.len()
+    }
+
+    /// The annotation names and patients all filters of the list read.
+    pub fn needs(&self) -> FilterNeeds {
+        FilterNeeds::of(self.filters.iter().map(|filter| filter.as_ref()))
     }
 
     /// Runs the candidates through all stages and returns the survivors.

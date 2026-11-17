@@ -115,3 +115,32 @@ fn the_moi_filter_has_a_higher_complexity_than_every_other_filter() {
     assert_eq!(*last, complexity::MOI);
     assert!(others.iter().all(|value| value < last));
 }
+
+#[test]
+fn the_needs_of_a_filter_list_are_the_union_of_what_its_filters_declare() {
+    use VariantFilter::Application::{ filter_engine::FilterMain, filter_tuning::FilterTuning };
+
+    let father = Uuid::from_u128(7);
+    let mut settings = minimal_settings(Uuid::nil());
+    settings.complex_filter_parameter.paternal_uuid = Some(father);
+    settings.simple_filter_parameter.is_panel_filter = true;
+    settings.simple_filter_parameter.panel_gene_set = vec!["BRCA1".into()];
+    settings.custom_filters = vec![custom_filter("score")];
+
+    let main = FilterMain::new(FilterFactory::from_settings(&settings), &FilterTuning::DEFAULT);
+    let needs = main.needs();
+    let names: Vec<&str> = needs.annotations.iter().map(String::as_str).collect();
+    assert_eq!(names, vec!["hugo_symbol", "score", "zygosity"]);
+    assert_eq!(needs.patients.iter().copied().collect::<Vec<_>>(), vec![father]);
+}
+
+#[test]
+fn a_payload_without_filters_and_parents_needs_only_what_the_moi_filter_reads() {
+    use VariantFilter::Application::{ filter_engine::FilterMain, filter_tuning::FilterTuning };
+
+    let settings = minimal_settings(Uuid::nil());
+    let main = FilterMain::new(FilterFactory::from_settings(&settings), &FilterTuning::DEFAULT);
+    let needs = main.needs();
+    assert_eq!(needs.annotations.len(), 2);
+    assert!(needs.patients.is_empty());
+}

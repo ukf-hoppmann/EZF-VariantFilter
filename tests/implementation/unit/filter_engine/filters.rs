@@ -8,6 +8,8 @@ use VariantFilter::{
         PanelGeneFilter,
         PreparedDataset,
         ReadDepthFilter,
+        FilterNeeds,
+        IFilter,
         VariantFilter as VariantFilterTrait,
     },
     Domain::{
@@ -18,16 +20,17 @@ use VariantFilter::{
 };
 
 /// Builds one index variant with the given annotations and asks `filter` about it.
-fn keeps(filter: &dyn VariantFilterTrait, annotations: &[(&str, &str)]) -> bool {
+fn keeps<F: IFilter + VariantFilterTrait>(filter: &F, annotations: &[(&str, &str)]) -> bool {
     let mut builder = FixtureBuilder::default();
     let (index_id, analysis_id) = builder.add_patient_with_analysis();
     let variant_id = builder.add_variant(Chromosome::Seven, 100, "A", "G");
     builder.add_occurrence(variant_id, analysis_id, "het", annotations);
     let dataset = builder.build();
-    let prepared = PreparedDataset::new(&dataset);
-    let ctx = prepared.context(index_id);
+    let needs = FilterNeeds::of([filter as &dyn IFilter]);
+    let prepared = PreparedDataset::new(&dataset, index_id, &needs);
+    let ctx = prepared.context();
     let candidate = prepared
-        .index_candidates(&index_id)
+        .index_candidates()
         .next()
         .expect("the fixture has one index variant");
     filter.keep(&ctx, &candidate)
@@ -172,5 +175,67 @@ mod custom_column {
             values: vec![CustomFilterValue::String("Mutect2".into())],
         });
         assert!(keeps(&filter, &[("caller", "mutect2")]));
+    }
+}
+
+mod declarations {
+    use super::*;
+
+    fn names<F: IFilter>(filter: &F) -> Vec<String> {
+        let mut names: Vec<String> = filter
+            .required_annotations()
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        names.sort_unstable();
+        names
+    }
+
+    #[test]
+    fn every_filter_declares_the_annotations_it_reads() {
+        assert_eq!(
+            names(&ReadDepthFilter::new(1)),
+            vec!["n_alt_count", "n_ref_count", "t_alt_count", "t_ref_count"]
+        );
+        assert_eq!(names(&PanelGeneFilter::new(vec![])), vec!["hugo_symbol"]);
+        assert_eq!(names(&LookupGeneFilter::new(vec![])), vec!["hugo_symbol"]);
+        assert_eq!(names(&ImpactFilter::new(vec![])), vec!["sequence_ontology"]);
+        let custom = CustomColumnFilter::new(CustomFilter {
+            filter_column: "score".into(),
+            data_type: CustomFilterDataType::Integer,
+            operator: CustomFilterOperator::Equals,
+            values: vec![CustomFilterValue::Integer(1)],
+        });
+        assert_eq!(names(&custom), vec!["score"]);
+    }
+
+    #[test]
+    fn simple_filters_declare_no_patients() {
+        assert!(ReadDepthFilter::new(1).required_patients().is_empty());
+        assert!(PanelGeneFilter::new(vec![]).required_patients().is_empty());
+    }
+
+    #[test]
+    fn a_name_nobody_declared_is_not_available_to_the_filters() {
+        // The panel filter only declares `hugo_symbol`; the read depth values are not projected,
+        // so a read depth filter run with the panel filter's needs finds no depth and keeps.
+        let mut builder = FixtureBuilder::default();
+        let (index_id, analysis_id) = builder.add_patient_with_analysis();
+        let variant_id = builder.add_variant(Chromosome::Seven, 100, "A", "G");
+        builder.add_occurrence(
+            variant_id,
+            analysis_id,
+            "het",
+            &[("hugo_symbol", "BRCA1"), ("t_ref_count", "1"), ("t_alt_count", "1")]
+        );
+        let dataset = builder.build();
+        let panel = PanelGeneFilter::new(vec!["BRCA1".into()]);
+        let needs = FilterNeeds::of([&panel as &dyn IFilter]);
+        let prepared = PreparedDataset::new(&dataset, index_id, &needs);
+        let candidate = prepared.index_candidates().next().expect("one candidate");
+        assert_eq!(candidate.genes().collect::<Vec<_>>(), vec!["BRCA1"]);
+        assert!(candidate.values("t_ref_count").is_empty());
+        assert!(candidate.values("zygosity").is_empty());
+        assert_eq!(candidate.integer("t_ref_count"), None);
     }
 }
