@@ -61,3 +61,10 @@ path = "tests/implementation/integration/owner_mismatch_endpoints.rs"
 [[test]]
 name = "error_translation"
 path = "tests/implementation/integration/error_translation.rs"
+
+# Owner-run functional check, see tests/README.md. `test = false`: not part of `cargo test`.
+[[test]]
+name = "moi_matrix"
+path = "tests/functional/filters/moi_matrix/main.rs"
+harness = false
+test = false
