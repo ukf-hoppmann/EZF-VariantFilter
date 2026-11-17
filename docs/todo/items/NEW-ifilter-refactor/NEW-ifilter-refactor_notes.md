@@ -2,23 +2,19 @@
 
 ## State
 
-- Goal/Status: Filter engine becomes a factory-built, complexity-ordered list of filters (per-variant bundle in chunks, COMP_HET as set stage), parallel-ready but single-threaded; spec current; the optimization work is split into four further tasks; implementation later. (2026-11-17)
-- Next step: Owner approves the implementation plan for this task. (2026-11-17)
+- Goal/Status: Implemented and verified; waiting for the owner's confirmation. The engine is a factory-built, complexity-ordered list of `IFilter` filters (per-variant bundle in blocks, COMP_HET as set stage), single-threaded and parallel-ready. (2026-11-17)
+- Next step: Owner confirms; then `NEW-filter-config-file` and the further tasks. (2026-11-17)
 - Open:
   - CNV hook (`applyCnv`): default method or separate trait; deferred (2026-11-17)
 - Decided:
-  - Highly structured variant: every filter, MOI included, implements `IFilter` (2026-11-17)
-  - Two kinds: `VariantFilter` (one candidate) and `SetFilter` (whole set, only COMP_HET); consecutive per-variant filters run bundled (2026-11-17)
+  - Every filter, MOI included, implements `IFilter`; two kinds `VariantFilter` and `SetFilter`; consecutive per-variant filters run bundled (2026-11-17)
   - Complexity values 10/20/30/40/100 (2026-11-17)
-  - Traits are `Send + Sync`, the pass works on chunks on one thread; parallel run is `NEW-filter-parallel` (2026-11-17)
-  - Split: `NEW-filter-benchmark`, `NEW-filter-projection`, `NEW-filter-setup-cache`, `NEW-filter-parallel`; the setup is built on the first filter request (2026-11-17)
-  - Block size 4096 as default, thread count default 1, both as environment settings in `FilterTuning` (like `CachePolicy`); the block size comes with this task, the thread count with `NEW-filter-parallel` (2026-11-17)
-  - Settings file with environment overrides (variant C) is the separate task `NEW-filter-config-file`; the environment is the only source until then (2026-11-17)
-  - No real data to measure; benchmark uses generated trio data (2026-11-17)
-  - Factory builds the list from the validated `FilterSettings`; behavior, REST contract, and validation unchanged (2026-11-17)
-- References: Spec NEW-ifilter-refactor_spec.md; STORY-002, TASK-009, TASK-016; NEW-filter-benchmark, NEW-filter-projection, NEW-filter-setup-cache, NEW-filter-parallel, NEW-filter-config-file
+  - Block size is the environment setting `VARIANT_FILTER_FILTER_BLOCK_SIZE` (default 4096) in `FilterTuning`; `run_filter` keeps its signature, `run_filter_with` takes the tuning (2026-11-17)
+  - Setup (`PreparedDataset`) is unchanged in cost; projection, caching, and threads are the follow-up tasks (2026-11-17)
+  - Split into `NEW-filter-benchmark`, `NEW-filter-projection`, `NEW-filter-setup-cache`, `NEW-filter-parallel`, `NEW-filter-config-file` (2026-11-17)
+- References: Spec NEW-ifilter-refactor_spec.md; STORY-002, TASK-009, TASK-016; docs/development/interfaces/filter-contract.md; NEW-filter-benchmark, NEW-filter-projection, NEW-filter-setup-cache, NEW-filter-parallel, NEW-filter-config-file
 
-State confirmed after entry 2026-11-17 — Settings in a file (6ddcc24c928c)
+State confirmed after entry 2026-11-17 — Implementation (4fcf6f7d9053)
 
 ## 2026-11-17 — Choice of structure
 
@@ -124,3 +120,21 @@ State confirmed after entry 2026-11-17 — Settings in a file (6ddcc24c928c)
 ### Open
 
 - None new; CNV hook remains.
+
+## 2026-11-17 — Implementation
+
+### Discussed
+
+- Plan sections 1-9 were implemented in order: traits, context, and candidate (`filter.rs`, `prepared.rs`); `FilterTuning`; runner (`runner.rs`); the four simple filters, the custom column filter, and the MOI filters; the factory; switch of `run_filter`; docs.
+- Verification: `cargo test` passes (209 tests); the 45 tests under `tests/filter/` were not changed; the MOI matrix check produces a report identical to the one from before the change; new tests under `tests/implementation/unit/filter_engine/` cover the runner (order, short-circuit, bundle equals sequential, block-size independence, set stage), the factory, the tuning, each filter, and `run_filter_with`.
+- `Api::handle` got one more parameter (the tuning) so the plugin instance can pass the settings it read at creation; the endpoint behavior is unchanged.
+- Documentation: filter contract (new "Engine structure"), techdocs architecture and configuration. There is no catalog file for building blocks in this project, so no catalog row was added.
+- Not run: real-data or large-size measurements (no data, see `NEW-filter-benchmark`).
+
+### Decided
+
+- Status set to `Awaiting confirmation`; the owner confirms.
+
+### Open
+
+- CNV hook shape.

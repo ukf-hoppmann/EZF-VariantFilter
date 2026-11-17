@@ -5,38 +5,46 @@
 /// while all inheritance/zygosity rules stay in
 /// `Domain::Moi` and derived-value resolution stays in `Domain::Derived`.
 ///
-/// # Pipeline (see "Evaluation order" in `docs/development/interfaces/filter-contract.md`)
+/// # Pipeline (see "Evaluation order" and "Engine structure" in
+/// `docs/development/interfaces/filter-contract.md`)
 ///
 /// 1. Reject unsupported filter settings (active gnomAD filter without a loaded frequency
 ///    column; any CNV setting — no CNV data exists yet) and validate the rest of the contract
 ///    (`Application::filter_settings::validate_filter_settings`) against the columns actually
 ///    present in the loaded dataset.
-/// 2. **Simple + Custom filters** (`simple`, `custom`) reduce the index patient's variants in
-///    a single pass, using lookup structures built once (`SnvRawData::annotations_by_occurrence`,
-///    a patient→SNV index) so no filter rescans the whole cache. Both build on the generic
-///    value comparisons in `comparators`.
-/// 3. **Complex filter (MOI)** (`complex`) evaluates the reduced set against `Domain::Moi`,
-///    treating parent variants purely as evidence (they never have to pass simple/custom
-///    filters themselves).
+/// 2. `PreparedDataset` builds the lookup structures once (annotations per occurrence, a
+///    patient→SNV index) so no filter rescans the whole cache.
+/// 3. `FilterFactory` creates the active filters from the settings; `FilterMain` orders them by
+///    complexity and runs them: consecutive per-variant filters (simple, custom, DOM/REC) in one
+///    pass over blocks of candidates, whole-set filters (COMP_HET) as their own stage. Parent
+///    variants are only evidence for MOI and never have to pass simple/custom filters.
 /// 4. `trim` turns the surviving occurrence ids into a trimmed, still-referentially-valid
 ///    subset of the original `SnvRawData`.
 pub mod comparators;
+mod annotation_access;
 mod complex;
+mod factory;
+mod filter;
+mod prepared;
+mod runner;
 mod custom;
 mod simple;
 mod trim;
 
+pub use factory::FilterFactory;
+pub use filter::{ Candidate, Evaluation, FilterContext, IFilter, SetFilter, VariantFilter, complexity };
+pub use complex::{ CompHetFilter, MoiVariantFilter };
+pub use custom::CustomColumnFilter;
+pub use prepared::PreparedDataset;
+pub use runner::FilterMain;
+pub use simple::{ ImpactFilter, LookupGeneFilter, PanelGeneFilter, ReadDepthFilter };
+
 use crate::{
-    Application::filter_settings::validate_filter_settings,
-    Domain::{
-        VariantFilterError,
-        Moi::MoiOptions,
-        RawData::{ SimpleVariantRecord, SnvRawData },
-        Dataset::SnvDataset,
-    },
+    Application::{ filter_settings::validate_filter_settings, filter_tuning::FilterTuning },
+    Domain::{ VariantFilterError, RawData::SnvRawData, Dataset::SnvDataset },
     Domain::SnvFilter::FilterSettings,
 };
-use std::collections::{ BTreeSet, HashMap };
+use std::collections::BTreeSet;
 use uuid::Uuid;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -47,10 +55,20 @@ pub struct FilterResult {
     pub kept_variant_count: usize,
 }
 
-/// Applies `settings` to `dataset` and returns the surviving subset. Never mutates `dataset`.
+/// Applies `settings` to `dataset` with the default tuning and returns the surviving subset.
+/// Never mutates `dataset`.
 pub fn run_filter(
     dataset: &SnvDataset,
     settings: &FilterSettings
+) -> Result<FilterResult, VariantFilterError> {
+    run_filter_with(dataset, settings, &FilterTuning::DEFAULT)
+}
+
+/// Like [`run_filter`], with explicit tuning (block size of the per-variant pass).
+pub fn run_filter_with(
+    dataset: &SnvDataset,
+    settings: &FilterSettings,
+    tuning: &FilterTuning
 ) -> Result<FilterResult, VariantFilterError> {
     if settings.simple_filter_parameter.is_gnomad_filter {
         return Err(VariantFilterError::InvalidFilterRequest {
@@ -91,42 +109,18 @@ pub fn run_filter(
         });
     }
 
-    let simple_variant_by_variant_id: HashMap<
-        Uuid,
-        &SimpleVariantRecord
-    > = dataset.raw_data.simple_variants
-        .values()
-        .map(|simple_variant| (simple_variant.variant_id, simple_variant))
+    let prepared = PreparedDataset::new(dataset);
+    let ctx = prepared.context(settings.index_uuid);
+    let filters = FilterFactory::from_settings(settings);
+    let survivors = FilterMain::new(filters, tuning).run(
+        &ctx,
+        prepared.index_candidates(&settings.index_uuid)
+    );
+
+    let kept_occurrence_ids: BTreeSet<Uuid> = survivors
+        .iter()
+        .map(|candidate| candidate.occurrence_id)
         .collect();
-    let annotations_by_occurrence = dataset.raw_data.annotations_by_occurrence();
-    let patient_snv_index = complex::build_patient_snv_index(
-        &dataset.variant_map,
-        &simple_variant_by_variant_id
-    );
-
-    let reduced_index_variants = simple::reduce_index_variants(
-        dataset,
-        &settings.index_uuid,
-        &simple_variant_by_variant_id,
-        &annotations_by_occurrence,
-        &settings.simple_filter_parameter,
-        &settings.custom_filters
-    );
-
-    let options = MoiOptions {
-        check_for_denovo: settings.complex_filter_parameter.check_for_denovo,
-        paternal_disease_known: settings.complex_filter_parameter.paternal_disease_known,
-        maternal_disease_known: settings.complex_filter_parameter.maternal_disease_known,
-    };
-
-    let kept_occurrence_ids = complex::evaluate_complex_filter(
-        &reduced_index_variants,
-        &settings.complex_filter_parameter,
-        &options,
-        &annotations_by_occurrence,
-        &patient_snv_index
-    );
-
     let raw_data = trim::trim_to_occurrences(&dataset.raw_data, &kept_occurrence_ids);
     Ok(FilterResult {
         kept_variant_count: kept_occurrence_ids.len(),

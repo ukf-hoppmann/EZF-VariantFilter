@@ -24,6 +24,15 @@ cached data, not the process memory.
 | `VARIANT_FILTER_FILTERED_CACHE_MAX_SESSIONS` | integer | `16` | no | Maximum number of sessions with a filtered result; eviction as above. |
 | `VARIANT_FILTER_FILTERED_CACHE_MAX_BYTES` | integer, bytes | `134217728` (128 MiB) | no | Memory budget of all filtered results. |
 
+## Filter engine (environment variables)
+
+Read once when a plugin instance is created, like the cache limits. A value that is
+missing, empty, not a number, or `0` is ignored and the default applies.
+
+| Setting | Type | Default | Required | Effect |
+|---|---|---|---|---|
+| `VARIANT_FILTER_FILTER_BLOCK_SIZE` | integer, number of variants | `4096` | no | Number of variants the filter engine handles in one go during a filter request. It changes how the work is divided, never the result. |
+
 Eviction never removes a session with a load in progress. A session is also
 cleared when the backend closes it (`on_session_closed`), and both caches are
 emptied on `on_unload`.

@@ -28,6 +28,7 @@ pub mod Application;
 use crate::Application::{
     cache::{ InMemorySnvCache, SnvCacheStore },
     filtered_cache::{ FilteredResultCacheStore, InMemoryFilteredResultCache },
+    filter_tuning::FilterTuning,
 };
 use PluginContracts::{
     ApiContract::{
@@ -44,6 +45,8 @@ pub struct VariantFilter {
     // Cache ownership follows the plugin instance. No process-wide cache is shared between hosts.
     snv_cache: InMemorySnvCache,
     filtered_result_cache: InMemoryFilteredResultCache,
+    // Read from the environment when the instance is created.
+    filter_tuning: FilterTuning,
 }
 
 pub type VariantFilterPlugin = VariantFilter;
@@ -59,6 +62,7 @@ impl Clone for VariantFilter {
             // `to_box()` must create an independent plugin instance, not copy session data.
             snv_cache: InMemorySnvCache::default(),
             filtered_result_cache: InMemoryFilteredResultCache::default(),
+            filter_tuning: FilterTuning::from_env(),
         }
     }
 }
@@ -155,7 +159,7 @@ impl IPlugin for VariantFilter {
             ));
         }
         PluginContracts::ApiContract::with_database_executor(self.database_executor, ||
-            Api::handle(request, &self.snv_cache, &self.filtered_result_cache)
+            Api::handle(request, &self.snv_cache, &self.filtered_result_cache, &self.filter_tuning)
         )
     }
 }

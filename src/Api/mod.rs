@@ -35,7 +35,8 @@ use crate::{
     Adapters::Reading::Molgen::MolgenSnvSource,
     Application::{
         cache::{ SnvCacheStore, current_cache_response },
-        filter_engine::run_filter,
+        filter_engine::run_filter_with,
+        filter_tuning::FilterTuning,
         filtered_cache::{
             FilteredResultCacheStore,
             FilteredResultEntry,
@@ -118,12 +119,13 @@ pub(crate) fn manifest() -> PluginManifest {
 pub(crate) fn handle(
     request: PluginEndpointRequest,
     snv_cache: &dyn SnvCacheStore,
-    filtered_result_cache: &dyn FilteredResultCacheStore
+    filtered_result_cache: &dyn FilteredResultCacheStore,
+    filter_tuning: &FilterTuning
 ) -> Result<PluginEndpointResponse, PluginEndpointError> {
     match request.endpoint_id.as_str() {
         "load-snv-data" => load_snv_data(&request, snv_cache),
         "get-snv-cache" => get_snv_cache(&request, snv_cache),
-        "filter-snv-data" => filter_snv_data(&request, snv_cache, filtered_result_cache),
+        "filter-snv-data" => filter_snv_data(&request, snv_cache, filtered_result_cache, filter_tuning),
         _ => Err(PluginEndpointError::not_supported(&request.endpoint_id)),
     }
 }
@@ -265,7 +267,8 @@ fn get_snv_cache(
 fn filter_snv_data(
     request: &PluginEndpointRequest,
     snv_cache: &dyn SnvCacheStore,
-    filtered_result_cache: &dyn FilteredResultCacheStore
+    filtered_result_cache: &dyn FilteredResultCacheStore,
+    filter_tuning: &FilterTuning
 ) -> Result<PluginEndpointResponse, PluginEndpointError> {
     let settings: FilterSettings = serde_json
         ::from_slice(&request.body)
@@ -294,7 +297,7 @@ fn filter_snv_data(
         );
     }
 
-    let result = run_filter(&cache_entry.dataset, &settings).map_err(|error| error_response(&error))?;
+    let result = run_filter_with(&cache_entry.dataset, &settings, filter_tuning).map_err(|error| error_response(&error))?;
 
     let fingerprint = settings_fingerprint(&settings).unwrap_or_default();
     filtered_result_cache

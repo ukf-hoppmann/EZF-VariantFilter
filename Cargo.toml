@@ -73,3 +73,7 @@ test = false
 name = "functional_filters"
 path = "tests/functional/filters/main.rs"
 test = false
+
+[[test]]
+name = "filter_engine"
+path = "tests/implementation/unit/filter_engine/main.rs"

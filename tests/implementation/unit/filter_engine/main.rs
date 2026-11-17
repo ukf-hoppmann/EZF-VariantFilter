@@ -1,0 +1,13 @@
+//! Unit tests of the filter engine structure (`Application/filter_engine`): the filter traits,
+//! the stage runner, the factory, the tuning, and the individual filters.
+#[path = "../../../filter/common.rs"]
+mod common;
+
+mod support;
+
+mod factory;
+mod filters;
+mod moi;
+mod pipeline;
+mod runner;
+mod tuning;

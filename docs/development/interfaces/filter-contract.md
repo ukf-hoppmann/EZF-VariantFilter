@@ -167,6 +167,42 @@ not have to pass the simple filters themselves. Implementations should reuse
 derived lookup structures and avoid rescanning the complete cache for each
 enabled filter.
 
+### Engine structure
+
+`Application/filter_engine` builds the filters from the validated request and runs them as a
+list. `run_filter(dataset, settings)` is the single entry point (default tuning);
+`run_filter_with(dataset, settings, &FilterTuning)` takes the tuning.
+
+- Every filter implements `IFilter`: `complexity() -> u32` (low = cheap, runs first) and
+  `evaluation()`, which is either `PerVariant(&dyn VariantFilter)` (decides one `Candidate` on its
+  own: `keep(ctx, candidate) -> bool`) or `WholeSet(&dyn SetFilter)` (needs the whole candidate
+  set: `apply(ctx, set) -> set`). The traits are `Send + Sync` and filters hold no shared mutable
+  state.
+- `Candidate` is a light view of one index variant (occurrence id, variant record, annotations);
+  genes, zygosity, and the matching key are derived on demand. `FilterContext` carries the
+  read-only lookups shared by all filters (index patient, annotations per occurrence, per-patient
+  SNV index). `PreparedDataset` builds them from a cached `SnvDataset`.
+- `FilterFactory::from_settings(&FilterSettings)` creates only the active filters: panel genes,
+  lookup genes, read depth (flag and value set), impact (flag and non-empty set), one custom
+  column filter per `CustomFilter`, and the MOI filter of the selected mode
+  (`MoiVariantFilter` for DOM/REC, `CompHetFilter` for COMP_HET). There is no add/remove API.
+- `FilterMain::new(filters, &FilterTuning)` sorts the list by `complexity()` (stable). Consecutive
+  per-variant filters form one bundle: one pass over the candidates, in blocks of
+  `FilterTuning::block_size`, each candidate going through the bundle in order and stopping at the
+  first filter that rejects it. A whole-set filter is its own stage and receives the output of the
+  previous stage. The result equals applying every filter one after the other; it does not depend
+  on the block size.
+- Complexity values (`filter_engine::complexity`): read depth 10, panel and lookup genes 20,
+  impact 30, custom column 40, MOI 100. Only their order matters; MOI stays after all simple and
+  custom filters, as required by "Evaluation order".
+- `FilterTuning` (`Application/filter_tuning.rs`) holds the engine settings, read from the
+  environment when a plugin instance is created: `VARIANT_FILTER_FILTER_BLOCK_SIZE` (default
+  4096; missing, empty, invalid, or `0` falls back to the default). See
+  [configuration](../../techdocs/configuration.md).
+- To add a filter: a type that implements `VariantFilter` (or `SetFilter`) and `IFilter`, a
+  complexity value, an entry in `FilterFactory::from_settings`, and validation in
+  `filter_settings.rs`.
+
 ### SNV matching and absence
 
 Two SNVs match only when chromosome, position, reference allele, and alternate
@@ -270,5 +306,5 @@ the surrounding filter contract.
 
 - [architecture.md](../architecture.md), rules R-LAYER-3 (contract types vs. rules), R-ERR-1
 - [error-handling.md](error-handling.md): `InvalidFilterRequest`, `InvalidFilterBody`
-- Tests: `tests/filter/` (simple, custom, complex, pipeline)
+- Tests: `tests/filter/` (simple, custom, complex, pipeline) and `tests/implementation/unit/filter_engine/` (traits, runner, factory, tuning, individual filters)
 - Open work: pagination `TASK-010`, real gene-MOI source `STORY-003`
