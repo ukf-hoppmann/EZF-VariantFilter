@@ -438,7 +438,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Status: Open.
   - Area: VariantFilter / Cache.
   - Priority: Normal.
-  - Dependencies: `NEW-filter-projection`.
+  - Dependencies: `NEW-filter-result-ids`.
   - Goal: The lookup data that every filter request needs is built once per
     cached dataset (on the first filter request) and reused by later requests
     of the same session, counted against the cache budget.
