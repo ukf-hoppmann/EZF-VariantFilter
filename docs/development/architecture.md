@@ -118,7 +118,10 @@ The host may call one plugin instance from several threads at the same time.
   ids of the surviving occurrences, their count, the load generation of the
   dataset they refer to, the settings fingerprint, and the owner. It holds no
   copy of data records (no `SnvRawData`, no JSON tree). A response or a page of
-  it is built from the SNV cache's dataset by lookup of these ids.
+  it is built from the SNV cache's dataset by lookup of these ids. Values the
+  dataset holds (for example the zygosity) are looked up, not copied into the
+  result. Facts the filter derives and the dataset does not hold (for example
+  the MOI outcome of a survivor) MAY be stored next to the id.
 - **R-CACHE-2 (MUST, provisional as above):** The SNV cache hands out a dataset
   by shared reference (`Arc`), never by a deep copy. The lock is held only to
   clone the reference (R-CONC-1).
@@ -126,6 +129,13 @@ The host may call one plugin instance from several threads at the same time.
   for the load generation it was built from. If the dataset has another
   generation or is gone, the result counts as not found; it is never combined
   with another dataset. The owner checks of R-SEC-3 apply to both caches.
+
+- **R-CACHE-4 (MUST, provisional as above):** The SNV cache is the one place
+  that holds the loaded data. Lookup data derived from a dataset (for example
+  the index from an occurrence to its annotations) belongs to the SNV cache
+  entry of that dataset: it is built once per dataset, counted in the cache's
+  byte budget, and dropped with the entry. A filter request does not rebuild
+  it and no other cache keeps a copy of it.
 
 ### 5. Error handling
 

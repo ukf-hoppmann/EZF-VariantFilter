@@ -1,18 +1,27 @@
-# TASK-010 – Notes: Paginierte Filter-API bereitstellen
+# TASK-010 — Paginierte Filter-API bereitstellen
 
-## 2026-07-27 — Abgrenzung zur ersten Ausbaustufe
+## State
+
+- Goal/Status: Not started. The filtered-result cache will hold ordered occurrence ids, so a page is a slice of the ids read from the main cache. (2026-11-17)
+- Next step: Wait for `NEW-filter-result-ids` and `NEW-filter-setup-cache`. (2026-11-17)
+- Open:
+  - Offset or cursor pagination (2026-11-17)
+- Decided:
+  - A page is built from the ordered ids of the filtered-result cache by lookup in the main cache; the row order is defined by `NEW-filter-result-ids` (2026-11-17)
+- References: STORY-002 notes (2026-11-17); NEW-filter-result-ids; NEW-filter-setup-cache
+
+State confirmed after entry 2026-11-17 — Reference to the cache decision (2b5cb52bc341)
+
+## 2026-11-17 — Reference to the cache decision
 
 ### Discussed
-Ob Pagination Voraussetzung für die erste SNV-Filterausbaustufe ist.
+
+- The decision of `STORY-002` (2026-11-17) that a filter result is only a list of occurrence ids affects this task: it needs no copy of the records, and a page costs a slice of the ids plus the lookup.
 
 ### Decided
-Pagination ist keine Voraussetzung für die erste Filterausbaustufe. Sie soll
-später eine Filterauswertung einmal ausführen und deren vollständiges
-Ergebnis getrennt und benutzerisoliert cachen. Dieser kurzlebige
-Ergebnis-Snapshot wird durch Load-ID und Filterbeschreibung identifiziert; er
-darf den unveränderlichen Rohdaten-Cache nicht mit einem „letzten Filter“
-vermischen. Offset- oder Cursor-Pagination greift anschließend nur auf
-diesen Snapshot zu.
+
+- No change of this task's goal or criteria; it builds on the ids and the index.
 
 ### Open
-Konkrete Pagination-Strategie (Offset vs. Cursor) noch nicht entschieden.
+
+- Offset or cursor pagination.

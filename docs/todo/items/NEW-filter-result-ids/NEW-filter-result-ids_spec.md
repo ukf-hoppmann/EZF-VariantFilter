@@ -45,6 +45,27 @@ rules: R-CACHE-1, R-CACHE-2, R-CACHE-3 (`docs/development/architecture.md`).
   (`NEW-snv-cache-shared-dataset`); the response is written while the request holds
   that reference, so a concurrent reload cannot change it under the request.
 
+## What changes in the existing code and tests
+
+- The filter engine itself (`IFilter`, `FilterMain`, the projection, the parent index,
+  the settings) stays as it is. Only the last step changes: `trim` is replaced by
+  the ordered id list.
+- `FilterResult` no longer carries `raw_data`. Five assertions in `tests/filter/`
+  (`simple.rs`, `custom.rs`, `complex.rs`) read `result.raw_data`; they are
+  changed to check the ids. The check that the trimmed result is referentially
+  valid (`complex.rs`) moves to the response: the written JSON of the survivors
+  is read back and validated.
+- `tests/filtered_cache.rs` and the filtered-result cache store change with the entry.
+- The owner-run functional test `functional_filters` reads `response["raw_data"]`
+  from the JSON response; it keeps working because the response shape is unchanged
+  and is therefore a guard.
+- As an oracle for the new response writer, `trim_to_occurrences` moves into the test
+  helpers; a test checks that the written JSON equals the serialization of the
+  trimmed copy for the fixtures, then the function stays only there.
+- Zygosity and other values the dataset holds are looked up, not copied into the
+  result (R-CACHE-1). Per-survivor facts the filter derives (for example the MOI
+  outcome) can be added next to the id when the UI asks for them; not part of this task.
+
 ## Unchanged
 
 The REST response shape, the filter semantics, the settings, and the endpoint
