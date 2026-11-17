@@ -433,3 +433,31 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     5. The technical docs and the interface docs match.
   - Summary: Every load currently serializes the whole dataset to JSON several
     times only to count its bytes. This task replaces that by a cheap count.
+
+- `NEW-validation-column-scan` **Check custom filter columns without scanning every annotation**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Open.
+  - Area: VariantFilter / Filter engine.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: The validation of a filter request no longer copies the name of every
+    annotation of the dataset into a set. Custom filter columns are checked only
+    when the request has custom filters, and by a lookup that does not touch
+    every annotation. A request without custom filters pays nothing for it.
+  - Completion criteria: 1. A request without custom filters does no scan of
+       the annotations for the validation.
+    2. A request with custom filters checks each column by a lookup that stops
+       at the first annotation with that name (or by the distinct annotation
+       names that the cache entry holds, see `NEW-filter-setup-cache`); an
+       unknown column still gives `UnknownColumn` (`400 invalid_filter_request`).
+    3. The existing validation tests and the filter tests give the same results;
+       a new test covers a request with and one without custom filters and an
+       unknown column.
+    4. The cost is measured before and after on generated data (before: 1.25 s
+       at 50,000 index variants) and recorded.
+    5. The filter contract and the technical docs match.
+  - Summary: Every filter request spends about a fifth of its time copying
+    millions of annotation names into a set to find about 30 distinct ones, and
+    only needs the set for custom filters. This task removes that cost.
