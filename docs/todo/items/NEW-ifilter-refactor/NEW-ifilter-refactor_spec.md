@@ -104,6 +104,24 @@ This task makes them possible and does not change the setup yet:
 - Chunks give later places to check the host's cancellation token (R-CONC-5,
   `TASK-016`).
 
+## Configuration
+
+The project has no configuration file. Plugin settings are environment
+variables of the backend process, read when a plugin instance is created
+(`CachePolicy::from_env`, documented in `docs/techdocs/configuration.md`). The
+filter settings follow the same pattern:
+
+- `FilterTuning` (in `Application`, next to the cache policy) holds the
+  settings and has a `from_env` constructor with defaults. A missing, empty,
+  non-numeric, or `0` value is ignored and the default applies.
+- `VARIANT_FILTER_FILTER_BLOCK_SIZE`: candidates per block, default 4096.
+- `run_filter` keeps its signature and uses the defaults; a new
+  `run_filter_with` takes the `FilterTuning`. The plugin instance reads the
+  settings once at creation and `Api` passes them on; no process-wide state
+  (R-CONC-3).
+- The thread count setting `VARIANT_FILTER_FILTER_THREADS` is added by
+  `NEW-filter-parallel`; it has no effect before.
+
 ## Constraints
 
 - Architecture: everything lives in `Application` and imports only `Domain`

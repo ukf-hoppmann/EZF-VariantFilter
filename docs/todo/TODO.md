@@ -367,8 +367,10 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
        context to each. The result equals sequential application.
     4. The filter traits are `Send + Sync`, and the per-variant pass works on
        chunks that are processed one after the other on a single thread; the
-       result does not depend on the chunk size. This keeps a later parallel
-       run possible without a redesign.
+       result does not depend on the chunk size. The chunk size is an
+       environment setting (`VARIANT_FILTER_FILTER_BLOCK_SIZE`, default 4096)
+       documented in `docs/techdocs/configuration.md`. This keeps a later
+       parallel run possible without a redesign.
     5. The existing filter tests under `tests/filter/` and the MOI matrix
        functional check give the same results as before the change.
     6. Each filter type has an isolated implementation test; the factory, the
@@ -461,8 +463,9 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Dependencies: `NEW-ifilter-refactor`.
   - Goal: The chunks of the per-variant pass run in parallel on several
     threads; results stay identical to the single-thread run.
-  - Completion criteria: 1. The thread count is configurable (one = today's
-       behavior); the tool (scoped threads or a plugin-owned pool) follows
+  - Completion criteria: 1. The thread count is an environment setting
+       (`VARIANT_FILTER_FILTER_THREADS`, default 1 = today's behavior)
+       documented in `docs/techdocs/configuration.md`; the tool (scoped threads or a plugin-owned pool) follows
        R-CONC-3 and adds no process-wide state.
     2. Results equal the single-thread run for several chunk sizes and thread
        counts.

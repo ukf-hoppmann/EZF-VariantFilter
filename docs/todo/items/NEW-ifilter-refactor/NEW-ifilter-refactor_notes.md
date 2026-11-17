@@ -6,18 +6,18 @@
 - Next step: Owner approves the implementation plan for this task. (2026-11-17)
 - Open:
   - CNV hook (`applyCnv`): default method or separate trait; deferred (2026-11-17)
-  - Chunk size value, to be fixed in the plan (2026-11-17)
 - Decided:
   - Highly structured variant: every filter, MOI included, implements `IFilter` (2026-11-17)
   - Two kinds: `VariantFilter` (one candidate) and `SetFilter` (whole set, only COMP_HET); consecutive per-variant filters run bundled (2026-11-17)
   - Complexity values 10/20/30/40/100 (2026-11-17)
   - Traits are `Send + Sync`, the pass works on chunks on one thread; parallel run is `NEW-filter-parallel` (2026-11-17)
   - Split: `NEW-filter-benchmark`, `NEW-filter-projection`, `NEW-filter-setup-cache`, `NEW-filter-parallel`; the setup is built on the first filter request (2026-11-17)
+  - Block size 4096 as default, thread count default 1, both as environment settings in `FilterTuning` (like `CachePolicy`); the block size comes with this task, the thread count with `NEW-filter-parallel` (2026-11-17)
   - No real data to measure; benchmark uses generated trio data (2026-11-17)
   - Factory builds the list from the validated `FilterSettings`; behavior, REST contract, and validation unchanged (2026-11-17)
 - References: Spec NEW-ifilter-refactor_spec.md; STORY-002, TASK-009, TASK-016; NEW-filter-benchmark, NEW-filter-projection, NEW-filter-setup-cache, NEW-filter-parallel
 
-State confirmed after entry 2026-11-17 — Split and parallel readiness (2c7734d43707)
+State confirmed after entry 2026-11-17 — Block size and configuration (e18d20f398e0)
 
 ## 2026-11-17 — Choice of structure
 
@@ -92,3 +92,19 @@ State confirmed after entry 2026-11-17 — Split and parallel readiness (2c7734d
 ### Open
 
 - Chunk size value; CNV hook.
+
+## 2026-11-17 — Block size and configuration
+
+### Discussed
+
+- Block size explained to the owner: a block is a portion of candidates handled by one thread in one go; threads and blocks are independent (1,000,000 candidates, block size 4096, about 245 blocks shared by the threads). Too small costs more in handover than the work; too large leaves threads waiting and delays a cancellation. Start value 4096, tunable later with the benchmark.
+- Existing configuration: no config file; settings are environment variables read at plugin-instance creation (`CachePolicy::from_env`, `docs/techdocs/configuration.md`).
+
+### Decided
+
+- Block size and thread count become environment settings in a `FilterTuning` structure next to the cache policy: `VARIANT_FILTER_FILTER_BLOCK_SIZE` (default 4096) with this task, `VARIANT_FILTER_FILTER_THREADS` (default 1) with `NEW-filter-parallel`. Invalid or `0` values fall back to the default.
+- `run_filter` keeps its signature (defaults); `run_filter_with` takes the tuning.
+
+### Open
+
+- None new; CNV hook remains.

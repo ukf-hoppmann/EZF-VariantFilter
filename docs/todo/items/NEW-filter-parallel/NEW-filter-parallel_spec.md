@@ -9,7 +9,10 @@ on one thread.
 
 ## Design
 
-- Configurable thread count; one thread is today's behavior.
+- Thread count from the environment setting `VARIANT_FILTER_FILTER_THREADS`
+  (default 1 = today's behavior), part of `FilterTuning` from
+  `NEW-ifilter-refactor`; read once when the plugin instance is created and
+  documented in `docs/techdocs/configuration.md`.
 - Scoped threads (no new dependency) or a pool owned by the plugin instance;
   no process-wide pool (R-CONC-3).
 - Each chunk is filtered independently; the results are concatenated in
