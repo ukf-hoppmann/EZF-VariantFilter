@@ -85,3 +85,7 @@ path = "tests/implementation/unit/settings.rs"
 [[test]]
 name = "settings_file"
 path = "tests/implementation/integration/settings_file.rs"
+
+[[test]]
+name = "domain_values"
+path = "tests/implementation/unit/domain_values.rs"

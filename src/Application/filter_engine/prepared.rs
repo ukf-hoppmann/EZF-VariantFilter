@@ -13,7 +13,7 @@ pub struct PreparedDataset<'a> {
     dataset: &'a SnvDataset,
     simple_variant_by_variant_id: HashMap<Uuid, &'a SimpleVariantRecord>,
     annotations_by_occurrence: HashMap<Uuid, AnnotationValuesByName>,
-    patient_snv_index: HashMap<Uuid, HashMap<SnvKey, Uuid>>,
+    patient_snv_index: HashMap<Uuid, HashMap<SnvKey<'a>, Uuid>>,
     no_annotations: AnnotationValuesByName,
 }
 
@@ -61,11 +61,11 @@ impl<'a> PreparedDataset<'a> {
 
 /// `patient_id -> SnvKey -> representative occurrence_id`, built once so every parent zygosity
 /// lookup is O(1) instead of rescanning the cache.
-fn build_patient_snv_index(
-    dataset: &SnvDataset,
-    simple_variant_by_variant_id: &HashMap<Uuid, &SimpleVariantRecord>
-) -> HashMap<Uuid, HashMap<SnvKey, Uuid>> {
-    let mut index: HashMap<Uuid, HashMap<SnvKey, Uuid>> = HashMap::new();
+fn build_patient_snv_index<'a>(
+    dataset: &'a SnvDataset,
+    simple_variant_by_variant_id: &HashMap<Uuid, &'a SimpleVariantRecord>
+) -> HashMap<Uuid, HashMap<SnvKey<'a>, Uuid>> {
+    let mut index: HashMap<Uuid, HashMap<SnvKey<'a>, Uuid>> = HashMap::new();
     for (variant_id, patients) in &dataset.variant_map.by_variant {
         let Some(&simple_variant) = simple_variant_by_variant_id.get(variant_id) else {
             continue;
@@ -73,7 +73,7 @@ fn build_patient_snv_index(
         let key = SnvKey::from_variant(simple_variant);
         for (patient_id, occurrences) in patients {
             if let Some(&occurrence_id) = occurrences.first() {
-                index.entry(*patient_id).or_default().insert(key.clone(), occurrence_id);
+                index.entry(*patient_id).or_default().insert(key, occurrence_id);
             }
         }
     }

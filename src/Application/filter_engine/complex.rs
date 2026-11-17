@@ -13,9 +13,9 @@ use std::collections::{ BTreeSet, HashMap };
 use uuid::Uuid;
 
 /// One index variant surviving simple+custom reduction, ready for MOI evaluation.
-pub(super) struct ReducedVariant {
+pub(super) struct ReducedVariant<'a> {
     pub(super) occurrence_id: Uuid,
-    pub(super) key: SnvKey,
+    pub(super) key: SnvKey<'a>,
     pub(super) zygosity: ZygosityCall,
     pub(super) genes: Vec<String>,
 }
@@ -44,10 +44,10 @@ fn passes_gene_moi_gate(
 /// variants, not wild types"). A matching occurrence whose zygosity cannot be read is
 /// indeterminate, not wild type.
 fn parent_zygosity_call(
-    patient_snv_index: &HashMap<Uuid, HashMap<SnvKey, Uuid>>,
+    patient_snv_index: &HashMap<Uuid, HashMap<SnvKey<'_>, Uuid>>,
     annotations_by_occurrence: &HashMap<Uuid, AnnotationValuesByName>,
     parent_id: Uuid,
-    key: &SnvKey
+    key: &SnvKey<'_>
 ) -> ZygosityCall {
     let Some(&occurrence_id) = patient_snv_index
         .get(&parent_id)
@@ -70,9 +70,9 @@ struct Family<'a> {
 /// COMP_HET: pairs of distinct heterozygous candidates within the same gene are evaluated
 /// together; both occurrences of a matching pair are kept.
 fn evaluate_comp_het(
-    reduced: &[ReducedVariant],
+    reduced: &[ReducedVariant<'_>],
     family: &Family,
-    zygosity_of: &impl Fn(Uuid, &SnvKey) -> ZygosityCall
+    zygosity_of: &impl Fn(Uuid, &SnvKey<'_>) -> ZygosityCall
 ) -> BTreeSet<Uuid> {
     let mut by_gene: HashMap<String, Vec<usize>> = HashMap::new();
     for (index, candidate) in reduced.iter().enumerate() {
@@ -108,10 +108,10 @@ fn evaluate_comp_het(
 }
 
 fn comp_het_pair_outcome(
-    a: &SnvKey,
-    b: &SnvKey,
+    a: &SnvKey<'_>,
+    b: &SnvKey<'_>,
     family: &Family,
-    zygosity_of: &impl Fn(Uuid, &SnvKey) -> ZygosityCall
+    zygosity_of: &impl Fn(Uuid, &SnvKey<'_>) -> ZygosityCall
 ) -> Option<Moi::MoiOutcome> {
     match (family.father, family.mother) {
         (None, None) => Some(Moi::comp_het_index_only_outcome()),
@@ -229,7 +229,7 @@ impl SetFilter for CompHetFilter {
                 genes: candidate.genes(),
             })
             .collect();
-        let zygosity_of = |parent_id: Uuid, key: &SnvKey| {
+        let zygosity_of = |parent_id: Uuid, key: &SnvKey<'_>| {
             parent_zygosity_call(ctx.patient_snv_index, ctx.annotations_by_occurrence, parent_id, key)
         };
         let family = Family {

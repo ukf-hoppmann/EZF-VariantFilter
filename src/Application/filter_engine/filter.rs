@@ -49,7 +49,7 @@ impl<'a> Candidate<'a> {
         extract_zygosity(self.annotations)
     }
 
-    pub fn key(&self) -> SnvKey {
+    pub fn key(&self) -> SnvKey<'a> {
         SnvKey::from_variant(self.variant)
     }
 
@@ -68,7 +68,7 @@ pub struct FilterContext<'a> {
     pub index_uuid: Uuid,
     pub annotations_by_occurrence: &'a HashMap<Uuid, AnnotationValuesByName>,
     /// `patient_id -> SnvKey -> representative occurrence_id`.
-    pub patient_snv_index: &'a HashMap<Uuid, HashMap<SnvKey, Uuid>>,
+    pub patient_snv_index: &'a HashMap<Uuid, HashMap<SnvKey<'a>, Uuid>>,
 }
 
 /// Decides one candidate on its own.

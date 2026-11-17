@@ -37,21 +37,23 @@ use crate::Domain::RawData::{ Chromosome, SimpleVariantRecord };
 
 /// The four-field identity two SNVs are compared by (chromosome, position, reference allele,
 /// alternate allele). CNV matching is out of scope.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct SnvKey {
+///
+/// The alleles are borrowed from the variant record, so building a key copies nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct SnvKey<'a> {
     pub chromosome: Chromosome,
     pub position: i64,
-    pub reference_allele: String,
-    pub alt_allele: String,
+    pub reference_allele: &'a str,
+    pub alt_allele: &'a str,
 }
 
-impl SnvKey {
-    pub fn from_variant(variant: &SimpleVariantRecord) -> Self {
+impl<'a> SnvKey<'a> {
+    pub fn from_variant(variant: &'a SimpleVariantRecord) -> Self {
         Self {
             chromosome: variant.chromosome,
             position: variant.start_position,
-            reference_allele: variant.reference_allele.clone(),
-            alt_allele: variant.alt_allele.clone(),
+            reference_allele: &variant.reference_allele,
+            alt_allele: &variant.alt_allele,
         }
     }
 }
