@@ -312,7 +312,7 @@ fn filter_snv_data(
             user_id: request.principal.user_id.clone(),
             raw_load_generation: cache_entry.generation,
             settings_fingerprint: fingerprint,
-            raw_data: result.raw_data.clone(),
+            occurrence_ids: result.occurrence_ids.clone(),
             kept_variant_count: result.kept_variant_count,
             created_at: crate::Application::filtered_cache::now(),
         })

@@ -1,14 +1,19 @@
 /// Short-lived, session-scoped cache for filtered SNV results.
 ///
+/// A filter result is kept as its identity only (R-CACHE-1): the ordered ids of the surviving
+/// occurrences, the load generation of the dataset they refer to, the settings fingerprint, and
+/// the owner. The records are read from the SNV cache's dataset by these ids; a result of another
+/// generation counts as not found (R-CACHE-3).
+///
 /// The cache is bounded by an idle TTL, a maximum session count, and an estimated resident-memory
 /// budget. It uses least-recently-used eviction and never evicts an actively computed result
 /// because filter publication is atomic.
 use crate::{
     Application::cache_policy::CachePolicy,
-    Domain::RawData::SnvRawData,
     Domain::VariantFilterError,
 };
 use chrono::{ NaiveDateTime, Utc };
+use uuid::Uuid;
 use std::{
     collections::HashMap,
     sync::{ Mutex, MutexGuard },
@@ -18,7 +23,6 @@ use std::{
 pub const DEFAULT_IDLE_TTL: Duration = Duration::from_secs(10 * 60);
 pub const DEFAULT_MAX_SESSIONS: usize = 16;
 pub const DEFAULT_MAX_BYTES: usize = 128 * 1024 * 1024;
-const RESIDENT_MEMORY_MULTIPLIER: usize = 2;
 const ENTRY_OVERHEAD_BYTES: usize = 2 * 1024;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -27,7 +31,9 @@ pub struct FilteredResultEntry {
     pub user_id: String,
     pub raw_load_generation: u64,
     pub settings_fingerprint: String,
-    pub raw_data: SnvRawData,
+    /// The surviving occurrences in the order of the filter result (chromosome, start position,
+    /// occurrence id). A page of the result is a slice of this list.
+    pub occurrence_ids: Vec<Uuid>,
     pub kept_variant_count: usize,
     pub created_at: NaiveDateTime,
 }
@@ -35,12 +41,6 @@ pub struct FilteredResultEntry {
 fn poisoned() -> VariantFilterError {
     VariantFilterError::FilteredCacheFailed {
         detail: "filtered result cache lock is poisoned".to_owned(),
-    }
-}
-
-fn sizing_failed() -> VariantFilterError {
-    VariantFilterError::FilteredCacheFailed {
-        detail: "filtered result cache entry size could not be estimated".to_owned(),
     }
 }
 
@@ -63,6 +63,23 @@ pub trait FilteredResultCacheStore: Send + Sync {
         session_key: &str,
         user_id: &str
     ) -> Result<Option<FilteredResultEntry>, VariantFilterError>;
+
+    /// Like [`Self::current`], but a result of another load generation than `generation` (the
+    /// generation of the SNV cache's current dataset) counts as not found (R-CACHE-3). The owner
+    /// check of [`Self::current`] applies.
+    fn current_for_generation(
+        &self,
+        session_key: &str,
+        user_id: &str,
+        generation: u64
+    ) -> Result<Option<FilteredResultEntry>, VariantFilterError> {
+        Ok(
+            self
+                .current(session_key, user_id)?
+                .filter(|entry| entry.raw_load_generation == generation)
+        )
+    }
+
     fn clear(&self, session_key: &str) -> Result<(), VariantFilterError>;
 }
 
@@ -108,18 +125,15 @@ impl InMemoryFilteredResultCache {
         sessions.retain(|_, state| now.duration_since(state.last_accessed) <= ttl);
     }
 
-    fn estimate_entry_bytes(&self, entry: &FilteredResultEntry) -> Result<usize, VariantFilterError> {
-        let serialized = serde_json::to_vec(&entry.raw_data)
-            .map_err(|_| sizing_failed())?
-            .len();
-        Ok(
-            serialized
-                .saturating_mul(RESIDENT_MEMORY_MULTIPLIER)
-                .saturating_add(entry.session_key.len())
-                .saturating_add(entry.user_id.len())
-                .saturating_add(entry.settings_fingerprint.len())
-                .saturating_add(ENTRY_OVERHEAD_BYTES)
-        )
+    /// The size of an entry: its ids and its strings. Nothing is serialized.
+    fn estimate_entry_bytes(&self, entry: &FilteredResultEntry) -> usize {
+        entry.occurrence_ids
+            .len()
+            .saturating_mul(std::mem::size_of::<Uuid>())
+            .saturating_add(entry.session_key.len())
+            .saturating_add(entry.user_id.len())
+            .saturating_add(entry.settings_fingerprint.len())
+            .saturating_add(ENTRY_OVERHEAD_BYTES)
     }
 
     fn evict_until_room(
@@ -151,7 +165,7 @@ impl InMemoryFilteredResultCache {
 
 impl FilteredResultCacheStore for InMemoryFilteredResultCache {
     fn publish(&self, entry: FilteredResultEntry) -> Result<(), VariantFilterError> {
-        let resident_bytes = self.estimate_entry_bytes(&entry)?;
+        let resident_bytes = self.estimate_entry_bytes(&entry);
         if resident_bytes > self.policy.max_bytes {
             return Err(entry_too_large());
         }
@@ -219,7 +233,7 @@ mod tests {
             user_id: user_id.to_owned(),
             raw_load_generation: 1,
             settings_fingerprint: "fingerprint".to_owned(),
-            raw_data: SnvRawData::default(),
+            occurrence_ids: Vec::new(),
             kept_variant_count: 0,
             created_at: now(),
         }
