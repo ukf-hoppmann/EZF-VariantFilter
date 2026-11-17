@@ -39,8 +39,11 @@ cargo test --test moi_matrix
 ```
 
 Options (after `--`): `--mode dom|rec|comp_het|all`,
-`--topology index|duo-father|duo-mother|trio|all`, `--out <file>`. Without
-`--out` the report goes to stdout. Example:
+`--topology index|duo-father|duo-mother|trio|all`, `--out <file>`, `--stdout`.
+Without `--out` the report is stored automatically as
+`docs/test/filter_test/YYYY-MM-DD_moi_matrix[_<mode>][_<topology>].md`; an
+existing file is never overwritten (a counter `_2`, `_3`, ... is appended).
+`--stdout` prints instead of writing a file. Example:
 
 ```bash
 cargo test --test moi_matrix -- --mode comp_het --topology trio --out report.md
