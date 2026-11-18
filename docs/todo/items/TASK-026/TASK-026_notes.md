@@ -1,9 +1,9 @@
-# NEW-filter-config-file — Read the plugin settings from a configuration file
+# TASK-026 — Read the plugin settings from a configuration file
 
 ## State
 
 - Goal/Status: Implemented and verified; waiting for the owner's confirmation. The plugin reads `VariantFilter.config.json` from its directory when the host loads it; environment variables override it; the effective values and their source are logged. (2026-11-17)
-- Next step: Owner confirms; then `NEW-filter-projection`. (2026-11-17)
+- Next step: Owner confirms; then `TASK-027`. (2026-11-17)
 - Open:
   - None (2026-11-17)
 - Decided:
@@ -11,7 +11,7 @@
   - The file is read in `on_load_with_host`; the caches are rebuilt with the resolved limits; a cloned instance keeps the resolved settings (2026-11-17)
   - JSON file with a plugin-specific name, order environment, file, default; invalid values, unknown keys, and an unreadable or unparsable file give a log warning and never stop the load (2026-11-17)
   - The adapter is wired in `Api` (`settings_file_source`), because `lib.rs` may not import `Adapters` (R-LAYER-1) (2026-11-17)
-- References: Spec NEW-filter-config-file_spec.md; NEW-ifilter-refactor (FilterTuning); docs/techdocs/configuration.md; docs/techdocs/VariantFilter.config.example.json
+- References: Spec TASK-026_spec.md; TASK-025 (FilterTuning); docs/techdocs/configuration.md; docs/techdocs/VariantFilter.config.example.json
 
 State confirmed after entry 2026-11-17 — Implementation (bb91fd7a993f)
 

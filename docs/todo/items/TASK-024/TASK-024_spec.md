@@ -1,4 +1,4 @@
-# NEW-cache-size-estimate – Spec: size of a cache entry without building JSON
+# TASK-024 – Spec: size of a cache entry without building JSON
 
 ## What and why
 
@@ -36,5 +36,5 @@ before `Application/load*` changes.
 
 ## Not in scope
 
-The filtered-result cache (its estimate disappears with `NEW-filter-result-ids`),
+The filtered-result cache (its estimate disappears with `TASK-029`),
 the memory shape of the dataset, `GET /getSnvCache`.

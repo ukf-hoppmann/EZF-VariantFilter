@@ -1,9 +1,9 @@
-# NEW-filter-parallel – Spec: parallel per-variant pass
+# TASK-023 – Spec: parallel per-variant pass
 
 ## What and why
 
 The per-variant filters decide each candidate on its own, so chunks of
-candidates can be processed in parallel. `NEW-ifilter-refactor` prepares this
+candidates can be processed in parallel. `TASK-025` prepares this
 (thread-safe traits, chunked pass, result independent of chunk size) but runs
 on one thread.
 
@@ -11,7 +11,7 @@ on one thread.
 
 - Thread count from the environment setting `VARIANT_FILTER_FILTER_THREADS`
   (default 1 = today's behavior), part of `FilterTuning` from
-  `NEW-ifilter-refactor`; read once when the plugin instance is created and
+  `TASK-025`; read once when the plugin instance is created and
   documented in `docs/techdocs/configuration.md`.
 - Scoped threads (no new dependency) or a pool owned by the plugin instance;
   no process-wide pool (R-CONC-3).

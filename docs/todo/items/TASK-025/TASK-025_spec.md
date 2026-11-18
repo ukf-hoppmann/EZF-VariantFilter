@@ -1,4 +1,4 @@
-# NEW-ifilter-refactor – Spec: IFilter-based filter engine
+# TASK-025 – Spec: IFilter-based filter engine
 
 ## What and why
 
@@ -91,9 +91,9 @@ complexity values keep MOI after all other filters.
 
 The expected scale is about 10,000 index variants up to several million. The
 main saving comes from other tasks that build on this one:
-`NEW-filter-projection` (prepare only what the filters declare),
-`NEW-filter-setup-cache` (prepare once per dataset), `NEW-filter-parallel`
-(several threads), and `NEW-filter-benchmark` (generated data to compare).
+`TASK-027` (prepare only what the filters declare),
+`TASK-022` (prepare once per dataset), `TASK-023`
+(several threads), and `TASK-021` (generated data to compare).
 This task makes them possible and does not change the setup yet:
 
 - `VariantFilter`, `SetFilter`, and `IFilter` are `Send + Sync`; filters hold
@@ -120,9 +120,9 @@ filter settings follow the same pattern:
   settings once at creation and `Api` passes them on; no process-wide state
   (R-CONC-3).
 - The thread count setting `VARIANT_FILTER_FILTER_THREADS` is added by
-  `NEW-filter-parallel`; it has no effect before.
+  `TASK-023`; it has no effect before.
 - A configuration file with the environment variables as overrides follows in
-  `NEW-filter-config-file`; until then the environment is the only source.
+  `TASK-026`; until then the environment is the only source.
 
 ## Constraints
 

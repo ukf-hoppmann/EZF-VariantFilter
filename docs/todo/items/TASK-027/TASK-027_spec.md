@@ -1,11 +1,11 @@
-# NEW-filter-projection – Spec: declared annotations, typed columns, cheap keys
+# TASK-027 – Spec: declared annotations, typed columns, cheap keys
 
 ## What and why
 
 Each filter request currently materializes every annotation of every
 occurrence of every patient, clones strings for matching keys, and looks up
 annotations by name for each row and filter. With millions of variants that
-setup dominates time and memory. After `NEW-ifilter-refactor`, each filter can
+setup dominates time and memory. After `TASK-025`, each filter can
 state what it reads, so only that is prepared.
 
 ## Design
@@ -50,7 +50,7 @@ state what it reads, so only that is prepared.
 
 Evaluation rules, the order of filters, the block-wise pass, the settings, and
 the REST contract. The setup still runs once per request; keeping it between
-requests is `NEW-filter-setup-cache`. The pass over `annotation_maps` remains;
+requests is `TASK-022`. The pass over `annotation_maps` remains;
 the cached index of that task removes it.
 
 ## Constraints
@@ -60,5 +60,5 @@ needs the owner's clarification before `Application/filter_engine` changes.
 
 ## Not in scope
 
-Caching across requests (`NEW-filter-setup-cache`), parallelism
-(`NEW-filter-parallel`), the cache's memory shape.
+Caching across requests (`TASK-022`), parallelism
+(`TASK-023`), the cache's memory shape.

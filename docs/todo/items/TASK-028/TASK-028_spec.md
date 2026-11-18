@@ -1,4 +1,4 @@
-# NEW-snv-cache-shared-dataset – Spec: SNV cache hands out the dataset by shared reference
+# TASK-028 – Spec: SNV cache hands out the dataset by shared reference
 
 ## What and why
 
@@ -7,7 +7,7 @@ so each read deep-copies the whole `SnvDataset` while the cache lock is held. On
 generated trio data (29 annotations per occurrence, release build): 10,000 index
 variants 0.25 s and 231 MB, 50,000 index variants 1.13 s and 963 MB. The copy is
 made for every filter request and every `GET /getSnvCache`. It also holds the lock
-across long work (R-CONC-1) and blocks `NEW-filter-result-ids`, which reads the
+across long work (R-CONC-1) and blocks `TASK-029`, which reads the
 response from the cached dataset (R-CACHE-2).
 
 ## Design
@@ -33,4 +33,4 @@ owner's clarification before `Api` or `Application/load*` change.
 
 ## Not in scope
 
-The filtered-result cache (`NEW-filter-result-ids`), the memory shape of the dataset.
+The filtered-result cache (`TASK-029`), the memory shape of the dataset.

@@ -1,4 +1,4 @@
-# NEW-filter-result-ids – Spec: filtered result as occurrence ids, response from the cached dataset
+# TASK-029 – Spec: filtered result as occurrence ids, response from the cached dataset
 
 ## What and why
 
@@ -38,11 +38,11 @@ rules: R-CACHE-1, R-CACHE-2, R-CACHE-3 (`docs/development/architecture.md`).
   variant, so they are cheap compared with copying. The one part that grows with the
   whole dataset is finding the annotations of an occurrence: the annotation map is
   keyed by annotation first. Until the occurrence-to-annotation index of
-  `NEW-filter-setup-cache` exists, the view needs one pass over the annotation map
+  `TASK-022` exists, the view needs one pass over the annotation map
   (without copies); with the index it is proportional to the survivors (or to the
   page).
 - **SNV cache access:** needs the dataset by shared reference
-  (`NEW-snv-cache-shared-dataset`); the response is written while the request holds
+  (`TASK-028`); the response is written while the request holds
   that reference, so a concurrent reload cannot change it under the request.
 
 ## What changes in the existing code and tests
@@ -80,4 +80,4 @@ owner's clarification before `Application/filter_engine` or `Api` change.
 ## Not in scope
 
 Pagination itself (`TASK-010`), the occurrence-to-annotation index
-(`NEW-filter-setup-cache`), the memory shape of the SNV cache.
+(`TASK-022`), the memory shape of the SNV cache.
