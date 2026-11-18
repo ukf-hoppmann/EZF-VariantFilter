@@ -2,7 +2,7 @@
 
 ## State
 
-- Goal/Status: Nicht begonnen; wartet auf die UI. Hängt unter dem Epic `NEW-after-ui` (Arbeiten, die auf die UI warten).
+- Goal/Status: Nicht begonnen; wartet auf die UI. Hängt unter dem Epic `EPIC-004` (Arbeiten, die auf die UI warten).
 - Next step: Mit dem Bau der UI klären, wie die Analyseauswahl übergeben wird (offene Fragen im Eintrag vom 2026-11-18).
 - Open:
   - Eigener Endpunkt für die Analysen eines Patienten? (2026-11-18)
@@ -11,8 +11,8 @@
   - Umfang: UI-Teile in diesem Task oder in einem eigenen? (2026-11-18)
 - Decided:
   - Task erst mit der UI angehen (2026-11-18)
-  - Parent ist das Epic `NEW-after-ui` für Arbeiten nach dem Bau der UI; vorher `EPIC-001`, davor `STORY-001` (2026-11-18)
-- References: `NEW-after-ui`, `TASK-005`
+  - Parent ist das Epic `EPIC-004` für Arbeiten nach dem Bau der UI; vorher `EPIC-001`, davor `STORY-001` (2026-11-18)
+- References: `EPIC-004`, `TASK-005`
 
 State confirmed after entry 2026-11-18 — Umhängen unter das UI-Epic (d778a99d3b5f)
 
@@ -72,7 +72,7 @@ Die vier Fragen im State-Kopf.
 Der Owner will ein Epic für alles, was erst nach dem Bau der UI angegangen wird, und die bestehenden UI-abhängigen Einträge dort sammeln.
 
 ### Decided
-`TASK-007` hängt unter dem neuen Epic `NEW-after-ui` (bisher `EPIC-001`), weiterhin optional (`Required for parent: No`). `TASK-033` zieht ebenfalls dorthin.
+`TASK-007` hängt unter dem neuen Epic `EPIC-004` (bisher `EPIC-001`), weiterhin optional (`Required for parent: No`). `TASK-033` zieht ebenfalls dorthin.
 
 ### Open
 Die vier Fragen im State-Kopf.

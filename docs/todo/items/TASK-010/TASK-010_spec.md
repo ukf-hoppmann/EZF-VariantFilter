@@ -139,8 +139,8 @@ requires the owner's clarification before `Application/filter_engine` or `Api` c
 
 ## Not in scope
 
-- Behaviour of COMP_HET pairs under table filter and sort (`NEW-comp-het-table-view`).
-- Debounce of the table input in the UI (`NEW-table-input-debounce`).
+- Behaviour of COMP_HET pairs under table filter and sort (`TASK-035`).
+- Debounce of the table input in the UI (`TASK-036`).
 - Which fields the table shows per row (`TASK-033`); explicit analysis selection
   (`TASK-007`).
 - A set filter, more than one sort column, cursor pagination.

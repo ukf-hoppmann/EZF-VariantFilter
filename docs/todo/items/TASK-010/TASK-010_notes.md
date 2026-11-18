@@ -18,8 +18,8 @@
   - There is exactly one table view per user, the latest; every new table filter or sort replaces it, they never stack (2026-11-18)
   - Several column filters of one request are evaluated in a single pass over the ids (AND with early exit, cheapest condition first), not in sequential passes; if parallelised, then over blocks of ids as in `TASK-023`, not per column (2026-11-18)
   - The table filter and sort request keeps the form that `EZF-Backend` and `ezf-ui` already use (`tablefilterquery` with `sorting`, `filtering`, `startrow`, `endrow`, sent as base64 JSON), because the AG Grid table is a reusable component and the filter has to follow it; the page response carries the total count (2026-11-18)
-  - The behaviour of COMP_HET pairs under table filter and sort is decided later, with the UI, in `NEW-comp-het-table-view` under the epic `NEW-after-ui` (2026-11-18)
-- References: Spec TASK-010_spec.md; STORY-002 notes (2026-11-17); TASK-029; TASK-022; `NEW-comp-het-table-view`; `NEW-after-ui`; `ezf-ui` `BaseTable.tsx` and `AgGridFilterAdapter.ts`; `EZF-Backend` `getViewByProcessId` and `getViewByProcessIdRowCount`
+  - The behaviour of COMP_HET pairs under table filter and sort is decided later, with the UI, in `TASK-035` under the epic `EPIC-004` (2026-11-18)
+- References: Spec TASK-010_spec.md; STORY-002 notes (2026-11-17); TASK-029; TASK-022; `TASK-035`; `EPIC-004`; `ezf-ui` `BaseTable.tsx` and `AgGridFilterAdapter.ts`; `EZF-Backend` `getViewByProcessId` and `getViewByProcessIdRowCount`
 
 State confirmed after entry 2026-11-18 — Completion criteria adjusted to the spec (dbc380b1baaa)
 
@@ -89,12 +89,12 @@ Konkrete Pagination-Strategie (Offset vs. Cursor) noch nicht entschieden.
 ### Decided
 
 - Sorting only through the table; default chromosome, start, occurrence id.
-- COMP_HET behaviour under table filter and sort goes into the new task `NEW-comp-het-table-view` under the new epic `NEW-after-ui`, together with the other work that waits for the UI (`TASK-007`, `TASK-033`).
+- COMP_HET behaviour under table filter and sort goes into the new task `TASK-035` under the new epic `EPIC-004`, together with the other work that waits for the UI (`TASK-007`, `TASK-033`).
 
 ### Open
 
 - Open from 2026-11-18 (only the table sort) resolved: decided.
-- Open from 2026-11-18 (behaviour of COMP_HET pairs) moved to `NEW-comp-het-table-view`.
+- Open from 2026-11-18 (behaviour of COMP_HET pairs) moved to `TASK-035`.
 - The third cache holds ids only (recommendation, to be confirmed).
 - Form of the table filter request and offered columns and filter types.
 
@@ -122,12 +122,12 @@ Konkrete Pagination-Strategie (Offset vs. Cursor) noch nicht entschieden.
 
 - Form of the table filter request: the owner wants to take it over from `EZF-Backend` and `ezf-ui`, because the AG Grid table is a reusable component. What exists: `{ tablefilterquery: { type, properties: { sorting, filtering, startrow, endrow }, required } }`, base64-encoded in the query string next to `table=…` and context parameters. `sorting` is only the first sort column (`type`, `column`, `order`). `filtering` has `conjunctions` (between columns, default AND) and `columns` with `type` (`name` or `id`), `table`, `pivot`, and `expression`. An expression is a string such as `contains+abc` or `greaterThanOrEqual+5+AND+lessThanOrEqual+9`; one column carries at most the conditions of the AG Grid filter (one or two, joined by AND or OR). Filter types: text (contains, notContains, equals, notEqual, startsWith, endsWith), number (equals, notEqual, less/greater with or equal, inRange), date, boolean, and blank/notBlank. There is no set filter. `startrow` is 0 or start+1 (1-based), `endrow` is the end row. The backend of the process view hands this JSON to the ProcessTracker plugin; here it is evaluated on the id list instead.
 - Measurement: to be made with the generated trio data of `TASK-021` (50,000 index variants) as the first step of the implementation, after the plan is approved and before the method is fixed. What it decides: how the sort keys are read (once per id, then sort the pairs, against a lookup per comparison); whether the pass over the ids is worth threads at this size (blocks of ids as in `TASK-023`); whether text keys as references are fast enough; and how long a rebuild of the table view takes, i.e. whether one view per user is enough without further tuning. The result goes into these notes. Whether a time limit becomes a completion criterion is for the owner.
-- Debounce of the table input: a UI matter; it goes into the epic `NEW-after-ui` as the optional task `NEW-table-input-debounce`.
+- Debounce of the table input: a UI matter; it goes into the epic `EPIC-004` as the optional task `TASK-036`.
 
 ### Decided
 
 - The request form is the existing one (see above); the AG Grid adapter and the base64 JSON builder of `ezf-ui` stay usable as they are.
-- The debounce of the UI input is tracked in `NEW-after-ui`.
+- The debounce of the UI input is tracked in `EPIC-004`.
 
 ### Open
 
@@ -140,7 +140,7 @@ Konkrete Pagination-Strategie (Offset vs. Cursor) noch nicht entschieden.
 ### Discussed
 
 - The owner asked for everything to be written into the notes and then for the spec; the implementation follows later. The spec describes the layers, the table view (ids only, one per user, derived and droppable), the build in one pass, the sort keys, the page and its bounds, the request form taken over from `EZF-Backend` and `ezf-ui`, failures, memory, the tests, and the docs to change.
-- Difference to the completion criteria of this task: they speak of a response with fewer variants, total, and pagination, of an accepted COMP_HET pair containing both variants, and of not sending large results as one JSON document. The spec covers the page and the total; the COMP_HET pair under table filter and sort moves to `NEW-comp-het-table-view`; the criteria themselves are not changed here because changing their meaning is the owner's decision.
+- Difference to the completion criteria of this task: they speak of a response with fewer variants, total, and pagination, of an accepted COMP_HET pair containing both variants, and of not sending large results as one JSON document. The spec covers the page and the total; the COMP_HET pair under table filter and sort moves to `TASK-035`; the criteria themselves are not changed here because changing their meaning is the owner's decision.
 
 ### Decided
 
@@ -159,7 +159,7 @@ Konkrete Pagination-Strategie (Offset vs. Cursor) noch nicht entschieden.
 
 ### Decided
 
-- The criteria now name the page with ordered ids and total (no separate count endpoint), the cache and error checks, table filter and sort that do not change the filtered result, one table view of ids per user, the existing request format, paging instead of one JSON document, the measurement and the tests. The COMP_HET pair under table filter and sort is removed from this task (`NEW-comp-het-table-view`). Goal unchanged.
+- The criteria now name the page with ordered ids and total (no separate count endpoint), the cache and error checks, table filter and sort that do not change the filtered result, one table view of ids per user, the existing request format, paging instead of one JSON document, the measurement and the tests. The COMP_HET pair under table filter and sort is removed from this task (`TASK-035`). Goal unchanged.
 
 ### Open
 

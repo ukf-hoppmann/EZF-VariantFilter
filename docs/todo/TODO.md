@@ -12,7 +12,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
 - `TASK-007` **Explizite Analyseauswahl in UI und API bereitstellen**
   - Uid: 4c338274-154f-49fd-be12-3da239334804.
   - Type: Task.
-  - Parent: `NEW-after-ui`.
+  - Parent: `EPIC-004`.
   - Required for parent: No.
   - Status: Open.
   - Created: 2026-07-29.
@@ -28,10 +28,10 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     automatische Auswahl und ihre Workaround-Warnung werden entfernt; API-,
     Zuordnungs- und UI-Tests decken erfolgreiche sowie ungültige
     Auswahlfälle ab.
-  - Summary: Zurückgestellt bis zum Bau der UI; hängt unter `NEW-after-ui`. Noch nicht begonnen;
-    `Application/load.rs::selection_warnings()` gibt weiterhin die
-    `TemporaryAnalysisAutoSelection`-Warnung aus, solange die Analyse nicht
-    explizit gewählt wird.
+  - Summary: Zurückgestellt bis zum Bau der UI; hängt unter `EPIC-004`. Noch
+    nicht begonnen; `Application/load.rs::selection_warnings()` gibt
+    weiterhin die `TemporaryAnalysisAutoSelection`-Warnung aus, solange die
+    Analyse nicht explizit gewählt wird.
 
 - `TASK-010` **Paginierte Filter-API bereitstellen**
   - Uid: 7e34584f-55bf-4f24-9d3e-5ae7840264d6.
@@ -68,9 +68,9 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
        Pagination, Sortierung, Filter, Ersetzen der Sicht und
        User-Isolation ab.
   - Summary: Noch nicht begonnen; die Spec ist geschrieben. Die UI-Tabelle
-    (AG Grid) liest Seiten per Offset aus einer Tabellensicht aus IDs, die aus
-    dem Filterergebnis und dem Tabellenfilter entsteht. COMP_HET-Paare unter
-    dem Tabellenfilter regelt `NEW-comp-het-table-view`.
+    (AG Grid) liest Seiten per Offset aus einer Tabellensicht aus IDs, die
+    aus dem Filterergebnis und dem Tabellenfilter entsteht. COMP_HET-Paare
+    unter dem Tabellenfilter regelt `TASK-035`.
 
 - `EPIC-001` **SNV-Varianten laden, cachen und filtern**
   - Uid: 91cb4df7-f1cf-4147-b085-b47a8648b366.
@@ -313,7 +313,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
 - `TASK-033` **Choose the per-occurrence fields of the filter response for the UI**
   - Uid: a58cde39-e449-4301-8547-a00352259617.
   - Type: Task.
-  - Parent: `NEW-after-ui`.
+  - Parent: `EPIC-004`.
   - Required for parent: Yes.
   - Status: Open.
   - Created: 2026-11-18.
@@ -335,9 +335,11 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     variant. This task collects that decision and adds the fields cheaply once
     it is made.
 
-- `NEW-after-ui` **Work to do once the UI exists**
+- `EPIC-004` **Work to do once the UI exists**
+  - Uid: aebf3062-a91d-4aed-ac06-7d969811a0ea.
   - Type: Epic.
   - Status: Open.
+  - Created: 2026-11-18.
   - Area: UserApi / UI / VariantFilter.
   - Priority: Prospective.
   - Dependencies: `TASK-010`.
@@ -351,11 +353,13 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Parking place for everything that waits for the UI, so that the
     backend epics are not held open by it.
 
-- `NEW-comp-het-table-view` **Decide how COMP_HET pairs behave under the table filter and sort**
+- `TASK-035` **Decide how COMP_HET pairs behave under the table filter and sort**
+  - Uid: e6d0f29d-8705-4984-bafa-ffa596619c38.
   - Type: Task.
-  - Parent: `NEW-after-ui`.
+  - Parent: `EPIC-004`.
   - Required for parent: Yes.
   - Status: Open.
+  - Created: 2026-11-18.
   - Area: UserApi / VariantFilter.
   - Priority: Prospective.
   - Dependencies: `TASK-010`.
@@ -375,11 +379,13 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     accepted pair, but the table layer was designed for single rows. Decide it
     when the UI shows pairs.
 
-- `NEW-table-input-debounce` **Debounce the table filter input in the UI**
+- `TASK-036` **Debounce the table filter input in the UI**
+  - Uid: 30ef9e97-5d9f-4614-9c9d-ddc9b17432ff.
   - Type: Task.
-  - Parent: `NEW-after-ui`.
+  - Parent: `EPIC-004`.
   - Required for parent: No.
   - Status: Open.
+  - Created: 2026-11-18.
   - Area: UI.
   - Priority: Prospective.
   - Dependencies: `TASK-010`.
