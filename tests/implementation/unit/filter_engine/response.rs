@@ -1,6 +1,8 @@
 //! `SurvivorsView`: the response written from the cached dataset and the surviving ids has the
 //! content of the trimmed copy the filter engine returned before.
+use crate::annotation_oracle::annotations_for_occurrence;
 use crate::common::{ FixtureBuilder, minimal_settings };
+use crate::response_shape::FilterResultResponse;
 use crate::trim_oracle::trim_to_occurrences;
 use std::collections::BTreeSet;
 use serde_json::Value;
@@ -10,7 +12,7 @@ use VariantFilter::{
     Domain::{
         Chromosome,
         SnvDataset,
-        SnvFilter::{ FilterResultResponse, FilterSettings, ModeOfInheritance },
+        SnvFilter::{ FilterSettings, ModeOfInheritance },
         SnvRawData,
         VariantFilterError,
     },
@@ -110,7 +112,7 @@ fn a_part_of_the_ids_gives_exactly_their_records() {
     }
     let expected_annotations: usize = page
         .iter()
-        .map(|id| family.dataset.raw_data.annotations_for_occurrence(*id).unwrap().values().map(Vec::len).sum::<usize>())
+        .map(|id| annotations_for_occurrence(&family.dataset.raw_data, *id).unwrap().values().map(Vec::len).sum::<usize>())
         .sum();
     assert_eq!(read_back.annotation_maps.len(), expected_annotations);
     assert_eq!(read_back.annotations.len(), expected_annotations);

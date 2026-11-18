@@ -28,7 +28,6 @@
 use super::Annotation::ImpactSeverity;
 use schemars::JsonSchema;
 use serde::{ Deserialize, Serialize };
-use serde_json::Value;
 use uuid::Uuid;
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -143,13 +142,4 @@ pub struct FilterSettings {
     pub simple_filter_parameter: SimpleFilterParameter,
     pub complex_filter_parameter: ComplexFilterParameter,
     pub custom_filters: Vec<CustomFilter>,
-}
-
-/// The filter response. Keeps the unfiltered variant *shape* (`raw_data` has the same structure
-/// `SnvCacheResponse::raw_data` does) but contains only the variants that survived filtering;
-/// pagination over this result is a separate later concern (`TASK-010`).
-#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-pub struct FilterResultResponse {
-    pub kept_variant_count: usize,
-    pub raw_data: Value,
 }

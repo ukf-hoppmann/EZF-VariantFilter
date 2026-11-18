@@ -28,9 +28,7 @@
 /// ```ignore
 /// let raw_data = SnvRawData::default();
 /// raw_data.validate().expect("Data integrity check failed");
-/// let annotations = raw_data.annotations_for_occurrence(occurrence_id)?;
 /// ```
-use crate::Domain::Annotation::{ AnnotationValuesByName, interpret_annotation };
 use chrono::{ NaiveDate, NaiveDateTime };
 use serde::{ Deserialize, Deserializer, Serialize, Serializer, de::Error as DeError };
 use serde_json::Value;
@@ -431,36 +429,5 @@ impl SnvRawData {
         }
 
         Ok(())
-    }
-
-    pub fn annotations_for_occurrence(
-        &self,
-        occurrence_id: Uuid
-    ) -> Result<AnnotationValuesByName, SnvModelError> {
-        if !self.analysis_specific_variants.contains_key(&occurrence_id) {
-            return Err(SnvModelError::OccurrenceNotFound { occurrence_id });
-        }
-        self.validate()?;
-
-        let mut grouped = AnnotationValuesByName::new();
-        for annotation_map in self.annotation_maps
-            .values()
-            .filter(|annotation_map| annotation_map.analysis_specific_variant_id == occurrence_id) {
-            let annotation = &self.annotations[&annotation_map.annotation_id];
-            grouped
-                .entry(annotation.annotation_name.clone())
-                .or_default()
-                .push(
-                    interpret_annotation(
-                        annotation.id,
-                        &annotation.annotation_name,
-                        &annotation.annotation_value
-                    )
-                );
-        }
-        for values in grouped.values_mut() {
-            values.sort_by_key(|value| value.annotation_id);
-        }
-        Ok(grouped)
     }
 }

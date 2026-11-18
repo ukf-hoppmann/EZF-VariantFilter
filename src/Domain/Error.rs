@@ -242,9 +242,6 @@ pub enum SnvModelError {
         source_id: Uuid,
         target_id: Uuid,
     },
-    OccurrenceNotFound {
-        occurrence_id: Uuid,
-    },
     InvalidSimpleVariantCount {
         variant_id: Uuid,
         count: usize,
@@ -266,9 +263,6 @@ impl fmt::Display for SnvModelError {
                     formatter,
                     "{relationship} from record {source_id} references missing record {target_id}"
                 ),
-            Self::OccurrenceNotFound { occurrence_id } => {
-                write!(formatter, "analysis_specific_variants.id {occurrence_id} was not found")
-            }
             Self::InvalidSimpleVariantCount { variant_id, count } =>
                 write!(
                     formatter,

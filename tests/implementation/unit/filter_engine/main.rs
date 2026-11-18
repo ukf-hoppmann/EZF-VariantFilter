@@ -3,6 +3,12 @@
 #[path = "../../../filter/common.rs"]
 mod common;
 
+#[path = "../../../helpers/annotation_oracle.rs"]
+mod annotation_oracle;
+
+#[path = "../../../helpers/response_shape.rs"]
+mod response_shape;
+
 #[path = "../../../helpers/trim_oracle.rs"]
 mod trim_oracle;
 

@@ -1,5 +1,6 @@
 //! `AnnotationProjection`: only the declared names of the given occurrences, as the plain
 //! interpretation of the dataset gives them.
+use crate::annotation_oracle::annotations_for_occurrence;
 use crate::common::FixtureBuilder;
 use uuid::Uuid;
 use VariantFilter::{
@@ -42,9 +43,9 @@ fn the_projected_values_equal_the_plain_interpretation() {
     let projection = AnnotationProjection::build(&dataset.raw_data, &lookups, names, occurrences.clone());
 
     for occurrence_id in occurrences {
-        let expected = dataset.raw_data
-            .annotations_for_occurrence(occurrence_id)
-            .expect("occurrence exists");
+        let expected = annotations_for_occurrence(&dataset.raw_data, occurrence_id).expect(
+            "occurrence exists"
+        );
         for name in names {
             let projected = projection.values(&occurrence_id, name);
             let plain = expected.get(name).map(Vec::as_slice).unwrap_or_default();
