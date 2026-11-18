@@ -1,4 +1,4 @@
-# NEW-validation-column-scan – Spec: custom filter columns without scanning every annotation
+# TASK-030 – Spec: custom filter columns without scanning every annotation
 
 ## What it does today
 

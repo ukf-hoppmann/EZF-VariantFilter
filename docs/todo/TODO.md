@@ -442,11 +442,13 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Every load currently serializes the whole dataset to JSON several
     times only to count its bytes. This task replaces that by a cheap count.
 
-- `NEW-validation-column-scan` **Check custom filter columns without scanning every annotation**
+- `TASK-030` **Check custom filter columns without scanning every annotation**
+  - Uid: 2be6217a-de0d-43ec-8d93-5567e1ac3e1b.
   - Type: Task.
   - Parent: `STORY-002`.
   - Required for parent: No.
   - Status: Open.
+  - Created: 2026-11-18.
   - Area: VariantFilter / Filter engine.
   - Priority: Normal.
   - Dependencies: None.
