@@ -79,6 +79,10 @@ name = "filter_engine"
 path = "tests/implementation/unit/filter_engine/main.rs"
 
 [[test]]
+name = "raw_data_validation"
+path = "tests/implementation/unit/raw_data_validation.rs"
+
+[[test]]
 name = "settings"
 path = "tests/implementation/unit/settings.rs"
 
