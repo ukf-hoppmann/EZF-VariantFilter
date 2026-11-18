@@ -471,8 +471,4 @@ fn serialized_roundtrip_preserves_records_composite_keys_and_footprint() {
         decoded.variant_map,
         SnvDataset::try_from_raw_data(decoded.raw_data.clone()).unwrap().variant_map
     );
-
-    let footprint = dataset.serialized_footprint().unwrap();
-    assert!(footprint.raw_data_bytes > footprint.variant_map_bytes);
-    assert!(footprint.combined_bytes >= footprint.raw_data_bytes);
 }

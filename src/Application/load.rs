@@ -193,7 +193,6 @@ pub fn build_not_loaded_response(command: &SnvLoadCommand) -> SnvLoadResponse {
         patients: Vec::new(),
         variant_count: 0,
         annotation_names: Vec::new(),
-        cache_size_bytes: None,
         duration_ms: 0,
         warnings,
     }
@@ -214,9 +213,6 @@ pub fn publish_loaded(
     )?;
     // R-CACHE-4: the lookup data of the dataset is built here, before the cache lock is taken.
     let lookups = SnvLookups::build(&dataset);
-    let footprint = dataset
-        .serialized_footprint()
-        .map_err(|error| load_failed(format!("invalid SNV raw-data transport: {error}")))?;
     let variant_count = dataset.raw_data.variants.len();
     let annotation_names: Vec<String> = lookups.annotation_names().iter().cloned().collect();
     let warnings = selection_warnings(&command);
@@ -230,7 +226,6 @@ pub fn publish_loaded(
         patients: command.selections,
         variant_count,
         annotation_names,
-        cache_size_bytes: Some(footprint.combined_bytes),
         duration_ms: 0,
         warnings,
     })

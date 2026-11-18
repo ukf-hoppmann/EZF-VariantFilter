@@ -753,3 +753,33 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     only needs the set for custom filters. This task removes that cost.
     Folded into `TASK-022` (its criterion 5 and 6); close both together.
   - Resolution: Folded into `TASK-022` and closed together with it; confirmed by the project owner on 2026-11-18.
+
+- `TASK-024` **Estimate the size of a cache entry without building JSON**
+  - Uid: 3969f1d5-52d5-4c98-945b-0cc6a7e3a590.
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Rejected.
+  - Created: 2026-11-17.
+  - Area: VariantFilter / Cache.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: Loading a dataset no longer spends seconds and gigabytes on sizing.
+    The size used for the cache budget and for `cache_size_bytes` of the load
+    response is determined without building JSON and once per load, instead of
+    three serializations in `serialized_footprint()` called twice.
+  - Completion criteria: 1. The size of a dataset is counted in one pass
+       without building the JSON text (a counting writer, or a structural
+       estimate), and the third serialization of both parts together is gone.
+    2. It is computed once per load; the cache publication and the load
+       response use the same value.
+    3. `cache_size_bytes` keeps its documented meaning (serialized size of
+       `raw_data` plus `variant_map`), or the owner decides a new meaning that
+       is then documented; the budget and eviction behave as before on the test
+       fixtures.
+    4. Time and peak memory of a load are measured before and after on
+       generated data at several sizes and recorded.
+    5. The technical docs and the interface docs match.
+  - Summary: Every load currently serializes the whole dataset to JSON several
+    times only to count its bytes. This task replaces that by a cheap count.
+  - Resolution: Rejected by the project owner on 2026-11-18: the size estimate and the byte budget of the SNV cache are removed instead of made cheaper (see `NEW-snv-cache-no-byte-budget`).

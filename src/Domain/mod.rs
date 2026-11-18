@@ -34,7 +34,6 @@
 /// ## Variant Map Types
 /// - [`VariantMap`]: Maps variants for efficient querying
 /// - [`SnvDataset`]: Dataset of SNV variants
-/// - [`SerializedFootprint`]: Serialized variant footprint data
 ///
 /// # Functions
 /// - [`annotation_kind`]: Determines the kind of an annotation
@@ -80,6 +79,6 @@ pub use RawData::{
     VariantRecord,
     VariantType,
 };
-pub use Dataset::{ SerializedFootprint, SnvDataset, VariantMap };
+pub use Dataset::{ SnvDataset, VariantMap };
 pub use Lookups::{ SnvClass, SnvLookups };
 pub use Error::{ FilterSettingsError, SnvModelError, VariantFilterError };

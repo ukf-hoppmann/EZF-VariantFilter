@@ -15,13 +15,6 @@ pub struct VariantMap {
     pub by_variant: HashMap<Uuid, HashMap<Uuid, Vec<Uuid>>>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SerializedFootprint {
-    pub raw_data_bytes: usize,
-    pub variant_map_bytes: usize,
-    pub combined_bytes: usize,
-}
-
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SnvDataset {
     pub raw_data: SnvRawData,
@@ -68,17 +61,6 @@ impl SnvDataset {
         Ok(Self {
             raw_data,
             variant_map,
-        })
-    }
-
-    pub fn serialized_footprint(&self) -> Result<SerializedFootprint, serde_json::Error> {
-        let raw_data_bytes = serde_json::to_vec(&self.raw_data)?.len();
-        let variant_map_bytes = serde_json::to_vec(&self.variant_map)?.len();
-        let combined_bytes = serde_json::to_vec(self)?.len();
-        Ok(SerializedFootprint {
-            raw_data_bytes,
-            variant_map_bytes,
-            combined_bytes,
         })
     }
 }

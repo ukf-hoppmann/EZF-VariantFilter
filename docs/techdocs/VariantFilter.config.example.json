@@ -4,8 +4,7 @@
     },
     "snv_cache": {
         "ttl_secs": 1800,
-        "max_sessions": 16,
-        "max_bytes": 268435456
+        "max_sessions": 16
     },
     "filtered_cache": {
         "ttl_secs": 600,

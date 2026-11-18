@@ -179,13 +179,12 @@ fn run_size(index_variants: usize, annotations: usize) {
         "index_variants={index_variants} annotations_per_occurrence={annotations} \
          occurrences={occurrences} annotation_rows={annotation_rows}\n  \
          setup_time={:.3}s dataset_memory={:.1} MiB\n  \
-         lookups_time={:.3}s lookups_memory={:.1} MiB (estimate {:.1} MiB)\n  \
+         lookups_time={:.3}s lookups_memory={:.1} MiB\n  \
          filter_time={:.3}s extra_memory_peak={:.1} MiB result_memory={:.1} MiB kept={}",
         seconds(setup_time),
         mebibytes(dataset_bytes),
         seconds(lookups_time),
         mebibytes(lookups_bytes),
-        lookups.estimated_bytes() as f64 / (1024.0 * 1024.0),
         seconds(filter_time),
         mebibytes(extra_peak),
         mebibytes(result_bytes),

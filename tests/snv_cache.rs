@@ -73,20 +73,6 @@ fn a_ticket_of_another_user_cannot_publish_into_the_session() {
 }
 
 #[test]
-fn an_entry_larger_than_the_budget_is_reported_as_capacity() {
-    use std::time::Duration;
-    use VariantFilter::Application::cache_policy::CachePolicy;
-
-    let cache = InMemorySnvCache::with_policy(CachePolicy::new(Duration::from_secs(60), 16, 1));
-    let ticket = cache.begin_load("session-a", "user-a", vec![]).unwrap();
-
-    let error = cache.publish(ticket, vec![], empty_dataset(), SnvLookups::default()).unwrap_err();
-
-    assert!(matches!(error, VariantFilterError::CacheCapacity { .. }), "unexpected error: {error:?}");
-}
-
-
-#[test]
 fn a_load_under_the_session_of_another_user_is_refused_and_keeps_the_entry() {
     let cache = InMemorySnvCache::default();
     let session = "session-a";

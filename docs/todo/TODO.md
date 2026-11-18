@@ -362,34 +362,32 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Use several processor cores for the filter pass once the data
     sizes call for it.
 
-- `TASK-024` **Estimate the size of a cache entry without building JSON**
-  - Uid: 3969f1d5-52d5-4c98-945b-0cc6a7e3a590.
+- `NEW-snv-cache-no-byte-budget` **Remove the byte budget and `cache_size_bytes` of the SNV cache**
   - Type: Task.
   - Parent: `STORY-002`.
   - Required for parent: No.
   - Status: Open.
-  - Created: 2026-11-17.
   - Area: VariantFilter / Cache.
   - Priority: Normal.
   - Dependencies: None.
-  - Goal: Loading a dataset no longer spends seconds and gigabytes on sizing.
-    The size used for the cache budget and for `cache_size_bytes` of the load
-    response is determined without building JSON and once per load, instead of
-    three serializations in `serialized_footprint()` called twice.
-  - Completion criteria: 1. The size of a dataset is counted in one pass
-       without building the JSON text (a counting writer, or a structural
-       estimate), and the third serialization of both parts together is gone.
-    2. It is computed once per load; the cache publication and the load
-       response use the same value.
-    3. `cache_size_bytes` keeps its documented meaning (serialized size of
-       `raw_data` plus `variant_map`), or the owner decides a new meaning that
-       is then documented; the budget and eviction behave as before on the test
-       fixtures.
-    4. Time and peak memory of a load are measured before and after on
-       generated data at several sizes and recorded.
-    5. The technical docs and the interface docs match.
-  - Summary: Every load currently serializes the whole dataset to JSON several
-    times only to count its bytes. This task replaces that by a cheap count.
+  - Goal: The SNV cache no longer estimates the size of an entry. It is bounded
+    by idle TTL and number of sessions only; datasets are agreed to stay at about
+    10,000 index variants. A load logs its variant count and the number of
+    sessions and warns above 10,000 variants, so a later memory crash can be
+    traced to its cause. Nothing is limited or rejected.
+  - Completion criteria: 1. `serialized_footprint`, `SerializedFootprint`,
+       `SnvLookups::estimated_bytes`, `estimate_entry_bytes`, and the byte logic
+       of `evict_until_room` and `publish` are gone; the SNV cache has its own
+       policy with TTL and session count; `snv_cache.max_bytes` is no setting
+       any more (an old settings file only gets the "unknown key" warning).
+    2. `cache_size_bytes` is no field of the load response.
+    3. A load with more than 10,000 variants is published like any other; it
+       logs a warning without patient or variant data (R-SEC-2).
+    4. R-CONC-4 and R-CACHE-4 of the architecture rules, the interface docs,
+       and the technical docs match; all tests pass.
+  - Summary: Replaces the rejected `TASK-024`. Instead of making the size
+    estimate cheaper, the owner removes it: the byte budget is not needed at
+    10,000 variants, and a log line lets us notice when it becomes needed.
 
 - `TASK-031` **Remove the GET /getSnvCache stopgap and the leftovers of the former result path**
   - Uid: a553a539-0555-4a99-9689-47b8627a2267.

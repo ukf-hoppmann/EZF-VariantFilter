@@ -137,10 +137,3 @@ fn the_lookups_of_generated_trio_data_equal_a_scan() {
         assert_eq!(carried, expected);
     }
 }
-
-#[test]
-fn the_estimate_grows_with_the_data() {
-    let small = SnvDataset::try_from_raw_data(Default::default()).unwrap();
-    let family = family();
-    assert!(SnvLookups::build(&family.dataset).estimated_bytes() > SnvLookups::build(&small).estimated_bytes());
-}

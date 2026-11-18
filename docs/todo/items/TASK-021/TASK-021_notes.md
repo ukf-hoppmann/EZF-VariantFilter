@@ -3,19 +3,19 @@
 ## State
 
 - Goal/Status: Done and confirmed by the owner on 2026-11-18. (2026-11-18)
-- Next step: Later runs after `TASK-022`/`TASK-023`/`TASK-024` are compared with the table in this log. (2026-11-18)
+- Next step: Later runs after `TASK-022`/`TASK-023` are compared with the table in this log. (2026-11-18)
 - Open:
   - None (2026-11-18)
 - Decided:
-  - Baseline is the current engine only; the later comparison is for `TASK-022`, `TASK-023`, `TASK-024` (2026-11-18)
+  - Baseline is the current engine only; the later comparison is for `TASK-022`, `TASK-023` (`TASK-024` rejected, 2026-11-18)
   - Extra memory is measured with a counting `#[global_allocator]` inside the benchmark test only (2026-11-18)
   - Setup time = building the dataset (`SnvDataset::try_from_raw_data`); filter time = the `run_filter` call; the engine is not touched (2026-11-18)
   - Sizes are 10,000 and 100,000 index variants; 1,000,000 is not tried, the completion criteria say so (2026-11-18)
   - The quadratic `SnvRawData::validate` became its own task and is fixed (2026-11-18)
   - Data are generated at run time in memory with a fixed seed; no data in the repository (2026-11-18)
-- References: Spec TASK-021_spec.md; TASK-022, TASK-023, TASK-024; STORY-002
+- References: Spec TASK-021_spec.md; TASK-022, TASK-023; STORY-002
 
-State confirmed after entry 2026-11-18 — Confirmation and sizes (20125cdafedc)
+State confirmed after entry 2026-11-18 — TASK-024 rejected (77074a8c8c09)
 
 ## 2026-11-18 — Clarification of the spec
 
@@ -71,6 +71,20 @@ State confirmed after entry 2026-11-18 — Confirmation and sizes (20125cdafedc)
 
 - Owner: 100,000 index variants are enough for now. The completion criteria and the spec name only 10,000 and 100,000 instead of trying 1,000,000. Open points from 2026-11-18 (quadratic validation task, 1,000,000 index variants) are closed: the first became its own task and is fixed, the second is dropped.
 - Owner confirmed `TASK-021` as completed.
+
+### Open
+
+- None.
+
+## 2026-11-18 — TASK-024 rejected
+
+### Discussed
+
+- `TASK-024` (cheaper size estimate) was rejected by the owner; the byte budget of the SNV cache is removed instead (`NEW-snv-cache-no-byte-budget`).
+
+### Decided
+
+- The comparison runs only cover `TASK-022` and `TASK-023`.
 
 ### Open
 
