@@ -17,10 +17,9 @@ Serverfehler.
   (`UseCases::Plugin::ApiContract`), Tag „Genetic data“; Implementierung in
   `call_variant_filter_post_processing()`.
 
-**Siehe `TASK-001`:** Der `not_loaded`-Zweig ist im aktuellen Code nicht
-erreichbar (die gebaute Antwort wird verworfen, danach läuft die Funktion in
-`publish_loaded` weiter). Bis das behoben ist, erfüllt dieser Endpunkt die
-Completion Criteria für den Fehlerfall „fehlende Analyse“ nicht vollständig.
+**Fehlende Analyse:** `load_snvs_with` (`src/Application/load.rs`) bricht den
+Load ab, kehrt mit der `not_loaded`-Antwort zurück und veröffentlicht nichts;
+der bisherige Cache bleibt unverändert (siehe `TASK-006`).
 
 ## Verifikation
 
@@ -29,8 +28,8 @@ auch separat mit `no_login_required,swagger`. Der relevante
 Orchestrierungsbereich erreichte in beiden Modi 60 von 60 Zeilen;
 Requestvalidierung, atomarer Non-Load, erfolgreiche Publikation, technischer
 Abort, Session-Schlüssel, Laufzeit sowie OpenAPI-Pfad, Request-Schema und
-Statusantworten sind abgedeckt. Am 2026-09-25 wurde beim erneuten Lesen des
-Codes der oben beschriebene Abbruchpfad-Bug gefunden, der von den
-bestehenden Tests offenbar nicht getroffen wird (kein Test mit einer
-Patientenliste, die eine fehlende Analyse *und* passende `patient_ids`
-kombiniert).
+Statusantworten sind abgedeckt.
+Die Tests `missing_analysis_returns_not_loaded_without_publishing` und
+`missing_analysis_for_one_of_several_patients_keeps_the_previous_cache_unchanged`
+(`tests/process_tracker_redesign.rs`) decken den Fehlerfall „fehlende Analyse“
+ab, auch mit mehreren Patienten und vorhandenem Cache.

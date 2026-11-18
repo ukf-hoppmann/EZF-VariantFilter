@@ -85,7 +85,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Type: Task.
   - Parent: `STORY-001`.
   - Required for parent: Yes.
-  - Status: In progress.
+  - Status: Awaiting confirmation.
   - Created: 2026-07-27.
   - Area: UserApi / VariantFilter.
   - Priority: Important.
@@ -105,8 +105,8 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     Benutzerisolation ab; ein OpenAPI-/Swagger-Test prüft die
     veröffentlichte Endpunktbeschreibung.
   - Summary: Der REST-Endpunkt `POST /loadSnvData`, über den ein API-Nutzer
-    den SNV-Load für ausgewählte Patienten auslöst. Wegen `TASK-006` (toter
-    Abbruchpfad bei fehlender Analyse) auf „In progress“ zurückgesetzt.
+    den SNV-Load für ausgewählte Patienten auslöst. Der Fehlerfall „fehlende
+    Analyse“ (`TASK-006`) ist behoben und getestet; wartet auf Bestätigung.
 
 - `EPIC-001` **SNV-Varianten laden, cachen und filtern**
   - Uid: 91cb4df7-f1cf-4147-b085-b47a8648b366.
@@ -199,7 +199,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Type: Task.
   - Parent: `STORY-001`.
   - Required for parent: Yes.
-  - Status: Open.
+  - Status: Awaiting confirmation.
   - Created: 2026-09-23.
   - Area: VariantFilter.
   - Priority: Important.
@@ -213,10 +213,10 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Completion criteria: Der Pfad gibt die „not loaded“-Antwort zurück und
     veröffentlicht den abgebrochenen Load nicht mehr; ein Test in
     `Plugins/VariantFilter/tests/` deckt den Fall ab.
-  - Summary: Behebt einen realen Bug: Die in `TASK-001`/`TASK-005`
-    spezifizierte atomare `not_loaded`-Antwort bei fehlender Analyse ist im
-    aktuellen Code nicht erreichbar, weil die gebaute Antwort verworfen wird
-    statt zurückgegeben zu werden.
+  - Summary: Der Abbruchpfad bei fehlender Analyse war im aktuellen Code
+    bereits behoben (`load_snvs_with` kehrt mit der „not loaded“-Antwort
+    zurück). Ergänzt wurde ein Test für den Fall mehrerer Patienten, bei dem
+    der bisherige Cache unverändert bleibt; alle Tests sind grün.
 
 - `STORY-004` **Mehrere Caller je Analyse auswerten**
   - Uid: d6c2cb85-bd15-47b1-a88f-26d0ffc88525.
