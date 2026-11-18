@@ -77,8 +77,8 @@ request needs and that does not depend on the filter values (`SnvLookups`:
 variant to simple variant, SNV identity across patients, the variants each
 patient carries, the annotations of an occurrence, the distinct annotation
 names) is built once during the load, before the publication, and kept with the
-dataset in the cache entry. It is counted in the memory budget and dropped with
-the entry, and a request only reads it. Annotations are loaded by name
+dataset in the cache entry. It is dropped with the entry, and a request only
+reads it. Annotations are loaded by name
 without a closed list; the raw value is always kept, and known names get a
 typed interpretation (`Annotation.rs`). The model changes nothing in
 MolgenDB.
@@ -88,7 +88,8 @@ MolgenDB.
 All state is in memory and belongs to the plugin instance; there is no
 process-wide state. Both caches are keyed by the opaque `session_id` from
 `PluginPrincipal`, check the owning `user_id`, and are bounded by idle TTL,
-session count, and memory budget (see [configuration](configuration.md)).
+session count (the filtered-result cache also by a memory budget; the SNV cache has none,
+see [configuration](configuration.md)).
 The SNV cache hands out a dataset by shared reference (`Arc`), so reading an entry copies no data; a request keeps the data it started with even if a newer load replaces the entry or the entry is evicted meanwhile, and the data is freed when the last request lets go. The plugin resolves its settings (environment, settings file in the plugin directory, defaults) when the host loads it and rebuilds the caches with the resulting limits. `on_session_closed` clears a session, `on_unload` clears everything. Writes
 to the SNV cache use load tickets with a generation counter, so concurrent or
 stale loads cannot overwrite newer data.

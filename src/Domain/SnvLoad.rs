@@ -106,7 +106,6 @@ pub struct SnvLoadResponse {
     pub patients: Vec<AnalysisSelection>,
     pub variant_count: usize,
     pub annotation_names: Vec<String>,
-    pub cache_size_bytes: Option<usize>,
     pub duration_ms: u64,
     pub warnings: Vec<SnvLoadWarning>,
 }

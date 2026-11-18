@@ -145,24 +145,4 @@ impl SnvLookups {
     pub fn annotation_names(&self) -> &BTreeSet<String> {
         &self.annotation_names
     }
-
-    /// An estimate of the memory the lookups use, for the cache's byte budget. It counts the
-    /// entries with a factor for the hash tables; it is not exact.
-    pub fn estimated_bytes(&self) -> usize {
-        const UUID: usize = std::mem::size_of::<Uuid>();
-        const TABLE_FACTOR: usize = 2;
-        let simple = self.simple_variant_of.len() * 2 * UUID;
-        let classes = self.class_of.len() * (UUID + std::mem::size_of::<SnvClass>());
-        let carried: usize = self.carried.values().map(|list| list.len() * 2 * UUID).sum();
-        let by_class: usize = self.by_class
-            .values()
-            .map(|map| map.len() * (UUID + std::mem::size_of::<SnvClass>()))
-            .sum();
-        let annotations: usize = self.annotations_of
-            .values()
-            .map(|ids| UUID + ids.len() * UUID)
-            .sum();
-        let names: usize = self.annotation_names.iter().map(String::len).sum();
-        (simple + classes + carried + by_class + annotations).saturating_mul(TABLE_FACTOR) + names
-    }
 }

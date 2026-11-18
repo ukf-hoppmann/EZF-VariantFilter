@@ -96,9 +96,13 @@ The host may call one plugin instance from several threads at the same time.
   instance; `clone()` / `to_box()` create an independent instance without
   session data.
   Enforced by: `tests/implementation/unit/architecture_rules.rs`.
-- **R-CONC-4 (MUST):** Session state is bounded by `CachePolicy` (idle TTL,
-  number of sessions, bytes) and cleared in `on_session_closed` and
-  `on_unload`; in-flight loads are not evicted.
+- **R-CONC-4 (MUST):** Session state is bounded by idle TTL and number of
+  sessions (`SnvCachePolicy`, `CachePolicy`) and cleared in `on_session_closed`
+  and `on_unload`; in-flight loads are not evicted. The SNV cache has
+  deliberately no byte budget while datasets stay at about 10,000 index
+  variants (owner decision 2026-11-18); a load logs its variant count and the
+  session count and warns above 10,000 variants. A memory crash is the signal
+  to introduce a budget.
 - **R-CONC-5 (MUST, provisional until 2026-11-24):** Long operations (SNV
   load, filtering) check the host's cancellation token at safe points. After
   a detected cancellation nothing is published; a running load ends with
@@ -134,8 +138,8 @@ The host may call one plugin instance from several threads at the same time.
 - **R-CACHE-4 (MUST):** The SNV cache is the one place
   that holds the loaded data. Lookup data derived from a dataset (for example
   the index from an occurrence to its annotations) belongs to the SNV cache
-  entry of that dataset: it is built once per dataset, counted in the cache's
-  byte budget, and dropped with the entry. A filter request does not rebuild
+  entry of that dataset: it is built once per dataset and dropped with the
+  entry. A filter request does not rebuild
   it and no other cache keeps a copy of it.
   The data is built when the entry is created, in the load before
   `SnvCacheStore::publish` and outside any lock (R-CONC-1). The entry is

@@ -26,8 +26,8 @@ Request body: one or more unique patient IDs.
 An empty list or a duplicate ID is rejected (`missing_patient_ids`,
 `duplicate_patient_ids`). The request stays open until the database read and
 the cache publication are finished. There is no load timeout and no limit on
-patients or variants; the only limit is the cache budget
-([configuration](../../techdocs/configuration.md)).
+patients or variants. The SNV cache has no byte budget; a dataset above 10,000 variants is
+published and logged with a warning ([configuration](../../techdocs/configuration.md)).
 
 Successful response (`SnvLoadResponse`, `200`):
 
@@ -38,7 +38,6 @@ Successful response (`SnvLoadResponse`, `200`):
 | `generation` | Session-local number of the published dataset (`null` if not loaded) |
 | `patients` | Selected `{patient_id, analysis_id}` per patient (empty if not loaded) |
 | `variant_count`, `annotation_names` | Size and annotation names of the dataset |
-| `cache_size_bytes` | Serialized size of `raw_data` plus `variant_map`; not allocator or process memory (`null` if not loaded) |
 | `duration_ms` | Whole use case: database read, validation, building the lookup data, publication |
 | `warnings` | `SnvLoadWarning` list, see below |
 

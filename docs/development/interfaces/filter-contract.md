@@ -182,8 +182,8 @@ list. `run_filter(dataset, lookups, settings)` is the single entry point (defaul
 
 - `SnvLookups` (`Domain/Lookups.rs`) holds the lookup data that depends on the dataset alone. It is
   built once when the dataset is loaded (`Application/load.rs`, before `SnvCacheStore::publish`,
-  without a lock), kept next to the dataset in `SnvCacheEntry.lookups`, counted in the cache's byte
-  budget, and dropped with the entry (R-CACHE-4). It holds ids and small numbers and borrows
+  without a lock), kept next to the dataset in `SnvCacheEntry.lookups`, and dropped with the entry
+  (R-CACHE-4). It holds ids and small numbers and borrows
   nothing: `variant_id` to simple variant, the SNV identity class of a variant (`SnvClass`: same
   chromosome, position, reference, and alternate allele), per patient the variants it carries with
   the first occurrence and the first occurrence per class, per occurrence the annotation ids, and

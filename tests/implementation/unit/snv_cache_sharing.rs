@@ -148,21 +148,11 @@ fn the_lookups_are_dropped_with_the_entry() {
 }
 
 #[test]
-fn the_lookups_count_against_the_byte_budget() {
-    use VariantFilter::Application::cache_policy::CachePolicy;
-    let dataset = dataset_with(200);
-    let lookups = SnvLookups::build(&dataset);
-    // A budget that fits the dataset alone but not the dataset together with its lookups.
-    let dataset_bytes = dataset.serialized_footprint().unwrap().combined_bytes * 2;
-    let policy = CachePolicy::new(Duration::from_secs(60), 4, dataset_bytes + 4 * 1024 + 64);
-    let with = InMemorySnvCache::with_policy(policy);
-    let ticket = with.begin_load("session", "user", vec![Uuid::from_u128(1)]).unwrap();
-    assert!(lookups.estimated_bytes() > 64);
-    assert!(with.publish(ticket, vec![Uuid::from_u128(1)], dataset.clone(), lookups).is_err());
-
-    let without = InMemorySnvCache::with_policy(policy);
-    let ticket = without.begin_load("session", "user", vec![Uuid::from_u128(1)]).unwrap();
-    assert!(without.publish(ticket, vec![Uuid::from_u128(1)], dataset, SnvLookups::default()).is_ok());
+fn a_dataset_above_the_expected_size_is_still_published() {
+    // The cache has no byte budget (R-CONC-4): more than 10,000 variants is logged, not refused.
+    let cache = InMemorySnvCache::default();
+    publish(&cache, "session", dataset_with(10_001));
+    assert!(cache.current("session").unwrap().is_some());
 }
 
 #[test]

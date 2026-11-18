@@ -6,8 +6,8 @@
 //! the [`SettingsFileSource`] port, so this module does no I/O. Settings are read once when the
 //! host loads the plugin; a change takes effect after a restart.
 use crate::Application::{
-    cache::{ DEFAULT_IDLE_TTL as SNV_TTL, DEFAULT_MAX_BYTES as SNV_BYTES, DEFAULT_MAX_SESSIONS as SNV_SESSIONS },
-    cache_policy::CachePolicy,
+    cache::{ DEFAULT_IDLE_TTL as SNV_TTL, DEFAULT_MAX_SESSIONS as SNV_SESSIONS },
+    cache_policy::{ CachePolicy, SnvCachePolicy },
     filter_tuning::{ DEFAULT_BLOCK_SIZE, FilterTuning },
     filtered_cache::{
         DEFAULT_IDLE_TTL as FILTERED_TTL,
@@ -64,7 +64,7 @@ pub struct SettingValue {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ResolvedSettings {
-    pub snv_cache: CachePolicy,
+    pub snv_cache: SnvCachePolicy,
     pub filtered_cache: CachePolicy,
     pub filter: FilterTuning,
     /// Every setting with its effective value and source, in a fixed order.
@@ -81,7 +81,7 @@ struct Descriptor {
     default: u64,
 }
 
-const DESCRIPTORS: [Descriptor; 7] = [
+const DESCRIPTORS: [Descriptor; 6] = [
     Descriptor {
         name: "filter.block_size",
         section: "filter",
@@ -102,13 +102,6 @@ const DESCRIPTORS: [Descriptor; 7] = [
         key: "max_sessions",
         variable: "VARIANT_FILTER_SNV_CACHE_MAX_SESSIONS",
         default: SNV_SESSIONS as u64,
-    },
-    Descriptor {
-        name: "snv_cache.max_bytes",
-        section: "snv_cache",
-        key: "max_bytes",
-        variable: "VARIANT_FILTER_SNV_CACHE_MAX_BYTES",
-        default: SNV_BYTES as u64,
     },
     Descriptor {
         name: "filtered_cache.ttl_secs",
@@ -153,8 +146,11 @@ impl ResolvedSettings {
         }
 
         let value = |index: usize| values[index].value;
-        let snv_cache = cache_policy(value(1), value(2), value(3));
-        let filtered_cache = cache_policy(value(4), value(5), value(6));
+        let snv_cache = SnvCachePolicy::new(
+            Duration::from_secs(value(1)),
+            to_usize(value(2))
+        );
+        let filtered_cache = cache_policy(value(3), value(4), value(5));
         let filter = FilterTuning { block_size: to_usize(value(0)) };
         Self { snv_cache, filtered_cache, filter, values, warnings }
     }

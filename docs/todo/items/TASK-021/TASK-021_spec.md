@@ -6,7 +6,7 @@ There is no real data to measure the filter engine at the expected sizes
 (about 10,000 up to several million index variants). A generator builds trio
 data (index, father, mother) with a configurable number of index variants and
 annotations per occurrence, so the engine can be compared before and after
-`TASK-022`, `TASK-023`, and `TASK-024` (`TASK-025`, `TASK-027`, `TASK-028`, and
+`TASK-022` and `TASK-023` (`TASK-024` was rejected; `TASK-025`, `TASK-027`, `TASK-028`, and
 `TASK-029` are already done; older states are measured only where that costs no effort).
 The numbers show relative change, not absolute production times.
 
