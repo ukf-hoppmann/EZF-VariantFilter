@@ -385,8 +385,21 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
        requests build them once or without wrong results (R-CONC-2).
     4. Filter results do not change; tests cover reuse, eviction, and
        concurrent first requests.
+    5. Every structure that a request rebuilds today is cached with the
+       dataset: the variant-to-simple-variant mapping (used in the
+       preparation and in the response writer), the three passes over the
+       variant map (occurrence presence, candidates, parent mapping), the
+       annotation-map passes for the projection and the response, and the
+       distinct annotation names for the validation of custom filters
+       (folds in `TASK-030`).
+    6. A second filter request on the same dataset builds none of them
+       (test), and the validation of a request without custom filters does
+       not scan the annotations.
+    7. R-CACHE-4 in docs/development/architecture.md loses its
+       "provisional" marker once 1 to 6 are verified.
   - Summary: Do the heavy preparation once per loaded dataset instead of on
-    every filter request.
+    every filter request, for every structure a request rebuilds today; this
+    also covers the validation scan of `TASK-030`.
 
 - `TASK-023` **Run the per-variant filter pass on several threads**
   - Uid: 93be7b62-a652-4c0d-a48a-8ce60f9d6402.
@@ -471,3 +484,30 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Every filter request spends about a fifth of its time copying
     millions of annotation names into a set to find about 30 distinct ones, and
     only needs the set for custom filters. This task removes that cost.
+    Folded into `TASK-022` (its criterion 5 and 6); close both together.
+
+- `NEW-cache-cleanup` **Remove the GET /getSnvCache stopgap and the leftovers of the former result path**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Open.
+  - Created: 2026-11-18.
+  - Area: VariantFilter / Cleanup.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: The stopgap `GET /getSnvCache` and the code that only tests or the
+    former trimmed-result path still use are removed, so the code matches
+    R-CACHE-1 to R-CACHE-3.
+  - Completion criteria: 1. `GET /getSnvCache` is removed from the endpoint
+       list, the handler, the manifest, the test fake host, and the technical
+       and interface docs (REST architecture and plugin cookbook, both
+       languages).
+    2. `FilterResultResponse` (Domain) is removed; if the tests still need
+       the response shape, it moves into the test helpers.
+    3. `FilterMain::filter_count` is removed.
+    4. `annotations_for_occurrence` is removed from production code or kept
+       only as a test helper; its doc comments match.
+    5. The tests that use these items are updated; `cargo test` is green.
+  - Summary: Four leftovers of the earlier architecture: the stopgap endpoint
+    and three items that now only tests use. Removing them keeps the code and
+    the docs in line with the architecture rules.
