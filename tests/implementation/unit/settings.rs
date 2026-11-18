@@ -163,10 +163,10 @@ fn unknown_keys_are_reported() {
 }
 
 #[test]
-fn the_log_lines_show_every_value_with_its_source() {
+fn the_value_lines_show_every_value_with_its_source() {
     let file = text(r#"{ "filter": { "block_size": 128 } }"#);
     let settings = resolve(&file, &[("VARIANT_FILTER_SNV_CACHE_MAX_SESSIONS", "9")]);
-    let lines = settings.log_lines().join("\n");
+    let lines = settings.value_lines().join("\n");
     assert!(lines.contains("filter.block_size = 128 (file)"), "{lines}");
     assert!(lines.contains("snv_cache.max_sessions = 9 (environment)"), "{lines}");
     assert!(lines.contains("filtered_cache.max_bytes = 134217728 (default)"), "{lines}");

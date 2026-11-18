@@ -328,9 +328,11 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     2. `FilterMain::filter_count` is removed.
     3. `annotations_for_occurrence` is removed from production code; the
        tests use a test helper; the doc comments match.
-    4. The tests that use these items are updated; `cargo test` is green.
-  - Summary: Three leftovers of the earlier architecture that only tests used
-    are removed (together with the error case that only they produced). The
+    4. `ResolvedSettings::log_lines` and the alias `VariantFilterPlugin` are
+       removed; the settings test reads `value_lines`.
+    5. The tests that use these items are updated; `cargo test` is green.
+  - Summary: Five leftovers of the earlier architecture that only tests used or
+    nobody used are removed (together with the error case that only they produced). The
     endpoint `GET /getSnvCache` stays by the owner's decision.
 
 

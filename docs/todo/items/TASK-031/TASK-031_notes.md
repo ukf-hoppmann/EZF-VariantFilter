@@ -2,16 +2,17 @@
 
 ## State
 
-- Goal/Status: Three leftovers removed (`FilterResultResponse`, `FilterMain::filter_count`, `annotations_for_occurrence`); the endpoint `GET /getSnvCache` stays; tests green; waiting for confirmation.
-- Next step: Owner confirms; decide about the other dead-code candidates (see the entry of 2026-11-18).
-- Open:
-  - Whether `resolve_analysis_selections`, `ResolvedSettings::log_lines`, `VariantFilterPlugin`, and `FilteredResultCacheStore::current_for_generation` go (2026-11-18)
+- Goal/Status: Five leftovers removed (`FilterResultResponse`, `FilterMain::filter_count`, `annotations_for_occurrence`, `log_lines`, `VariantFilterPlugin`); the endpoint `GET /getSnvCache` stays; tests green; waiting for confirmation.
+- Next step: Owner confirms.
+- Open: None.
 - Decided:
+  - `log_lines` and `VariantFilterPlugin` go too; the settings test now reads `value_lines` (2026-11-18)
+  - `resolve_analysis_selections` stays until `TASK-007`, `current_for_generation` stays for `TASK-010` (2026-11-18)
   - `GET /getSnvCache` stays; only the code behind it that is dead goes (2026-11-18)
   - The response shape and the plain annotation interpretation move into the test helpers (2026-11-18)
 - References: `tests/helpers/response_shape.rs`; `tests/helpers/annotation_oracle.rs`
 
-State confirmed after entry 2026-11-18 — Scope and result (ca14b99dfacb)
+State confirmed after entry 2026-11-18 — Two more leftovers (4750a28bb576)
 
 ## 2026-11-18 — Scope and result
 
@@ -34,3 +35,19 @@ Four candidates are not removed yet: `resolve_analysis_selections`
 `ResolvedSettings::log_lines`, the alias `VariantFilterPlugin`, and
 `FilteredResultCacheStore::current_for_generation` (implements R-CACHE-3, needed
 by `TASK-010`).
+
+## 2026-11-18 — Two more leftovers
+
+### Discussed
+Open from 2026-11-18 (four candidates) resolved: `ResolvedSettings::log_lines`
+duplicated what `lib.rs` logs through `value_lines` and the warnings; the alias
+`VariantFilterPlugin` was used nowhere.
+
+### Decided
+Both are removed (owner decision). The test of the log lines keeps its
+coverage and reads `value_lines`. `resolve_analysis_selections` stays until
+`TASK-007` and `FilteredResultCacheStore::current_for_generation` stays for
+`TASK-010` (R-CACHE-3). Criteria extended by item 4. `cargo test` is green.
+
+### Open
+None.

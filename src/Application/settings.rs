@@ -155,15 +155,8 @@ impl ResolvedSettings {
         Self { snv_cache, filtered_cache, filter, values, warnings }
     }
 
-    /// The lines the plugin writes to its log when it loads: every effective value with its
-    /// source, then the warnings. No patient data.
-    pub fn log_lines(&self) -> Vec<String> {
-        let mut lines = self.value_lines();
-        lines.extend(self.warnings.iter().map(|warning| format!("warning: {warning}")));
-        lines
-    }
-
-    /// One line per setting: `section.key = value (source)`.
+    /// One line per setting: `section.key = value (source)`; the plugin writes them to its log
+    /// when it loads. No patient data.
     pub fn value_lines(&self) -> Vec<String> {
         self.values
             .iter()

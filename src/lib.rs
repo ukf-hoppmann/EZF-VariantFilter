@@ -50,8 +50,6 @@ pub struct VariantFilter {
     settings: ResolvedSettings,
 }
 
-pub type VariantFilterPlugin = VariantFilter;
-
 unsafe impl Send for VariantFilter {}
 unsafe impl Sync for VariantFilter {}
 
