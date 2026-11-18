@@ -228,7 +228,12 @@ list. `run_filter(dataset, lookups, settings)` is the single entry point (defaul
   `FilterTuning::block_size`, each candidate going through the bundle in order and stopping at the
   first filter that rejects it. A whole-set filter is its own stage and receives the output of the
   previous stage. The result equals applying every filter one after the other; it does not depend
-  on the block size.
+  on the block size or the thread count. With `FilterTuning::threads` above 1, the calling thread
+  and up to `threads - 1` scoped helper threads take the blocks of a bundle in turn (the candidates
+  are collected first); the survivors are joined in block order, so the order is the same as with
+  one thread. Whole-set stages run on the calling thread after the join. The threads live only for
+  the call; there is no pool and no process-wide state (R-CONC-3). A helper that cannot be started
+  is skipped, and a panic in a filter continues on the calling thread.
 - Complexity values (`filter_engine::complexity`): read depth 10, panel and lookup genes 20,
   impact 30, custom column 40, MOI 100. Only their order matters; MOI stays after all simple and
   custom filters, as required by "Evaluation order".
@@ -236,7 +241,8 @@ list. `run_filter(dataset, lookups, settings)` is the single entry point (defaul
   them in `Application/settings.rs` (environment variable, then settings file, then default; see
   [configuration](../../techdocs/configuration.md)): `filter.block_size` /
   `VARIANT_FILTER_FILTER_BLOCK_SIZE` (default 4096; missing, empty, invalid, or `0` falls back to
-  the next source). `FilterTuning::DEFAULT` is the fixed default used by `run_filter`.
+  the next source) and `filter.threads` / `VARIANT_FILTER_FILTER_THREADS` (default 1, same
+  fallback rule). `FilterTuning::DEFAULT` is the fixed default used by `run_filter`.
 - To add a filter: a type that implements `VariantFilter` (or `SetFilter`) and `IFilter` (with the
   annotation names and parents it reads), a complexity value, an entry in
   `FilterFactory::from_settings`, and validation in `filter_settings.rs`.

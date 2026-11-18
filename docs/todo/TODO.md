@@ -266,7 +266,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Type: Task.
   - Parent: `STORY-002`.
   - Required for parent: Yes.
-  - Status: Open.
+  - Status: Awaiting confirmation.
   - Created: 2026-11-17.
   - Area: VariantFilter / Filter engine.
   - Priority: Prospective.
@@ -283,8 +283,11 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
        merged before the set stage.
     4. The benchmark shows the effect; cancellation is checked between chunks
        if `TASK-016` has defined the check.
-  - Summary: Use several processor cores for the filter pass once the data
-    sizes call for it.
+  - Summary: Implemented: `filter.threads` / `VARIANT_FILTER_FILTER_THREADS`
+    (default 1) lets the per-variant pass use several threads; result and
+    order equal the single-thread run. On 100,000 index variants the pass
+    took 0.07 s instead of 0.17 s (4 threads), but the request is dominated
+    by the data preparation (1.5 s), which stays on one thread.
 
 - `TASK-031` **Remove the GET /getSnvCache stopgap and the leftovers of the former result path**
   - Uid: a553a539-0555-4a99-9689-47b8627a2267.

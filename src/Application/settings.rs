@@ -8,7 +8,7 @@
 use crate::Application::{
     cache::{ DEFAULT_IDLE_TTL as SNV_TTL, DEFAULT_MAX_SESSIONS as SNV_SESSIONS },
     cache_policy::{ CachePolicy, SnvCachePolicy },
-    filter_tuning::{ DEFAULT_BLOCK_SIZE, FilterTuning },
+    filter_tuning::{ DEFAULT_BLOCK_SIZE, DEFAULT_THREADS, FilterTuning },
     filtered_cache::{
         DEFAULT_IDLE_TTL as FILTERED_TTL,
         DEFAULT_MAX_BYTES as FILTERED_BYTES,
@@ -81,13 +81,20 @@ struct Descriptor {
     default: u64,
 }
 
-const DESCRIPTORS: [Descriptor; 6] = [
+const DESCRIPTORS: [Descriptor; 7] = [
     Descriptor {
         name: "filter.block_size",
         section: "filter",
         key: "block_size",
         variable: "VARIANT_FILTER_FILTER_BLOCK_SIZE",
         default: DEFAULT_BLOCK_SIZE as u64,
+    },
+    Descriptor {
+        name: "filter.threads",
+        section: "filter",
+        key: "threads",
+        variable: "VARIANT_FILTER_FILTER_THREADS",
+        default: DEFAULT_THREADS as u64,
     },
     Descriptor {
         name: "snv_cache.ttl_secs",
@@ -147,11 +154,11 @@ impl ResolvedSettings {
 
         let value = |index: usize| values[index].value;
         let snv_cache = SnvCachePolicy::new(
-            Duration::from_secs(value(1)),
-            to_usize(value(2))
+            Duration::from_secs(value(2)),
+            to_usize(value(3))
         );
-        let filtered_cache = cache_policy(value(3), value(4), value(5));
-        let filter = FilterTuning { block_size: to_usize(value(0)) };
+        let filtered_cache = cache_policy(value(4), value(5), value(6));
+        let filter = FilterTuning { block_size: to_usize(value(0)), threads: to_usize(value(1)) };
         Self { snv_cache, filtered_cache, filter, values, warnings }
     }
 

@@ -29,7 +29,7 @@ All keys are optional. An example with all defaults is
 
 ```json
 {
-    "filter": { "block_size": 4096 },
+    "filter": { "block_size": 4096, "threads": 1 },
     "snv_cache": { "ttl_secs": 1800, "max_sessions": 16 },
     "filtered_cache": { "ttl_secs": 600, "max_sessions": 16, "max_bytes": 134217728 }
 }
@@ -61,6 +61,18 @@ backend closes it (`on_session_closed`), and both caches are emptied on `on_unlo
 | File key | Environment variable | Type | Default | Effect |
 |---|---|---|---|---|
 | `filter.block_size` | `VARIANT_FILTER_FILTER_BLOCK_SIZE` | integer, number of variants | `4096` | Number of variants the filter engine handles in one go during a filter request. It changes how the work is divided, never the result. |
+| `filter.threads` | `VARIANT_FILTER_FILTER_THREADS` | integer, number of threads | `1` | Number of threads one filter request may use for the per-variant filters (the request's own thread included). `1` keeps everything on one thread. It never changes the result or its order. See below. |
+
+**Threads.** The threads share the blocks of `filter.block_size` variants, so a request never uses
+more threads than it has blocks. The threads exist only while a request runs; the plugin keeps no
+thread pool. The setting is per request: when several requests run at the same time, they add up
+(requests × threads), so keep the value below the number of cores the backend may use. With more
+than one thread the candidates of the first pass are collected before it starts instead of being
+read one after the other; that costs a small amount of memory (a few dozen bytes per index
+variant). The other steps of a request, for example the preparation of the data and the COMP_HET
+check, always run on one thread. Measured on generated trio data (100,000 index variants, 4
+cores): the per-variant pass took 0.17 s with one thread and 0.07 s with four, while the
+preparation of the data (1.5 s) did not change.
 
 ## Build-time settings
 

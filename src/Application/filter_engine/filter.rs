@@ -4,7 +4,7 @@
 //! its own ([`VariantFilter`]) or needs the whole candidate set ([`SetFilter`], today only
 //! COMP_HET). `FilterMain` (`runner.rs`) bundles consecutive per-variant filters into one pass.
 //! All traits are `Send + Sync` and hold no shared mutable state, so the per-variant pass can
-//! later run on several threads.
+//! run on several threads (`FilterTuning::threads`).
 //!
 //! A filter declares which annotation names and which patients (parents) it reads
 //! ([`IFilter::required_annotations`], [`IFilter::required_patients`]); only these are prepared

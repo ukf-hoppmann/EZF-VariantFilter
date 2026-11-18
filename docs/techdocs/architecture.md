@@ -60,7 +60,7 @@ flowchart LR
    written from the cached dataset by these ids. The filter engine
    builds a list of independent filters from the settings, orders them by cost,
    and runs consecutive per-variant filters in one pass over blocks of
-   candidates. Each filter declares the annotations and parents it reads, so a
+   candidates (on one thread, or on several when `filter.threads` is above 1). Each filter declares the annotations and parents it reads, so a
    request prepares only those for the index patient and the selected parents; the lookup data that depends on the dataset alone is not rebuilt per request (see Data model); the inheritance filter COMP_HET, which needs the whole set, is
    its own stage (see the [filter contract](../development/interfaces/filter-contract.md#engine-structure)).
 
@@ -102,5 +102,5 @@ stale loads cannot overwrite newer data.
 | Other repositories (EZF-Backend, Plugin-Platform, Plugin-SDK) are never changed from here; nothing is rebuilt locally | The backend is developed largely without AI | TASK-014 notes |
 | Cancellation is checked only at the start of a call until the intended use is clarified (deadline 2026-11-24) | Behavior of the host is not yet clear | TASK-014 notes, TASK-016 |
 | Data types and the rules that handle them live together in one `Domain/` (no separate `Entities/`); `ImpactSeverity` exists once, in `Domain/Annotation.rs` | Matches the backend cookbook; a data type and its rules belong together in Rust | TASK-015 |
-| The filter engine is a factory-built list of filters behind one `IFilter` trait; per-variant filters run bundled in blocks, set-level filters (COMP_HET) as their own stage | New filters are one type plus one factory entry; the pass is prepared for parallel runs without changing results | TASK-025 notes |
+| The filter engine is a factory-built list of filters behind one `IFilter` trait; per-variant filters run bundled in blocks, set-level filters (COMP_HET) as their own stage | New filters are one type plus one factory entry; the pass can run on several threads (`filter.threads`, default 1) without changing results or their order | TASK-025 notes |
 | Failures are named by one shared error enum in `Domain`; `Api` translates it once to status, code, and message; the architecture test guards both | The same cause gets the same answer at every endpoint | [error handling](../development/interfaces/error-handling.md), STORY-006 |

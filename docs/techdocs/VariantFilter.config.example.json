@@ -1,6 +1,7 @@
 {
     "filter": {
-        "block_size": 4096
+        "block_size": 4096,
+        "threads": 1
     },
     "snv_cache": {
         "ttl_secs": 1800,

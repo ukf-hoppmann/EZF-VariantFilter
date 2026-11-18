@@ -39,7 +39,9 @@ cargo test --release --test filter_benchmark -- --ignored --nocapture
 ```
 
 Options (environment variables): `BENCH_SIZES` (index variants, comma separated, default
-`10000,100000`), `BENCH_ANNOTATIONS` (annotations per occurrence, default `40`). Example:
+`10000,100000`), `BENCH_ANNOTATIONS` (annotations per occurrence, default `40`), `BENCH_THREADS` (thread counts of
+`filter.threads`, comma separated, default `1,4`; the benchmark checks that all counts give the same
+result). Example:
 
 ```bash
 BENCH_SIZES=10000,50000 BENCH_ANNOTATIONS=20 cargo test --release --test filter_benchmark -- --ignored --nocapture

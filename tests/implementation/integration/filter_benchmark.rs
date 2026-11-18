@@ -15,7 +15,7 @@ use std::time::{ Duration, Instant };
 use uuid::Uuid;
 use trio_generator::{ TrioParameters, generate_trio };
 use VariantFilter::{
-    Application::filter_engine::run_filter,
+    Application::{ filter_engine::run_filter_with, filter_tuning::FilterTuning },
     Domain::{
         Annotation::ImpactSeverity,
         SnvDataset,
@@ -135,6 +135,19 @@ fn sizes() -> Vec<usize> {
     }
 }
 
+/// Thread counts to run: `BENCH_THREADS` (comma separated) or 1 and 4. Every count must give the
+/// same result as the first one.
+fn thread_counts() -> Vec<usize> {
+    match std::env::var("BENCH_THREADS") {
+        Ok(text) =>
+            text
+                .split(',')
+                .map(|part| part.trim().parse().expect("BENCH_THREADS: numbers"))
+                .collect(),
+        Err(_) => vec![1, 4],
+    }
+}
+
 /// Annotations per occurrence: `BENCH_ANNOTATIONS` or 40.
 fn annotations_per_occurrence() -> usize {
     std::env
@@ -166,30 +179,45 @@ fn run_size(index_variants: usize, annotations: usize) {
     let lookups_time = lookups_started.elapsed();
     let lookups_bytes = current_bytes().saturating_sub(before_lookups);
 
-    // Filter: one request; extra memory is the peak above what the dataset already holds.
-    let before_filter = current_bytes();
-    reset_peak();
-    let filter_started = Instant::now();
-    let result = run_filter(&dataset, &lookups, &settings).expect("benchmark request is valid");
-    let filter_time = filter_started.elapsed();
-    let extra_peak = peak_bytes().saturating_sub(before_filter);
-    let result_bytes = current_bytes().saturating_sub(before_filter);
-
     println!(
         "index_variants={index_variants} annotations_per_occurrence={annotations} \
          occurrences={occurrences} annotation_rows={annotation_rows}\n  \
          setup_time={:.3}s dataset_memory={:.1} MiB\n  \
-         lookups_time={:.3}s lookups_memory={:.1} MiB\n  \
-         filter_time={:.3}s extra_memory_peak={:.1} MiB result_memory={:.1} MiB kept={}",
+         lookups_time={:.3}s lookups_memory={:.1} MiB",
         seconds(setup_time),
         mebibytes(dataset_bytes),
         seconds(lookups_time),
-        mebibytes(lookups_bytes),
-        seconds(filter_time),
-        mebibytes(extra_peak),
-        mebibytes(result_bytes),
-        result.kept_variant_count
+        mebibytes(lookups_bytes)
     );
+
+    // Filter: one request per thread count; extra memory is the peak above what the dataset
+    // already holds.
+    let mut first_result = None;
+    for threads in thread_counts() {
+        let tuning = FilterTuning { threads, ..FilterTuning::DEFAULT };
+        let before_filter = current_bytes();
+        reset_peak();
+        let filter_started = Instant::now();
+        let result = run_filter_with(&dataset, &lookups, &settings, &tuning).expect(
+            "benchmark request is valid"
+        );
+        let filter_time = filter_started.elapsed();
+        let extra_peak = peak_bytes().saturating_sub(before_filter);
+        let result_bytes = current_bytes().saturating_sub(before_filter);
+        println!(
+            "  threads={threads} filter_time={:.3}s extra_memory_peak={:.1} MiB result_memory={:.1} MiB kept={}",
+            seconds(filter_time),
+            mebibytes(extra_peak),
+            mebibytes(result_bytes),
+            result.kept_variant_count
+        );
+        match &first_result {
+            None => {
+                first_result = Some(result);
+            }
+            Some(first) => assert_eq!(&result, first, "threads={threads} changed the result"),
+        }
+    }
 }
 
 #[test]
@@ -223,7 +251,7 @@ fn generated_trio_is_a_valid_dataset_with_the_requested_shape() {
 
     let dataset = SnvDataset::try_from_raw_data(generated.raw).expect("valid dataset");
     let settings = typical_settings(generated.index, generated.father, generated.mother);
-    run_filter(&dataset, &SnvLookups::build(&dataset), &settings).expect("the typical request runs on generated data");
+    run_filter_with(&dataset, &SnvLookups::build(&dataset), &settings, &FilterTuning::DEFAULT).expect("the typical request runs on generated data");
 }
 
 #[test]
