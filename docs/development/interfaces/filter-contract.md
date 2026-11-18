@@ -176,8 +176,19 @@ enabled filter.
 ### Engine structure
 
 `Application/filter_engine` builds the filters from the validated request and runs them as a
-list. `run_filter(dataset, settings)` is the single entry point (default tuning);
-`run_filter_with(dataset, settings, &FilterTuning)` takes the tuning.
+list. `run_filter(dataset, lookups, settings)` is the single entry point (default tuning);
+`run_filter_with(dataset, lookups, settings, &FilterTuning)` takes the tuning. `lookups` is the
+`SnvLookups` of the dataset (see below); a request reads it and never builds it.
+
+- `SnvLookups` (`Domain/Lookups.rs`) holds the lookup data that depends on the dataset alone. It is
+  built once when the dataset is loaded (`Application/load.rs`, before `SnvCacheStore::publish`,
+  without a lock), kept next to the dataset in `SnvCacheEntry.lookups`, counted in the cache's byte
+  budget, and dropped with the entry (R-CACHE-4). It holds ids and small numbers and borrows
+  nothing: `variant_id` to simple variant, the SNV identity class of a variant (`SnvClass`: same
+  chromosome, position, reference, and alternate allele), per patient the variants it carries with
+  the first occurrence and the first occurrence per class, per occurrence the annotation ids, and
+  the distinct annotation names. The names serve the validation of custom filter columns, so a
+  request without or with custom filters does not scan the annotations.
 
 - Every filter implements `IFilter`: `complexity() -> u32` (low = cheap, runs first) and
   `evaluation()`, which is either `PerVariant(&dyn VariantFilter)` (decides one `Candidate` on its
@@ -189,16 +200,18 @@ list. `run_filter(dataset, settings)` is the single entry point (default tuning)
   are derived on demand. A filter declares the annotation names it reads
   (`IFilter::required_annotations`) and the patients (parents) whose variants it compares the index
   with (`IFilter::required_patients`); `FilterMain::needs()` combines them (`FilterNeeds`).
-  `PreparedDataset::new(dataset, index_uuid, &needs)` builds the data of one run for these needs
-  only: an `AnnotationProjection` (the declared names for the first occurrence of every index
+  `PreparedDataset::new(dataset, lookups, index_uuid, &needs)` builds the data of one run for these
+  needs only: an `AnnotationProjection` (the declared names for the first occurrence of every index
   variant and of every variant of the declared parents; raw text borrowed from the dataset, typed
   by `interpret_annotation_ref`, values of one name ordered by annotation id) and a `ParentIndex`
-  (per declared parent: `SnvKey` to occurrence). A name nobody declared is not available to the
+  (per declared parent: `SnvClass` to occurrence, read from the lookups). A name nobody declared is not available to the
   filters. `FilterContext` carries the projection and the parent index; `parent_zygosity` gives the
   zygosity of a key in a parent (no matching occurrence is wild type, a match without a readable
   zygosity is indeterminate).
-- `SnvKey<'a>` borrows chromosome, position, and the two alleles from the variant record. The
-  stored allele hashes are not used for matching.
+- The identity of an SNV across patients is chromosome, position, reference allele, and alternate
+  allele (`SnvKey<'a>` borrows them from the variant record; `SnvLookups` maps equal keys to one
+  `SnvClass`, which the engine uses for matching). The stored allele hashes are not used for
+  matching.
 - `FilterFactory::from_settings(&FilterSettings)` creates only the active filters: panel genes,
   lookup genes, read depth (flag and value set), impact (flag and non-empty set), one custom
   column filter per `CustomFilter`, and the MOI filter of the selected mode
@@ -207,9 +220,9 @@ list. `run_filter(dataset, settings)` is the single entry point (default tuning)
   position, and occurrence id, and their count. `SurvivorsView` / `FilterResponseView` borrow the
   records those occurrences refer to (occurrence, variant, simple variant, analysis, sequences,
   samples, patients, annotations) from the dataset and serialize them with the shape of
-  `SnvRawData`; records shared by several occurrences are written once. Until the SNV cache keeps
-  an index from an occurrence to its annotations, building the view makes one pass over the
-  annotation map.
+  `SnvRawData`; records shared by several occurrences are written once. The annotations of an
+  occurrence are found through the occurrence index of the lookups, so building the view is
+  proportional to the surviving occurrences.
 - `FilterMain::new(filters, &FilterTuning)` sorts the list by `complexity()` (stable). Consecutive
   per-variant filters form one bundle: one pass over the candidates, in blocks of
   `FilterTuning::block_size`, each candidate going through the bundle in order and stopping at the
