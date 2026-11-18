@@ -45,16 +45,32 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Dependencies: `TASK-009`, `TASK-011`.
   - Goal: Die zunächst vollständige SNV-Filterantwort später um eine
     paginierte API erweitern.
-  - Completion criteria: Nur der Cache des aktuellen Benutzers wird
-    verwendet; fehlende und veraltete Load-IDs werden erkannt; die Antwort
-    enthält die ungefilterte Variantenform mit weniger Varianten, Gesamtzahl
-    und Pagination; ein akzeptiertes COMP_HET-Paar enthält beide Varianten;
-    große Ergebnisse müssen nicht als ein einzelnes JSON-Dokument übertragen
-    werden; API-Tests decken Validierung, Pagination, Familienrollen und
-    User-Isolation ab.
-  - Summary: Noch nicht begonnen — die vollständige Filterantwort soll
-    später um Offset- oder Cursor-Pagination über den bestehenden
-    Filterergebnis-Cache ergänzt werden.
+  - Completion criteria: 1. Das Backend liefert einen Block von Zeilen der Tabelle
+       anhand von Start- und Endzeile; die Antwort enthält die Seite in der
+       Form der ungefilterten Daten, die geordneten IDs der Seite und die
+       Gesamtzahl. Es gibt keinen eigenen Zeilenzähler-Endpunkt.
+    2. Nur der Cache des aktuellen Benutzers wird verwendet; fehlendes
+       Filterergebnis, fehlende und veraltete Load-ID werden erkannt und über
+       das gemeinsame Fehler-Enum gemeldet.
+    3. Tabellenfilter und -sortierung wirken nur auf das Filterergebnis und
+       verändern es nicht. Die Sortierung läuft nur über die Tabelle; ohne
+       Sortierung gilt Chromosom, Start, Occurrence-ID.
+    4. Es gibt pro Benutzer genau eine Tabellensicht aus IDs, die bei einer
+       neuen Anfrage überschrieben wird; sie hält keine Records und keine
+       Sortschlüssel. Mehrere Spaltenfilter werden in einem Durchlauf
+       ausgewertet.
+    5. Die Anfrage nutzt das bestehende Tabellenfilter-Format von
+       `EZF-Backend` und `ezf-ui`.
+    6. Große Ergebnisse werden seitenweise übertragen, nicht als ein einzelnes
+       JSON-Dokument.
+    7. Die Messung mit den generierten Trio-Daten (50.000 Index-Varianten) ist
+       dokumentiert; API-, Implementierungs- und Unit-Tests decken Validierung,
+       Pagination, Sortierung, Filter, Ersetzen der Sicht und
+       User-Isolation ab.
+  - Summary: Noch nicht begonnen; die Spec ist geschrieben. Die UI-Tabelle
+    (AG Grid) liest Seiten per Offset aus einer Tabellensicht aus IDs, die aus
+    dem Filterergebnis und dem Tabellenfilter entsteht. COMP_HET-Paare unter
+    dem Tabellenfilter regelt `NEW-comp-het-table-view`.
 
 - `EPIC-001` **SNV-Varianten laden, cachen und filtern**
   - Uid: 91cb4df7-f1cf-4147-b085-b47a8648b366.

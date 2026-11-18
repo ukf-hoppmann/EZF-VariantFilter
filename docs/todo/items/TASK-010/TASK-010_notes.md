@@ -21,7 +21,7 @@
   - The behaviour of COMP_HET pairs under table filter and sort is decided later, with the UI, in `NEW-comp-het-table-view` under the epic `NEW-after-ui` (2026-11-18)
 - References: Spec TASK-010_spec.md; STORY-002 notes (2026-11-17); TASK-029; TASK-022; `NEW-comp-het-table-view`; `NEW-after-ui`; `ezf-ui` `BaseTable.tsx` and `AgGridFilterAdapter.ts`; `EZF-Backend` `getViewByProcessId` and `getViewByProcessIdRowCount`
 
-State confirmed after entry 2026-11-18 — Spec written (4074ae2f2c85)
+State confirmed after entry 2026-11-18 — Completion criteria adjusted to the spec (dbc380b1baaa)
 
 ## 2026-07-27 — Abgrenzung zur ersten Ausbaustufe
 
@@ -150,3 +150,18 @@ Konkrete Pagination-Strategie (Offset vs. Cursor) noch nicht entschieden.
 
 - Whether the completion criteria of this task are adjusted to the spec (table view, request form, COMP_HET moved).
 - Points left to the plan: transport of the table query, endpoint name, matching rules of the expression format, mapping of the columns, and whether the table view reuses the filtered-result machinery (see the spec).
+
+## 2026-11-18 — Completion criteria adjusted to the spec
+
+### Discussed
+
+- The owner approved adjusting the completion criteria to the spec.
+
+### Decided
+
+- The criteria now name the page with ordered ids and total (no separate count endpoint), the cache and error checks, table filter and sort that do not change the filtered result, one table view of ids per user, the existing request format, paging instead of one JSON document, the measurement and the tests. The COMP_HET pair under table filter and sort is removed from this task (`NEW-comp-het-table-view`). Goal unchanged.
+
+### Open
+
+- Open from 2026-11-18 (whether the criteria are adjusted) resolved: adjusted.
+- Points left to the plan: transport of the table query, endpoint name, matching rules of the expression format, mapping of the columns, and whether the table view reuses the filtered-result machinery.
