@@ -14,7 +14,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Type: Task.
   - Parent: `STORY-001`.
   - Required for parent: No.
-  - Status: Open.
+  - Status: In progress.
   - Created: 2026-07-29.
   - Area: UserApi / UI / VariantFilter.
   - Priority: Important.
@@ -79,34 +79,6 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Nutzer können SNV-Rohdaten mehrerer Patienten laden; die Daten
     liegen danach isoliert im eigenen Cache und werden bei einem neuen Load
     atomar ersetzt.
-
-- `TASK-005` **SNV-Load über die REST-API bereitstellen**
-  - Uid: 8fd60842-d497-4ef7-bf18-aa04a6793774.
-  - Type: Task.
-  - Parent: `STORY-001`.
-  - Required for parent: Yes.
-  - Status: Awaiting confirmation.
-  - Created: 2026-07-27.
-  - Area: UserApi / VariantFilter.
-  - Priority: Important.
-  - Dependencies: `TASK-003`, `TASK-004`, `TASK-011`.
-  - Goal: Den vollständigen patientenbezogenen SNV-Load über einen
-    Backend-Endpunkt auslösen und seinen erfolgreichen Cache-Stand
-    beschreiben.
-  - Completion criteria: Die Anfrage enthält die spezifizierte
-    Patientenauswahl; die bestehende Benutzeridentität wird an das Plugin
-    weitergereicht; die Antwort enthält Load-ID, Patientenanzahl,
-    Variantenanzahl, vorhandene Annotationsschlüssel, Laufzeit und
-    geschätzte Cache-Größe; der Endpunkt ist bei aktiviertem Swagger-Feature
-    in der OpenAPI-Beschreibung sichtbar; Request-Schema, Parameter,
-    Erfolgsantwort und Fehlerantworten sind in der Swagger-UI verständlich
-    dargestellt und über „Try it out“ aufrufbar; API-Integrationstests
-    decken erfolgreiche, fehlerhafte und überholte Loads sowie
-    Benutzerisolation ab; ein OpenAPI-/Swagger-Test prüft die
-    veröffentlichte Endpunktbeschreibung.
-  - Summary: Der REST-Endpunkt `POST /loadSnvData`, über den ein API-Nutzer
-    den SNV-Load für ausgewählte Patienten auslöst. Der Fehlerfall „fehlende
-    Analyse“ (`TASK-006`) ist behoben und getestet; wartet auf Bestätigung.
 
 - `EPIC-001` **SNV-Varianten laden, cachen und filtern**
   - Uid: 91cb4df7-f1cf-4147-b085-b47a8648b366.
@@ -193,30 +165,6 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Noch nicht begonnen; ein aktiver CNV-Filter ohne geladene
     CNV-Daten wird von der Filterengine bereits als verständlicher Bad
     Request abgewiesen (reservierter Platz in `FilterSettings`).
-
-- `TASK-006` **Toten Abbruchpfad in loadSnvData korrigieren**
-  - Uid: d060cb1b-318a-433c-8294-373000e66aa0.
-  - Type: Task.
-  - Parent: `STORY-001`.
-  - Required for parent: Yes.
-  - Status: Awaiting confirmation.
-  - Created: 2026-09-23.
-  - Area: VariantFilter.
-  - Priority: Important.
-  - Dependencies: `TASK-005`.
-  - Goal: Bei fehlender `analysis_id` in einer Auswahl wird der SNV-Load
-    sauber abgebrochen und eine „not loaded“-Antwort zurückgegeben. Aktuell
-    baut `call_variant_filter_post_processing` in
-    `Plugins/VariantFilter/src/Api/mod.rs` diese Antwort, verwirft sie aber,
-    und die Verarbeitung läuft mit dem bereits abgebrochenen Load-Ticket
-    weiter.
-  - Completion criteria: Der Pfad gibt die „not loaded“-Antwort zurück und
-    veröffentlicht den abgebrochenen Load nicht mehr; ein Test in
-    `Plugins/VariantFilter/tests/` deckt den Fall ab.
-  - Summary: Der Abbruchpfad bei fehlender Analyse war im aktuellen Code
-    bereits behoben (`load_snvs_with` kehrt mit der „not loaded“-Antwort
-    zurück). Ergänzt wurde ein Test für den Fall mehrerer Patienten, bei dem
-    der bisherige Cache unverändert bleibt; alle Tests sind grün.
 
 - `STORY-004` **Mehrere Caller je Analyse auswerten**
   - Uid: d6c2cb85-bd15-47b1-a88f-26d0ffc88525.
