@@ -358,3 +358,22 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Left open on purpose: the filter result keeps both variants of an
     accepted pair, but the table layer was designed for single rows. Decide it
     when the UI shows pairs.
+
+- `NEW-table-input-debounce` **Debounce the table filter input in the UI**
+  - Type: Task.
+  - Parent: `NEW-after-ui`.
+  - Required for parent: No.
+  - Status: Open.
+  - Area: UI.
+  - Priority: Prospective.
+  - Dependencies: `TASK-010`.
+  - Goal: AG Grid sends the complete filter model on every change, so typing
+    several column filters in a row would send one request each. The UI waits
+    a short moment after the last change before it asks the backend.
+  - Completion criteria: 1. Several filter changes within the waiting time
+       give one request to the table endpoint.
+    2. A change after the waiting time gives a new request; the table view of
+       the earlier request is replaced on the backend (one per user).
+    3. The waiting time is a named constant of the UI.
+  - Summary: Saves requests while a user types filters. The backend keeps only
+    the latest table view, so skipped requests cost nothing there.

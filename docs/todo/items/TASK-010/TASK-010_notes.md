@@ -6,7 +6,7 @@
 - Next step: `TASK-029` and `TASK-022` are completed; design the table view (sort keys, table filter evaluation) and plan the implementation. (2026-11-18)
 - Open:
   - Whether to parallelise the table filter pass over blocks of ids: only after a measurement at the size of the generated trio data (2026-11-18)
-  - Table filter: form of the request (AG Grid filter model as it is, or the existing base64 filter JSON of `ezf-ui`) and which columns and filter types the table offers (2026-11-18)
+  - How the table columns (annotation names) map to `type`, `table`, and `pivot` of the existing filter column entry, and whether the set filter (not in the existing format) is needed (2026-11-18)
 - Decided:
   - Pagination is not a prerequisite of the first filter release; it later reads a user-isolated, short-lived result snapshot identified by load id and filter description, never mixed into the raw-data cache (2026-07-27)
   - The snapshot is a list of ordered occurrence ids; a page is built from it by lookup in the main cache (2026-11-17)
@@ -17,10 +17,11 @@
   - The table view (third cache) holds only occurrence ids in table order; it is derived from the filtered-result cache plus the table's filter and sort, can be dropped and rebuilt, and the sort keys are read from the main cache while building it, not stored (2026-11-18)
   - There is exactly one table view per user, the latest; every new table filter or sort replaces it, they never stack (2026-11-18)
   - Several column filters of one request are evaluated in a single pass over the ids (AND with early exit, cheapest condition first), not in sequential passes; if parallelised, then over blocks of ids as in `TASK-023`, not per column (2026-11-18)
+  - The table filter and sort request keeps the form that `EZF-Backend` and `ezf-ui` already use (`tablefilterquery` with `sorting`, `filtering`, `startrow`, `endrow`, sent as base64 JSON), because the AG Grid table is a reusable component and the filter has to follow it; the page response carries the total count (2026-11-18)
   - The behaviour of COMP_HET pairs under table filter and sort is decided later, with the UI, in `NEW-comp-het-table-view` under the epic `NEW-after-ui` (2026-11-18)
 - References: STORY-002 notes (2026-11-17); TASK-029; TASK-022; `NEW-comp-het-table-view`; `NEW-after-ui`; `ezf-ui` `BaseTable.tsx` and `AgGridFilterAdapter.ts`; `EZF-Backend` `getViewByProcessId` and `getViewByProcessIdRowCount`
 
-State confirmed after entry 2026-11-18 — Table view: one per user, one pass for several column filters (f72da5944fbc)
+State confirmed after entry 2026-11-18 — Form of the table filter request, measurement, debounce (f6c14fce4a6c)
 
 ## 2026-07-27 — Abgrenzung zur ersten Ausbaustufe
 
@@ -114,5 +115,22 @@ Konkrete Pagination-Strategie (Offset vs. Cursor) noch nicht entschieden.
 ### Open
 
 - Open from 2026-11-18 (the third cache holds ids only) resolved: decided.
-- Measure the build of the table view with the generated trio data (50,000 index variants) before fixing the method; whether a time limit becomes a completion criterion is for the owner to decide.
-- Form of the table filter request and offered columns and filter types.
+
+## 2026-11-18 — Form of the table filter request, measurement, debounce
+
+### Discussed
+
+- Form of the table filter request: the owner wants to take it over from `EZF-Backend` and `ezf-ui`, because the AG Grid table is a reusable component. What exists: `{ tablefilterquery: { type, properties: { sorting, filtering, startrow, endrow }, required } }`, base64-encoded in the query string next to `table=…` and context parameters. `sorting` is only the first sort column (`type`, `column`, `order`). `filtering` has `conjunctions` (between columns, default AND) and `columns` with `type` (`name` or `id`), `table`, `pivot`, and `expression`. An expression is a string such as `contains+abc` or `greaterThanOrEqual+5+AND+lessThanOrEqual+9`; one column carries at most the conditions of the AG Grid filter (one or two, joined by AND or OR). Filter types: text (contains, notContains, equals, notEqual, startsWith, endsWith), number (equals, notEqual, less/greater with or equal, inRange), date, boolean, and blank/notBlank. There is no set filter. `startrow` is 0 or start+1 (1-based), `endrow` is the end row. The backend of the process view hands this JSON to the ProcessTracker plugin; here it is evaluated on the id list instead.
+- Measurement: to be made with the generated trio data of `TASK-021` (50,000 index variants) as the first step of the implementation, after the plan is approved and before the method is fixed. What it decides: how the sort keys are read (once per id, then sort the pairs, against a lookup per comparison); whether the pass over the ids is worth threads at this size (blocks of ids as in `TASK-023`); whether text keys as references are fast enough; and how long a rebuild of the table view takes, i.e. whether one view per user is enough without further tuning. The result goes into these notes. Whether a time limit becomes a completion criterion is for the owner.
+- Debounce of the table input: a UI matter; it goes into the epic `NEW-after-ui` as the optional task `NEW-table-input-debounce`.
+
+### Decided
+
+- The request form is the existing one (see above); the AG Grid adapter and the base64 JSON builder of `ezf-ui` stay usable as they are.
+- The debounce of the UI input is tracked in `NEW-after-ui`.
+
+### Open
+
+- Open from 2026-11-18 (form of the table filter request) resolved: existing form.
+- How the table columns (annotation names) map to `type`, `table`, and `pivot`, and whether a set filter is needed.
+- Measurement with 50,000 index variants as the first step of the implementation; time limit as a criterion is for the owner.
