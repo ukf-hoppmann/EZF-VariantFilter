@@ -486,3 +486,26 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Four leftovers of the earlier architecture: the stopgap endpoint
     and three items that now only tests use. Removing them keeps the code and
     the docs in line with the architecture rules.
+
+- `NEW-ui-response-fields` **Choose the per-occurrence fields of the filter response for the UI**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Open.
+  - Area: UserApi / VariantFilter.
+  - Priority: Prospective.
+  - Dependencies: `TASK-022`.
+  - Goal: The fields and derived facts that the UI shows for each surviving
+    occurrence (for example the MOI outcome) are decided when the UI is built
+    and added to the filter response. Adding a field takes one lookup in the
+    response view, not a new pass over the dataset.
+  - Completion criteria: 1. The owner has named the fields and derived facts
+       the UI needs per surviving occurrence.
+    2. Each of them is read by lookup by occurrence id from the cached dataset
+       or stored next to the id in the filter result; none needs a pass over
+       the whole dataset.
+    3. The response shape, the filter contract, and the technical docs match;
+       a test covers each added field.
+  - Summary: The UI is not built yet, so it is open which data it shows per
+    variant. This task collects that decision and adds the fields cheaply once
+    it is made.
