@@ -4,7 +4,7 @@ use crate::common::FixtureBuilder;
 use uuid::Uuid;
 use VariantFilter::{
     Application::filter_engine::AnnotationProjection,
-    Domain::{ Chromosome, SnvDataset },
+    Domain::{ Chromosome, SnvDataset, SnvLookups },
 };
 
 struct Fixture {
@@ -37,8 +37,9 @@ fn fixture() -> Fixture {
 #[test]
 fn the_projected_values_equal_the_plain_interpretation() {
     let Fixture { dataset, occurrences } = fixture();
+    let lookups = SnvLookups::build(&dataset);
     let names = ["hugo_symbol", "zygosity", "t_ref_count", "t_alt_count"];
-    let projection = AnnotationProjection::build(&dataset.raw_data, names, occurrences.clone());
+    let projection = AnnotationProjection::build(&dataset.raw_data, &lookups, names, occurrences.clone());
 
     for occurrence_id in occurrences {
         let expected = dataset.raw_data
@@ -64,7 +65,8 @@ fn the_projected_values_equal_the_plain_interpretation() {
 #[test]
 fn values_of_one_name_are_ordered_by_annotation_id() {
     let Fixture { dataset, occurrences } = fixture();
-    let projection = AnnotationProjection::build(&dataset.raw_data, ["hugo_symbol"], occurrences.clone());
+    let lookups = SnvLookups::build(&dataset);
+    let projection = AnnotationProjection::build(&dataset.raw_data, &lookups, ["hugo_symbol"], occurrences.clone());
     let values = projection.values(&occurrences[0], "hugo_symbol");
     assert_eq!(values.len(), 2);
     assert!(values[0].annotation_id < values[1].annotation_id);
@@ -74,7 +76,8 @@ fn values_of_one_name_are_ordered_by_annotation_id() {
 #[test]
 fn names_that_were_not_requested_are_not_projected() {
     let Fixture { dataset, occurrences } = fixture();
-    let projection = AnnotationProjection::build(&dataset.raw_data, ["hugo_symbol"], occurrences.clone());
+    let lookups = SnvLookups::build(&dataset);
+    let projection = AnnotationProjection::build(&dataset.raw_data, &lookups, ["hugo_symbol"], occurrences.clone());
     assert!(projection.values(&occurrences[0], "sequence_ontology").is_empty());
     assert!(projection.values(&occurrences[0], "zygosity").is_empty());
     assert!(projection.row(&occurrences[0]).iter().all(|value| value.raw == "BRCA1" || value.raw == " TP53 "));
@@ -83,8 +86,10 @@ fn names_that_were_not_requested_are_not_projected() {
 #[test]
 fn occurrences_that_were_not_requested_are_not_projected() {
     let Fixture { dataset, occurrences } = fixture();
+    let lookups = SnvLookups::build(&dataset);
     let projection = AnnotationProjection::build(
         &dataset.raw_data,
+        &lookups,
         ["hugo_symbol"],
         vec![occurrences[1]]
     );
@@ -96,14 +101,16 @@ fn occurrences_that_were_not_requested_are_not_projected() {
 #[test]
 fn without_names_nothing_is_projected() {
     let Fixture { dataset, occurrences } = fixture();
-    let projection = AnnotationProjection::build(&dataset.raw_data, [], occurrences.clone());
+    let lookups = SnvLookups::build(&dataset);
+    let projection = AnnotationProjection::build(&dataset.raw_data, &lookups, [], occurrences.clone());
     assert!(projection.row(&occurrences[0]).is_empty());
 }
 
 #[test]
 fn the_raw_text_is_borrowed_from_the_dataset() {
     let Fixture { dataset, occurrences } = fixture();
-    let projection = AnnotationProjection::build(&dataset.raw_data, ["hugo_symbol"], occurrences.clone());
+    let lookups = SnvLookups::build(&dataset);
+    let projection = AnnotationProjection::build(&dataset.raw_data, &lookups, ["hugo_symbol"], occurrences.clone());
     let value = &projection.values(&occurrences[0], "hugo_symbol")[0];
     let source = dataset.raw_data.annotations
         .values()

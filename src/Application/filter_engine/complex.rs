@@ -13,7 +13,8 @@ use super::filter::{
 };
 use crate::{
     Domain::{
-        Moi::{ self, FamilyEvidence, MoiOptions, SnvKey, ZygosityCall, classify_presence },
+        Moi::{ self, FamilyEvidence, MoiOptions, ZygosityCall, classify_presence },
+        SnvClass,
     },
     Domain::SnvFilter::ComplexFilterParameter,
 };
@@ -26,7 +27,7 @@ const MOI_ANNOTATIONS: [&str; 2] = ["zygosity", "hugo_symbol"];
 /// One candidate prepared for the COMP_HET pairing.
 struct PairCandidate<'a> {
     occurrence_id: Uuid,
-    key: SnvKey<'a>,
+    key: SnvClass,
     zygosity: ZygosityCall,
     genes: Vec<&'a str>,
 }
@@ -108,8 +109,8 @@ impl VariantFilter for MoiVariantFilter {
         let key = candidate.key();
         let evidence = FamilyEvidence {
             index: zygosity_call_of(candidate),
-            father: self.father.map(|parent_id| ctx.parent_zygosity(parent_id, &key)),
-            mother: self.mother.map(|parent_id| ctx.parent_zygosity(parent_id, &key)),
+            father: self.father.map(|parent_id| ctx.parent_zygosity(parent_id, key)),
+            mother: self.mother.map(|parent_id| ctx.parent_zygosity(parent_id, key)),
         };
         let outcome = (self.outcome_of)(&evidence, &self.options);
         let genes: Vec<&str> = candidate.genes().collect();
@@ -202,7 +203,7 @@ impl CompHetFilter {
                     if a.key == b.key {
                         continue;
                     }
-                    let outcome = self.pair_outcome(ctx, &a.key, &b.key);
+                    let outcome = self.pair_outcome(ctx, a.key, b.key);
                     if Moi::apply_gene_moi_gate(outcome, gene, self.stringent).is_some() {
                         kept.insert(a.occurrence_id);
                         kept.insert(b.occurrence_id);
@@ -216,8 +217,8 @@ impl CompHetFilter {
     fn pair_outcome(
         &self,
         ctx: &FilterContext<'_>,
-        a: &SnvKey<'_>,
-        b: &SnvKey<'_>
+        a: SnvClass,
+        b: SnvClass
     ) -> Option<Moi::MoiOutcome> {
         match (self.father, self.mother) {
             (None, None) => Some(Moi::comp_het_index_only_outcome()),

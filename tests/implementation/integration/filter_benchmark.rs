@@ -162,7 +162,7 @@ fn run_size(index_variants: usize, annotations: usize) {
     let before_filter = current_bytes();
     reset_peak();
     let filter_started = Instant::now();
-    let result = run_filter(&dataset, &settings).expect("benchmark request is valid");
+    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("benchmark request is valid");
     let filter_time = filter_started.elapsed();
     let extra_peak = peak_bytes().saturating_sub(before_filter);
     let result_bytes = current_bytes().saturating_sub(before_filter);
@@ -212,7 +212,7 @@ fn generated_trio_is_a_valid_dataset_with_the_requested_shape() {
 
     let dataset = SnvDataset::try_from_raw_data(generated.raw).expect("valid dataset");
     let settings = typical_settings(generated.index, generated.father, generated.mother);
-    run_filter(&dataset, &settings).expect("the typical request runs on generated data");
+    run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("the typical request runs on generated data");
 }
 
 #[test]
