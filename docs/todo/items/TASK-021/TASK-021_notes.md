@@ -2,19 +2,20 @@
 
 ## State
 
-- Goal/Status: Spec clarified with the owner; ready to implement. (2026-11-18)
-- Next step: Implement generator and ignored benchmark test, then store the first result here. (2026-11-18)
+- Goal/Status: Generator, ignored benchmark, README, and first result are done; awaiting the owner's confirmation. (2026-11-18)
+- Next step: Owner confirms; later runs after `TASK-022`/`TASK-023`/`TASK-024` are compared with the table in this log. (2026-11-18)
 - Open:
-  - Whether 1,000,000 index variants fit into memory; decided after measuring the smaller sizes (2026-11-18)
+  - Whether to create a task for the quadratic `SnvRawData::validate` that makes the setup of 100,000 index variants take 92 s (2026-11-18)
+  - Whether to try 1,000,000 index variants with fewer annotations per occurrence; with 40 it needs about 17 GB (2026-11-18)
 - Decided:
   - Baseline is the current engine only; the later comparison is for `TASK-022`, `TASK-023`, `TASK-024` (2026-11-18)
   - Extra memory is measured with a counting `#[global_allocator]` inside the benchmark test only (2026-11-18)
   - Setup time = building the dataset (`SnvDataset::try_from_raw_data`); filter time = the `run_filter` call; the engine is not touched (2026-11-18)
-  - Sizes grow stepwise: 10,000, then 100,000, then 1,000,000 only if the measured memory is manageable; 10,000,000 is not planned now (2026-11-18)
+  - Sizes grow stepwise (10,000, 100,000 by default, `BENCH_SIZES` for more); 10,000,000 is not planned (2026-11-18)
   - Data are generated at run time in memory with a fixed seed; no data in the repository (2026-11-18)
 - References: Spec TASK-021_spec.md; TASK-022, TASK-023, TASK-024; STORY-002
 
-State confirmed after entry 2026-11-18 — Clarification of the spec (626c9dc95fb7)
+State confirmed after entry 2026-11-18 — Implementation and first result (25872e8bd4dc)
 
 ## 2026-11-18 — Clarification of the spec
 
@@ -34,3 +35,28 @@ State confirmed after entry 2026-11-18 — Clarification of the spec (626c9dc95f
 ### Open
 
 - Whether 1,000,000 index variants fit into memory (after the first measurements).
+
+## 2026-11-18 — Implementation and first result
+
+### Discussed
+
+- Generator `tests/helpers/trio_generator.rs` (three patients, shared share 0.3, fixed seed) and the ignored test `tests/implementation/integration/filter_benchmark.rs` (registered as `[[test]]` `filter_benchmark`) with a counting allocator. A fast, non-ignored test checks that the generated data build a valid dataset and run the typical request. `tests/README.md` explains the run.
+- First result for the current engine (release build, 4 cores, 15 GB RAM, 40 annotations per occurrence, request: read depth >= 20, impact HIGH/MED, DOM with father and mother):
+
+  | Index variants | Occurrences | Annotation rows | Setup time | Dataset memory | Filter time | Extra memory peak | Kept |
+  |---|---|---|---|---|---|---|---|
+  | 10,000 | 16,016 | 640,640 | 0.39 s | 214.5 MiB | 0.59 s | 28.0 MiB | 938 |
+  | 100,000 | 159,878 | 6,395,120 | 92.3 s | 1754.6 MiB | 8.3 s | 276.1 MiB | 9,924 |
+
+- Memory is linear (about 17.5 MiB per 1,000 index variants at 40 annotations), so 1,000,000 would need about 17 GB for the dataset alone and does not fit this machine at 40 annotations. 1,000,000 stays untried; with fewer annotations per occurrence it could be tried.
+- Filter time grows about 14 times for 10 times the variants and extra memory about 10 times.
+- Finding outside this task: the setup time grows far faster than the data (0.39 s to 92 s for 10 times the data). `SnvRawData::validate` counts, for every occurrence, the matching `simple_variants` by scanning all of them (`src/Domain/RawData.rs`, `simple_variant_count`), so the dataset build is quadratic. At 1,000,000 index variants it would take hours. Not changed here (the engine and the domain are out of scope for this task).
+
+### Decided
+
+- Task is done by the criteria; the quadratic validation is reported to the owner as a possible follow-up item (not created).
+
+### Open
+
+- Whether to create a task for the quadratic `SnvRawData::validate` (owner decision).
+- Whether to try 1,000,000 index variants with fewer annotations per occurrence.
