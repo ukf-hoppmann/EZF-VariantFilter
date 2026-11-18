@@ -653,11 +653,13 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     changes really help for large variant counts.
   - Resolution: Vom Projektinhaber am 2026-11-18 bestätigt.
 
-- `NEW-validate-linear` **Validate the raw data in linear time**
+- `TASK-032` **Validate the raw data in linear time**
+  - Uid: 9f8eb331-d5b6-4d92-b0f8-c2b5ebea90ab.
   - Type: Task.
   - Parent: `STORY-002`.
   - Required for parent: No.
   - Status: Completed.
+  - Created: 2026-11-18.
   - Area: VariantFilter / Domain.
   - Priority: Normal.
   - Dependencies: None.
