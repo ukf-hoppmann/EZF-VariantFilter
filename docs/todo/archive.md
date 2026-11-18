@@ -8,6 +8,33 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
 
 ## Work items
 
+- `STORY-001` **SNV-Rohdaten benutzerbezogen laden und cachen**
+  - Uid: 8d05df13-9f35-4d63-bf5d-199dc979e95f.
+  - Type: Story.
+  - Parent: `EPIC-001`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-07-27.
+  - Area: VariantFilter / MolgenDB / Cache.
+  - Priority: Important.
+  - Dependencies: `TASK-011`.
+  - Goal: Ein API-Nutzer kann SNV-Rohdaten für eine Liste von Patienten
+    laden, wobei pro Patient zunächst genau eine Analyse in einen
+    ausschließlich diesem Benutzer zugeordneten Cache übernommen wird.
+  - Completion criteria: Ein Load kann mehrere Patienten enthalten; pro
+    Patient wird genau ein genetischer Datensatz geladen; alle benötigten
+    SNV- und Annotationsdaten werden übernommen; ein erfolgreicher Load
+    ersetzt den bisherigen User-Cache atomar; fehlgeschlagene oder überholte
+    Loads überschreiben keinen gültigen Cache; unterschiedliche Benutzer
+    können niemals gegenseitig auf Cache-Daten zugreifen; die Cache-Größe
+    wird nicht begrenzt.
+  - Summary: Nutzer können SNV-Rohdaten mehrerer Patienten laden; die Daten
+    liegen danach isoliert im eigenen Cache und werden bei einem neuen Load
+    atomar ersetzt.
+  - Resolution: Vom Projektinhaber am 2026-11-18 bestätigt. Das Kriterium zur
+    Cache-Größe wurde an den Stand nach `TASK-034` angepasst; `TASK-007`
+    (explizite Analyseauswahl) hängt jetzt unter `EPIC-001`.
+
 - `TASK-005` **SNV-Load über die REST-API bereitstellen**
   - Uid: 8fd60842-d497-4ef7-bf18-aa04a6793774.
   - Type: Task.

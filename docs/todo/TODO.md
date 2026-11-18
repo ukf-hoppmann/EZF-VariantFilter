@@ -12,7 +12,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
 - `TASK-007` **Explizite Analyseauswahl in UI und API bereitstellen**
   - Uid: 4c338274-154f-49fd-be12-3da239334804.
   - Type: Task.
-  - Parent: `STORY-001`.
+  - Parent: `EPIC-001`.
   - Required for parent: No.
   - Status: Open.
   - Created: 2026-07-29.
@@ -28,7 +28,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     automatische Auswahl und ihre Workaround-Warnung werden entfernt; API-,
     Zuordnungs- und UI-Tests decken erfolgreiche sowie ungültige
     Auswahlfälle ab.
-  - Summary: Noch nicht begonnen;
+  - Summary: Zurückgestellt bis zum Bau der UI; hängt unter `EPIC-001`. Noch nicht begonnen;
     `Application/load.rs::selection_warnings()` gibt weiterhin die
     `TemporaryAnalysisAutoSelection`-Warnung aus, solange die Analyse nicht
     explizit gewählt wird.
@@ -55,30 +55,6 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Noch nicht begonnen — die vollständige Filterantwort soll
     später um Offset- oder Cursor-Pagination über den bestehenden
     Filterergebnis-Cache ergänzt werden.
-
-- `STORY-001` **SNV-Rohdaten benutzerbezogen laden und cachen**
-  - Uid: 8d05df13-9f35-4d63-bf5d-199dc979e95f.
-  - Type: Story.
-  - Parent: `EPIC-001`.
-  - Required for parent: Yes.
-  - Status: In progress.
-  - Created: 2026-07-27.
-  - Area: VariantFilter / MolgenDB / Cache.
-  - Priority: Important.
-  - Dependencies: `TASK-011`.
-  - Goal: Ein API-Nutzer kann SNV-Rohdaten für eine Liste von Patienten
-    laden, wobei pro Patient zunächst genau eine Analyse in einen
-    ausschließlich diesem Benutzer zugeordneten Cache übernommen wird.
-  - Completion criteria: Ein Load kann mehrere Patienten enthalten; pro
-    Patient wird genau ein genetischer Datensatz geladen; alle benötigten
-    SNV- und Annotationsdaten werden übernommen; ein erfolgreicher Load
-    ersetzt den bisherigen User-Cache atomar; fehlgeschlagene oder überholte
-    Loads überschreiben keinen gültigen Cache; unterschiedliche Benutzer
-    können niemals gegenseitig auf Cache-Daten zugreifen; die Cache-Größe
-    ist standardmäßig unbegrenzt und optional begrenzbar.
-  - Summary: Nutzer können SNV-Rohdaten mehrerer Patienten laden; die Daten
-    liegen danach isoliert im eigenen Cache und werden bei einem neuen Load
-    atomar ersetzt.
 
 - `EPIC-001` **SNV-Varianten laden, cachen und filtern**
   - Uid: 91cb4df7-f1cf-4147-b085-b47a8648b366.
