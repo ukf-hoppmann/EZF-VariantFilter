@@ -30,6 +30,25 @@ dataset avoids repeating the same work on every request.
   copies the name of every annotation (2.75 million at 50,000 index variants, 1.25 s)
   into a set to find about 30 names.
 
+## Structures a request rebuilds today
+
+Checked against the code on 2026-11-18. Each one is built on every filter request
+and belongs to the dataset's cache entry once this task is done (R-CACHE-4):
+
+- The map from a variant to its simple variant. It is built twice per request: in
+  the preparation and in the response writer.
+- Three passes over the variant map per request: the occurrence presence, the
+  candidate list, and the parent mapping.
+- One pass over the whole annotation map for the projection of the filter run, and
+  another one for the response. The occurrence-to-annotation index replaces both.
+- The validation scan of custom filter columns (`TASK-030`, folded in here): every
+  annotation name is copied into a set of about 2.75 million entries at 50,000
+  index variants to find about 30 distinct names. The distinct names are cached.
+
+Acceptance: a second filter request on the same dataset builds none of these
+structures (a test counts the builds), and a request without custom filters does
+no scan of the annotations.
+
 ## Not in scope
 
 Changing filter results, the filtered-result cache, parallelism.
