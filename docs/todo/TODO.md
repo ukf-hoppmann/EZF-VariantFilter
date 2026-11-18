@@ -356,8 +356,8 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
        mother) with a configurable number of index variants and annotations
        per occurrence, without real patient data.
     2. An ignored test under `tests/` runs one filter request at 10,000 and
-       1,000,000 index variants and prints setup time, filter time, and
-       extra memory; 10,000,000 only if the memory allows it.
+       100,000 index variants (1,000,000 once the measured memory looks
+       manageable) and prints setup time, filter time, and extra memory.
     3. The README of `tests/` explains how to run it.
     4. A first result for the current engine is stored in the item's notes.
   - Summary: Generated test data and a benchmark to see whether the filter
