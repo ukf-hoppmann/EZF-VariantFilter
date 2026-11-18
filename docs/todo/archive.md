@@ -896,3 +896,32 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     estimate cheaper, the owner removes it: the byte budget is not needed at
     10,000 variants, and a log line lets us notice when it becomes needed.
   - Resolution: Confirmed by the project owner on 2026-11-18.
+
+- `TASK-023` **Run the per-variant filter pass on several threads**
+  - Uid: 93be7b62-a652-4c0d-a48a-8ce60f9d6402.
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-11-17.
+  - Area: VariantFilter / Filter engine.
+  - Priority: Prospective.
+  - Dependencies: `TASK-025`.
+  - Goal: The chunks of the per-variant pass run in parallel on several
+    threads; results stay identical to the single-thread run.
+  - Completion criteria: 1. The thread count is an environment setting
+       (`VARIANT_FILTER_FILTER_THREADS`, default 1 = today's behavior)
+       documented in `docs/techdocs/configuration.md`; the tool (scoped threads or a plugin-owned pool) follows
+       R-CONC-3 and adds no process-wide state.
+    2. Results equal the single-thread run for several chunk sizes and thread
+       counts.
+    3. COMP_HET grouping still sees the whole set; any partial results are
+       merged before the set stage.
+    4. The benchmark shows the effect; cancellation is checked between chunks
+       if `TASK-016` has defined the check.
+  - Summary: Implemented: `filter.threads` / `VARIANT_FILTER_FILTER_THREADS`
+    (default 1) lets the per-variant pass use several threads; result and
+    order equal the single-thread run. On 100,000 index variants the pass
+    took 0.07 s instead of 0.17 s (4 threads), but the request is dominated
+    by the data preparation (1.5 s), which stays on one thread.
+  - Resolution: Confirmed by the project owner on 2026-11-18.

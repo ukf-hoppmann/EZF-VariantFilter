@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Implemented and verified; waiting for the owner's confirmation. The per-variant pass runs on `filter.threads` scoped threads (default 1); result and order equal the single-thread run. (2026-11-18)
-- Next step: Owner confirms; the preparation of the dataset (`PreparedDataset`, about 90% of a request) is the remaining cost, see `TASK-027`. (2026-11-18)
+- Goal/Status: Completed; confirmed by the owner on 2026-11-18. The per-variant pass runs on `filter.threads` scoped threads (default 1); result and order equal the single-thread run. (2026-11-18)
+- Next step: None for this task; the preparation of the dataset (`PreparedDataset`, about 90% of a request) is the remaining cost, see `TASK-027`. (2026-11-18)
 - Open:
   - Cancellation check between blocks waits for `TASK-016` (2026-11-18)
 - Decided:
