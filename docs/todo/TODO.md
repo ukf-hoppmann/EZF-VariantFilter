@@ -38,7 +38,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Type: Task.
   - Parent: `STORY-002`.
   - Required for parent: Yes.
-  - Status: Open.
+  - Status: Awaiting confirmation.
   - Created: 2026-07-27.
   - Area: UserApi / VariantFilter.
   - Priority: Prospective.
@@ -67,7 +67,8 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
        dokumentiert; API-, Implementierungs- und Unit-Tests decken Validierung,
        Pagination, Sortierung, Filter, Ersetzen der Sicht und
        User-Isolation ab.
-  - Summary: Noch nicht begonnen; die Spec ist geschrieben. Die UI-Tabelle
+  - Summary: Umgesetzt und geprüft; wartet auf die Bestätigung des Owners.
+    `GET /getSnvTable` liefert Seiten des Filterergebnisses. Die Spec ist geschrieben. Die UI-Tabelle
     (AG Grid) liest Seiten per Offset aus einer Tabellensicht aus IDs, die
     aus dem Filterergebnis und dem Tabellenfilter entsteht. COMP_HET-Paare
     unter dem Tabellenfilter regelt `TASK-035`.

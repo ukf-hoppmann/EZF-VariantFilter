@@ -22,7 +22,7 @@ plugin specification of the backend team is kept as an unchanged copy in
 |---|---|---|
 | Plugin entry | `IPlugin` implementation, owns caches and the database capability, lifecycle callbacks | `src/lib.rs` |
 | Api | Manifest, endpoint dispatch, request validation, mapping of results and errors to SDK responses | `src/Api/` |
-| Application | Load use case with ticket-based publication, SNV and filtered-result caches, filter engine, filter settings, plugin settings (environment, settings file, defaults) | `src/Application/` |
+| Application | Load use case with ticket-based publication, SNV, filtered-result, and table view caches, filter engine, table view, filter settings, plugin settings (environment, settings file, defaults) | `src/Application/` |
 | Adapters | Molgen database adapter implementing the `SnvLoadSource` port; reader of the settings file implementing the `SettingsFileSource` port | `src/Adapters/` |
 | Domain | SNV data model and validation, MOI rules, derived-value resolvers, request/response and filter contract types, the shared error enum `VariantFilterError` | `src/Domain/` |
 | Support | Technical helpers (embedded SQL assets) | `src/Support/` |
@@ -47,6 +47,10 @@ flowchart LR
     Api --> Filter[Application filter engine]
     Filter --> Cache
     Filter --> Filtered[(filtered-result cache)]
+    Api --> Table[Application table view]
+    Table --> Filtered
+    Table --> Cache
+    Table --> View[(table view cache)]
 ```
 
 1. `POST /loadSnvData`: Api validates the patient IDs, Application opens a
@@ -63,6 +67,13 @@ flowchart LR
    candidates (on one thread, or on several when `filter.threads` is above 1). Each filter declares the annotations and parents it reads, so a
    request prepares only those for the index patient and the selected parents; the lookup data that depends on the dataset alone is not rebuilt per request (see Data model); the inheritance filter COMP_HET, which needs the whole set, is
    its own stage (see the [filter contract](../development/interfaces/filter-contract.md#engine-structure)).
+4. `GET /getSnvTable`: returns one page of the filtered result for the UI table.
+   The table's own filter and sort are applied to the ordered ids of the filtered result in
+   one pass (all column filters together, then one sort); the resulting ordered ids are the
+   table view, kept per session in the table view cache (ids only). A page is a slice of the
+   table view; its records are written from the cached dataset. A new table query replaces
+   the view; the filtered result itself is never changed (see the
+   [table view interface](../development/interfaces/table-view.md)).
 
 ## Data model
 

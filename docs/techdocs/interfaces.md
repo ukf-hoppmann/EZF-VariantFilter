@@ -18,6 +18,7 @@ translates each entry once to status, code, and message; see
 | `POST /loadSnvData` | REST endpoint | Load SNV data of patients into the session cache |
 | `GET /getSnvCache` | REST endpoint | Return the session's cached SNV dataset |
 | `POST /filterSnvData` | REST endpoint | Filter the cached dataset with `FilterSettings` |
+| `GET /getSnvTable` | REST endpoint | Return one page of the filtered result for the UI table, after the table's own filter and sort |
 | `SnvLoadSource` | Rust port (`Application::load`) | Source of the raw SNV payload; implemented by the Molgen adapter |
 | `IPlugin` lifecycle | Plugin contract | `on_load_with_host`, `on_session_closed`, `on_unload` as defined by the SDK |
 
@@ -70,6 +71,34 @@ translates each entry once to status, code, and message; see
   cached; `503 variant_filter_cache_capacity` when the result cache is full;
   `500 variant_filter_result_cache_failed` or
   `500 variant_filter_response_serialization_failed` for internal failures.
+
+## GET /getSnvTable
+
+- Purpose: return one page of the current filtered result for the UI table (AG Grid, infinite
+  row model). The table has its own filter and sort on top of the filter of `POST /filterSnvData`;
+  they only reduce and order the filtered result and never change it. Details, the table query
+  format, and the columns are in the
+  [table view interface](../development/interfaces/table-view.md).
+- Input: the query parameter `filter`, the table query as JSON
+  `{"tablefilterquery": {"properties": {"sorting", "filtering", "startrow", "endrow"}}}`
+  encoded with base64, exactly as `ezf-ui` builds it. Other parameters (`table=...`) are
+  ignored. Without `filter` the first page of the filtered result is returned in its own
+  order (chromosome, start position, occurrence id). The filter of the UI (`POST
+  /filterSnvData`) must have run for the current load.
+- Output: `200` with `total` (rows after the table filter), `offset` (index of the first row of
+  the page), `occurrence_ids` (the ids of the page in table order), and `raw_data` (the records
+  of these occurrences in the shape of the unfiltered data). A page past the end is empty and
+  still reports `total`. There is no separate row-count endpoint.
+- Errors:
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `invalid_table_query` | `filter` is not valid base64 or JSON of the table query, a column does not exist, an expression or its value does not fit the column, the sort order is not asc/desc, or the rows are not a range |
+| 403 | `variant_filter_owner_mismatch` | The cached data belongs to another user |
+| 404 | `snv_cache_not_found` | Nothing is cached for the session |
+| 404 | `filtered_result_not_found` | No filter has run since the last load, or the filtered result expired |
+| 503 | `variant_filter_cache_capacity` | The table view cache is full |
+| 500 | `variant_filter_result_cache_failed` or `variant_filter_response_serialization_failed` | Internal failure |
 
 ## SnvLoadSource
 

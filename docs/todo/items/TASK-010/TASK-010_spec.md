@@ -40,8 +40,7 @@ SNV cache (raw data + lookups)
 - **One per user, never stacked:** the entry of a session is replaced whenever a request
   brings another table query. It is keyed like the filtered-result cache (session key,
   owner check R-SEC-3); the SNV cache is one dataset per session of a user, so this is
-  one per user in practice. The plan confirms that no case exists where one user holds
-  two entries.
+  one per user in practice (a user with several sessions holds one view per session).
 - **Derived and droppable:** the table view is a function of the filtered-result entry
   and the table query. A request carries the complete table query, so a missing,
   evicted, or outdated view is rebuilt from the filtered-result entry in the same
@@ -59,28 +58,35 @@ SNV cache (raw data + lookups)
   measurement below.
 - **Sort keys:** numeric columns compare as numbers, text columns as text, the
   chromosome by the chromosome ordering (1 to 22, X, Y, MT), the position as a number;
-  an occurrence without a value for the column comes last. One sort column only (the
-  format of the UI carries the first sort column).
+  an occurrence without a value for the column comes last, in both directions; an integer
+  annotation that does not read as a number counts as missing. Text is compared in plain
+  byte order. A sort by chromosome orders equal chromosomes by start position first, so the
+  column shows its positions in order. One sort column only (the format of the UI carries
+  the first sort column).
 - **Page:** the slice `[start, end)` of the table view, taken with zero-based, half-open
   bounds. The request carries the UI's bounds: `startrow` is 0 or start + 1 and `endrow`
   is the end row, so the start is `minimum - 1` for a minimum above 0, and the end is the
-  maximum, both clamped to the length. The response is written from the dataset by the
+  maximum, both clamped to the length. A missing end row means one default page of 100 rows
+  from the start; a page has at most 1000 rows; an empty or negative range is a bad request.
+  The response is written from the dataset by the
   ids of the slice (the borrowed view of `TASK-029`, applied to the slice) while the
   request holds the dataset reference (R-CACHE-2, R-CONC-1). It has the shape of the
   unfiltered data for those occurrences, the ordered ids of the page so that the UI can
-  order the rows, and `total`, the length of the table view. There is no separate row-count
+  order the rows, `total`, the length of the table view, and `offset`, the index of the
+  first row of the page. There is no separate row-count
   endpoint. The fields shown per row are decided in `TASK-033`; they are one lookup each.
 - **Request form:** the table query of `EZF-Backend` and `ezf-ui` is taken over, because
   the AG Grid table is reusable and the filter has to follow it:
   `{ tablefilterquery: { type, properties: { sorting, filtering, startrow, endrow },
-  required } }`, with the context of the request (session and load id). `sorting` has
-  `type`, `column`, and `order`. `filtering` has `conjunctions` between the columns
-  (default AND) and `columns` with `type` (`name` or `id`), `table`, `pivot`, and
-  `expression`. An expression is `op`, `op+value`, or `op+value+AND|OR+op+value`
+  required } }`, sent base64-encoded as the `filter` parameter of `GET /getSnvTable`, so the
+  UI table component stays unchanged. The request has no load id; a stale load is found
+  through the load generation. `sorting` has `column` and `order`. `filtering` has
+  `conjunctions` between the columns (default AND) and `columns`, each named by `pivot`
+  (`type` and `table` are ignored) with an `expression`. An expression is `op`, `op+value`, or `op+value+AND|OR+op+value`
   (a range is two conditions joined by AND). Operators: text `contains`, `notContains`,
   `equals`, `notEqual`, `startsWith`, `endsWith`; number `equals`, `notEqual`,
-  `lessThan`, `lessThanOrEqual`, `greaterThan`, `greaterThanOrEqual`; date and boolean as
-  in the UI; `blank` and `notBlank` for all. There is no set filter.
+  `lessThan`, `lessThanOrEqual`, `greaterThan`, `greaterThanOrEqual`; boolean `equals` and
+  `notEqual`; `blank` and `notBlank` for all. There are no date columns and no set filter.
 - **Failures:** a missing filtered result (no filter run in the session), a stale load or
   generation, a foreign owner, an unknown column, an unparsable expression, or a value of
   the wrong type are reported through the shared error enum with the matching status
@@ -89,28 +95,42 @@ SNV cache (raw data + lookups)
 - **Memory:** an id costs 16 bytes. The entry is counted like the filtered-result entry
   and bounded by the same kind of policy (idle TTL, session count, budget, R-CONC-4).
 
-## Left to the plan
+## Decided in the implementation
 
-- Transport of the table query: the base64 JSON of the UI in the query string of a GET
-  request, or the same JSON in the body of a POST request. A POST body avoids URL length
-  limits; the JSON stays the same.
-- Name and place of the endpoint in the plugin manifest.
-- The matching rules the existing format leaves open: case of text comparison, the
-  value format of dates, how `conjunctions` combine when they mix AND and OR (left to
-  right unless the plan finds a reason otherwise).
-- How the table columns (annotation names) map to `type`, `table`, and `pivot` of a
-  filter column.
-- Whether the table view reuses the machinery of the filtered-result cache or is a
-  sibling store; the key and fingerprint rules above hold in both cases.
+- **Transport:** `GET /getSnvTable` with the base64 JSON of the UI in the `filter` query
+  parameter (other parameters are ignored), because `BaseTable.tsx` passes a finished URL
+  string to a lazy query trigger and then needs no change. The decoder accepts
+  percent-encoding, a `+` read as space, the URL-safe alphabet, missing padding, and Latin-1
+  text from `btoa`. No or an empty `filter` means the first page without filter and sort.
+- **Columns:** `pivot` is the column name: `chromosome`, `start_position`, `end_position`,
+  `reference_allele`, `alt_allele`, or an annotation name of the loaded dataset; another name is
+  a bad request. Positions and integer annotations are numbers, boolean annotations take
+  `equals`/`notEqual` with true, false, 1, 0, the chromosome, alleles, and zygosity are text, and
+  any other annotation is text that number operators read as a number (a value that is not a
+  number matches nothing). Number operators on text-only columns, and text operators on numbers
+  and booleans, are bad requests.
+- **Matching:** text comparison ignores ASCII case and trims white space; `blank` is a missing
+  value or only white space; a missing value passes only `blank`; `conjunctions` combine from
+  left to right with early exit; a `+` inside a value is kept (a value ends only at `AND` or `OR`
+  followed by an operator).
+- **Cache:** a sibling store `table_view_cache.rs` next to `filtered_cache.rs`, with the limits
+  of the filtered-result cache and a budget of its own; the ids are shared by `Arc`, so a read
+  copies no list. R-CACHE-5 states the rule.
+- **Errors:** two new entries, `InvalidTableQuery` (400) and `FilteredResultNotFound` (404);
+  the other failures reuse existing entries.
+- **Threads:** the pass uses `filter.threads` threads over contiguous parts of the ids (default
+  1); the result does not depend on the thread count.
 
-## First step of the implementation: measurement
+## Measurement
 
-Before the method is fixed, measure on the generated trio data of `TASK-021` (50,000
-index variants, release build): reading the sort keys once per id against a lookup per
-comparison; the pass over the ids on one thread against blocks of ids on several threads;
-text keys as references; the time to build the table view, and the time of a page from an
-existing view. The numbers go into the notes. Whether a time limit becomes a completion
-criterion is the owner's decision.
+On generated trio data (50,000 index variants, 29 annotations each, release build, 4 cores):
+reading the key once per id and sorting the pairs took 46 to 125 ms for a numeric column and
+77 ms for a text column; reading the key again at every comparison took 430 to 1,270 ms for
+numbers and 720 ms for text (5 to 10 times slower); the filter pass over all ids took 51 to 83 ms
+on one thread (1, 3, or 5 conditions) and 13 to 25 ms on four; the filter engine's projection took
+about 280 ms and was not used. The production build with three column filters and a sort took
+about 130 ms on one thread and 37 ms on four; a page of 100 rows took about 5 ms to write and
+about 1.4 MiB of JSON. Benchmark: `tests/README.md`.
 
 ## What changes in the existing code and tests
 

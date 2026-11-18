@@ -55,16 +55,18 @@ the user message may be reworded.
 | Entry | Status | Code | Applies when |
 |---|---|---|---|
 | `OwnerMismatch` | 403 | `variant_filter_owner_mismatch` | Cached data or a load belongs to another user than the authenticated one |
-| `CacheCapacity` | 503 | `variant_filter_cache_capacity` | A cache is full (all sessions are in use) or an entry exceeds the memory budget of the filtered-result cache |
+| `CacheCapacity` | 503 | `variant_filter_cache_capacity` | A cache is full (all sessions are in use) or an entry exceeds the memory budget of the filtered-result or the table view cache |
 | `SnvCacheFailed` | 500 | `variant_filter_cache_failed` | The SNV cache failed internally (lock, sizing, serialization) |
-| `FilteredCacheFailed` | 500 | `variant_filter_result_cache_failed` | The filtered-result cache failed internally (lock) |
+| `FilteredCacheFailed` | 500 | `variant_filter_result_cache_failed` | The filtered-result cache or the table view cache failed internally (lock) |
 | `LoadFailed` | 500 | `variant_filter_load_failed` | A load attempt failed internally: unknown or replaced load ticket, database or query failure, unreadable payload, inconsistent data model (`SnvModelError` as text in `detail`) |
 | `SnvCacheNotFound` | 404 | `snv_cache_not_found` | The session has no cached SNV data |
+| `FilteredResultNotFound` | 404 | `filtered_result_not_found` | A table page is asked for, but no filter has run for the current SNV data (none since the last load, older than the loaded data, or expired). The caller runs the filter again; `SnvCacheNotFound` does not fit because the answer to it is to load |
 | `InvalidLoadRequest` | 400 | `invalid_snv_request` | The load request body is not valid JSON of the expected shape |
 | `MissingPatientIds` | 400 | `missing_patient_ids` | The load request names no patient |
 | `DuplicatePatientIds` | 400 | `duplicate_patient_ids` | The load request names a patient more than once |
 | `InvalidFilterRequest` | 400 | `invalid_filter_request` | The filter request cannot be evaluated: invalid settings (`FilterSettingsError` as text in `detail`), a filter needs data that is not loaded (gnomAD, CNV), or the index or a parent patient is not in the cache |
 | `InvalidFilterBody` | 400 | `invalid_filter_settings` | The filter request body is not valid JSON of the expected shape |
+| `InvalidTableQuery` | 400 | `invalid_table_query` | The table query of a table page request cannot be used: not valid base64 or JSON of the expected shape, an unknown column, an expression or value that does not fit the column, a sort order that is not asc/desc, or rows that are not a range. `InvalidFilterRequest` and `InvalidFilterBody` speak of `FilterSettings` |
 | `ResponseSerializationFailed` | 500 | `variant_filter_response_serialization_failed` | The filtered result could not be built from the cached dataset or serialized into the response |
 
 All error enums live in `src/Domain/Error.rs`: `VariantFilterError` and its
@@ -91,7 +93,7 @@ Adding an entry (R-ERR-4):
 
 - [architecture.md](../architecture.md), rules R-ERR-1, R-ERR-2, R-ERR-4, R-SEC-2
 - Endpoint error tables: [docs/techdocs/interfaces.md](../../techdocs/interfaces.md)
-- Tests: `tests/implementation/integration/error_translation.rs`,
+- Tests: `tests/implementation/integration/error_translation.rs`, `tests/implementation/integration/table_endpoint.rs` (table page errors),
   `tests/implementation/integration/owner_mismatch_endpoints.rs`,
   `tests/implementation/integration/filter_endpoint_errors.rs`,
   `tests/implementation/unit/architecture_rules.rs` (one place for error

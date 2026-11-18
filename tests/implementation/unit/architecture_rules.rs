@@ -184,16 +184,18 @@ fn error_translation_has_no_catch_all_arm() {
 }
 
 #[test]
-fn the_filtered_result_cache_holds_no_records() {
-    // R-CACHE-1: only ids and identity data; records are read from the SNV cache's dataset.
+fn the_filtered_result_cache_and_the_table_view_cache_hold_no_records() {
+    // R-CACHE-1 and R-CACHE-5: only ids and identity data; records are read from the SNV cache's
+    // dataset.
     const FORBIDDEN: [&str; 4] = ["SnvRawData", "SnvDataset", "serde_json::Value", "to_value"];
+    const CACHES: [&str; 2] = ["Application/filtered_cache.rs", "Application/table_view_cache.rs"];
     let mut violations = Vec::new();
-    let mut found = false;
+    let mut found = Vec::new();
     for file in source_files() {
-        if !file.path.ends_with("Application/filtered_cache.rs") {
+        let Some(cache) = CACHES.iter().find(|cache| file.path.ends_with(cache)) else {
             continue;
-        }
-        found = true;
+        };
+        found.push(*cache);
         for (number, line) in &file.lines {
             for forbidden in FORBIDDEN {
                 if line.contains(forbidden) {
@@ -202,8 +204,10 @@ fn the_filtered_result_cache_holds_no_records() {
             }
         }
     }
-    assert!(found, "Application/filtered_cache.rs must exist");
-    report(&violations, "R-CACHE-1");
+    for cache in CACHES {
+        assert!(found.contains(&cache), "{cache} must exist");
+    }
+    report(&violations, "R-CACHE-1 / R-CACHE-5");
 }
 
 #[test]

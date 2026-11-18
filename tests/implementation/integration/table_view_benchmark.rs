@@ -21,8 +21,12 @@ use std::{ cmp::Ordering, time::{ Duration, Instant } };
 use trio_generator::{ TrioParameters, generate_trio };
 use uuid::Uuid;
 use VariantFilter::{
-    Application::filter_engine::AnnotationProjection,
-    Domain::{ SnvDataset, SnvLookups, SnvRawData },
+    Application::{
+        filter_engine::AnnotationProjection,
+        filter_tuning::FilterTuning,
+        table_view::{ RowRange, TablePageResponse, build_table_view, parse_table_query },
+    },
+    Domain::{ SnvDataset, SnvLookups, SnvRawData, SnvFilter::TableFilterRoot },
 };
 
 /// A condition on one annotation of an occurrence (the values are read as numbers or as text).
@@ -328,6 +332,37 @@ fn table_view_costs_on_generated_trio_data() {
             sort_keys_once(raw, &lookups, &survivors, "n_alt_count")
         });
         println!("filter (3 conditions) then sort by n_alt_count, one thread: {:.1} ms", milliseconds(build));
+
+        // The production code: the table query of the UI, the build, and one page of 100 rows.
+        let root: TableFilterRoot = serde_json
+            ::from_value(
+                serde_json::json!({ "tablefilterquery": { "properties": {
+                "sorting": { "column": "n_alt_count", "order": "desc" },
+                "filtering": { "conjunctions": [], "columns": [
+                    { "pivot": "n_alt_count", "expression": "greaterThanOrEqual+10" },
+                    { "pivot": "sequence_ontology", "expression": "startsWith+missense" },
+                    { "pivot": "filler_10", "expression": "lessThanOrEqual+0.8" }] } } } })
+            )
+            .expect("query shape");
+        let query = parse_table_query(&root, &lookups).expect("valid query");
+        println!("production build_table_view (filter on 3 columns, sort by n_alt_count desc), ms:");
+        let mut reference: Option<Vec<Uuid>> = None;
+        for threads in [1usize, 4] {
+            let tuning = FilterTuning { block_size: 4096, threads };
+            let (duration, view) = best(|| build_table_view(&dataset, &lookups, &ids, &query, &tuning));
+            println!("{:<28}{:>14.1} ({} rows)", format!("{threads} thread(s)"), milliseconds(duration), view.len());
+            match &reference {
+                None => reference = Some(view),
+                Some(first) => assert_eq!(&view, first, "threads do not change the result"),
+            }
+        }
+        let view = reference.expect("a view");
+        let (page_time, bytes) = best(|| {
+            let page = TablePageResponse::new(&dataset, &lookups, &view, RowRange { start: 0, end: 100 })
+                .expect("page");
+            serde_json::to_vec(&page).expect("serializes").len()
+        });
+        println!("page of 100 rows, written to JSON: {:.2} ms ({} KiB)", milliseconds(page_time), bytes / 1024);
         println!();
     }
 }

@@ -25,9 +25,10 @@ representation. A filter only keeps or removes variants; a successful
 compound-heterozygous match keeps both variants in its pair. The result of a filter run is
 the ordered list of the surviving occurrence ids (`filter_engine::FilterResult`); the response
 is written from the SNV cache's dataset by these ids (`FilterResponseView`), with the shape of
-the unfiltered data. Pagination is a separate later concern. It must reuse one complete filter
-evaluation through a separate, user-scoped filtered-result cache, which holds only these ids,
-and must not add a "last filter" result to the immutable raw-data cache.
+the unfiltered data. Pagination for the UI table does not evaluate the filter again: it reads the
+filtered-result cache, which holds only these ids, applies the table's own filter and sort, and
+serves slices of the resulting ids ([table view](table-view.md), `GET /getSnvTable`). No "last
+filter" result is added to the immutable raw-data cache.
 
 ## Use
 
@@ -125,16 +126,20 @@ short-lived filtered-result cache:
    count, the raw-load generation, a canonical `FilterSettings` fingerprint, and
    the owner. It holds no records. A reader asks with the generation of the
    current dataset (`current_for_generation`); a result of another generation
-   counts as not found (R-CACHE-3). It is prepared for a later paginated
-   response, which reads a slice of the ids and looks the records up in the
-   `SnvCache` dataset, without reevaluating complex filters.
+   counts as not found (R-CACHE-3). The table page endpoint reads it and never changes it.
+3. `TableViewCache` stores one view per session, the latest: the ids of the filtered result
+   after the table's own filter and sort, in table order, again as identity only (R-CACHE-5).
+   It is valid for one generation, one filtered result, and one table query; a request with
+   another table query replaces it. A page is a slice of it; the records are looked up in the
+   `SnvCache` dataset, without reevaluating the filters.
 
 `SnvCache` is atomically replaced by a successful new load and cleared when the
-session ends. A successful filter evaluation atomically replaces the prior
+session ends. The table view is derived from the filtered result and can be dropped and rebuilt
+at any time. A successful filter evaluation atomically replaces the prior
 `FilteredResultCache` entry. A failed evaluation publishes no new result, so
 an older filtered-result entry remains until a later successful evaluation or
-explicit cleanup. `on_session_closed` clears both caches of the session and
-`on_unload` clears both caches completely.
+explicit cleanup. `on_session_closed` clears all caches of the session and
+`on_unload` clears all caches completely.
 
 ### Derived simple-filter values
 
@@ -350,5 +355,6 @@ the surrounding filter contract.
 
 - [architecture.md](../architecture.md), rules R-LAYER-3 (contract types vs. rules), R-ERR-1
 - [error-handling.md](error-handling.md): `InvalidFilterRequest`, `InvalidFilterBody`
+- [table-view.md](table-view.md): the table page endpoint, the table query, and the table view cache
 - Tests: `tests/filter/` (simple, custom, complex, pipeline), `tests/filtered_cache.rs`, `tests/implementation/integration/filter_endpoint_response.rs`, and `tests/implementation/unit/filter_engine/` (traits, runner, factory, tuning, individual filters)
-- Open work: pagination `TASK-010`, real gene-MOI source `STORY-003`
+- Open work: real gene-MOI source `STORY-003`

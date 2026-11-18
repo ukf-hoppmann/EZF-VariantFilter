@@ -23,12 +23,15 @@
 | POST | `/loadSnvData` | SNV-Daten für eindeutige Patienten-UUIDs in den Session-Cache laden |
 | GET | `/getSnvCache` | SNV-Daten des authentifizierten Session-Scopes liefern |
 | POST | `/filterSnvData` | typisiertes `FilterSettings` gegen den aktuellen Session-Cache auswerten |
+| GET | `/getSnvTable` | eine Seite des Filterergebnisses für die UI-Tabelle liefern, nach Tabellenfilter und -sortierung |
 
 ### Request-Verhalten
 
 `/loadSnvData` akzeptiert JSON mit `patient_ids`. Leere und doppelte Patienten-IDs werden abgewiesen.
 
 `/filterSnvData` verwendet den Filtervertrag aus `src/Domain/SnvFilter.rs`. Aktive Filter werden mit `AND` kombiniert. Simple Filters arbeiten auf den indizierten Varianten; optionale Parent-IDs wählen die unterstützten MOI-Auswertungsmodi.
+
+`/getSnvTable` nimmt die Tabellenanfrage der UI (AG-Grid-Tabelle in `ezf-ui`: Filter, Sortierung und Zeilen) als Base64-Parameter `filter` und liefert eine Seite mit der Gesamtzahl der Zeilen. Tabellenfilter und -sortierung verändern das Filterergebnis nie.
 
 Ein Cache-Miss wird als `404` gemeldet. Das rohe Browser-Session-Cookie wird weder an das Plugin weitergegeben noch in Responses offengelegt.
 

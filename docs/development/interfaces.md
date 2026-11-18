@@ -12,4 +12,5 @@ architecture.md and its scopes, not here. -->
 |---|---|
 | [interfaces/error-handling.md](interfaces/error-handling.md) | The shared error enum `VariantFilterError`, the one translation to status, code, and message in `Api`, and the rules for adding an entry |
 | [interfaces/filter-contract.md](interfaces/filter-contract.md) | The typed filter request `FilterSettings`, its validation, the evaluation order, the inheritance (MOI) rules, Gene-MOI/Stringent, and derived values for `POST /filterSnvData` |
+| [interfaces/table-view.md](interfaces/table-view.md) | `GET /getSnvTable`: the table query of the UI, the columns and expressions, the table view cache, the page response, and the reusable building blocks of `Application/table_view` |
 | [interfaces/snv-load.md](interfaces/snv-load.md) | `POST /loadSnvData` and `GET /getSnvCache`: request and response fields, the temporary analysis selection and its warnings, the `not_loaded` outcome, atomic publication, generations, and session reset |

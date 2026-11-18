@@ -2,26 +2,26 @@
 
 ## State
 
-- Goal/Status: Not started; spec written (`TASK-010_spec.md`), implementation later. The filtered-result cache holds ordered occurrence ids, so a page is a slice of the ids read from the main cache; the UI table (AG Grid, infinite row model) reads pages by offset and sorts and filters through the table. (2026-11-18)
-- Next step: Owner reviews the spec; then plan the implementation, starting with the measurement at 50,000 index variants (`TASK-029` and `TASK-022` are completed). (2026-11-18)
+- Goal/Status: Implemented and verified (all tests pass, measurement documented); `GET /getSnvTable` serves pages of the filtered result after the table's own filter and sort from a per-session table view of ids. Awaiting the owner's confirmation. (2026-11-18)
+- Next step: Owner confirms or asks for changes; then merge the branch to `main`, write the daily report, and decide the release (minor, `0.11.0`). (2026-11-18)
 - Open:
-  - Whether to parallelise the table filter pass over blocks of ids: only after a measurement at the size of the generated trio data (2026-11-18)
-  - How the table columns (annotation names) map to `type`, `table`, and `pivot` of the existing filter column entry, and whether the set filter (not in the existing format) is needed (2026-11-18)
+  - A page of 100 rows is about 1.4 MiB of JSON with 29 annotations per occurrence; which fields a row carries is `TASK-033` (2026-11-18)
+  - Annotations without a known type that hold numbers sort as text; typed column metadata comes with the UI columns (`TASK-033`) (2026-11-18)
+  - Whether a time limit becomes a criterion: not set; the build takes about 130 ms on one thread at 50,000 index variants (2026-11-18)
+  - After 2026-11-24 `R-CONC-5` requires the owner's clarification before further changes to `Api` or `Application/filter_engine` (2026-11-18)
 - Decided:
-  - Pagination is not a prerequisite of the first filter release; it later reads a user-isolated, short-lived result snapshot identified by load id and filter description, never mixed into the raw-data cache (2026-07-27)
-  - The snapshot is a list of ordered occurrence ids; a page is built from it by lookup in the main cache (2026-11-17)
-  - Offset pagination (`startRow`/`endRow` of the AG Grid infinite row model); cursor pagination is not used (2026-11-18)
-  - The page response carries the total count; no separate row-count endpoint like `getViewByProcessIdRowCount` (2026-11-18)
-  - Layers: raw cache, then our filter, then the filtered-result cache (ids), then the table filter and sort, then UI display only; resetting the table returns to the filtered-result cache, the original filter stays in force (2026-11-18)
-  - Sorting runs only through the table; without a sort from the table the order is chromosome, start, occurrence id (2026-11-18)
-  - The table view (third cache) holds only occurrence ids in table order; it is derived from the filtered-result cache plus the table's filter and sort, can be dropped and rebuilt, and the sort keys are read from the main cache while building it, not stored (2026-11-18)
-  - There is exactly one table view per user, the latest; every new table filter or sort replaces it, they never stack (2026-11-18)
-  - Several column filters of one request are evaluated in a single pass over the ids (AND with early exit, cheapest condition first), not in sequential passes; if parallelised, then over blocks of ids as in `TASK-023`, not per column (2026-11-18)
-  - The table filter and sort request keeps the form that `EZF-Backend` and `ezf-ui` already use (`tablefilterquery` with `sorting`, `filtering`, `startrow`, `endrow`, sent as base64 JSON), because the AG Grid table is a reusable component and the filter has to follow it; the page response carries the total count (2026-11-18)
-  - The behaviour of COMP_HET pairs under table filter and sort is decided later, with the UI, in `TASK-035` under the epic `EPIC-004` (2026-11-18)
-- References: Spec TASK-010_spec.md; STORY-002 notes (2026-11-17); TASK-029; TASK-022; `TASK-035`; `EPIC-004`; `ezf-ui` `BaseTable.tsx` and `AgGridFilterAdapter.ts`; `EZF-Backend` `getViewByProcessId` and `getViewByProcessIdRowCount`
+  - Pagination reads the filtered result of the current load and never changes it; layers: SNV cache, our filter, filtered-result cache (ids), table filter and sort, table view (ids) (2026-11-18)
+  - Offset pagination by the UI's `startrow`/`endrow`; the response carries `total` and `offset`; no row-count endpoint (2026-11-18)
+  - Sorting runs only through the table; without it the order is chromosome, start position, occurrence id (2026-11-18)
+  - The table view holds ids only, one per session (the latest, replaced by every new table query), derived and rebuilt in the request when missing or outdated; rule R-CACHE-5 (2026-11-18)
+  - Several column filters run in one pass over the ids, then one sort reads each key once; ids are the last tie-breaker (2026-11-18)
+  - The request form of `EZF-Backend` and `ezf-ui` is taken over: `GET /getSnvTable` with the base64 `filter` parameter, so `BaseTable.tsx` stays unchanged (2026-11-18)
+  - `pivot` names the column (built-ins or annotation names); text comparison ignores ASCII case; missing values come last (2026-11-18)
+  - `MT` is a chromosome (genome order 1 to 22, X, Y, MT) (2026-11-18)
+  - The behaviour of COMP_HET pairs under table filter and sort is decided later with the UI in `TASK-035` under `EPIC-004`; the UI input debounce is `TASK-036` (2026-11-18)
+- References: Spec TASK-010_spec.md; docs `table-view.md` (development interfaces); `TASK-029`; `TASK-022`; `TASK-033`; `TASK-035`; `TASK-036`; `EPIC-004`; `ezf-ui` `BaseTable.tsx`; `EZF-Backend` `getViewByProcessId`
 
-State confirmed after entry 2026-11-18 — Completion criteria adjusted to the spec (dbc380b1baaa)
+State confirmed after entry 2026-11-18 — Implementation and measurement (8bbbfb1b697f)
 
 ## 2026-07-27 — Abgrenzung zur ersten Ausbaustufe
 
@@ -165,3 +165,22 @@ Konkrete Pagination-Strategie (Offset vs. Cursor) noch nicht entschieden.
 
 - Open from 2026-11-18 (whether the criteria are adjusted) resolved: adjusted.
 - Points left to the plan: transport of the table query, endpoint name, matching rules of the expression format, mapping of the columns, and whether the table view reuses the filtered-result machinery.
+
+## 2026-11-18 — Implementation and measurement
+
+### Discussed
+
+- The owner approved the plan (transport, column mapping, matching rules, `R-CACHE-5`, the two new error entries, the cache limits) and asked for the implementation in one go; `MT` stays in the chromosome order.
+- Measurement first, on generated trio data (50,000 index variants, 29 annotations, release, 4 cores): keys read once per id and sorted as pairs took 46 to 125 ms (numbers) and 77 ms (text); a read at every comparison took 430 to 1,270 ms and 720 ms; the filter pass over all ids took 51 to 83 ms on one thread and 13 to 25 ms on four; the projection of the filter engine took about 280 ms. Method chosen: keys once with a direct scan of the occurrence's annotations, no projection, threads through `filter.threads` (default 1). Production code at 50,000: three column filters and a sort about 130 ms on one thread, 37 ms on four; a page of 100 rows about 5 ms and 1.4 MiB.
+- Differences from the plan while building: the cache has no environment keys of its own, it takes the limits of the filtered-result cache (budget of its own); a sort by chromosome orders ties by start position first so the column shows positions in order (the test of the plan only broke ties by id); an empty range is a bad request; a missing end row means one page of 100 rows and a page has at most 1000 rows; `Chromosome` got the variant `MT` (the data model had only 1 to 22, X, Y, so a database value `MT` could not be read before).
+- Built: wire types in `Domain/SnvFilter.rs`; `Application/table_view/` (query, columns, build, page); `Application/table_view_cache.rs`; `Api/table_request.rs`; `GET /getSnvTable`; the error entries `InvalidTableQuery` and `FilteredResultNotFound`; text comparisons (contains, starts with, ends with) in `comparators.rs`; rule `R-CACHE-5` and its test; docs (`table-view.md`, filter contract, error handling, technical docs, README); benchmark `table_view_benchmark`.
+- Tests: 36 unit tests of the table view, 10 of the cache, 5 of the request decoding, 13 endpoint tests through the plugin (pages cover the result exactly once, the page of the whole result equals the complete filter response, the view is replaced by another table query, a new filter run and a reload make the view outdated, owner and session isolation, invalid queries), plus the extended comparator, domain, error translation, and architecture tests; the whole suite passes. Not run: the owner's functional tests; no check with the real database or the UI.
+
+### Decided
+
+- Implementation as described; the criteria of this task are met and the item is set to `Awaiting confirmation`.
+
+### Open
+
+- Open from 2026-11-18 (form of the table query, columns, filter types, measurement) resolved.
+- Page size and typed columns with `TASK-033`; whether a time limit becomes a criterion is the owner's decision.

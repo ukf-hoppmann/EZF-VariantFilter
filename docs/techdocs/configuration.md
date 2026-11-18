@@ -37,9 +37,10 @@ All keys are optional. An example with all defaults is
 
 ## Cache limits
 
-Both in-memory caches are bounded per plugin instance; instances do not share data. The memory
-budget of the filtered-result cache counts the estimated resident size of the cached data, not the
-process memory. The SNV cache has no byte budget: datasets are expected to stay at about 10,000
+The in-memory caches are bounded per plugin instance; instances do not share data. The table view
+cache (the ordered ids of the UI table) has no keys of its own: it uses the `filtered_cache`
+limits, with a budget of its own. The memory budget of the filtered-result and table view caches
+counts the estimated resident size of the cached data, not the process memory. The SNV cache has no byte budget: datasets are expected to stay at about 10,000
 index variants (about 235 MB each). A load logs the variant count and the number of cached
 sessions and warns above 10,000 variants, but is never refused for its size. If the host runs out
 of memory, look for that warning in the log before the crash. A former `snv_cache.max_bytes` in a
@@ -54,7 +55,7 @@ settings file is ignored with an "unknown key" warning.
 | `filtered_cache.max_bytes` | `VARIANT_FILTER_FILTERED_CACHE_MAX_BYTES` | integer, bytes | `134217728` (128 MiB) | Memory budget of all filtered results. |
 
 Eviction never removes a session with a load in progress. A session is also cleared when the
-backend closes it (`on_session_closed`), and both caches are emptied on `on_unload`.
+backend closes it (`on_session_closed`), and all caches are emptied on `on_unload`.
 
 ## Filter engine
 
