@@ -6,7 +6,7 @@ use VariantFilter::{
         cache::{ InMemorySnvCache, SnvCacheStore, current_cache_response },
         load::{ SnvLoadSource, load_snvs_with },
     },
-    Domain::{ SnvDataset, SnvRawData, VariantFilterError },
+    Domain::{ SnvDataset, SnvLookups, SnvRawData, VariantFilterError },
     Domain::SnvLoad::{ LoadSnvDataRequest, SnvLoadStatus },
 };
 
@@ -43,7 +43,8 @@ fn publish_empty_dataset(
         .publish(
             ticket,
             vec![patient_id],
-            SnvDataset::try_from_raw_data(SnvRawData::default()).unwrap()
+            SnvDataset::try_from_raw_data(SnvRawData::default()).unwrap(),
+            SnvLookups::default()
         )
         .unwrap();
     load_id

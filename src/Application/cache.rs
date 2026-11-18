@@ -5,7 +5,7 @@
 /// an in-flight load is never evicted.
 use crate::{
     Application::cache_policy::CachePolicy,
-    Domain::SnvDataset,
+    Domain::{ SnvDataset, SnvLookups },
     Domain::SnvLoad::{ SnvCacheResponse, SnvLoadStatus, SnvLoadTicket },
     Domain::VariantFilterError,
 };
@@ -34,6 +34,9 @@ pub struct SnvCacheEntry {
     /// The dataset is immutable once published; an evicted or replaced entry stays alive as long
     /// as a request still holds this reference.
     pub dataset: Arc<SnvDataset>,
+    /// Lookup data derived from the dataset (R-CACHE-4): built in the load before `publish`,
+    /// immutable like the dataset, dropped with the entry.
+    pub lookups: Arc<SnvLookups>,
     pub created_at: NaiveDateTime,
 }
 
@@ -79,7 +82,8 @@ pub trait SnvCacheStore: Send + Sync {
         &self,
         ticket: SnvLoadTicket,
         patient_ids: Vec<Uuid>,
-        dataset: SnvDataset
+        dataset: SnvDataset,
+        lookups: SnvLookups
     ) -> Result<SnvCacheEntry, VariantFilterError>;
 
     fn abort_load(&self, ticket: &SnvLoadTicket) -> Result<(), VariantFilterError>;
@@ -198,6 +202,7 @@ impl InMemorySnvCache {
         Ok(
             footprint.combined_bytes
                 .saturating_mul(RESIDENT_MEMORY_MULTIPLIER)
+                .saturating_add(entry.lookups.estimated_bytes())
                 .saturating_add(dynamic)
                 .saturating_add(ENTRY_OVERHEAD_BYTES)
         )
@@ -262,7 +267,8 @@ impl SnvCacheStore for InMemorySnvCache {
         &self,
         ticket: SnvLoadTicket,
         patient_ids: Vec<Uuid>,
-        dataset: SnvDataset
+        dataset: SnvDataset,
+        lookups: SnvLookups
     ) -> Result<SnvCacheEntry, VariantFilterError> {
         let entry = {
             let mut sessions = self.lock()?;
@@ -294,6 +300,7 @@ impl SnvCacheStore for InMemorySnvCache {
                 generation,
                 patient_ids,
                 dataset: Arc::new(dataset),
+                lookups: Arc::new(lookups),
                 created_at: Utc::now().naive_utc(),
             };
             let entry_bytes = self.estimate_entry_bytes(&entry)?;
@@ -424,7 +431,7 @@ mod tests {
             CachePolicy::new(Duration::from_millis(5), 16, 1024 * 1024)
         );
         let t = ticket(&cache, "session-a", "user-a");
-        cache.publish(t, vec![Uuid::from_u128(1)], empty_dataset()).unwrap();
+        cache.publish(t, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default()).unwrap();
         thread::sleep(Duration::from_millis(15));
         assert!(cache.current("session-a").unwrap().is_none());
     }
@@ -435,7 +442,7 @@ mod tests {
             CachePolicy::new(Duration::from_millis(20), 16, 1024 * 1024)
         );
         let t = ticket(&cache, "session-a", "user-a");
-        cache.publish(t, vec![Uuid::from_u128(1)], empty_dataset()).unwrap();
+        cache.publish(t, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default()).unwrap();
         thread::sleep(Duration::from_millis(10));
         assert!(cache.current("session-a").unwrap().is_some());
         thread::sleep(Duration::from_millis(15));
@@ -452,11 +459,11 @@ mod tests {
             ("session-b", 2u128),
         ] {
             let t = ticket(&cache, session, "user");
-            cache.publish(t, vec![Uuid::from_u128(value)], empty_dataset()).unwrap();
+            cache.publish(t, vec![Uuid::from_u128(value)], empty_dataset(), SnvLookups::default()).unwrap();
         }
         assert!(cache.current("session-a").unwrap().is_some());
         let t = ticket(&cache, "session-c", "user");
-        cache.publish(t, vec![Uuid::from_u128(3)], empty_dataset()).unwrap();
+        cache.publish(t, vec![Uuid::from_u128(3)], empty_dataset(), SnvLookups::default()).unwrap();
         assert!(cache.current("session-a").unwrap().is_some());
         assert!(cache.current("session-b").unwrap().is_none());
         assert!(cache.current("session-c").unwrap().is_some());
@@ -467,7 +474,7 @@ mod tests {
         let cache = InMemorySnvCache::with_policy(CachePolicy::new(Duration::from_secs(60), 16, 1));
         let t = ticket(&cache, "session-a", "user-a");
         assert_eq!(
-            cache.publish(t, vec![Uuid::from_u128(1)], empty_dataset()),
+            cache.publish(t, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default()),
             Err(entry_too_large())
         );
     }
