@@ -418,11 +418,13 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     and three items that now only tests use. Removing them keeps the code and
     the docs in line with the architecture rules.
 
-- `NEW-ui-response-fields` **Choose the per-occurrence fields of the filter response for the UI**
+- `TASK-033` **Choose the per-occurrence fields of the filter response for the UI**
+  - Uid: a58cde39-e449-4301-8547-a00352259617.
   - Type: Task.
   - Parent: `STORY-002`.
   - Required for parent: No.
   - Status: Open.
+  - Created: 2026-11-18.
   - Area: UserApi / VariantFilter.
   - Priority: Prospective.
   - Dependencies: `TASK-022`.
