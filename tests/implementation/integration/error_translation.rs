@@ -26,6 +26,7 @@ fn every_entry_has_its_fixed_status_and_code() {
         (VariantFilterError::DuplicatePatientIds { detail: detail() }, 400, "duplicate_patient_ids"),
         (VariantFilterError::InvalidFilterRequest { detail: detail() }, 400, "invalid_filter_request"),
         (VariantFilterError::InvalidFilterBody { detail: detail() }, 400, "invalid_filter_settings"),
+        (VariantFilterError::InvalidTableQuery { detail: detail() }, 400, "invalid_table_query"),
         (
             VariantFilterError::ResponseSerializationFailed { detail: detail() },
             500,

@@ -46,7 +46,7 @@ pub enum PatientSex {
     Undefined,
 }
 
-/// Ordered like a genome listing: 1 to 22, X, Y (the order of the variants below).
+/// Ordered like a genome listing: 1 to 22, X, Y, MT (the order of the variants below).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum Chromosome {
     #[serde(rename = "1")]
@@ -95,6 +95,43 @@ pub enum Chromosome {
     TwentyTwo,
     X,
     Y,
+    /// The mitochondrial genome.
+    #[serde(rename = "MT")]
+    MT,
+}
+
+impl Chromosome {
+    /// The name of the chromosome as it is written in the data and shown in a table
+    /// (`1` to `22`, `X`, `Y`, `MT`).
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::One => "1",
+            Self::Two => "2",
+            Self::Three => "3",
+            Self::Four => "4",
+            Self::Five => "5",
+            Self::Six => "6",
+            Self::Seven => "7",
+            Self::Eight => "8",
+            Self::Nine => "9",
+            Self::Ten => "10",
+            Self::Eleven => "11",
+            Self::Twelve => "12",
+            Self::Thirteen => "13",
+            Self::Fourteen => "14",
+            Self::Fifteen => "15",
+            Self::Sixteen => "16",
+            Self::Seventeen => "17",
+            Self::Eighteen => "18",
+            Self::Nineteen => "19",
+            Self::Twenty => "20",
+            Self::TwentyOne => "21",
+            Self::TwentyTwo => "22",
+            Self::X => "X",
+            Self::Y => "Y",
+            Self::MT => "MT",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

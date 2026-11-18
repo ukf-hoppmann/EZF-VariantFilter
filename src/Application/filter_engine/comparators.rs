@@ -34,6 +34,11 @@ pub enum TextOp<'a> {
     Eq(&'a str),
     Ne(&'a str),
     In(Vec<&'a str>),
+    /// The text contains the given text (table filters).
+    Contains(&'a str),
+    NotContains(&'a str),
+    StartsWith(&'a str),
+    EndsWith(&'a str),
 }
 
 pub fn compare_text(actual: &str, op: &TextOp) -> bool {
@@ -41,7 +46,25 @@ pub fn compare_text(actual: &str, op: &TextOp) -> bool {
         TextOp::Eq(expected) => actual.eq_ignore_ascii_case(expected),
         TextOp::Ne(expected) => !actual.eq_ignore_ascii_case(expected),
         TextOp::In(allowed) => allowed.iter().any(|expected| actual.eq_ignore_ascii_case(expected)),
+        TextOp::Contains(needle) => contains_ignore_ascii_case(actual, needle),
+        TextOp::NotContains(needle) => !contains_ignore_ascii_case(actual, needle),
+        TextOp::StartsWith(prefix) => {
+            let (text, prefix) = (actual.as_bytes(), prefix.as_bytes());
+            text.len() >= prefix.len() && text[..prefix.len()].eq_ignore_ascii_case(prefix)
+        }
+        TextOp::EndsWith(suffix) => {
+            let (text, suffix) = (actual.as_bytes(), suffix.as_bytes());
+            text.len() >= suffix.len() && text[text.len() - suffix.len()..].eq_ignore_ascii_case(suffix)
+        }
     }
+}
+
+/// Searches the bytes, so no allocation and no char boundary is involved; an empty needle is
+/// contained in every text.
+fn contains_ignore_ascii_case(text: &str, needle: &str) -> bool {
+    let needle = needle.as_bytes();
+    needle.is_empty() ||
+        text.as_bytes().windows(needle.len()).any(|window| window.eq_ignore_ascii_case(needle))
 }
 
 #[derive(Debug, Clone, PartialEq)]

@@ -68,6 +68,12 @@ pub enum VariantFilterError {
     InvalidFilterBody {
         detail: String,
     },
+    /// The table query of a table page request cannot be used: the value is not valid JSON of
+    /// the expected shape, a column is unknown, an expression or its value does not fit the
+    /// column, or the rows do not make a range. A client error.
+    InvalidTableQuery {
+        detail: String,
+    },
     /// The filtered result could not be serialized into the response body.
     ResponseSerializationFailed {
         detail: String,
@@ -89,6 +95,7 @@ impl VariantFilterError {
             | Self::DuplicatePatientIds { detail }
             | Self::InvalidFilterRequest { detail }
             | Self::InvalidFilterBody { detail }
+            | Self::InvalidTableQuery { detail }
             | Self::ResponseSerializationFailed { detail } => detail,
         }
     }
@@ -106,6 +113,7 @@ impl VariantFilterError {
             Self::DuplicatePatientIds { .. } => "duplicate patient IDs",
             Self::InvalidFilterRequest { .. } => "invalid filter request",
             Self::InvalidFilterBody { .. } => "invalid filter body",
+            Self::InvalidTableQuery { .. } => "invalid table query",
             Self::ResponseSerializationFailed { .. } => "response serialization failed",
         }
     }

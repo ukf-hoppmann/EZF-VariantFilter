@@ -235,6 +235,12 @@ pub fn error_response(error: &VariantFilterError) -> PluginEndpointError {
                 "The filter settings are invalid",
                 detail
             ),
+        VariantFilterError::InvalidTableQuery { .. } =>
+            PluginEndpointError::bad_request(
+                "invalid_table_query",
+                "The table query is invalid",
+                detail
+            ),
         VariantFilterError::ResponseSerializationFailed { .. } =>
             PluginEndpointError::internal(
                 "variant_filter_response_serialization_failed",
