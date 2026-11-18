@@ -12,7 +12,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
 - `TASK-007` **Explizite Analyseauswahl in UI und API bereitstellen**
   - Uid: 4c338274-154f-49fd-be12-3da239334804.
   - Type: Task.
-  - Parent: `EPIC-001`.
+  - Parent: `NEW-after-ui`.
   - Required for parent: No.
   - Status: Open.
   - Created: 2026-07-29.
@@ -28,7 +28,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     automatische Auswahl und ihre Workaround-Warnung werden entfernt; API-,
     Zuordnungs- und UI-Tests decken erfolgreiche sowie ungültige
     Auswahlfälle ab.
-  - Summary: Zurückgestellt bis zum Bau der UI; hängt unter `EPIC-001`. Noch nicht begonnen;
+  - Summary: Zurückgestellt bis zum Bau der UI; hängt unter `NEW-after-ui`. Noch nicht begonnen;
     `Application/load.rs::selection_warnings()` gibt weiterhin die
     `TemporaryAnalysisAutoSelection`-Warnung aus, solange die Analyse nicht
     explizit gewählt wird.
@@ -297,7 +297,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
 - `TASK-033` **Choose the per-occurrence fields of the filter response for the UI**
   - Uid: a58cde39-e449-4301-8547-a00352259617.
   - Type: Task.
-  - Parent: `STORY-002`.
+  - Parent: `NEW-after-ui`.
   - Required for parent: Yes.
   - Status: Open.
   - Created: 2026-11-18.
@@ -318,3 +318,43 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: The UI is not built yet, so it is open which data it shows per
     variant. This task collects that decision and adds the fields cheaply once
     it is made.
+
+- `NEW-after-ui` **Work to do once the UI exists**
+  - Type: Epic.
+  - Status: Open.
+  - Area: UserApi / UI / VariantFilter.
+  - Priority: Prospective.
+  - Dependencies: `TASK-010`.
+  - Goal: Collect the decisions and tasks that can only be settled when the UI
+    is built and tested against the backend: the choice of analysis, the
+    fields shown per occurrence, and the behaviour of compound-heterozygous
+    pairs under the table filter and sort.
+  - Completion criteria: 1. Every required child is completed.
+    2. The UI and the backend have been tried together on real data and no
+       decision left over from the backend phase is open.
+  - Summary: Parking place for everything that waits for the UI, so that the
+    backend epics are not held open by it.
+
+- `NEW-comp-het-table-view` **Decide how COMP_HET pairs behave under the table filter and sort**
+  - Type: Task.
+  - Parent: `NEW-after-ui`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Area: UserApi / VariantFilter.
+  - Priority: Prospective.
+  - Dependencies: `TASK-010`.
+  - Goal: A table filter or sort acts on single occurrences, while an accepted
+    COMP_HET pair contains two variants. It is decided, with the UI at hand,
+    whether the two stay together (shown next to each other, kept or dropped
+    together) or are treated as independent rows, and the table view
+    implements that decision.
+  - Completion criteria: 1. The owner has decided how a pair is shown, filtered,
+       and sorted in the table.
+    2. The table view follows the decision; the partner of a pair is available
+       to it (see `TASK-033`).
+    3. A test covers a pair where the table filter matches only one of the two
+       variants, and a sort that would separate them.
+    4. The filter contract and the technical docs state the behaviour.
+  - Summary: Left open on purpose: the filter result keeps both variants of an
+    accepted pair, but the table layer was designed for single rows. Decide it
+    when the UI shows pairs.
