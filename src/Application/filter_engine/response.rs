@@ -108,8 +108,12 @@ impl<'a> SurvivorsView<'a> {
         // so the work is proportional to the survivors and not to the whole annotation map.
         let unique_occurrences: Vec<Uuid> = view.analysis_specific_variants.keys().copied().collect();
         for occurrence_id in &unique_occurrences {
-            for key in lookups.annotation_keys(occurrence_id) {
-                let Some((key, annotation_map)) = raw.annotation_maps.get_key_value(key) else {
+            for annotation_id in lookups.annotation_ids(occurrence_id) {
+                let key = AnnotationMapKey {
+                    annotation_id: *annotation_id,
+                    analysis_specific_variant_id: *occurrence_id,
+                };
+                let Some((key, annotation_map)) = raw.annotation_maps.get_key_value(&key) else {
                     continue;
                 };
                 view.annotation_maps.push((key, annotation_map));

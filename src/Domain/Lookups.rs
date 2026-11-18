@@ -6,11 +6,7 @@
 //! annotation names. It is built once, when the dataset is loaded, and kept with the dataset in
 //! the cache entry. It holds ids and small numbers only and borrows nothing, so it can live next
 //! to the dataset in the same entry. A request reads it and never builds or changes it.
-use super::{
-    Dataset::SnvDataset,
-    Moi::SnvKey,
-    RawData::AnnotationMapKey,
-};
+use super::{ Dataset::SnvDataset, Moi::SnvKey };
 use std::collections::{ BTreeSet, HashMap };
 use uuid::Uuid;
 
@@ -31,8 +27,9 @@ pub struct SnvLookups {
     carried: HashMap<Uuid, Vec<(Uuid, Uuid)>>,
     /// `patient_id -> class -> first occurrence`.
     by_class: HashMap<Uuid, HashMap<SnvClass, Uuid>>,
-    /// `occurrence_id -> annotation map keys`, ordered by annotation id.
-    annotations_of: HashMap<Uuid, Vec<AnnotationMapKey>>,
+    /// `occurrence_id -> annotation ids`, ordered by id. With the occurrence id they form the
+    /// key of the annotation map.
+    annotations_of: HashMap<Uuid, Vec<Uuid>>,
     /// The distinct annotation names of the dataset.
     annotation_names: BTreeSet<String>,
 }
@@ -92,12 +89,13 @@ impl SnvLookups {
             }
         }
 
-        let mut annotations_of: HashMap<Uuid, Vec<AnnotationMapKey>> = HashMap::new();
+        let mut annotations_of: HashMap<Uuid, Vec<Uuid>> = HashMap::new();
         for key in raw.annotation_maps.keys() {
-            annotations_of.entry(key.analysis_specific_variant_id).or_default().push(*key);
+            annotations_of.entry(key.analysis_specific_variant_id).or_default().push(key.annotation_id);
         }
-        for keys in annotations_of.values_mut() {
-            keys.sort_unstable_by_key(|key| key.annotation_id);
+        for ids in annotations_of.values_mut() {
+            ids.sort_unstable();
+            ids.shrink_to_fit();
         }
 
         let annotation_names: BTreeSet<String> = raw.annotations
@@ -137,8 +135,9 @@ impl SnvLookups {
         self.by_class.get(patient_id).into_iter().flat_map(|classes| classes.values().copied())
     }
 
-    /// The annotation map keys of an occurrence, ordered by annotation id.
-    pub fn annotation_keys(&self, occurrence_id: &Uuid) -> &[AnnotationMapKey] {
+    /// The ids of the annotations of an occurrence, ordered. Together with the occurrence id
+    /// they are the keys of the annotation map.
+    pub fn annotation_ids(&self, occurrence_id: &Uuid) -> &[Uuid] {
         self.annotations_of.get(occurrence_id).map_or(&[], Vec::as_slice)
     }
 
@@ -161,7 +160,7 @@ impl SnvLookups {
             .sum();
         let annotations: usize = self.annotations_of
             .values()
-            .map(|keys| UUID + keys.len() * std::mem::size_of::<AnnotationMapKey>())
+            .map(|ids| UUID + ids.len() * UUID)
             .sum();
         let names: usize = self.annotation_names.iter().map(String::len).sum();
         (simple + classes + carried + by_class + annotations).saturating_mul(TABLE_FACTOR) + names

@@ -103,10 +103,8 @@ fn assert_matches_scan(dataset: &SnvDataset, lookups: &SnvLookups) {
         let mut want = expected.remove(occurrence_id).unwrap_or_default();
         want.sort_unstable();
         let got: Vec<Uuid> = lookups
-            .annotation_keys(occurrence_id)
-            .iter()
-            .map(|key| key.annotation_id)
-            .collect();
+            .annotation_ids(occurrence_id)
+            .to_vec();
         assert_eq!(got, want, "annotations of {occurrence_id}");
     }
     let names: BTreeSet<String> = raw.annotations.values().map(|a| a.annotation_name.clone()).collect();
@@ -119,8 +117,8 @@ fn the_annotations_of_an_occurrence_and_the_names_equal_a_scan() {
     let lookups = SnvLookups::build(&family.dataset);
     assert_matches_scan(&family.dataset, &lookups);
     assert!(lookups.annotation_names().contains("hugo_symbol"));
-    assert_eq!(lookups.annotation_keys(&family.shared_index).len(), 2);
-    assert!(lookups.annotation_keys(&Uuid::from_u128(u128::MAX)).is_empty());
+    assert_eq!(lookups.annotation_ids(&family.shared_index).len(), 2);
+    assert!(lookups.annotation_ids(&Uuid::from_u128(u128::MAX)).is_empty());
 }
 
 #[test]

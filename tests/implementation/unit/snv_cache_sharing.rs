@@ -129,7 +129,7 @@ fn a_newer_load_brings_its_own_lookups_and_a_reader_keeps_the_old_ones() {
     assert!(!Arc::ptr_eq(&held.lookups, &newer.lookups));
     let variant_count = |entry: &VariantFilter::Application::cache::SnvCacheEntry| {
         entry.dataset.raw_data.analysis_specific_variants.keys()
-            .filter(|id| !entry.lookups.annotation_keys(id).is_empty())
+            .filter(|id| !entry.lookups.annotation_ids(id).is_empty())
             .count()
     };
     assert_eq!(variant_count(&held), 3);
