@@ -625,3 +625,56 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     only their ids; the cache is a lookup into the cached dataset. This saves
     the trimming and the copies and is the basis for pagination.
   - Resolution: Confirmed by the project owner on 2026-11-17.
+
+- `TASK-021` **Benchmark the filter engine with generated trio data**
+  - Uid: df5bab9f-d13a-4388-9296-f85749f10547.
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Completed.
+  - Created: 2026-11-17.
+  - Area: VariantFilter / Filter engine.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: A repeatable benchmark with generated (synthetic) trio data shows how
+    setup time, filter time, and extra memory of one filter request grow with
+    the number of index variants. There is no real data; the numbers are
+    compared before and after the filter engine changes, not read as absolute
+    values.
+  - Completion criteria: 1. A generator builds a trio dataset (index, father,
+       mother) with a configurable number of index variants and annotations
+       per occurrence, without real patient data.
+    2. An ignored test under `tests/` runs one filter request at 10,000 and
+       100,000 index variants and prints setup time, filter time, and extra
+       memory.
+    3. The README of `tests/` explains how to run it.
+    4. A first result for the current engine is stored in the item's notes.
+  - Summary: Generated test data and a benchmark to see whether the filter
+    changes really help for large variant counts.
+  - Resolution: Vom Projektinhaber am 2026-11-18 bestätigt.
+
+- `NEW-validate-linear` **Validate the raw data in linear time**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Completed.
+  - Area: VariantFilter / Domain.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: Building a dataset (`SnvDataset::try_from_raw_data`, which calls
+    `SnvRawData::validate`) grows in step with the data. The check that every
+    occurrence resolves to exactly one `simple_variants` record no longer
+    scans all simple variants for each occurrence.
+  - Completion criteria: 1. The check counts the simple variants per variant
+       once (one pass, then a lookup per occurrence) and gives the same errors
+       as before, including `InvalidSimpleVariantCount` with its count.
+    2. The existing validation tests give the same results; a new test covers
+       zero, one, and two simple variants for one variant.
+    3. The benchmark of `TASK-021` is run before and after and both results
+       are recorded (before: setup 0.39 s at 10,000 and 92 s at 100,000 index
+       variants).
+    4. The technical docs match, if they describe the validation.
+  - Summary: The dataset build takes 92 s for 100,000 index variants because
+    the validation scans all simple variants for every occurrence. This task
+    makes it a single pass so larger datasets can be loaded and measured.
+  - Resolution: Vom Projektinhaber am 2026-11-18 bestätigt.

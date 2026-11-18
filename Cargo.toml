@@ -79,6 +79,10 @@ name = "filter_engine"
 path = "tests/implementation/unit/filter_engine/main.rs"
 
 [[test]]
+name = "raw_data_validation"
+path = "tests/implementation/unit/raw_data_validation.rs"
+
+[[test]]
 name = "settings"
 path = "tests/implementation/unit/settings.rs"
 
@@ -93,6 +97,10 @@ path = "tests/implementation/unit/domain_values.rs"
 [[test]]
 name = "snv_cache_sharing"
 path = "tests/implementation/unit/snv_cache_sharing.rs"
+
+[[test]]
+name = "filter_benchmark"
+path = "tests/implementation/integration/filter_benchmark.rs"
 
 [[test]]
 name = "filter_endpoint_response"

@@ -25,6 +25,30 @@ Endpoint tests that need a cache entry of a user call the plugin through
 (`tests/helpers/fake_host.rs`, payload `tests/fixtures/snv_payload_one_patient.json`);
 only the database function of the host is replaced.
 
+## Filter benchmark
+
+`tests/implementation/integration/filter_benchmark.rs` runs one filter request (read depth,
+impact, DOM trio) on generated trio data and prints, per size, the setup time (dataset build),
+the filter time, the memory of the dataset, and the extra memory peak of the request. The data
+are made up and built in memory by `tests/helpers/trio_generator.rs` (fixed seed, nothing is
+stored in the repository). It is ignored by `cargo test`; the numbers are for comparing the
+engine before and after a change, not absolute values.
+
+```bash
+cargo test --release --test filter_benchmark -- --ignored --nocapture
+```
+
+Options (environment variables): `BENCH_SIZES` (index variants, comma separated, default
+`10000,100000`), `BENCH_ANNOTATIONS` (annotations per occurrence, default `40`). Example:
+
+```bash
+BENCH_SIZES=10000,50000 BENCH_ANNOTATIONS=20 cargo test --release --test filter_benchmark -- --ignored --nocapture
+```
+
+Memory grows with both values (100,000 index variants with 40 annotations need about 1.8 GiB),
+so raise them step by step and check the memory of the machine first (1,000,000 index variants
+with 40 annotations need about 17 GB).
+
 ## Functional tests
 
 Functional tests belong to the owner. They are not part of `cargo test`

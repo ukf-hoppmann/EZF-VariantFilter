@@ -337,32 +337,6 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     Elternteils bekannt“ wird dort bisher ignoriert, sodass Paare behalten
     werden, die laut Vertrag verworfen werden müssen.
 
-- `TASK-021` **Benchmark the filter engine with generated trio data**
-  - Uid: df5bab9f-d13a-4388-9296-f85749f10547.
-  - Type: Task.
-  - Parent: `STORY-002`.
-  - Required for parent: No.
-  - Status: Open.
-  - Created: 2026-11-17.
-  - Area: VariantFilter / Filter engine.
-  - Priority: Normal.
-  - Dependencies: None.
-  - Goal: A repeatable benchmark with generated (synthetic) trio data shows how
-    setup time, filter time, and extra memory of one filter request grow with
-    the number of index variants. There is no real data; the numbers are
-    compared before and after the filter engine changes, not read as absolute
-    values.
-  - Completion criteria: 1. A generator builds a trio dataset (index, father,
-       mother) with a configurable number of index variants and annotations
-       per occurrence, without real patient data.
-    2. An ignored test under `tests/` runs one filter request at 10,000 and
-       1,000,000 index variants and prints setup time, filter time, and
-       extra memory; 10,000,000 only if the memory allows it.
-    3. The README of `tests/` explains how to run it.
-    4. A first result for the current engine is stored in the item's notes.
-  - Summary: Generated test data and a benchmark to see whether the filter
-    changes really help for large variant counts.
-
 - `TASK-022` **Build the filter lookup data once per dataset**
   - Uid: cc895c7d-78ec-443d-9852-aa5a9eec5f65.
   - Type: Task.
