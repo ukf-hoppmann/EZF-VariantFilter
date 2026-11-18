@@ -286,30 +286,37 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Use several processor cores for the filter pass once the data
     sizes call for it.
 
-- `TASK-031` **Remove the leftovers of the former result path**
+- `TASK-031` **Remove the GET /getSnvCache stopgap and the leftovers of the former result path**
   - Uid: a553a539-0555-4a99-9689-47b8627a2267.
   - Type: Task.
   - Parent: `STORY-002`.
   - Required for parent: No.
-  - Status: Awaiting confirmation.
+  - Status: In progress.
   - Created: 2026-11-18.
   - Area: VariantFilter / Cleanup.
   - Priority: Normal.
   - Dependencies: None.
   - Goal: The code that only tests or the former trimmed-result path still
-    use is removed, so the code matches R-CACHE-1 to R-CACHE-3. The endpoint
-    `GET /getSnvCache` stays.
-  - Completion criteria: 1. `FilterResultResponse` (Domain) is removed; the
-       response shape lives in the test helpers.
-    2. `FilterMain::filter_count` is removed.
-    3. `annotations_for_occurrence` is removed from production code; the
-       tests use a test helper; the doc comments match.
-    4. `ResolvedSettings::log_lines` and the alias `VariantFilterPlugin` are
-       removed; the settings test reads `value_lines`.
-    5. The tests that use these items are updated; `cargo test` is green.
-  - Summary: Five leftovers of the earlier architecture that only tests used or
-    nobody used are removed (together with the error case that only they produced). The
-    endpoint `GET /getSnvCache` stays by the owner's decision.
+    use is removed, so the code matches R-CACHE-1 to R-CACHE-3. The stopgap
+    `GET /getSnvCache` stays for now and is removed when the owner decides
+    that it is no longer needed.
+  - Completion criteria: 1. `GET /getSnvCache` is removed from the endpoint
+       list, the handler, the manifest, the test fake host, and the technical
+       and interface docs (REST architecture and plugin cookbook, both
+       languages). Open: waits for the owner's decision.
+    2. `FilterResultResponse` (Domain) is removed; the response shape lives
+       in the test helpers. Done.
+    3. `FilterMain::filter_count` is removed. Done.
+    4. `annotations_for_occurrence` is removed from production code; the
+       tests use a test helper; the doc comments match. Done.
+    5. `ResolvedSettings::log_lines` and the alias `VariantFilterPlugin` are
+       removed; the settings test reads `value_lines`. Done.
+    6. The tests that use these items are updated; `cargo test` is green.
+       Done for items 2 to 5; repeat after item 1.
+  - Summary: Five leftovers of the earlier architecture that only tests used
+    or nobody used are removed. The stopgap endpoint `GET /getSnvCache` still
+    exists and stays until the owner decides to remove it; the task stays open
+    for that.
 
 
 - `TASK-033` **Choose the per-occurrence fields of the filter response for the UI**
