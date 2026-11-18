@@ -1,4 +1,4 @@
-# NEW-snv-cache-no-byte-budget – Spec: no byte budget for the SNV cache
+# TASK-034 – Spec: no byte budget for the SNV cache
 
 ## What and why
 

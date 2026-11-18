@@ -80,7 +80,7 @@ State confirmed after entry 2026-11-18 — TASK-024 rejected (77074a8c8c09)
 
 ### Discussed
 
-- `TASK-024` (cheaper size estimate) was rejected by the owner; the byte budget of the SNV cache is removed instead (`NEW-snv-cache-no-byte-budget`).
+- `TASK-024` (cheaper size estimate) was rejected by the owner; the byte budget of the SNV cache is removed instead (`TASK-034`).
 
 ### Decided
 

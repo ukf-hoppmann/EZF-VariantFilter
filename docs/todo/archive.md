@@ -782,4 +782,36 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     5. The technical docs and the interface docs match.
   - Summary: Every load currently serializes the whole dataset to JSON several
     times only to count its bytes. This task replaces that by a cheap count.
-  - Resolution: Rejected by the project owner on 2026-11-18: the size estimate and the byte budget of the SNV cache are removed instead of made cheaper (see `NEW-snv-cache-no-byte-budget`).
+  - Resolution: Rejected by the project owner on 2026-11-18: the size
+    estimate and the byte budget of the SNV cache are removed instead of
+    made cheaper (see `TASK-034`).
+
+- `TASK-034` **Remove the byte budget and `cache_size_bytes` of the SNV cache**
+  - Uid: 3e2444ea-4481-412b-9f56-d0eec3d4e17f.
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Completed.
+  - Created: 2026-11-18.
+  - Area: VariantFilter / Cache.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: The SNV cache no longer estimates the size of an entry. It is bounded
+    by idle TTL and number of sessions only; datasets are agreed to stay at about
+    10,000 index variants. A load logs its variant count and the number of
+    sessions and warns above 10,000 variants, so a later memory crash can be
+    traced to its cause. Nothing is limited or rejected.
+  - Completion criteria: 1. `serialized_footprint`, `SerializedFootprint`,
+       `SnvLookups::estimated_bytes`, `estimate_entry_bytes`, and the byte logic
+       of `evict_until_room` and `publish` are gone; the SNV cache has its own
+       policy with TTL and session count; `snv_cache.max_bytes` is no setting
+       any more (an old settings file only gets the "unknown key" warning).
+    2. `cache_size_bytes` is no field of the load response.
+    3. A load with more than 10,000 variants is published like any other; it
+       logs a warning without patient or variant data (R-SEC-2).
+    4. R-CONC-4 and R-CACHE-4 of the architecture rules, the interface docs,
+       and the technical docs match; all tests pass.
+  - Summary: Replaces the rejected `TASK-024`. Instead of making the size
+    estimate cheaper, the owner removes it: the byte budget is not needed at
+    10,000 variants, and a log line lets us notice when it becomes needed.
+  - Resolution: Confirmed by the project owner on 2026-11-18.

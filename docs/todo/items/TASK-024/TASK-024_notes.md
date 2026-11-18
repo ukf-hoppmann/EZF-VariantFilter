@@ -3,14 +3,14 @@
 ## State
 
 - Goal/Status: Rejected by the owner on 2026-11-18. The size estimate is removed, not made cheaper. (2026-11-18)
-- Next step: None; the work continues in `NEW-snv-cache-no-byte-budget`. (2026-11-18)
+- Next step: None; the work continues in `TASK-034`. (2026-11-18)
 - Open:
   - None (2026-11-18)
 - Decided:
   - No byte budget for the SNV cache while datasets stay at about 10,000 index variants (2026-11-18)
   - `cache_size_bytes` is removed from the load response (2026-11-18)
   - No hard limit on the dataset size; the load logs its variant count and the session count and warns above 10,000 variants (2026-11-18)
-- References: Spec TASK-024_spec.md; NEW-snv-cache-no-byte-budget; STORY-002
+- References: Spec TASK-024_spec.md; TASK-034; STORY-002
 
 State confirmed after entry 2026-11-18 — Remove the budget instead of estimating cheaper (705a66353423)
 
@@ -25,7 +25,7 @@ State confirmed after entry 2026-11-18 — Remove the budget instead of estimati
 
 ### Decided
 
-- Reject this task. The work moves to `NEW-snv-cache-no-byte-budget`.
+- Reject this task. The work moves to `TASK-034`.
 - Remove `cache_size_bytes` completely; log variant count and sessions, warn above 10,000 variants, enforce nothing.
 
 ### Open

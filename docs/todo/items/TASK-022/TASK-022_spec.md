@@ -16,7 +16,7 @@ dataset avoids repeating the same work on every request.
   The price is a longer load and some memory for datasets that are never filtered;
   the owner accepts this.
 - Kept with the dataset's cache entry (the SNV cache has no byte budget, see
-  `NEW-snv-cache-no-byte-budget`); removed with the entry (session close,
+  `TASK-034`); removed with the entry (session close,
   unload, eviction). A load whose ticket turns stale is discarded together with its
   lookups (ticket pattern, R-CONC-2).
 - The build passes over the variant map and the annotation map are combined where
