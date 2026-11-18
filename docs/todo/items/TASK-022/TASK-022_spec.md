@@ -16,9 +16,10 @@ dataset avoids repeating the same work on every request.
 - Built outside any lock (R-CONC-1); concurrent first requests follow the
   ticket pattern or accept a duplicate build without wrong results
   (R-CONC-2).
-- Which data is cached follows `TASK-027` (for example the
-  index candidate list and the parent lookup), not annotation columns that
-  depend on the active filters unless the plan shows they are shared.
+- Which data is cached follows `TASK-029` and the list in "Structures a request
+  rebuilds today" (for example the candidate list, the parent lookup, and the
+  occurrence-to-annotation index), not annotation columns that depend on the
+  active filters unless the plan shows they are shared.
 
 - An index from an occurrence to its annotation ids is part of the cached data. It
   serves the annotation projection of a filter run (which today needs one pass over
@@ -49,6 +50,28 @@ Acceptance: a second filter request on the same dataset builds none of these
 structures (a test counts the builds), and a request without custom filters does
 no scan of the annotations.
 
+Once the criteria are verified, R-CACHE-4 loses its "provisional" marker
+(completion criterion 7).
+
+## Lookup role of the filtered-result cache
+
+The ids of a filter result are enough to rebuild the complete, fully annotated
+set of the surviving variants: the dataset in the SNV cache holds every record,
+and the response is read from it by id (`TASK-029`). `TASK-029` already tests
+this with the trimmed copy as oracle (the written JSON equals the serialization
+of the trimmed copy). No separate test is needed in this task; the lookups
+this task adds (occurrence-to-annotation index) are covered by that test, which
+must keep passing.
+
+## Extensibility for the UI
+
+Which per-occurrence fields the UI shows is not decided and belongs to a later
+task, created when the UI is built. This task keeps the cached lookups general
+(by occurrence id), so that adding a field to the response means adding one
+lookup to the view and not a new pass over the dataset. What is returned does
+not matter now, as long as it is the reduced set.
+
 ## Not in scope
 
-Changing filter results, the filtered-result cache, parallelism.
+Changing filter results, the filtered-result cache, parallelism, choosing the
+fields the UI shows.
