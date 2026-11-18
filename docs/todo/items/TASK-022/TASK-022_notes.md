@@ -2,10 +2,10 @@
 
 ## State
 
-- Goal/Status: Not started. The scope is widened to every structure a request rebuilds today (spec section "Structures a request rebuilds today"), including the validation scan that `TASK-030` covered. (2026-11-18)
-- Next step: Measure the build time at load on generated data, check the layer rules for the place of the lookups, then present the plan for approval. (2026-11-18)
+- Goal/Status: In progress (plan being approved). The scope is widened to every structure a request rebuilds today (spec section "Structures a request rebuilds today"), including the validation scan that `TASK-030` covered. (2026-11-18)
+- Next step: Owner approves the plan; then implement in sections; measure the build time at load with the benchmark. (2026-11-18)
 - Open:
-  - Place of the lookups (dataset type or next to it in the entry), depends on the layer rules (2026-11-18)
+  - Plan awaits the owner's approval (own type `SnvLookups` next to the dataset in the entry, id-based, see entry 2026-11-18 "Place of the lookups") (2026-11-18)
   - Build time at load on generated data, to be measured before the plan (2026-11-18)
   - Which derived facts the UI wants per surviving occurrence: decided to be a later task, created by the owner when the UI is built (2026-11-18)
 - Decided:
@@ -18,7 +18,7 @@
   - Scope widened to the full list of rebuilt structures; `TASK-030` is folded in and is to be closed together with this task (owner decision, 2026-11-18)
 - References: Spec TASK-022_spec.md; TASK-030; STORY-002 notes (2026-11-17); TASK-029; TASK-028
 
-State confirmed after entry 2026-11-18 — Build at load instead of on the first request (d327b7f4c2dd)
+State confirmed after entry 2026-11-18 — Place of the lookups (code check) (06b370054622)
 
 ## 2026-11-17 — Dependency and place of the data
 
@@ -86,3 +86,17 @@ State confirmed after entry 2026-11-18 — Build at load instead of on the first
 
 - Place of the lookups (in the dataset type or next to it in the entry) depends on the layer rules; to be checked for the plan.
 - Build time at load on generated data (50,000 index variants) to be measured first.
+
+## 2026-11-18 — Place of the lookups (code check)
+
+### Discussed
+
+- Layer rules: `Application` may import `Domain`, and `Domain` holds data types and the rules that create them. The dataset already carries one derived index (`VariantMap`, serialized with the dataset and rebuildable from the raw data).
+- Code check: the structures a request builds today (`PreparedDataset`, `ParentIndex`, `AnnotationProjection`, `SurvivorsView`) borrow from the dataset (`&'a SimpleVariantRecord`, `SnvKey<'a>`). Such borrows cannot be stored next to the dataset in the same cache entry (self-referencing). The cached lookups must hold ids and owned keys, not references.
+- Option A: add the lookups as fields of `SnvDataset`. They would be part of its serialization (`serialized_footprint`, `GET /getSnvCache`) unless skipped, and a deserialized dataset would come without them.
+- Option B: own type `SnvLookups` (Domain, built from a `&SnvDataset`), held next to the dataset in `SnvCacheEntry` (`Arc`). The wire shape and the footprint of the dataset stay unchanged.
+- Recommendation: option B.
+
+### Open
+
+- Owner approval of the plan (option B and the sections).
