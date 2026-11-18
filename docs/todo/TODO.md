@@ -486,7 +486,8 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     only needs the set for custom filters. This task removes that cost.
     Folded into `TASK-022` (its criterion 5 and 6); close both together.
 
-- `NEW-cache-cleanup` **Remove the GET /getSnvCache stopgap and the leftovers of the former result path**
+- `TASK-031` **Remove the GET /getSnvCache stopgap and the leftovers of the former result path**
+  - Uid: a553a539-0555-4a99-9689-47b8627a2267.
   - Type: Task.
   - Parent: `STORY-002`.
   - Required for parent: No.
