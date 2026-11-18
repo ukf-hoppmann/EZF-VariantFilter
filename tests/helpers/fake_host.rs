@@ -141,3 +141,10 @@ pub fn filter_with(plugin: &dyn IPlugin, user_id: &str, session_id: &str, settin
     let body = serde_json::to_vec(settings).expect("body");
     call(plugin, request("filter-snv-data", PluginHttpMethod::Post, "/filterSnvData", body, user_id, session_id))
 }
+
+/// Calls `GET /getSnvTable` with the given raw query string (as the host passes it on).
+pub fn get_table(plugin: &dyn IPlugin, user_id: &str, session_id: &str, raw_query: Option<&str>) -> Result<PluginEndpointResponse, PluginEndpointError> {
+    let mut table_request = request("get-snv-table", PluginHttpMethod::Get, "/getSnvTable", Vec::new(), user_id, session_id);
+    table_request.raw_query = raw_query.map(str::to_owned);
+    call(plugin, table_request)
+}

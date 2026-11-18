@@ -28,6 +28,7 @@ pub mod Application;
 use crate::Application::{
     cache::{ InMemorySnvCache, SnvCacheStore },
     filtered_cache::{ FilteredResultCacheStore, InMemoryFilteredResultCache },
+    table_view_cache::{ InMemoryTableViewCache, TableViewCacheStore },
     settings::{ ResolvedSettings, SettingsFileSource, SettingsFileState },
 };
 use PluginContracts::{
@@ -45,6 +46,7 @@ pub struct VariantFilter {
     // Cache ownership follows the plugin instance. No process-wide cache is shared between hosts.
     snv_cache: InMemorySnvCache,
     filtered_result_cache: InMemoryFilteredResultCache,
+    table_view_cache: InMemoryTableViewCache,
     // Environment and defaults when the instance is created; the settings file is added when the
     // host loads the plugin (`on_load_with_host`).
     settings: ResolvedSettings,
@@ -64,6 +66,7 @@ impl Clone for VariantFilter {
             filtered_result_cache: InMemoryFilteredResultCache::with_policy(
                 self.settings.filtered_cache
             ),
+            table_view_cache: InMemoryTableViewCache::with_policy(self.settings.filtered_cache),
             settings: self.settings.clone(),
         }
     }
@@ -99,6 +102,10 @@ impl IPlugin for VariantFilter {
         }
         if let Err(error) = self.filtered_result_cache.clear_all() {
             log::error!(target: "VariantFilter", "failed to clear filtered result cache during unload: {}", error);
+            return false;
+        }
+        if let Err(error) = self.table_view_cache.clear_all() {
+            log::error!(target: "VariantFilter", "failed to clear table view cache during unload: {}", error);
             return false;
         }
         self.loaded = false;
@@ -138,6 +145,13 @@ impl IPlugin for VariantFilter {
                 "variant_filter_session_cache_cleanup_failed",
                 error.to_string()
             )
+        })?;
+
+        self.table_view_cache.clear(&context.session_id).map_err(|error| {
+            PluginLifecycleError::new(
+                "variant_filter_session_cache_cleanup_failed",
+                error.to_string()
+            )
         })
     }
 
@@ -163,7 +177,13 @@ impl IPlugin for VariantFilter {
             ));
         }
         PluginContracts::ApiContract::with_database_executor(self.database_executor, ||
-            Api::handle(request, &self.snv_cache, &self.filtered_result_cache, &self.settings.filter)
+            Api::handle(
+                request,
+                &self.snv_cache,
+                &self.filtered_result_cache,
+                &self.table_view_cache,
+                &self.settings.filter
+            )
         )
     }
 }
@@ -187,6 +207,8 @@ impl VariantFilter {
         let settings = ResolvedSettings::resolve(&file, |key| std::env::var(key).ok());
         self.snv_cache = InMemorySnvCache::with_policy(settings.snv_cache);
         self.filtered_result_cache = InMemoryFilteredResultCache::with_policy(settings.filtered_cache);
+        // The table view cache has the limits of the filtered-result cache.
+        self.table_view_cache = InMemoryTableViewCache::with_policy(settings.filtered_cache);
         for line in settings.value_lines() {
             log::info!(target: "VariantFilter", "setting {line}");
         }

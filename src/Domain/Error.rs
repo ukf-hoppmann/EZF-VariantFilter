@@ -45,6 +45,12 @@ pub enum VariantFilterError {
     SnvCacheNotFound {
         detail: String,
     },
+    /// The session has no filtered result for its current SNV data: no filter has run since the
+    /// last load, or the result is older than the loaded data or has expired. Applies when a
+    /// table page is asked for. A client error; the answer is to run the filter again.
+    FilteredResultNotFound {
+        detail: String,
+    },
     /// The load request cannot be read: the body is not valid JSON of the expected shape.
     InvalidLoadRequest {
         detail: String,
@@ -90,6 +96,7 @@ impl VariantFilterError {
             | Self::FilteredCacheFailed { detail }
             | Self::LoadFailed { detail }
             | Self::SnvCacheNotFound { detail }
+            | Self::FilteredResultNotFound { detail }
             | Self::InvalidLoadRequest { detail }
             | Self::MissingPatientIds { detail }
             | Self::DuplicatePatientIds { detail }
@@ -108,6 +115,7 @@ impl VariantFilterError {
             Self::FilteredCacheFailed { .. } => "filtered result cache failed",
             Self::LoadFailed { .. } => "load failed",
             Self::SnvCacheNotFound { .. } => "SNV cache not found",
+            Self::FilteredResultNotFound { .. } => "filtered result not found",
             Self::InvalidLoadRequest { .. } => "invalid load request",
             Self::MissingPatientIds { .. } => "missing patient IDs",
             Self::DuplicatePatientIds { .. } => "duplicate patient IDs",

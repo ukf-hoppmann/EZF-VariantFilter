@@ -10,12 +10,15 @@
 //! - [`query`]: the table query of the UI as a typed query, with its checks.
 //! - [`columns`]: the value, the filter test, and the sort key of a column for an occurrence.
 //! - [`build`]: one pass over the ids with all column filters, then one sort.
+//! - [`page`]: a slice of the table view, written from the dataset.
 mod build;
 mod columns;
+mod page;
 mod query;
 
 pub use build::build_table_view;
 pub use columns::{ Key, Reader, Value };
+pub use page::TablePageResponse;
 pub use query::{
     Column,
     ColumnFilter,

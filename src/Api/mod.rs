@@ -20,6 +20,7 @@
 /// - `load_snv_data()` - Loads SNV data for specified patients into session cache
 /// - `get_snv_cache()` - Retrieves the current session's cached SNV data
 /// - `filter_snv_data()` - Filters cached SNV data based on provided filter settings
+/// - `get_snv_table()` - Returns one page of the filtered result for the UI table
 /// - `error_response()` - The one translation from the shared error enum to a plugin endpoint error
 ///   (public so that it can be tested from `tests/`)
 use PluginContracts::ApiContract::{
@@ -31,10 +32,12 @@ use PluginContracts::ApiContract::{
     get,
     post,
 };
+pub mod table_request;
+
 use crate::{
     Adapters::{ Reading::Molgen::MolgenSnvSource, Settings::FileSettingsSource },
     Application::{
-        cache::{ SnvCacheStore, current_cache_response },
+        cache::{ SnvCacheEntry, SnvCacheStore, current_cache_response },
         filter_engine::{ FilterResponseView, run_filter_with },
         filter_tuning::FilterTuning,
         filtered_cache::{
@@ -44,6 +47,8 @@ use crate::{
         },
         load::load_snvs_with,
         settings::{ SETTINGS_FILE_NAME, SettingsFileSource },
+        table_view::{ TablePageResponse, build_table_view, parse_table_query },
+        table_view_cache::{ TableViewCacheStore, TableViewEntry },
     },
     Domain::{
         SnvFilter::FilterSettings,
@@ -53,6 +58,7 @@ use crate::{
 };
 use serde::{ Deserialize, Serialize };
 use serde_json::{ json, Value };
+use std::sync::Arc;
 use uuid::Uuid;
 
 const TITLE: &str = "Variant filtering";
@@ -88,6 +94,16 @@ pub(crate) fn manifest() -> PluginManifest {
             "/getSnvCache",
             "Returns SNV data cached for the current session",
             None,
+            false
+        ),
+        get(
+            TITLE,
+            "get-snv-table",
+            "/getSnvTable",
+            "Returns one page of the filtered SNV data for the UI table",
+            Some(
+                "filter=<base64 of the table query JSON {\"tablefilterquery\":{\"properties\":{\"sorting\":...,\"filtering\":...,\"startrow\":...,\"endrow\":...}}}>"
+            ),
             false
         ),
         post(
@@ -126,12 +142,15 @@ pub(crate) fn handle(
     request: PluginEndpointRequest,
     snv_cache: &dyn SnvCacheStore,
     filtered_result_cache: &dyn FilteredResultCacheStore,
+    table_view_cache: &dyn TableViewCacheStore,
     filter_tuning: &FilterTuning
 ) -> Result<PluginEndpointResponse, PluginEndpointError> {
     match request.endpoint_id.as_str() {
         "load-snv-data" => load_snv_data(&request, snv_cache),
         "get-snv-cache" => get_snv_cache(&request, snv_cache),
         "filter-snv-data" => filter_snv_data(&request, snv_cache, filtered_result_cache, filter_tuning),
+        "get-snv-table" =>
+            get_snv_table(&request, snv_cache, filtered_result_cache, table_view_cache, filter_tuning),
         _ => Err(PluginEndpointError::not_supported(&request.endpoint_id)),
     }
 }
@@ -205,6 +224,12 @@ pub fn error_response(error: &VariantFilterError) -> PluginEndpointError {
                 "No SNV cache exists for the current session",
                 detail
             ),
+        VariantFilterError::FilteredResultNotFound { .. } =>
+            PluginEndpointError::not_found(
+                "filtered_result_not_found",
+                "No current filtered result exists for the session; run the filter first",
+                detail
+            ),
         VariantFilterError::InvalidLoadRequest { .. } =>
             PluginEndpointError::bad_request(
                 "invalid_snv_request",
@@ -273,6 +298,35 @@ fn get_snv_cache(
     }
 }
 
+/// The SNV cache entry of the authenticated session. A session without an entry is "not found"
+/// (`not_found_detail` tells what to do first); an entry of another user is an owner mismatch
+/// (R-SEC-3).
+fn owned_snv_entry(
+    request: &PluginEndpointRequest,
+    snv_cache: &dyn SnvCacheStore,
+    not_found_detail: &str
+) -> Result<SnvCacheEntry, PluginEndpointError> {
+    let cache_entry = snv_cache
+        .current(&request.principal.session_id)
+        .map_err(|error| error_response(&error))?
+        .ok_or_else(|| {
+            error_response(
+                &(VariantFilterError::SnvCacheNotFound { detail: not_found_detail.to_owned() })
+            )
+        })?;
+
+    if cache_entry.user_id != request.principal.user_id {
+        return Err(
+            error_response(
+                &(VariantFilterError::OwnerMismatch {
+                    detail: "SNV cache session owner does not match authenticated user".to_owned(),
+                })
+            )
+        );
+    }
+    Ok(cache_entry)
+}
+
 /// Filters the current session's cached SNV data. Unlike `load_snv_data`/`get_snv_cache`, this
 /// Calls the application service directly, matching the other endpoint-local VariantFilter
 /// services. No global protocol or user-function enum is involved.
@@ -288,26 +342,7 @@ fn filter_snv_data(
             error_response(&(VariantFilterError::InvalidFilterBody { detail: error.to_string() }))
         })?;
 
-    let cache_entry = snv_cache
-        .current(&request.principal.session_id)
-        .map_err(|error| error_response(&error))?
-        .ok_or_else(|| {
-            error_response(
-                &(VariantFilterError::SnvCacheNotFound {
-                    detail: "Load SNV data before filtering it".to_owned(),
-                })
-            )
-        })?;
-
-    if cache_entry.user_id != request.principal.user_id {
-        return Err(
-            error_response(
-                &(VariantFilterError::OwnerMismatch {
-                    detail: "SNV cache session owner does not match authenticated user".to_owned(),
-                })
-            )
-        );
-    }
+    let cache_entry = owned_snv_entry(request, snv_cache, "Load SNV data before filtering it")?;
 
     let result = run_filter_with(&cache_entry.dataset, &cache_entry.lookups, &settings, filter_tuning).map_err(|error| error_response(&error))?;
 
@@ -333,6 +368,86 @@ fn filter_snv_data(
     PluginEndpointResponse::json(200, &response)
 }
 
+/// One page of the filtered result for the UI table (`TASK-010`).
+///
+/// The table query (filter and sort of the table, rows asked for) comes from the `filter` query
+/// parameter. The table view, the ordered ids of the filtered result after the table's own filter
+/// and sort, is read from the table view cache when it was built for the same load, filtered
+/// result, and table query; otherwise it is built from the filtered result in this request and
+/// replaces the view of the session. The page is written from the cached dataset by the ids of
+/// the requested rows (R-CACHE-1).
+fn get_snv_table(
+    request: &PluginEndpointRequest,
+    snv_cache: &dyn SnvCacheStore,
+    filtered_result_cache: &dyn FilteredResultCacheStore,
+    table_view_cache: &dyn TableViewCacheStore,
+    filter_tuning: &FilterTuning
+) -> Result<PluginEndpointResponse, PluginEndpointError> {
+    let session = &request.principal.session_id;
+    let user = &request.principal.user_id;
+
+    let root = table_request::decode_table_query(request.raw_query.as_deref()).map_err(|error|
+        error_response(&error)
+    )?;
+    let cache_entry = owned_snv_entry(request, snv_cache, "Load SNV data before asking for a table page")?;
+    let query = parse_table_query(&root, &cache_entry.lookups).map_err(|error| error_response(&error))?;
+
+    // A filtered result of another load generation counts as not found (R-CACHE-3).
+    let filtered = filtered_result_cache
+        .current_for_generation(session, user, cache_entry.generation)
+        .map_err(|error| error_response(&error))?
+        .ok_or_else(|| {
+            error_response(
+                &(VariantFilterError::FilteredResultNotFound {
+                    detail: "No filter has been run for the current SNV data".to_owned(),
+                })
+            )
+        })?;
+
+    let query_fingerprint = query.fingerprint();
+    let existing = table_view_cache
+        .current_matching(
+            session,
+            user,
+            cache_entry.generation,
+            &filtered.settings_fingerprint,
+            &query_fingerprint
+        )
+        .map_err(|error| error_response(&error))?;
+    let view: Arc<Vec<Uuid>> = match existing {
+        Some(entry) => entry.occurrence_ids,
+        None => {
+            // No lock is held while the view is built (R-CONC-1).
+            let ids = Arc::new(
+                build_table_view(
+                    &cache_entry.dataset,
+                    &cache_entry.lookups,
+                    &filtered.occurrence_ids,
+                    &query,
+                    filter_tuning
+                )
+            );
+            table_view_cache
+                .publish(TableViewEntry {
+                    session_key: session.clone(),
+                    user_id: user.clone(),
+                    raw_load_generation: cache_entry.generation,
+                    filtered_fingerprint: filtered.settings_fingerprint.clone(),
+                    query_fingerprint,
+                    occurrence_ids: Arc::clone(&ids),
+                    created_at: crate::Application::filtered_cache::now(),
+                })
+                .map_err(|error| error_response(&error))?;
+            ids
+        }
+    };
+
+    let response = TablePageResponse::new(&cache_entry.dataset, &cache_entry.lookups, &view, query.range).map_err(
+        |error| error_response(&error)
+    )?;
+    PluginEndpointResponse::json(200, &response)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -341,7 +456,8 @@ mod tests {
     fn manifest_exports_only_the_public_snv_routes() {
         let manifest = manifest();
 
-        assert_eq!(manifest.endpoints.len(), 3);
+        assert_eq!(manifest.endpoints.len(), 4);
+        assert!(manifest.endpoints.iter().any(|endpoint| endpoint.path == "/getSnvTable"));
         let load_endpoint = manifest.endpoints
             .iter()
             .find(|endpoint| endpoint.path == "/loadSnvData")

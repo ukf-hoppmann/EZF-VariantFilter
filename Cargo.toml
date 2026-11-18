@@ -33,6 +33,9 @@ version = "1.0"
 [dependencies.schemars]
 version = "0.8"
 
+[dependencies.base64]
+version = "0.22"
+
 [dependencies.rust-embed]
 version = "8.2.0"
 
@@ -83,6 +86,10 @@ name = "table_view"
 path = "tests/implementation/unit/table_view/main.rs"
 
 [[test]]
+name = "table_view_cache"
+path = "tests/implementation/unit/table_view_cache.rs"
+
+[[test]]
 name = "raw_data_validation"
 path = "tests/implementation/unit/raw_data_validation.rs"
 
@@ -109,6 +116,14 @@ path = "tests/implementation/integration/filter_benchmark.rs"
 [[test]]
 name = "table_view_benchmark"
 path = "tests/implementation/integration/table_view_benchmark.rs"
+
+[[test]]
+name = "table_endpoint"
+path = "tests/implementation/integration/table_endpoint.rs"
+
+[[test]]
+name = "table_request"
+path = "tests/implementation/unit/table_request.rs"
 
 [[test]]
 name = "filter_endpoint_response"
