@@ -680,3 +680,76 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     the validation scans all simple variants for every occurrence. This task
     makes it a single pass so larger datasets can be loaded and measured.
   - Resolution: Vom Projektinhaber am 2026-11-18 bestätigt.
+
+- `TASK-022` **Build the filter lookup data once per dataset**
+  - Uid: cc895c7d-78ec-443d-9852-aa5a9eec5f65.
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Completed.
+  - Created: 2026-11-17.
+  - Area: VariantFilter / Cache.
+  - Priority: Normal.
+  - Dependencies: `TASK-029`.
+  - Goal: The lookup data that every filter request needs is built once per
+    cached dataset, when the dataset is loaded (before it is published), and
+    reused by all later requests of the same session, counted against the cache
+    budget.
+  - Completion criteria: 1. The lookups are built when the dataset is loaded, before
+       `publish`, and reused by every filter request; no request builds them
+       and a changed filter value does not rebuild them.
+    2. They are removed with the dataset (session close, unload, eviction)
+       and counted in the `CachePolicy` byte budget.
+    3. No lock is held while they are built (R-CONC-1); the published entry is
+       immutable, so concurrent requests need no synchronisation. A load that
+       turns stale is discarded with its lookups (R-CONC-2).
+    4. Filter results do not change; tests cover reuse, eviction, and a stale
+       load.
+    5. Every structure that a request rebuilds today is cached with the
+       dataset: the variant-to-simple-variant mapping (used in the
+       preparation and in the response writer), the three passes over the
+       variant map (occurrence presence, candidates, parent mapping), the
+       annotation-map passes for the projection and the response, and the
+       distinct annotation names for the validation of custom filters
+       (folds in `TASK-030`).
+    6. A filter request builds none of them (test counts the builds), and the validation of a request without custom filters does
+       not scan the annotations.
+    7. R-CACHE-4 in docs/development/architecture.md (extended on 2026-11-18
+       with the build time and the immutable entry) loses its "provisional"
+       marker once 1 to 6 are verified.
+  - Summary: Do the heavy preparation once when a dataset is loaded instead of on
+    every filter request, for every structure a request rebuilds today; this
+    also covers the validation scan of `TASK-030`.
+  - Resolution: Confirmed by the project owner on 2026-11-18.
+
+- `TASK-030` **Check custom filter columns without scanning every annotation**
+  - Uid: 2be6217a-de0d-43ec-8d93-5567e1ac3e1b.
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Completed.
+  - Created: 2026-11-18.
+  - Area: VariantFilter / Filter engine.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: The validation of a filter request no longer copies the name of every
+    annotation of the dataset into a set. Custom filter columns are checked only
+    when the request has custom filters, and by a lookup that does not touch
+    every annotation. A request without custom filters pays nothing for it.
+  - Completion criteria: 1. A request without custom filters does no scan of
+       the annotations for the validation.
+    2. A request with custom filters checks each column by a lookup that stops
+       at the first annotation with that name (or by the distinct annotation
+       names that the cache entry holds, see `TASK-022`); an
+       unknown column still gives `UnknownColumn` (`400 invalid_filter_request`).
+    3. The existing validation tests and the filter tests give the same results;
+       a new test covers a request with and one without custom filters and an
+       unknown column.
+    4. The cost is measured before and after on generated data (before: 1.25 s
+       at 50,000 index variants) and recorded.
+    5. The filter contract and the technical docs match.
+  - Summary: Every filter request spends about a fifth of its time copying
+    millions of annotation names into a set to find about 30 distinct ones, and
+    only needs the set for custom filters. This task removes that cost.
+    Folded into `TASK-022` (its criterion 5 and 6); close both together.
+  - Resolution: Folded into `TASK-022` and closed together with it; confirmed by the project owner on 2026-11-18.
