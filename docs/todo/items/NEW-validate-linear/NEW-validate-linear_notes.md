@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Implemented; awaiting the owner's confirmation. (2026-11-18)
-- Next step: Owner confirms. (2026-11-18)
+- Goal/Status: Implemented; confirmed by the owner on 2026-11-18. (2026-11-18)
+- Next step: None. (2026-11-18)
 - Open:
   - None (2026-11-18)
 - Decided:

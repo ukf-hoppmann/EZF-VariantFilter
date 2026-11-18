@@ -645,10 +645,36 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
        mother) with a configurable number of index variants and annotations
        per occurrence, without real patient data.
     2. An ignored test under `tests/` runs one filter request at 10,000 and
-       100,000 index variants (1,000,000 once the measured memory looks
-       manageable) and prints setup time, filter time, and extra memory.
+       100,000 index variants and prints setup time, filter time, and extra
+       memory.
     3. The README of `tests/` explains how to run it.
     4. A first result for the current engine is stored in the item's notes.
   - Summary: Generated test data and a benchmark to see whether the filter
     changes really help for large variant counts.
+  - Resolution: Vom Projektinhaber am 2026-11-18 bestätigt.
+
+- `NEW-validate-linear` **Validate the raw data in linear time**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Completed.
+  - Area: VariantFilter / Domain.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: Building a dataset (`SnvDataset::try_from_raw_data`, which calls
+    `SnvRawData::validate`) grows in step with the data. The check that every
+    occurrence resolves to exactly one `simple_variants` record no longer
+    scans all simple variants for each occurrence.
+  - Completion criteria: 1. The check counts the simple variants per variant
+       once (one pass, then a lookup per occurrence) and gives the same errors
+       as before, including `InvalidSimpleVariantCount` with its count.
+    2. The existing validation tests give the same results; a new test covers
+       zero, one, and two simple variants for one variant.
+    3. The benchmark of `TASK-021` is run before and after and both results
+       are recorded (before: setup 0.39 s at 10,000 and 92 s at 100,000 index
+       variants).
+    4. The technical docs match, if they describe the validation.
+  - Summary: The dataset build takes 92 s for 100,000 index variants because
+    the validation scans all simple variants for every occurrence. This task
+    makes it a single pass so larger datasets can be loaded and measured.
   - Resolution: Vom Projektinhaber am 2026-11-18 bestätigt.

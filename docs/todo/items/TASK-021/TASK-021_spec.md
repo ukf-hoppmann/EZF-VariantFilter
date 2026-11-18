@@ -25,9 +25,8 @@ The numbers show relative change, not absolute production times.
   `#[global_allocator]` used only in the benchmark test.
 - Data are generated in memory at run time with a fixed seed; nothing is
   stored in the repository.
-- Sizes grow stepwise: 10,000 and 100,000 index variants first. 1,000,000 is
-  tried only after the measured memory of the smaller sizes looks manageable.
-  10,000,000 is not planned.
+- Sizes: 10,000 and 100,000 index variants. Larger sizes are not part of this
+  task (1,000,000 needs about 17 GB at 40 annotations per occurrence).
 - Registered as `[[test]]` in `Cargo.toml`, `#[ignore]`.
 - `tests/README.md` explains how to run it.
 

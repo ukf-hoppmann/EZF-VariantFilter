@@ -46,8 +46,8 @@ BENCH_SIZES=10000,50000 BENCH_ANNOTATIONS=20 cargo test --release --test filter_
 ```
 
 Memory grows with both values (100,000 index variants with 40 annotations need about 1.8 GiB),
-so raise them step by step. Start 1,000,000 only after checking the numbers of the smaller
-sizes against the memory of the machine.
+so raise them step by step and check the memory of the machine first (1,000,000 index variants
+with 40 annotations need about 17 GB).
 
 ## Functional tests
 

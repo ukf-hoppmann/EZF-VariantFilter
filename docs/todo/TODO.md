@@ -445,28 +445,3 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Every filter request spends about a fifth of its time copying
     millions of annotation names into a set to find about 30 distinct ones, and
     only needs the set for custom filters. This task removes that cost.
-
-- `NEW-validate-linear` **Validate the raw data in linear time**
-  - Type: Task.
-  - Parent: `STORY-002`.
-  - Required for parent: No.
-  - Status: Awaiting confirmation.
-  - Area: VariantFilter / Domain.
-  - Priority: Normal.
-  - Dependencies: None.
-  - Goal: Building a dataset (`SnvDataset::try_from_raw_data`, which calls
-    `SnvRawData::validate`) grows in step with the data. The check that every
-    occurrence resolves to exactly one `simple_variants` record no longer
-    scans all simple variants for each occurrence.
-  - Completion criteria: 1. The check counts the simple variants per variant
-       once (one pass, then a lookup per occurrence) and gives the same errors
-       as before, including `InvalidSimpleVariantCount` with its count.
-    2. The existing validation tests give the same results; a new test covers
-       zero, one, and two simple variants for one variant.
-    3. The benchmark of `TASK-021` is run before and after and both results
-       are recorded (before: setup 0.39 s at 10,000 and 92 s at 100,000 index
-       variants).
-    4. The technical docs match, if they describe the validation.
-  - Summary: The dataset build takes 92 s for 100,000 index variants because
-    the validation scans all simple variants for every occurrence. This task
-    makes it a single pass so larger datasets can be loaded and measured.

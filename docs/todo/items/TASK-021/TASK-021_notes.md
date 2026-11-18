@@ -2,20 +2,20 @@
 
 ## State
 
-- Goal/Status: Generator, ignored benchmark, README, and first result are done; awaiting the owner's confirmation. (2026-11-18)
-- Next step: Owner confirms; later runs after `TASK-022`/`TASK-023`/`TASK-024` are compared with the table in this log. (2026-11-18)
+- Goal/Status: Done and confirmed by the owner on 2026-11-18. (2026-11-18)
+- Next step: Later runs after `TASK-022`/`TASK-023`/`TASK-024` are compared with the table in this log. (2026-11-18)
 - Open:
-  - Whether to create a task for the quadratic `SnvRawData::validate` that makes the setup of 100,000 index variants take 92 s (2026-11-18)
-  - Whether to try 1,000,000 index variants with fewer annotations per occurrence; with 40 it needs about 17 GB (2026-11-18)
+  - None (2026-11-18)
 - Decided:
   - Baseline is the current engine only; the later comparison is for `TASK-022`, `TASK-023`, `TASK-024` (2026-11-18)
   - Extra memory is measured with a counting `#[global_allocator]` inside the benchmark test only (2026-11-18)
   - Setup time = building the dataset (`SnvDataset::try_from_raw_data`); filter time = the `run_filter` call; the engine is not touched (2026-11-18)
-  - Sizes grow stepwise (10,000, 100,000 by default, `BENCH_SIZES` for more); 10,000,000 is not planned (2026-11-18)
+  - Sizes are 10,000 and 100,000 index variants; 1,000,000 is not tried, the completion criteria say so (2026-11-18)
+  - The quadratic `SnvRawData::validate` became its own task and is fixed (2026-11-18)
   - Data are generated at run time in memory with a fixed seed; no data in the repository (2026-11-18)
 - References: Spec TASK-021_spec.md; TASK-022, TASK-023, TASK-024; STORY-002
 
-State confirmed after entry 2026-11-18 — Implementation and first result (25872e8bd4dc)
+State confirmed after entry 2026-11-18 — Confirmation and sizes (20125cdafedc)
 
 ## 2026-11-18 — Clarification of the spec
 
@@ -60,3 +60,18 @@ State confirmed after entry 2026-11-18 — Implementation and first result (2587
 
 - Whether to create a task for the quadratic `SnvRawData::validate` (owner decision).
 - Whether to try 1,000,000 index variants with fewer annotations per occurrence.
+
+## 2026-11-18 — Confirmation and sizes
+
+### Discussed
+
+- With the validation fixed (setup 2.8 s at 100,000), 1,000,000 index variants with fewer annotations per occurrence would be possible (about 4.4 GiB at 10 annotations, extrapolated).
+
+### Decided
+
+- Owner: 100,000 index variants are enough for now. The completion criteria and the spec name only 10,000 and 100,000 instead of trying 1,000,000. Open points from 2026-11-18 (quadratic validation task, 1,000,000 index variants) are closed: the first became its own task and is fixed, the second is dropped.
+- Owner confirmed `TASK-021` as completed.
+
+### Open
+
+- None.
