@@ -458,7 +458,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
        the annotations for the validation.
     2. A request with custom filters checks each column by a lookup that stops
        at the first annotation with that name (or by the distinct annotation
-       names that the cache entry holds, see `NEW-filter-setup-cache`); an
+       names that the cache entry holds, see `TASK-022`); an
        unknown column still gives `UnknownColumn` (`400 invalid_filter_request`).
     3. The existing validation tests and the filter tests give the same results;
        a new test covers a request with and one without custom filters and an
