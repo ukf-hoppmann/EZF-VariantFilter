@@ -5,7 +5,7 @@
 - Goal/Status: Not started. The filtered-result cache holds ordered occurrence ids, so a page is a slice of the ids read from the main cache; the UI table (AG Grid, infinite row model) reads pages by offset and sorts and filters through the table. (2026-11-18)
 - Next step: `TASK-029` and `TASK-022` are completed; design the table view (sort keys, table filter evaluation) and plan the implementation. (2026-11-18)
 - Open:
-  - Table view as the third cache: recommendation is ids only, in table order, derived and droppable; sort keys are read from the main cache while building it, not stored (2026-11-18)
+  - Whether to parallelise the table filter pass over blocks of ids: only after a measurement at the size of the generated trio data (2026-11-18)
   - Table filter: form of the request (AG Grid filter model as it is, or the existing base64 filter JSON of `ezf-ui`) and which columns and filter types the table offers (2026-11-18)
 - Decided:
   - Pagination is not a prerequisite of the first filter release; it later reads a user-isolated, short-lived result snapshot identified by load id and filter description, never mixed into the raw-data cache (2026-07-27)
@@ -14,10 +14,13 @@
   - The page response carries the total count; no separate row-count endpoint like `getViewByProcessIdRowCount` (2026-11-18)
   - Layers: raw cache, then our filter, then the filtered-result cache (ids), then the table filter and sort, then UI display only; resetting the table returns to the filtered-result cache, the original filter stays in force (2026-11-18)
   - Sorting runs only through the table; without a sort from the table the order is chromosome, start, occurrence id (2026-11-18)
+  - The table view (third cache) holds only occurrence ids in table order; it is derived from the filtered-result cache plus the table's filter and sort, can be dropped and rebuilt, and the sort keys are read from the main cache while building it, not stored (2026-11-18)
+  - There is exactly one table view per user, the latest; every new table filter or sort replaces it, they never stack (2026-11-18)
+  - Several column filters of one request are evaluated in a single pass over the ids (AND with early exit, cheapest condition first), not in sequential passes; if parallelised, then over blocks of ids as in `TASK-023`, not per column (2026-11-18)
   - The behaviour of COMP_HET pairs under table filter and sort is decided later, with the UI, in `NEW-comp-het-table-view` under the epic `NEW-after-ui` (2026-11-18)
 - References: STORY-002 notes (2026-11-17); TASK-029; TASK-022; `NEW-comp-het-table-view`; `NEW-after-ui`; `ezf-ui` `BaseTable.tsx` and `AgGridFilterAdapter.ts`; `EZF-Backend` `getViewByProcessId` and `getViewByProcessIdRowCount`
 
-State confirmed after entry 2026-11-18 — Sort through the table only; COMP_HET moved to the UI epic (374582f07dd9)
+State confirmed after entry 2026-11-18 — Table view: one per user, one pass for several column filters (f72da5944fbc)
 
 ## 2026-07-27 — Abgrenzung zur ersten Ausbaustufe
 
@@ -92,4 +95,24 @@ Konkrete Pagination-Strategie (Offset vs. Cursor) noch nicht entschieden.
 - Open from 2026-11-18 (only the table sort) resolved: decided.
 - Open from 2026-11-18 (behaviour of COMP_HET pairs) moved to `NEW-comp-het-table-view`.
 - The third cache holds ids only (recommendation, to be confirmed).
+- Form of the table filter request and offered columns and filter types.
+
+## 2026-11-18 — Table view: one per user, one pass for several column filters
+
+### Discussed
+
+- Cost of a sort: one lookup per id through the occurrence-to-annotation index of `TASK-022`, then a sort of (key, id) pairs; estimated at milliseconds for 21,000 ids and tens of milliseconds for 100,000 (an estimate, not measured). The cost is paid once per table filter or sort; the 100-row blocks of one grid then read slices of the view. Text keys should be references to the cached values, not copies (as in `TASK-027`).
+- Several column filters at once: the owner asked whether they run one after another and whether parallel would be better. They are one request and one pass over the ids; for each id all conditions are checked with early exit. Parallelising over blocks of ids (as in `TASK-023`) is better than over columns: per column each thread would read all ids, the result sets would have to be intersected, and the early exit is lost. At 21,000 to 50,000 ids a pass takes milliseconds, so threads probably only pay off for much larger sets; to be measured.
+- AG Grid sends the complete filter model on every change, so typing three filters in a row gives three requests; the UI should debounce the input, and the backend only keeps the latest view.
+
+### Decided
+
+- The table view holds only ids (owner's confirmation of the recommendation).
+- One table view per user, the latest; it is always overwritten and never stacked.
+- Several column filters in one pass; parallelisation over blocks of ids only if a measurement shows a gain.
+
+### Open
+
+- Open from 2026-11-18 (the third cache holds ids only) resolved: decided.
+- Measure the build of the table view with the generated trio data (50,000 index variants) before fixing the method; whether a time limit becomes a completion criterion is for the owner to decide.
 - Form of the table filter request and offered columns and filter types.
