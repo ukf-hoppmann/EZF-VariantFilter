@@ -3,13 +3,23 @@
 #[path = "../../../filter/common.rs"]
 mod common;
 
+#[path = "../../../helpers/annotation_oracle.rs"]
+mod annotation_oracle;
+
+#[path = "../../../helpers/response_shape.rs"]
+mod response_shape;
+
 #[path = "../../../helpers/trim_oracle.rs"]
 mod trim_oracle;
+
+#[path = "../../../helpers/trio_generator.rs"]
+mod trio_generator;
 
 mod support;
 
 mod factory;
 mod filters;
+mod lookups;
 mod moi;
 mod parents;
 mod pipeline;

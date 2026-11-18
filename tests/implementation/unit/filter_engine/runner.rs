@@ -17,7 +17,8 @@ fn run(
 ) -> BTreeSet<i64> {
     let (dataset, index_id) = dataset_with_positions(count);
     let main = FilterMain::new(filters, &tuning(block_size));
-    let prepared = PreparedDataset::new(&dataset, index_id, &main.needs());
+    let lookups = VariantFilter::Domain::SnvLookups::build(&dataset);
+    let prepared = PreparedDataset::new(&dataset, &lookups, index_id, &main.needs());
     let ctx = prepared.context();
     main.run(&ctx, prepared.index_candidates())
         .iter()

@@ -20,13 +20,13 @@ pub enum VariantFilterError {
         detail: String,
     },
     /// A cache (SNV cache or filtered-result cache) cannot take the entry now: all sessions are
-    /// active, the memory budget is exhausted, or the entry alone exceeds the budget. `detail`
-    /// names the cache and the reason.
+    /// active, or (filtered-result cache only) the memory budget is exhausted or the entry alone
+    /// exceeds it. `detail` names the cache and the reason.
     CacheCapacity {
         detail: String,
     },
-    /// The SNV cache failed internally: its lock is poisoned, an entry size could not be
-    /// estimated, or an entry could not be serialized for the response.
+    /// The SNV cache failed internally: its lock is poisoned or an entry could not be
+    /// serialized for the response.
     SnvCacheFailed {
         detail: String,
     },
@@ -242,9 +242,6 @@ pub enum SnvModelError {
         source_id: Uuid,
         target_id: Uuid,
     },
-    OccurrenceNotFound {
-        occurrence_id: Uuid,
-    },
     InvalidSimpleVariantCount {
         variant_id: Uuid,
         count: usize,
@@ -266,9 +263,6 @@ impl fmt::Display for SnvModelError {
                     formatter,
                     "{relationship} from record {source_id} references missing record {target_id}"
                 ),
-            Self::OccurrenceNotFound { occurrence_id } => {
-                write!(formatter, "analysis_specific_variants.id {occurrence_id} was not found")
-            }
             Self::InvalidSimpleVariantCount { variant_id, count } =>
                 write!(
                     formatter,

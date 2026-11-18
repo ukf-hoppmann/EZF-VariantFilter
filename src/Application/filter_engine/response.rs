@@ -6,7 +6,6 @@
 //! a trimmed copy or a JSON tree. Records shared by several occurrences (analysis, sequence,
 //! sample, patient) are written once. A page of the result is the same view over a part of the
 //! ids.
-use super::parents::simple_variants_by_variant_id;
 use crate::Domain::{
     Dataset::SnvDataset,
     RawData::{
@@ -23,6 +22,7 @@ use crate::Domain::{
         SimpleVariantRecord,
         VariantRecord,
     },
+    SnvLookups,
     VariantFilterError,
 };
 use serde::{ Serialize, Serializer, ser::{ SerializeMap, SerializeStruct } };
@@ -49,10 +49,10 @@ impl<'a> SurvivorsView<'a> {
     /// is an error: the ids come from a filter run on the same dataset.
     pub fn new(
         dataset: &'a SnvDataset,
+        lookups: &SnvLookups,
         occurrence_ids: &[Uuid]
     ) -> Result<Self, VariantFilterError> {
         let raw = &dataset.raw_data;
-        let simple_variants = simple_variants_by_variant_id(dataset);
         let mut view = Self {
             patients: BTreeMap::new(),
             samples: BTreeMap::new(),
@@ -76,7 +76,11 @@ impl<'a> SurvivorsView<'a> {
             if let Some(variant) = raw.variants.get(&occurrence.variant_id) {
                 view.variants.entry(occurrence.variant_id).or_insert(variant);
             }
-            if let Some(&simple_variant) = simple_variants.get(&occurrence.variant_id) {
+            if
+                let Some(simple_variant) = lookups
+                    .simple_variant_id(&occurrence.variant_id)
+                    .and_then(|simple_variant_id| raw.simple_variants.get(&simple_variant_id))
+            {
                 view.simple_variants.entry(simple_variant.id).or_insert(simple_variant);
             }
             if let Some(analysis) = raw.analyses.get(&occurrence.analysis_id) {
@@ -100,15 +104,22 @@ impl<'a> SurvivorsView<'a> {
             }
         }
 
-        // The annotation map is keyed by annotation first, so this is one pass over the whole
-        // map until the cache keeps an index from an occurrence to its annotations.
-        for (key, annotation_map) in &raw.annotation_maps {
-            if !view.analysis_specific_variants.contains_key(&annotation_map.analysis_specific_variant_id) {
-                continue;
-            }
-            view.annotation_maps.push((key, annotation_map));
-            if let Some(annotation) = raw.annotations.get(&annotation_map.annotation_id) {
-                view.annotations.entry(annotation.id).or_insert(annotation);
+        // The annotations of an occurrence are found through the occurrence index of the lookups,
+        // so the work is proportional to the survivors and not to the whole annotation map.
+        let unique_occurrences: Vec<Uuid> = view.analysis_specific_variants.keys().copied().collect();
+        for occurrence_id in &unique_occurrences {
+            for annotation_id in lookups.annotation_ids(occurrence_id) {
+                let key = AnnotationMapKey {
+                    annotation_id: *annotation_id,
+                    analysis_specific_variant_id: *occurrence_id,
+                };
+                let Some((key, annotation_map)) = raw.annotation_maps.get_key_value(&key) else {
+                    continue;
+                };
+                view.annotation_maps.push((key, annotation_map));
+                if let Some(annotation) = raw.annotations.get(&annotation_map.annotation_id) {
+                    view.annotations.entry(annotation.id).or_insert(annotation);
+                }
             }
         }
         Ok(view)
@@ -156,11 +167,12 @@ pub struct FilterResponseView<'a> {
 impl<'a> FilterResponseView<'a> {
     pub fn new(
         dataset: &'a SnvDataset,
+        lookups: &SnvLookups,
         occurrence_ids: &[Uuid]
     ) -> Result<Self, VariantFilterError> {
         Ok(Self {
             kept_variant_count: occurrence_ids.len(),
-            raw_data: SurvivorsView::new(dataset, occurrence_ids)?,
+            raw_data: SurvivorsView::new(dataset, lookups, occurrence_ids)?,
         })
     }
 }

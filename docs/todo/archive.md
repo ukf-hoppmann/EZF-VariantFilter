@@ -8,6 +8,87 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
 
 ## Work items
 
+- `STORY-001` **SNV-Rohdaten benutzerbezogen laden und cachen**
+  - Uid: 8d05df13-9f35-4d63-bf5d-199dc979e95f.
+  - Type: Story.
+  - Parent: `EPIC-001`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-07-27.
+  - Area: VariantFilter / MolgenDB / Cache.
+  - Priority: Important.
+  - Dependencies: `TASK-011`.
+  - Goal: Ein API-Nutzer kann SNV-Rohdaten für eine Liste von Patienten
+    laden, wobei pro Patient zunächst genau eine Analyse in einen
+    ausschließlich diesem Benutzer zugeordneten Cache übernommen wird.
+  - Completion criteria: Ein Load kann mehrere Patienten enthalten; pro
+    Patient wird genau ein genetischer Datensatz geladen; alle benötigten
+    SNV- und Annotationsdaten werden übernommen; ein erfolgreicher Load
+    ersetzt den bisherigen User-Cache atomar; fehlgeschlagene oder überholte
+    Loads überschreiben keinen gültigen Cache; unterschiedliche Benutzer
+    können niemals gegenseitig auf Cache-Daten zugreifen; die Cache-Größe
+    wird nicht begrenzt.
+  - Summary: Nutzer können SNV-Rohdaten mehrerer Patienten laden; die Daten
+    liegen danach isoliert im eigenen Cache und werden bei einem neuen Load
+    atomar ersetzt.
+  - Resolution: Vom Projektinhaber am 2026-11-18 bestätigt. Das Kriterium zur
+    Cache-Größe wurde an den Stand nach `TASK-034` angepasst; `TASK-007`
+    (explizite Analyseauswahl) hängt jetzt unter `EPIC-001`.
+
+- `TASK-005` **SNV-Load über die REST-API bereitstellen**
+  - Uid: 8fd60842-d497-4ef7-bf18-aa04a6793774.
+  - Type: Task.
+  - Parent: `STORY-001`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-07-27.
+  - Area: UserApi / VariantFilter.
+  - Priority: Important.
+  - Dependencies: `TASK-003`, `TASK-004`, `TASK-011`.
+  - Goal: Den vollständigen patientenbezogenen SNV-Load über einen
+    Backend-Endpunkt auslösen und seinen erfolgreichen Cache-Stand
+    beschreiben.
+  - Completion criteria: Die Anfrage enthält die spezifizierte
+    Patientenauswahl; die bestehende Benutzeridentität wird an das Plugin
+    weitergereicht; die Antwort enthält Load-ID, Patientenanzahl,
+    Variantenanzahl, vorhandene Annotationsschlüssel, Laufzeit und
+    geschätzte Cache-Größe; der Endpunkt ist bei aktiviertem Swagger-Feature
+    in der OpenAPI-Beschreibung sichtbar; Request-Schema, Parameter,
+    Erfolgsantwort und Fehlerantworten sind in der Swagger-UI verständlich
+    dargestellt und über „Try it out“ aufrufbar; API-Integrationstests
+    decken erfolgreiche, fehlerhafte und überholte Loads sowie
+    Benutzerisolation ab; ein OpenAPI-/Swagger-Test prüft die
+    veröffentlichte Endpunktbeschreibung.
+  - Summary: Der REST-Endpunkt `POST /loadSnvData`, über den ein API-Nutzer
+    den SNV-Load für ausgewählte Patienten auslöst. Der Fehlerfall „fehlende
+    Analyse“ (`TASK-006`) ist behoben und getestet; wartet auf Bestätigung.
+  - Resolution: Vom Projektinhaber am 2026-11-18 bestätigt.
+
+- `TASK-006` **Toten Abbruchpfad in loadSnvData korrigieren**
+  - Uid: d060cb1b-318a-433c-8294-373000e66aa0.
+  - Type: Task.
+  - Parent: `STORY-001`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-09-23.
+  - Area: VariantFilter.
+  - Priority: Important.
+  - Dependencies: `TASK-005`.
+  - Goal: Bei fehlender `analysis_id` in einer Auswahl wird der SNV-Load
+    sauber abgebrochen und eine „not loaded“-Antwort zurückgegeben. Aktuell
+    baut `call_variant_filter_post_processing` in
+    `Plugins/VariantFilter/src/Api/mod.rs` diese Antwort, verwirft sie aber,
+    und die Verarbeitung läuft mit dem bereits abgebrochenen Load-Ticket
+    weiter.
+  - Completion criteria: Der Pfad gibt die „not loaded“-Antwort zurück und
+    veröffentlicht den abgebrochenen Load nicht mehr; ein Test in
+    `Plugins/VariantFilter/tests/` deckt den Fall ab.
+  - Summary: Der Abbruchpfad bei fehlender Analyse war im aktuellen Code
+    bereits behoben (`load_snvs_with` kehrt mit der „not loaded“-Antwort
+    zurück). Ergänzt wurde ein Test für den Fall mehrerer Patienten, bei dem
+    der bisherige Cache unverändert bleibt; alle Tests sind grün.
+  - Resolution: Vom Projektinhaber am 2026-11-18 bestätigt.
+
 - `TASK-004` **Atomaren benutzerisolierten Load-Cache implementieren**
   - Uid: 028d4877-8c5a-47c7-9275-98ee9e0e37cc.
   - Type: Task.
@@ -625,3 +706,193 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     only their ids; the cache is a lookup into the cached dataset. This saves
     the trimming and the copies and is the basis for pagination.
   - Resolution: Confirmed by the project owner on 2026-11-17.
+
+- `TASK-021` **Benchmark the filter engine with generated trio data**
+  - Uid: df5bab9f-d13a-4388-9296-f85749f10547.
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Completed.
+  - Created: 2026-11-17.
+  - Area: VariantFilter / Filter engine.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: A repeatable benchmark with generated (synthetic) trio data shows how
+    setup time, filter time, and extra memory of one filter request grow with
+    the number of index variants. There is no real data; the numbers are
+    compared before and after the filter engine changes, not read as absolute
+    values.
+  - Completion criteria: 1. A generator builds a trio dataset (index, father,
+       mother) with a configurable number of index variants and annotations
+       per occurrence, without real patient data.
+    2. An ignored test under `tests/` runs one filter request at 10,000 and
+       100,000 index variants and prints setup time, filter time, and extra
+       memory.
+    3. The README of `tests/` explains how to run it.
+    4. A first result for the current engine is stored in the item's notes.
+  - Summary: Generated test data and a benchmark to see whether the filter
+    changes really help for large variant counts.
+  - Resolution: Vom Projektinhaber am 2026-11-18 bestätigt.
+
+- `TASK-032` **Validate the raw data in linear time**
+  - Uid: 9f8eb331-d5b6-4d92-b0f8-c2b5ebea90ab.
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Completed.
+  - Created: 2026-11-18.
+  - Area: VariantFilter / Domain.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: Building a dataset (`SnvDataset::try_from_raw_data`, which calls
+    `SnvRawData::validate`) grows in step with the data. The check that every
+    occurrence resolves to exactly one `simple_variants` record no longer
+    scans all simple variants for each occurrence.
+  - Completion criteria: 1. The check counts the simple variants per variant
+       once (one pass, then a lookup per occurrence) and gives the same errors
+       as before, including `InvalidSimpleVariantCount` with its count.
+    2. The existing validation tests give the same results; a new test covers
+       zero, one, and two simple variants for one variant.
+    3. The benchmark of `TASK-021` is run before and after and both results
+       are recorded (before: setup 0.39 s at 10,000 and 92 s at 100,000 index
+       variants).
+    4. The technical docs match, if they describe the validation.
+  - Summary: The dataset build takes 92 s for 100,000 index variants because
+    the validation scans all simple variants for every occurrence. This task
+    makes it a single pass so larger datasets can be loaded and measured.
+  - Resolution: Vom Projektinhaber am 2026-11-18 bestätigt.
+
+- `TASK-022` **Build the filter lookup data once per dataset**
+  - Uid: cc895c7d-78ec-443d-9852-aa5a9eec5f65.
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Completed.
+  - Created: 2026-11-17.
+  - Area: VariantFilter / Cache.
+  - Priority: Normal.
+  - Dependencies: `TASK-029`.
+  - Goal: The lookup data that every filter request needs is built once per
+    cached dataset, when the dataset is loaded (before it is published), and
+    reused by all later requests of the same session, counted against the cache
+    budget.
+  - Completion criteria: 1. The lookups are built when the dataset is loaded, before
+       `publish`, and reused by every filter request; no request builds them
+       and a changed filter value does not rebuild them.
+    2. They are removed with the dataset (session close, unload, eviction)
+       and counted in the `CachePolicy` byte budget.
+    3. No lock is held while they are built (R-CONC-1); the published entry is
+       immutable, so concurrent requests need no synchronisation. A load that
+       turns stale is discarded with its lookups (R-CONC-2).
+    4. Filter results do not change; tests cover reuse, eviction, and a stale
+       load.
+    5. Every structure that a request rebuilds today is cached with the
+       dataset: the variant-to-simple-variant mapping (used in the
+       preparation and in the response writer), the three passes over the
+       variant map (occurrence presence, candidates, parent mapping), the
+       annotation-map passes for the projection and the response, and the
+       distinct annotation names for the validation of custom filters
+       (folds in `TASK-030`).
+    6. A filter request builds none of them (test counts the builds), and the validation of a request without custom filters does
+       not scan the annotations.
+    7. R-CACHE-4 in docs/development/architecture.md (extended on 2026-11-18
+       with the build time and the immutable entry) loses its "provisional"
+       marker once 1 to 6 are verified.
+  - Summary: Do the heavy preparation once when a dataset is loaded instead of on
+    every filter request, for every structure a request rebuilds today; this
+    also covers the validation scan of `TASK-030`.
+  - Resolution: Confirmed by the project owner on 2026-11-18.
+
+- `TASK-030` **Check custom filter columns without scanning every annotation**
+  - Uid: 2be6217a-de0d-43ec-8d93-5567e1ac3e1b.
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Completed.
+  - Created: 2026-11-18.
+  - Area: VariantFilter / Filter engine.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: The validation of a filter request no longer copies the name of every
+    annotation of the dataset into a set. Custom filter columns are checked only
+    when the request has custom filters, and by a lookup that does not touch
+    every annotation. A request without custom filters pays nothing for it.
+  - Completion criteria: 1. A request without custom filters does no scan of
+       the annotations for the validation.
+    2. A request with custom filters checks each column by a lookup that stops
+       at the first annotation with that name (or by the distinct annotation
+       names that the cache entry holds, see `TASK-022`); an
+       unknown column still gives `UnknownColumn` (`400 invalid_filter_request`).
+    3. The existing validation tests and the filter tests give the same results;
+       a new test covers a request with and one without custom filters and an
+       unknown column.
+    4. The cost is measured before and after on generated data (before: 1.25 s
+       at 50,000 index variants) and recorded.
+    5. The filter contract and the technical docs match.
+  - Summary: Every filter request spends about a fifth of its time copying
+    millions of annotation names into a set to find about 30 distinct ones, and
+    only needs the set for custom filters. This task removes that cost.
+    Folded into `TASK-022` (its criterion 5 and 6); close both together.
+  - Resolution: Folded into `TASK-022` and closed together with it; confirmed by the project owner on 2026-11-18.
+
+- `TASK-024` **Estimate the size of a cache entry without building JSON**
+  - Uid: 3969f1d5-52d5-4c98-945b-0cc6a7e3a590.
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Rejected.
+  - Created: 2026-11-17.
+  - Area: VariantFilter / Cache.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: Loading a dataset no longer spends seconds and gigabytes on sizing.
+    The size used for the cache budget and for `cache_size_bytes` of the load
+    response is determined without building JSON and once per load, instead of
+    three serializations in `serialized_footprint()` called twice.
+  - Completion criteria: 1. The size of a dataset is counted in one pass
+       without building the JSON text (a counting writer, or a structural
+       estimate), and the third serialization of both parts together is gone.
+    2. It is computed once per load; the cache publication and the load
+       response use the same value.
+    3. `cache_size_bytes` keeps its documented meaning (serialized size of
+       `raw_data` plus `variant_map`), or the owner decides a new meaning that
+       is then documented; the budget and eviction behave as before on the test
+       fixtures.
+    4. Time and peak memory of a load are measured before and after on
+       generated data at several sizes and recorded.
+    5. The technical docs and the interface docs match.
+  - Summary: Every load currently serializes the whole dataset to JSON several
+    times only to count its bytes. This task replaces that by a cheap count.
+  - Resolution: Rejected by the project owner on 2026-11-18: the size
+    estimate and the byte budget of the SNV cache are removed instead of
+    made cheaper (see `TASK-034`).
+
+- `TASK-034` **Remove the byte budget and `cache_size_bytes` of the SNV cache**
+  - Uid: 3e2444ea-4481-412b-9f56-d0eec3d4e17f.
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Completed.
+  - Created: 2026-11-18.
+  - Area: VariantFilter / Cache.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: The SNV cache no longer estimates the size of an entry. It is bounded
+    by idle TTL and number of sessions only; datasets are agreed to stay at about
+    10,000 index variants. A load logs its variant count and the number of
+    sessions and warns above 10,000 variants, so a later memory crash can be
+    traced to its cause. Nothing is limited or rejected.
+  - Completion criteria: 1. `serialized_footprint`, `SerializedFootprint`,
+       `SnvLookups::estimated_bytes`, `estimate_entry_bytes`, and the byte logic
+       of `evict_until_room` and `publish` are gone; the SNV cache has its own
+       policy with TTL and session count; `snv_cache.max_bytes` is no setting
+       any more (an old settings file only gets the "unknown key" warning).
+    2. `cache_size_bytes` is no field of the load response.
+    3. A load with more than 10,000 variants is published like any other; it
+       logs a warning without patient or variant data (R-SEC-2).
+    4. R-CONC-4 and R-CACHE-4 of the architecture rules, the interface docs,
+       and the technical docs match; all tests pass.
+  - Summary: Replaces the rejected `TASK-024`. Instead of making the size
+    estimate cheaper, the owner removes it: the byte budget is not needed at
+    10,000 variants, and a log line lets us notice when it becomes needed.
+  - Resolution: Confirmed by the project owner on 2026-11-18.

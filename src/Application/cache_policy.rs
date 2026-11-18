@@ -32,6 +32,28 @@ impl CachePolicy {
     }
 }
 
+/// Resource policy of the SNV cache: idle TTL and number of sessions. It has no byte budget
+/// (R-CONC-4): datasets are agreed to stay at about 10,000 index variants.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SnvCachePolicy {
+    pub idle_ttl: Duration,
+    pub max_sessions: usize,
+}
+
+impl SnvCachePolicy {
+    pub const fn new(idle_ttl: Duration, max_sessions: usize) -> Self {
+        Self { idle_ttl, max_sessions }
+    }
+
+    pub fn from_env(prefix: &str, defaults: Self) -> Self {
+        let idle_ttl = Duration::from_secs(
+            read_u64(prefix, "TTL_SECS", defaults.idle_ttl.as_secs())
+        );
+        let max_sessions = read_usize(prefix, "MAX_SESSIONS", defaults.max_sessions);
+        Self { idle_ttl, max_sessions: max_sessions.max(1) }
+    }
+}
+
 fn read_u64(prefix: &str, key: &str, default: u64) -> u64 {
     read_string(prefix, key)
         .and_then(|value| value.parse::<u64>().ok())

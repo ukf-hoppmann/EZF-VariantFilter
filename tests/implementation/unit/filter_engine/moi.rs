@@ -40,7 +40,8 @@ fn family(index_zygosity: &str, father_zygosity: Option<&str>, gene: &str) -> (S
 
 fn keeps(filter: &MoiVariantFilter, dataset: &SnvDataset, index_id: Uuid) -> bool {
     let needs = FilterNeeds::of([filter as &dyn IFilter]);
-    let prepared = PreparedDataset::new(dataset, index_id, &needs);
+    let lookups = VariantFilter::Domain::SnvLookups::build(dataset);
+    let prepared = PreparedDataset::new(dataset, &lookups, index_id, &needs);
     let ctx = prepared.context();
     let candidate = prepared.index_candidates().next().expect("one index variant");
     filter.keep(&ctx, &candidate)
@@ -136,7 +137,8 @@ mod comp_het {
     fn kept_positions(dataset: &SnvDataset, index_id: Uuid) -> Vec<i64> {
         let filter = CompHetFilter::new(&params(None, false, false));
         let needs = FilterNeeds::of([&filter as &dyn IFilter]);
-        let prepared = PreparedDataset::new(dataset, index_id, &needs);
+        let lookups = VariantFilter::Domain::SnvLookups::build(dataset);
+        let prepared = PreparedDataset::new(dataset, &lookups, index_id, &needs);
         let ctx = prepared.context();
         let set: Vec<Candidate<'_>> = prepared.index_candidates().collect();
         let mut positions: Vec<i64> = filter

@@ -1,3 +1,7 @@
+#[path = "helpers/annotation_oracle.rs"]
+mod annotation_oracle;
+
+use annotation_oracle::annotations_for_occurrence;
 use VariantFilter::{
     Domain::{
         AnalysisRecord,
@@ -310,7 +314,7 @@ fn annotations_are_grouped_by_name_and_allow_multiple_values() {
         analysis_specific_variant_id: occurrence_id,
     });
 
-    let annotations = raw.annotations_for_occurrence(occurrence_id).unwrap();
+    let annotations = annotations_for_occurrence(&raw, occurrence_id).unwrap();
     assert_eq!(annotations["t_alt_count"].len(), 2);
     assert_eq!(annotations["custom_field"][0].raw_value, "unchanged,raw,value");
 }
@@ -454,9 +458,9 @@ fn invalid_snv_shape_and_unresolved_analysis_are_rejected() {
     assert!(error.to_string().contains("cannot be resolved to a patient"));
 
     let (raw, _, _, _) = fixture();
-    let error = raw.annotations_for_occurrence(id(999)).unwrap_err();
-    assert!(error.to_string().contains("analysis_specific_variants.id"));
-    assert!(error.to_string().contains(&id(999).to_string()));
+    let error = annotations_for_occurrence(&raw, id(999)).unwrap_err();
+    assert!(error.contains("analysis_specific_variants.id"));
+    assert!(error.contains(&id(999).to_string()));
 }
 
 #[test]
@@ -471,8 +475,4 @@ fn serialized_roundtrip_preserves_records_composite_keys_and_footprint() {
         decoded.variant_map,
         SnvDataset::try_from_raw_data(decoded.raw_data.clone()).unwrap().variant_map
     );
-
-    let footprint = dataset.serialized_footprint().unwrap();
-    assert!(footprint.raw_data_bytes > footprint.variant_map_bytes);
-    assert!(footprint.combined_bytes >= footprint.raw_data_bytes);
 }

@@ -9,7 +9,7 @@
 | Eigenschaft | Aktueller Wert |
 | --- | --- |
 | Paket | `VariantFilter` |
-| Paketversion | `0.9.100` |
+| Paketversion | `0.10.0` |
 | Plugin-Typ | `Domain` |
 | Bibliothekstyp | Rust `cdylib` |
 | Laufzeitname | `VariantFilter` |
@@ -75,7 +75,7 @@ Das Plugin erhält niemals:
 
 ## Begrenzte In-Memory-Caches
 
-SNV-Cache und Filterergebnis-Cache sind pro Plugin-Instanz nach Idle-TTL, Session-Anzahl und Memory-Budget begrenzt; die Limits und ihre Umgebungsvariablen stehen in der [Konfiguration](docs/techdocs/configuration.md). Die Eviction erfolgt LRU-basiert unter geeigneten inaktiven Sessions; aktive SNV-Loads werden nicht verdrängt. Jeder `VariantFilter` besitzt eigene Instanzen beider Caches; PluginHost-Instanzen teilen daher keine SNV- oder Filterergebnisse. `on_session_closed` entfernt die Session aus beiden Caches, und `on_unload` leert beide vollständig.
+Der SNV-Cache ist pro Plugin-Instanz nach Idle-TTL und Session-Anzahl begrenzt (er hat kein Byte-Budget; ein Load mit mehr als 10.000 Varianten wird mit einer Warnung protokolliert), der Filterergebnis-Cache zusätzlich durch ein Memory-Budget; die Limits und ihre Umgebungsvariablen stehen in der [Konfiguration](docs/techdocs/configuration.md). Die Eviction erfolgt LRU-basiert unter geeigneten inaktiven Sessions; aktive SNV-Loads werden nicht verdrängt. Jeder `VariantFilter` besitzt eigene Instanzen beider Caches; PluginHost-Instanzen teilen daher keine SNV- oder Filterergebnisse. `on_session_closed` entfernt die Session aus beiden Caches, und `on_unload` leert beide vollständig.
 
 ## Lifecycle
 

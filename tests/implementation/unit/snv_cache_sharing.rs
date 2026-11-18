@@ -9,7 +9,7 @@ use std::{ sync::{ Arc, mpsc }, thread, time::Duration };
 use uuid::Uuid;
 use VariantFilter::{
     Application::cache::{ InMemorySnvCache, SnvCacheStore },
-    Domain::{ Chromosome, SnvDataset },
+    Domain::{ Chromosome, SnvDataset, SnvLookups },
 };
 
 /// A dataset with `variants` variants, so two datasets can be told apart.
@@ -25,7 +25,8 @@ fn dataset_with(variants: i64) -> SnvDataset {
 
 fn publish(cache: &InMemorySnvCache, session: &str, dataset: SnvDataset) {
     let ticket = cache.begin_load(session, "user", vec![Uuid::from_u128(1)]).unwrap();
-    cache.publish(ticket, vec![Uuid::from_u128(1)], dataset).unwrap();
+    let lookups = SnvLookups::build(&dataset);
+    cache.publish(ticket, vec![Uuid::from_u128(1)], dataset, lookups).unwrap();
 }
 
 #[test]
@@ -42,7 +43,9 @@ fn two_reads_of_the_same_entry_share_one_dataset() {
 fn the_published_entry_and_a_later_read_share_one_dataset() {
     let cache = InMemorySnvCache::default();
     let ticket = cache.begin_load("session", "user", vec![Uuid::from_u128(1)]).unwrap();
-    let published = cache.publish(ticket, vec![Uuid::from_u128(1)], dataset_with(3)).unwrap();
+    let dataset = dataset_with(3);
+    let lookups = SnvLookups::build(&dataset);
+    let published = cache.publish(ticket, vec![Uuid::from_u128(1)], dataset, lookups).unwrap();
 
     let read = cache.current("session").unwrap().unwrap();
     assert!(Arc::ptr_eq(&published.dataset, &read.dataset));
@@ -100,4 +103,66 @@ fn a_reader_that_holds_a_dataset_does_not_block_the_cache() {
     worker.join().unwrap();
     assert_eq!((read_len, after_len), (3, 4));
     assert_eq!(held.dataset.raw_data.analysis_specific_variants.len(), 3);
+}
+
+// R-CACHE-4: the lookup data belongs to the entry, is shared like the dataset, and goes with it.
+
+#[test]
+fn the_lookups_are_shared_like_the_dataset() {
+    let cache = InMemorySnvCache::default();
+    publish(&cache, "session", dataset_with(3));
+
+    let first = cache.current("session").unwrap().unwrap();
+    let second = cache.current("session").unwrap().unwrap();
+    assert!(Arc::ptr_eq(&first.lookups, &second.lookups));
+    assert_eq!(first.lookups.annotation_names().len(), 1);
+}
+
+#[test]
+fn a_newer_load_brings_its_own_lookups_and_a_reader_keeps_the_old_ones() {
+    let cache = InMemorySnvCache::default();
+    publish(&cache, "session", dataset_with(3));
+    let held = cache.current("session").unwrap().unwrap();
+    publish(&cache, "session", dataset_with(5));
+
+    let newer = cache.current("session").unwrap().unwrap();
+    assert!(!Arc::ptr_eq(&held.lookups, &newer.lookups));
+    let variant_count = |entry: &VariantFilter::Application::cache::SnvCacheEntry| {
+        entry.dataset.raw_data.analysis_specific_variants.keys()
+            .filter(|id| !entry.lookups.annotation_ids(id).is_empty())
+            .count()
+    };
+    assert_eq!(variant_count(&held), 3);
+    assert_eq!(variant_count(&newer), 5);
+}
+
+#[test]
+fn the_lookups_are_dropped_with_the_entry() {
+    let cache = InMemorySnvCache::default();
+    publish(&cache, "session", dataset_with(3));
+    let weak = Arc::downgrade(&cache.current("session").unwrap().unwrap().lookups);
+    assert!(weak.upgrade().is_some());
+
+    cache.clear("session").unwrap();
+    assert!(weak.upgrade().is_none());
+}
+
+#[test]
+fn a_dataset_above_the_expected_size_is_still_published() {
+    // The cache has no byte budget (R-CONC-4): more than 10,000 variants is logged, not refused.
+    let cache = InMemorySnvCache::default();
+    publish(&cache, "session", dataset_with(10_001));
+    assert!(cache.current("session").unwrap().is_some());
+}
+
+#[test]
+fn a_stale_load_is_refused_and_its_lookups_are_not_kept() {
+    let cache = InMemorySnvCache::default();
+    let old = cache.begin_load("session", "user", vec![Uuid::from_u128(1)]).unwrap();
+    let new = cache.begin_load("session", "user", vec![Uuid::from_u128(1)]).unwrap();
+    let dataset = dataset_with(3);
+    let lookups = SnvLookups::build(&dataset);
+    assert!(cache.publish(old, vec![Uuid::from_u128(1)], dataset.clone(), lookups.clone()).is_err());
+    assert!(cache.current("session").unwrap().is_none());
+    assert!(cache.publish(new, vec![Uuid::from_u128(1)], dataset, lookups).is_ok());
 }

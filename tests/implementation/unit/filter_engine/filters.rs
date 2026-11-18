@@ -27,7 +27,8 @@ fn keeps<F: IFilter + VariantFilterTrait>(filter: &F, annotations: &[(&str, &str
     builder.add_occurrence(variant_id, analysis_id, "het", annotations);
     let dataset = builder.build();
     let needs = FilterNeeds::of([filter as &dyn IFilter]);
-    let prepared = PreparedDataset::new(&dataset, index_id, &needs);
+    let lookups = VariantFilter::Domain::SnvLookups::build(&dataset);
+    let prepared = PreparedDataset::new(&dataset, &lookups, index_id, &needs);
     let ctx = prepared.context();
     let candidate = prepared
         .index_candidates()
@@ -231,7 +232,8 @@ mod declarations {
         let dataset = builder.build();
         let panel = PanelGeneFilter::new(vec!["BRCA1".into()]);
         let needs = FilterNeeds::of([&panel as &dyn IFilter]);
-        let prepared = PreparedDataset::new(&dataset, index_id, &needs);
+        let lookups = VariantFilter::Domain::SnvLookups::build(&dataset);
+        let prepared = PreparedDataset::new(&dataset, &lookups, index_id, &needs);
         let candidate = prepared.index_candidates().next().expect("one candidate");
         assert_eq!(candidate.genes().collect::<Vec<_>>(), vec!["BRCA1"]);
         assert!(candidate.values("t_ref_count").is_empty());

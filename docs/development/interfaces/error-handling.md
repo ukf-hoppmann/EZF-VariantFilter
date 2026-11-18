@@ -55,7 +55,7 @@ the user message may be reworded.
 | Entry | Status | Code | Applies when |
 |---|---|---|---|
 | `OwnerMismatch` | 403 | `variant_filter_owner_mismatch` | Cached data or a load belongs to another user than the authenticated one |
-| `CacheCapacity` | 503 | `variant_filter_cache_capacity` | A cache is full or an entry exceeds its memory budget |
+| `CacheCapacity` | 503 | `variant_filter_cache_capacity` | A cache is full (all sessions are in use) or an entry exceeds the memory budget of the filtered-result cache |
 | `SnvCacheFailed` | 500 | `variant_filter_cache_failed` | The SNV cache failed internally (lock, sizing, serialization) |
 | `FilteredCacheFailed` | 500 | `variant_filter_result_cache_failed` | The filtered-result cache failed internally (lock) |
 | `LoadFailed` | 500 | `variant_filter_load_failed` | A load attempt failed internally: unknown or replaced load ticket, database or query failure, unreadable payload, inconsistent data model (`SnvModelError` as text in `detail`) |

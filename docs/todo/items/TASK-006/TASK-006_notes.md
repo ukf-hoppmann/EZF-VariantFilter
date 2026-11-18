@@ -1,5 +1,19 @@
 # TASK-006 – Notes: Toten Abbruchpfad in loadSnvData korrigieren
 
+## State
+
+- Goal/Status: Der tote Abbruchpfad ist im Code behoben; Test für den Mehr-Patienten-Fall ergänzt, alle Tests grün; wartet auf Bestätigung.
+- Next step: Bestätigung durch den Owner.
+- Open: None.
+- Decided:
+  - Der Pfad kehrt nach der „not loaded“-Antwort sofort zurück (2026-09-23)
+  - Der Bug war bereits behoben; der Backlog-Eintrag war veraltet (2026-11-18)
+  - Atomarität bei mehreren Patienten per Test abgesichert (2026-11-18)
+- References: `src/Application/load.rs` (`load_snvs_with`); `tests/process_tracker_redesign.rs`; TASK-005
+
+State confirmed after entry 2026-11-18 — Prüfung und Abschluss (62bd236cc05b)
+
+
 ## 2026-09-23 — Fund
 
 ### Discussed
@@ -40,3 +54,28 @@ confirmation“ auf „In progress“ zurückgesetzt.
 
 ### Open
 Keine neuen.
+
+## 2026-11-18 — Prüfung und Abschluss
+
+### Discussed
+Beim erneuten Lesen zeigt sich: `load_snvs_with` in
+`src/Application/load.rs` bricht bei fehlender `analysis_id` mit
+`cache.abort_load` ab und kehrt per `return Ok(response)` sofort zurück;
+`publish_loaded` wird in diesem Fall nicht erreicht. Der Fund vom 2026-09-23
+bezog sich auf den früheren Pfad `Plugins/VariantFilter/src/Api/mod.rs`
+(`call_variant_filter_post_processing`), den es nach der Umstrukturierung
+nicht mehr gibt. Der vorhandene Test
+`missing_analysis_returns_not_loaded_without_publishing` deckt nur einen
+Patienten ohne Analyse ab. Ergänzt wurde
+`missing_analysis_for_one_of_several_patients_keeps_the_previous_cache_unchanged`
+(zwei Patienten, einer ohne Analyse, ein zuvor veröffentlichter Cache-Eintrag
+bleibt unverändert). `cargo test` läuft vollständig grün.
+
+### Decided
+Keine Codeänderung nötig; der Task wird mit dem zusätzlichen Test auf
+„Awaiting confirmation“ gesetzt. Der offene Punkt vom 2026-09-23
+(`publish_loaded` mit abgebrochenem Ticket) ist gegenstandslos, weil der
+Aufruf nicht mehr erreicht wird.
+
+### Open
+Keine.

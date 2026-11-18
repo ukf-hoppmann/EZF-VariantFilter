@@ -9,7 +9,7 @@
 | Property | Current value |
 | --- | --- |
 | Package | `VariantFilter` |
-| Package version | `0.9.100` |
+| Package version | `0.10.0` |
 | Plugin kind | `Domain` |
 | Library type | Rust `cdylib` |
 | Runtime name | `VariantFilter` |
@@ -75,7 +75,7 @@ The plugin never receives:
 
 ## Bounded in-memory caches
 
-The SNV cache and the filtered-result cache are bounded per plugin instance by idle TTL, session count, and memory budget; limits and their environment variables are listed in [Configuration](docs/techdocs/configuration.md). Eviction is least-recently-used among eligible inactive sessions, and in-flight SNV loads are protected from eviction. Each `VariantFilter` instance owns its own instances of both caches, so PluginHost instances do not share SNV or filtered results. `on_session_closed` removes the session from both caches, and `on_unload` clears both caches completely.
+The SNV cache is bounded per plugin instance by idle TTL and session count (it has no byte budget; a load above 10,000 variants is logged with a warning), the filtered-result cache additionally by a memory budget; limits and their environment variables are listed in [Configuration](docs/techdocs/configuration.md). Eviction is least-recently-used among eligible inactive sessions, and in-flight SNV loads are protected from eviction. Each `VariantFilter` instance owns its own instances of both caches, so PluginHost instances do not share SNV or filtered results. `on_session_closed` removes the session from both caches, and `on_unload` clears both caches completely.
 
 ## Lifecycle
 
@@ -91,7 +91,7 @@ VariantFilter tests cover:
 - session ownership and cleanup
 - SNV load selection and normalization
 - invalid/malformed SNV relationships and hashes
-- cache TTL, session limits and memory budget behavior
+- cache TTL, session limits and (filtered-result cache) memory budget behavior
 - concurrent load publication ordering
 - filtered-result caching
 - per-plugin-instance cache isolation, clone isolation, and unload cleanup

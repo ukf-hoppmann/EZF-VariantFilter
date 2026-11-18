@@ -21,13 +21,13 @@ fn dom_index_only_keeps_a_heterozygous_variant() {
     let mut settings = minimal_settings(index_id);
     settings.complex_filter_parameter.mode_of_inheritance = ModeOfInheritance::Dom;
 
-    let result = run_filter(&dataset, &settings).expect("filter should succeed");
+    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 1);
     assert!(result.occurrence_ids.contains(&occurrence_id));
     // The written response (not a trimmed copy any more) must stay referentially valid.
     let written: SnvRawData = serde_json
         ::from_value(
-            serde_json::to_value(&SurvivorsView::new(&dataset, &result.occurrence_ids).expect("view")).expect("serializes")
+            serde_json::to_value(&SurvivorsView::new(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &result.occurrence_ids).expect("view")).expect("serializes")
         )
         .expect("same shape as SnvRawData");
     written.validate().expect("the written result must stay referentially valid");
@@ -45,7 +45,7 @@ fn stringent_rejects_every_match_while_gene_moi_is_not_known() {
     settings.complex_filter_parameter.mode_of_inheritance = ModeOfInheritance::Dom;
     settings.complex_filter_parameter.stringent = true;
 
-    let result = run_filter(&dataset, &settings).expect("filter should succeed");
+    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 0);
 }
 
@@ -62,7 +62,7 @@ fn stringent_rejects_a_gene_less_dom_candidate() {
     settings.complex_filter_parameter.mode_of_inheritance = ModeOfInheritance::Dom;
     settings.complex_filter_parameter.stringent = true;
 
-    let result = run_filter(&dataset, &settings).expect("filter should succeed");
+    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 0);
 }
 
@@ -77,7 +77,7 @@ fn dom_index_only_excludes_a_homozygous_variant() {
     let mut settings = minimal_settings(index_id);
     settings.complex_filter_parameter.mode_of_inheritance = ModeOfInheritance::Dom;
 
-    let result = run_filter(&dataset, &settings).expect("filter should succeed");
+    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 0);
 }
 
@@ -95,7 +95,7 @@ fn dom_duo_keeps_a_variant_inherited_from_the_father() {
     settings.complex_filter_parameter.mode_of_inheritance = ModeOfInheritance::Dom;
     settings.complex_filter_parameter.paternal_uuid = Some(father_id);
 
-    let result = run_filter(&dataset, &settings).expect("filter should succeed");
+    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 1);
 }
 
@@ -114,11 +114,11 @@ fn dom_duo_excludes_a_de_novo_variant_when_flag_is_off() {
     settings.complex_filter_parameter.paternal_uuid = Some(father_id);
     settings.complex_filter_parameter.check_for_denovo = false;
 
-    let result = run_filter(&dataset, &settings).expect("filter should succeed");
+    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 0);
 
     settings.complex_filter_parameter.check_for_denovo = true;
-    let result = run_filter(&dataset, &settings).expect("filter should succeed");
+    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 1);
 }
 
@@ -139,7 +139,7 @@ fn rec_trio_requires_both_parents_to_carry_the_variant() {
     settings.complex_filter_parameter.paternal_uuid = Some(father_id);
     settings.complex_filter_parameter.maternal_uuid = Some(mother_id);
 
-    let result = run_filter(&dataset, &settings).expect("filter should succeed");
+    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 1);
 }
 
@@ -166,7 +166,7 @@ fn comp_het_index_only_keeps_both_variants_of_a_matching_pair() {
     let mut settings = minimal_settings(index_id);
     settings.complex_filter_parameter.mode_of_inheritance = ModeOfInheritance::CompHet;
 
-    let result = run_filter(&dataset, &settings).expect("filter should succeed");
+    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 2);
     assert!(result.occurrence_ids.contains(&occurrence_a));
     assert!(result.occurrence_ids.contains(&occurrence_b));
@@ -185,7 +185,7 @@ fn comp_het_ignores_two_het_variants_in_different_genes() {
     let mut settings = minimal_settings(index_id);
     settings.complex_filter_parameter.mode_of_inheritance = ModeOfInheritance::CompHet;
 
-    let result = run_filter(&dataset, &settings).expect("filter should succeed");
+    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 0);
 }
 
@@ -231,7 +231,7 @@ fn run_comp_het(
     settings.complex_filter_parameter.paternal_uuid = father_id;
     settings.complex_filter_parameter.maternal_uuid = mother_id;
     configure(&mut settings);
-    run_filter(&dataset, &settings).expect("filter should succeed").kept_variant_count
+    run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed").kept_variant_count
 }
 
 #[test]

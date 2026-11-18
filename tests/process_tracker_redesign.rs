@@ -6,7 +6,7 @@ use VariantFilter::{
         cache::{ InMemorySnvCache, SnvCacheStore, current_cache_response },
         load::{ SnvLoadSource, load_snvs_with },
     },
-    Domain::{ SnvDataset, SnvRawData, VariantFilterError },
+    Domain::{ SnvDataset, SnvLookups, SnvRawData, VariantFilterError },
     Domain::SnvLoad::{ LoadSnvDataRequest, SnvLoadStatus },
 };
 
@@ -43,7 +43,8 @@ fn publish_empty_dataset(
         .publish(
             ticket,
             vec![patient_id],
-            SnvDataset::try_from_raw_data(SnvRawData::default()).unwrap()
+            SnvDataset::try_from_raw_data(SnvRawData::default()).unwrap(),
+            SnvLookups::default()
         )
         .unwrap();
     load_id
@@ -181,4 +182,43 @@ fn session_close_rejects_an_empty_opaque_identifier() {
         .unwrap_err();
 
     assert_eq!(error.code, "variant_filter_session_id_missing");
+}
+
+#[test]
+fn missing_analysis_for_one_of_several_patients_keeps_the_previous_cache_unchanged() {
+    let patient_with_analysis = Uuid::from_u128(6);
+    let patient_without_analysis = Uuid::from_u128(7);
+    let analysis_id = Uuid::from_u128(60);
+    let source = Source::returning(
+        Ok(
+            serde_json::json!({
+            "selections": [
+                { "patient_id": patient_with_analysis, "analysis_id": analysis_id },
+                { "patient_id": patient_without_analysis, "analysis_id": null }
+            ]
+        }).to_string()
+        )
+    );
+    let request = LoadSnvDataRequest {
+        session_key: "session-partial-analysis".to_owned(),
+        user_id: "user-partial-analysis".to_owned(),
+        patient_ids: vec![patient_with_analysis, patient_without_analysis],
+    };
+    let cache = InMemorySnvCache::default();
+    let previous_load_id = publish_empty_dataset(
+        &cache,
+        &request.session_key,
+        &request.user_id,
+        patient_with_analysis
+    );
+
+    let response = load_snvs_with(&source, &cache, &request, &request.user_id).unwrap();
+
+    assert_eq!(response.status, SnvLoadStatus::NotLoaded);
+    assert!(response.load_id.is_none());
+    assert_eq!(response.warnings.len(), 1);
+    assert_eq!(response.warnings[0].patient_id, patient_without_analysis);
+    let current = cache.current(&request.session_key).unwrap().expect("previous cache entry stays");
+    assert_eq!(current.load_id, previous_load_id);
+    assert_eq!(current.patient_ids, vec![patient_with_analysis]);
 }

@@ -33,10 +33,6 @@ impl FilterMain {
         Self { filters, block_size: tuning.block_size.max(1) }
     }
 
-    pub fn filter_count(&self) -> usize {
-        self.filters.len()
-    }
-
     /// The annotation names and patients all filters of the list read.
     pub fn needs(&self) -> FilterNeeds {
         FilterNeeds::of(self.filters.iter().map(|filter| filter.as_ref()))

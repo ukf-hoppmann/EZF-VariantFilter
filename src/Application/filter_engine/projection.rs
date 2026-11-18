@@ -1,12 +1,13 @@
 //! The annotation values the active filters read, for the occurrences they look at only.
 //!
-//! The plain interpretation (`SnvRawData::annotations_for_occurrence`) copies every annotation of
-//! an occurrence. The projection keeps the declared names of the given occurrences only, and
+//! The plain interpretation (`interpret_annotation`, applied to every annotation of an
+//! occurrence) copies all of them. The projection keeps the declared names of the given occurrences only, and
 //! borrows the raw text from the dataset. Values of one name are ordered by annotation id, so
 //! "the first value" means the same as in the plain interpretation.
 use crate::Domain::{
     Annotation::{ TypedValueRef, interpret_annotation_ref },
     RawData::SnvRawData,
+    SnvLookups,
 };
 use std::collections::HashMap;
 use uuid::Uuid;
@@ -29,9 +30,12 @@ pub struct AnnotationProjection<'a> {
 }
 
 impl<'a> AnnotationProjection<'a> {
-    /// Projects `names` for `occurrences` in one pass over the annotation map of `raw`.
+    /// Projects `names` for `occurrences`. The annotations of an occurrence are found through
+    /// the occurrence index of `lookups`, so the work is proportional to the occurrences and not
+    /// to the whole annotation map.
     pub fn build<'n>(
         raw: &'a SnvRawData,
+        lookups: &SnvLookups,
         names: impl IntoIterator<Item = &'n str>,
         occurrences: impl IntoIterator<Item = Uuid>
     ) -> Self {
@@ -44,25 +48,24 @@ impl<'a> AnnotationProjection<'a> {
             .collect();
 
         if !names.is_empty() {
-            for annotation_map in raw.annotation_maps.values() {
-                let Some(row) = rows.get_mut(&annotation_map.analysis_specific_variant_id) else {
-                    continue;
-                };
-                let Some(annotation) = raw.annotations.get(&annotation_map.annotation_id) else {
-                    continue;
-                };
-                let Some(column) = names.iter().position(|name| *name == annotation.annotation_name) else {
-                    continue;
-                };
-                row.push(ProjectedValue {
-                    annotation_id: annotation.id,
-                    raw: &annotation.annotation_value,
-                    typed: interpret_annotation_ref(
-                        &annotation.annotation_name,
-                        &annotation.annotation_value
-                    ),
-                    column,
-                });
+            for (occurrence_id, row) in &mut rows {
+                for annotation_id in lookups.annotation_ids(occurrence_id) {
+                    let Some(annotation) = raw.annotations.get(annotation_id) else {
+                        continue;
+                    };
+                    let Some(column) = names.iter().position(|name| *name == annotation.annotation_name) else {
+                        continue;
+                    };
+                    row.push(ProjectedValue {
+                        annotation_id: annotation.id,
+                        raw: &annotation.annotation_value,
+                        typed: interpret_annotation_ref(
+                            &annotation.annotation_name,
+                            &annotation.annotation_value
+                        ),
+                        column,
+                    });
+                }
             }
             for row in rows.values_mut() {
                 row.sort_by_key(|value| (value.column, value.annotation_id));

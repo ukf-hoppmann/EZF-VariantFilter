@@ -303,7 +303,7 @@ fn filter_snv_data(
         );
     }
 
-    let result = run_filter_with(&cache_entry.dataset, &settings, filter_tuning).map_err(|error| error_response(&error))?;
+    let result = run_filter_with(&cache_entry.dataset, &cache_entry.lookups, &settings, filter_tuning).map_err(|error| error_response(&error))?;
 
     let fingerprint = settings_fingerprint(&settings).unwrap_or_default();
     filtered_result_cache
@@ -320,7 +320,7 @@ fn filter_snv_data(
 
     // The response is written straight from the cached dataset and the surviving ids (R-CACHE-1):
     // no trimmed copy and no intermediate JSON tree.
-    let response = FilterResponseView::new(&cache_entry.dataset, &result.occurrence_ids).map_err(
+    let response = FilterResponseView::new(&cache_entry.dataset, &cache_entry.lookups, &result.occurrence_ids).map_err(
         |error| error_response(&error)
     )?;
 
