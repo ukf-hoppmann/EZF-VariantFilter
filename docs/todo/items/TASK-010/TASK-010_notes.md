@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Not started. The filtered-result cache holds ordered occurrence ids, so a page is a slice of the ids read from the main cache; the UI table (AG Grid, infinite row model) reads pages by offset and sorts and filters through the table. (2026-11-18)
-- Next step: `TASK-029` and `TASK-022` are completed; design the table view (sort keys, table filter evaluation) and plan the implementation. (2026-11-18)
+- Goal/Status: Not started; spec written (`TASK-010_spec.md`), implementation later. The filtered-result cache holds ordered occurrence ids, so a page is a slice of the ids read from the main cache; the UI table (AG Grid, infinite row model) reads pages by offset and sorts and filters through the table. (2026-11-18)
+- Next step: Owner reviews the spec; then plan the implementation, starting with the measurement at 50,000 index variants (`TASK-029` and `TASK-022` are completed). (2026-11-18)
 - Open:
   - Whether to parallelise the table filter pass over blocks of ids: only after a measurement at the size of the generated trio data (2026-11-18)
   - How the table columns (annotation names) map to `type`, `table`, and `pivot` of the existing filter column entry, and whether the set filter (not in the existing format) is needed (2026-11-18)
@@ -19,9 +19,9 @@
   - Several column filters of one request are evaluated in a single pass over the ids (AND with early exit, cheapest condition first), not in sequential passes; if parallelised, then over blocks of ids as in `TASK-023`, not per column (2026-11-18)
   - The table filter and sort request keeps the form that `EZF-Backend` and `ezf-ui` already use (`tablefilterquery` with `sorting`, `filtering`, `startrow`, `endrow`, sent as base64 JSON), because the AG Grid table is a reusable component and the filter has to follow it; the page response carries the total count (2026-11-18)
   - The behaviour of COMP_HET pairs under table filter and sort is decided later, with the UI, in `NEW-comp-het-table-view` under the epic `NEW-after-ui` (2026-11-18)
-- References: STORY-002 notes (2026-11-17); TASK-029; TASK-022; `NEW-comp-het-table-view`; `NEW-after-ui`; `ezf-ui` `BaseTable.tsx` and `AgGridFilterAdapter.ts`; `EZF-Backend` `getViewByProcessId` and `getViewByProcessIdRowCount`
+- References: Spec TASK-010_spec.md; STORY-002 notes (2026-11-17); TASK-029; TASK-022; `NEW-comp-het-table-view`; `NEW-after-ui`; `ezf-ui` `BaseTable.tsx` and `AgGridFilterAdapter.ts`; `EZF-Backend` `getViewByProcessId` and `getViewByProcessIdRowCount`
 
-State confirmed after entry 2026-11-18 — Form of the table filter request, measurement, debounce (f6c14fce4a6c)
+State confirmed after entry 2026-11-18 — Spec written (4074ae2f2c85)
 
 ## 2026-07-27 — Abgrenzung zur ersten Ausbaustufe
 
@@ -134,3 +134,19 @@ Konkrete Pagination-Strategie (Offset vs. Cursor) noch nicht entschieden.
 - Open from 2026-11-18 (form of the table filter request) resolved: existing form.
 - How the table columns (annotation names) map to `type`, `table`, and `pivot`, and whether a set filter is needed.
 - Measurement with 50,000 index variants as the first step of the implementation; time limit as a criterion is for the owner.
+
+## 2026-11-18 — Spec written
+
+### Discussed
+
+- The owner asked for everything to be written into the notes and then for the spec; the implementation follows later. The spec describes the layers, the table view (ids only, one per user, derived and droppable), the build in one pass, the sort keys, the page and its bounds, the request form taken over from `EZF-Backend` and `ezf-ui`, failures, memory, the tests, and the docs to change.
+- Difference to the completion criteria of this task: they speak of a response with fewer variants, total, and pagination, of an accepted COMP_HET pair containing both variants, and of not sending large results as one JSON document. The spec covers the page and the total; the COMP_HET pair under table filter and sort moves to `NEW-comp-het-table-view`; the criteria themselves are not changed here because changing their meaning is the owner's decision.
+
+### Decided
+
+- The spec is the input for the later plan; it holds no step-by-step plan.
+
+### Open
+
+- Whether the completion criteria of this task are adjusted to the spec (table view, request form, COMP_HET moved).
+- Points left to the plan: transport of the table query, endpoint name, matching rules of the expression format, mapping of the columns, and whether the table view reuses the filtered-result machinery (see the spec).
