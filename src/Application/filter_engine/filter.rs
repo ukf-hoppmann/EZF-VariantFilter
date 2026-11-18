@@ -12,8 +12,9 @@
 use super::{ parents::ParentIndex, projection::{ AnnotationProjection, ProjectedValue } };
 use crate::Domain::{
     Annotation::{ TypedValueRef, Zygosity },
-    Moi::{ SnvKey, ZygosityCall, classify_presence },
+    Moi::{ ZygosityCall, classify_presence },
     RawData::SimpleVariantRecord,
+    SnvClass,
 };
 use std::collections::BTreeSet;
 use uuid::Uuid;
@@ -37,6 +38,7 @@ pub mod complexity {
 pub struct Candidate<'a> {
     pub occurrence_id: Uuid,
     pub variant: &'a SimpleVariantRecord,
+    pub(super) class: SnvClass,
     pub(super) row: &'a [ProjectedValue<'a>],
     pub(super) projection: &'a AnnotationProjection<'a>,
 }
@@ -64,8 +66,9 @@ impl<'a> Candidate<'a> {
         }
     }
 
-    pub fn key(&self) -> SnvKey<'a> {
-        SnvKey::from_variant(self.variant)
+    /// The identity of the SNV across patients (chromosome, position, alleles).
+    pub fn key(&self) -> SnvClass {
+        self.class
     }
 
     /// The integer of the first value of `name`.
@@ -98,7 +101,7 @@ impl FilterContext<'_> {
     /// The zygosity of `key` in the declared parent `parent_id`. A parent without a matching
     /// occurrence is wild type ("the data model stores variants, not wild types"); a matching
     /// occurrence whose zygosity cannot be read is indeterminate, not wild type.
-    pub fn parent_zygosity(&self, parent_id: Uuid, key: &SnvKey<'_>) -> ZygosityCall {
+    pub fn parent_zygosity(&self, parent_id: Uuid, key: SnvClass) -> ZygosityCall {
         let Some(occurrence_id) = self.parents.occurrence(&parent_id, key) else {
             return ZygosityCall::Wt;
         };

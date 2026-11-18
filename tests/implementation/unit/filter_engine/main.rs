@@ -6,10 +6,14 @@ mod common;
 #[path = "../../../helpers/trim_oracle.rs"]
 mod trim_oracle;
 
+#[path = "../../../helpers/trio_generator.rs"]
+mod trio_generator;
+
 mod support;
 
 mod factory;
 mod filters;
+mod lookups;
 mod moi;
 mod parents;
 mod pipeline;

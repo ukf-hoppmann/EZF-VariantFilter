@@ -364,6 +364,12 @@ impl SnvRawData {
             }
         }
 
+        // Counted once, so the check per occurrence is a lookup.
+        let mut simple_variant_counts: HashMap<Uuid, usize> = HashMap::new();
+        for simple_variant in self.simple_variants.values() {
+            *simple_variant_counts.entry(simple_variant.variant_id).or_default() += 1;
+        }
+
         for occurrence in self.analysis_specific_variants.values() {
             if !self.variants.contains_key(&occurrence.variant_id) {
                 return Err(SnvModelError::MissingReference {
@@ -380,10 +386,10 @@ impl SnvRawData {
                 });
             }
 
-            let simple_variant_count = self.simple_variants
-                .values()
-                .filter(|simple_variant| simple_variant.variant_id == occurrence.variant_id)
-                .count();
+            let simple_variant_count = simple_variant_counts
+                .get(&occurrence.variant_id)
+                .copied()
+                .unwrap_or(0);
             if simple_variant_count != 1 {
                 return Err(SnvModelError::InvalidSimpleVariantCount {
                     variant_id: occurrence.variant_id,

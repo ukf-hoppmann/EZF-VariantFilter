@@ -46,6 +46,7 @@ pub mod Derived;
 pub mod SnvFilter;
 pub mod SnvLoad;
 pub mod Moi;
+pub mod Lookups;
 pub(crate) mod RawData;
 pub(crate) mod Dataset;
 
@@ -80,4 +81,5 @@ pub use RawData::{
     VariantType,
 };
 pub use Dataset::{ SerializedFootprint, SnvDataset, VariantMap };
+pub use Lookups::{ SnvClass, SnvLookups };
 pub use Error::{ FilterSettingsError, SnvModelError, VariantFilterError };

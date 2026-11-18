@@ -39,7 +39,7 @@ Successful response (`SnvLoadResponse`, `200`):
 | `patients` | Selected `{patient_id, analysis_id}` per patient (empty if not loaded) |
 | `variant_count`, `annotation_names` | Size and annotation names of the dataset |
 | `cache_size_bytes` | Serialized size of `raw_data` plus `variant_map`; not allocator or process memory (`null` if not loaded) |
-| `duration_ms` | Whole use case: database read, validation, publication |
+| `duration_ms` | Whole use case: database read, validation, building the lookup data, publication |
 | `warnings` | `SnvLoadWarning` list, see below |
 
 Warnings have `code`, `patient_id`, `analysis_id`, and `message`. The message

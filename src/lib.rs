@@ -214,7 +214,7 @@ mod instance_state_tests {
             cache::SnvCacheStore,
             filtered_cache::{ FilteredResultEntry, FilteredResultCacheStore },
         },
-        Domain::{ SnvDataset, SnvRawData },
+        Domain::{ SnvDataset, SnvLookups, SnvRawData },
     };
     use PluginContracts::{
         ApiContract::{ PluginCancellation, PluginSessionContext },
@@ -231,7 +231,8 @@ mod instance_state_tests {
             .publish(
                 ticket,
                 vec![patient_id],
-                SnvDataset::try_from_raw_data(SnvRawData::default()).unwrap()
+                SnvDataset::try_from_raw_data(SnvRawData::default()).unwrap(),
+                SnvLookups::default()
             )
             .unwrap();
 

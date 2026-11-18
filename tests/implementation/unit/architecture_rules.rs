@@ -207,6 +207,28 @@ fn the_filtered_result_cache_holds_no_records() {
 }
 
 #[test]
+fn lookup_data_is_built_only_when_a_dataset_is_loaded() {
+    // R-CACHE-4: the lookups of a dataset are built in the load, before `publish`. A filter
+    // request, the Api, and the cache only read them.
+    let mut violations = Vec::new();
+    let mut found = false;
+    for file in source_files() {
+        let in_load = file.path.ends_with("Application/load.rs");
+        for (number, line) in &file.lines {
+            if line.contains("SnvLookups::build(") {
+                if in_load {
+                    found = true;
+                } else {
+                    violations.push(format!("{}:{number}: SnvLookups::build", file.path.display()));
+                }
+            }
+        }
+    }
+    assert!(found, "Application/load.rs must build the lookups");
+    report(&violations, "R-CACHE-4");
+}
+
+#[test]
 fn production_code_does_not_panic() {
     const FORBIDDEN: [&str; 4] = [".unwrap()", "panic!(", "todo!(", "unimplemented!("];
     let mut violations = Vec::new();

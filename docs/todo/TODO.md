@@ -337,57 +337,6 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     Elternteils bekannt“ wird dort bisher ignoriert, sodass Paare behalten
     werden, die laut Vertrag verworfen werden müssen.
 
-- `TASK-021` **Benchmark the filter engine with generated trio data**
-  - Uid: df5bab9f-d13a-4388-9296-f85749f10547.
-  - Type: Task.
-  - Parent: `STORY-002`.
-  - Required for parent: No.
-  - Status: Open.
-  - Created: 2026-11-17.
-  - Area: VariantFilter / Filter engine.
-  - Priority: Normal.
-  - Dependencies: None.
-  - Goal: A repeatable benchmark with generated (synthetic) trio data shows how
-    setup time, filter time, and extra memory of one filter request grow with
-    the number of index variants. There is no real data; the numbers are
-    compared before and after the filter engine changes, not read as absolute
-    values.
-  - Completion criteria: 1. A generator builds a trio dataset (index, father,
-       mother) with a configurable number of index variants and annotations
-       per occurrence, without real patient data.
-    2. An ignored test under `tests/` runs one filter request at 10,000 and
-       1,000,000 index variants and prints setup time, filter time, and
-       extra memory; 10,000,000 only if the memory allows it.
-    3. The README of `tests/` explains how to run it.
-    4. A first result for the current engine is stored in the item's notes.
-  - Summary: Generated test data and a benchmark to see whether the filter
-    changes really help for large variant counts.
-
-- `TASK-022` **Build the filter lookup data once per dataset**
-  - Uid: cc895c7d-78ec-443d-9852-aa5a9eec5f65.
-  - Type: Task.
-  - Parent: `STORY-002`.
-  - Required for parent: No.
-  - Status: Open.
-  - Created: 2026-11-17.
-  - Area: VariantFilter / Cache.
-  - Priority: Normal.
-  - Dependencies: `TASK-029`.
-  - Goal: The lookup data that every filter request needs is built once per
-    cached dataset (on the first filter request) and reused by later requests
-    of the same session, counted against the cache budget.
-  - Completion criteria: 1. The lookups are built on the first filter request
-       of a dataset and reused afterwards; a changed filter value does not
-       rebuild them.
-    2. They are removed with the dataset (session close, unload, eviction)
-       and counted in the `CachePolicy` byte budget.
-    3. No lock is held while they are built (R-CONC-1) and concurrent first
-       requests build them once or without wrong results (R-CONC-2).
-    4. Filter results do not change; tests cover reuse, eviction, and
-       concurrent first requests.
-  - Summary: Do the heavy preparation once per loaded dataset instead of on
-    every filter request.
-
 - `TASK-023` **Run the per-variant filter pass on several threads**
   - Uid: 93be7b62-a652-4c0d-a48a-8ce60f9d6402.
   - Type: Task.
@@ -441,3 +390,53 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     5. The technical docs and the interface docs match.
   - Summary: Every load currently serializes the whole dataset to JSON several
     times only to count its bytes. This task replaces that by a cheap count.
+
+- `TASK-031` **Remove the GET /getSnvCache stopgap and the leftovers of the former result path**
+  - Uid: a553a539-0555-4a99-9689-47b8627a2267.
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Open.
+  - Created: 2026-11-18.
+  - Area: VariantFilter / Cleanup.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: The stopgap `GET /getSnvCache` and the code that only tests or the
+    former trimmed-result path still use are removed, so the code matches
+    R-CACHE-1 to R-CACHE-3.
+  - Completion criteria: 1. `GET /getSnvCache` is removed from the endpoint
+       list, the handler, the manifest, the test fake host, and the technical
+       and interface docs (REST architecture and plugin cookbook, both
+       languages).
+    2. `FilterResultResponse` (Domain) is removed; if the tests still need
+       the response shape, it moves into the test helpers.
+    3. `FilterMain::filter_count` is removed.
+    4. `annotations_for_occurrence` is removed from production code or kept
+       only as a test helper; its doc comments match.
+    5. The tests that use these items are updated; `cargo test` is green.
+  - Summary: Four leftovers of the earlier architecture: the stopgap endpoint
+    and three items that now only tests use. Removing them keeps the code and
+    the docs in line with the architecture rules.
+
+- `NEW-ui-response-fields` **Choose the per-occurrence fields of the filter response for the UI**
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: No.
+  - Status: Open.
+  - Area: UserApi / VariantFilter.
+  - Priority: Prospective.
+  - Dependencies: `TASK-022`.
+  - Goal: The fields and derived facts that the UI shows for each surviving
+    occurrence (for example the MOI outcome) are decided when the UI is built
+    and added to the filter response. Adding a field takes one lookup in the
+    response view, not a new pass over the dataset.
+  - Completion criteria: 1. The owner has named the fields and derived facts
+       the UI needs per surviving occurrence.
+    2. Each of them is read by lookup by occurrence id from the cached dataset
+       or stored next to the id in the filter result; none needs a pass over
+       the whole dataset.
+    3. The response shape, the filter contract, and the technical docs match;
+       a test covers each added field.
+  - Summary: The UI is not built yet, so it is open which data it shows per
+    variant. This task collects that decision and adds the fields cheaply once
+    it is made.

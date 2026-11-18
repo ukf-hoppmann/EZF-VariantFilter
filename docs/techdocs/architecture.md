@@ -61,7 +61,7 @@ flowchart LR
    builds a list of independent filters from the settings, orders them by cost,
    and runs consecutive per-variant filters in one pass over blocks of
    candidates. Each filter declares the annotations and parents it reads, so a
-   request prepares only those for the index patient and the selected parents; the inheritance filter COMP_HET, which needs the whole set, is
+   request prepares only those for the index patient and the selected parents; the lookup data that depends on the dataset alone is not rebuilt per request (see Data model); the inheritance filter COMP_HET, which needs the whole set, is
    its own stage (see the [filter contract](../development/interfaces/filter-contract.md#engine-structure)).
 
 ## Data model
@@ -72,7 +72,13 @@ sequences, analyses, variants, occurrences, annotations and their mapping
 tables), and `VariantMap`, a derived index `variant → patient → occurrences`
 that holds IDs only. `SnvDataset::try_from_raw_data` validates the records
 before it builds the index, so a dataset exists only complete and consistent;
-the load use case publishes it atomically. Annotations are loaded by name
+the load use case publishes it atomically. The lookup data that every filter
+request needs and that does not depend on the filter values (`SnvLookups`:
+variant to simple variant, SNV identity across patients, the variants each
+patient carries, the annotations of an occurrence, the distinct annotation
+names) is built once during the load, before the publication, and kept with the
+dataset in the cache entry. It is counted in the memory budget and dropped with
+the entry, and a request only reads it. Annotations are loaded by name
 without a closed list; the raw value is always kept, and known names get a
 typed interpretation (`Annotation.rs`). The model changes nothing in
 MolgenDB.
@@ -95,5 +101,5 @@ stale loads cannot overwrite newer data.
 | Other repositories (EZF-Backend, Plugin-Platform, Plugin-SDK) are never changed from here; nothing is rebuilt locally | The backend is developed largely without AI | TASK-014 notes |
 | Cancellation is checked only at the start of a call until the intended use is clarified (deadline 2026-11-24) | Behavior of the host is not yet clear | TASK-014 notes, TASK-016 |
 | Data types and the rules that handle them live together in one `Domain/` (no separate `Entities/`); `ImpactSeverity` exists once, in `Domain/Annotation.rs` | Matches the backend cookbook; a data type and its rules belong together in Rust | TASK-015 |
-| The filter engine is a factory-built list of filters behind one `IFilter` trait; per-variant filters run bundled in blocks, set-level filters (COMP_HET) as their own stage | New filters are one type plus one factory entry; the pass is prepared for parallel runs without changing results | NEW-ifilter-refactor notes |
+| The filter engine is a factory-built list of filters behind one `IFilter` trait; per-variant filters run bundled in blocks, set-level filters (COMP_HET) as their own stage | New filters are one type plus one factory entry; the pass is prepared for parallel runs without changing results | TASK-025 notes |
 | Failures are named by one shared error enum in `Domain`; `Api` translates it once to status, code, and message; the architecture test guards both | The same cause gets the same answer at every endpoint | [error handling](../development/interfaces/error-handling.md), STORY-006 |

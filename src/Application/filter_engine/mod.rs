@@ -15,8 +15,9 @@
 /// 2. `FilterFactory` creates the active filters from the settings; `FilterMain` orders them by
 ///    complexity and collects what they declare to read (`FilterNeeds`).
 /// 3. `PreparedDataset` builds the data of the run for these needs only: an annotation
-///    projection for the index candidates and the declared parents, and a parent index; no
-///    filter rescans the whole cache.
+///    projection for the index candidates and the declared parents, and a parent index. The
+///    lookups that depend on the dataset alone (`Domain::SnvLookups`) were built when the
+///    dataset was loaded and are only read here; no filter rescans the whole cache.
 /// 4. `FilterMain` runs the filters: consecutive per-variant filters (simple, custom, DOM/REC) in one
 ///    pass over blocks of candidates, whole-set filters (COMP_HET) as their own stage. Parent
 ///    variants are only evidence for MOI and never have to pass simple/custom filters.
@@ -56,10 +57,9 @@ pub use simple::{ ImpactFilter, LookupGeneFilter, PanelGeneFilter, ReadDepthFilt
 
 use crate::{
     Application::{ filter_settings::validate_filter_settings, filter_tuning::FilterTuning },
-    Domain::{ VariantFilterError, RawData::SnvRawData, Dataset::SnvDataset },
+    Domain::{ VariantFilterError, Dataset::SnvDataset, SnvLookups },
     Domain::SnvFilter::FilterSettings,
 };
-use std::collections::BTreeSet;
 use uuid::Uuid;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -70,18 +70,21 @@ pub struct FilterResult {
     pub kept_variant_count: usize,
 }
 
-/// Applies `settings` to `dataset` with the default tuning and returns the surviving subset.
-/// Never mutates `dataset`.
+/// Applies `settings` to `dataset` and returns the surviving subset. `lookups` are the lookups
+/// built from `dataset` (R-CACHE-4); this function reads them and builds none of them. Never
+/// mutates `dataset`.
 pub fn run_filter(
     dataset: &SnvDataset,
+    lookups: &SnvLookups,
     settings: &FilterSettings
 ) -> Result<FilterResult, VariantFilterError> {
-    run_filter_with(dataset, settings, &FilterTuning::DEFAULT)
+    run_filter_with(dataset, lookups, settings, &FilterTuning::DEFAULT)
 }
 
 /// Like [`run_filter`], with explicit tuning (block size of the per-variant pass).
 pub fn run_filter_with(
     dataset: &SnvDataset,
+    lookups: &SnvLookups,
     settings: &FilterSettings,
     tuning: &FilterTuning
 ) -> Result<FilterResult, VariantFilterError> {
@@ -99,8 +102,7 @@ pub fn run_filter_with(
         });
     }
 
-    let known_columns = known_custom_filter_columns(&dataset.raw_data);
-    validate_filter_settings(settings, &known_columns)?;
+    validate_filter_settings(settings, lookups.annotation_names())?;
 
     if !dataset.raw_data.patients.contains_key(&settings.index_uuid) {
         return Err(VariantFilterError::InvalidFilterRequest {
@@ -127,7 +129,7 @@ pub fn run_filter_with(
     let filters = FilterFactory::from_settings(settings);
     let main = FilterMain::new(filters, tuning);
     let needs = main.needs();
-    let prepared = PreparedDataset::new(dataset, settings.index_uuid, &needs);
+    let prepared = PreparedDataset::new(dataset, lookups, settings.index_uuid, &needs);
     let ctx = prepared.context();
     let mut survivors = main.run(&ctx, prepared.index_candidates());
     survivors.sort_by_key(|candidate| {
@@ -142,11 +144,4 @@ pub fn run_filter_with(
         kept_variant_count: occurrence_ids.len(),
         occurrence_ids,
     })
-}
-
-fn known_custom_filter_columns(raw: &SnvRawData) -> BTreeSet<String> {
-    raw.annotations
-        .values()
-        .map(|annotation| annotation.annotation_name.clone())
-        .collect()
 }

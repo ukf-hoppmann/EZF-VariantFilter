@@ -29,7 +29,7 @@ fn kept(annotations: &[(&str, &str)], filters: Vec<CustomFilter>) -> usize {
 
     let mut settings = minimal_settings(index_id);
     settings.custom_filters = filters;
-    run_filter(&dataset, &settings).expect("filter should succeed").kept_variant_count
+    run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed").kept_variant_count
 }
 
 use CustomFilterDataType as Type;
@@ -118,7 +118,7 @@ fn a_variant_without_the_column_is_excluded() {
 
     let mut settings = minimal_settings(index_id);
     settings.custom_filters = vec![filter("custom_score", Type::Integer, Op::GreaterOrEqual, vec![Value::Integer(0)])];
-    let result = run_filter(&dataset, &settings).expect("filter should succeed");
+    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 1);
     assert!(result.occurrence_ids.contains(&kept_occurrence));
 }
@@ -131,4 +131,31 @@ fn several_custom_filters_are_combined_with_and() {
     let other_label = filter("custom_label", Type::String, Op::Equals, vec![Value::String("synonymous".into())]);
     assert_eq!(kept(annotations, vec![score.clone(), matching_label]), 1);
     assert_eq!(kept(annotations, vec![score, other_label]), 0);
+}
+
+#[test]
+fn custom_columns_are_checked_against_the_names_of_the_lookups_and_not_by_a_scan() {
+    // R-CACHE-4 (TASK-022, folds in TASK-030): the validation reads the distinct annotation
+    // names that were built at load time. Lookups without that name reject the column although
+    // the dataset holds it, so no scan of the annotations takes place in the request.
+    let mut builder = FixtureBuilder::default();
+    let (index_id, index_analysis) = builder.add_patient_with_analysis();
+    let variant_id = builder.add_variant(Chromosome::Seven, 100, "A", "G");
+    builder.add_occurrence(variant_id, index_analysis, "het", &[("custom_score", "25")]);
+    let dataset = builder.build();
+    let mut settings = minimal_settings(index_id);
+    settings.custom_filters = vec![
+        filter("custom_score", Type::Integer, Op::GreaterOrEqual, vec![Value::Integer(1)])
+    ];
+
+    let built = VariantFilter::Domain::SnvLookups::build(&dataset);
+    assert_eq!(run_filter(&dataset, &built, &settings).expect("known column").kept_variant_count, 1);
+
+    let without_names = VariantFilter::Domain::SnvLookups::default();
+    assert!(run_filter(&dataset, &without_names, &settings).is_err());
+
+    settings.custom_filters = vec![
+        filter("not_a_column", Type::Integer, Op::GreaterOrEqual, vec![Value::Integer(1)])
+    ];
+    assert!(run_filter(&dataset, &built, &settings).is_err());
 }

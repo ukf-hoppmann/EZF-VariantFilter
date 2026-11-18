@@ -42,7 +42,7 @@ fn the_response_has_the_content_of_the_trimmed_copy() {
     settings.complex_filter_parameter.paternal_uuid = Some(family.father);
     settings.complex_filter_parameter.maternal_uuid = Some(family.mother);
     settings.complex_filter_parameter.check_for_denovo = true;
-    let result = run_filter(&dataset, &settings).expect("direct run");
+    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("direct run");
     let kept: BTreeSet<_> = result.occurrence_ids.iter().copied().collect();
     let expected = serde_json::to_value(trim_oracle::trim_to_occurrences(&dataset.raw_data, &kept))
         .expect("oracle serializes");

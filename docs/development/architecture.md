@@ -131,12 +131,19 @@ The host may call one plugin instance from several threads at the same time.
   generation or is gone, the result counts as not found; it is never combined
   with another dataset. The owner checks of R-SEC-3 apply to both caches.
   Enforced by: `tests/filtered_cache.rs`.
-- **R-CACHE-4 (MUST, provisional until `NEW-filter-setup-cache` is done):** The SNV cache is the one place
+- **R-CACHE-4 (MUST):** The SNV cache is the one place
   that holds the loaded data. Lookup data derived from a dataset (for example
   the index from an occurrence to its annotations) belongs to the SNV cache
   entry of that dataset: it is built once per dataset, counted in the cache's
   byte budget, and dropped with the entry. A filter request does not rebuild
   it and no other cache keeps a copy of it.
+  The data is built when the entry is created, in the load before
+  `SnvCacheStore::publish` and outside any lock (R-CONC-1). The entry is
+  immutable once published; a request never builds or changes lookup data.
+  New lookup data is added to that build step, never to the request path.
+  Enforced by: `tests/implementation/unit/architecture_rules.rs`
+  (`lookup_data_is_built_only_when_a_dataset_is_loaded`) and
+  `tests/implementation/unit/snv_cache_sharing.rs`.
 
 ### 5. Error handling
 
