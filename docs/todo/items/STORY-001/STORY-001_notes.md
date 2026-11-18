@@ -1,4 +1,4 @@
-# STORY-001 – Notes: SNV-Rohdaten benutzerbezogen laden und cachen
+# STORY-001 — SNV-Rohdaten benutzerbezogen laden und cachen
 
 ## State
 
@@ -11,7 +11,6 @@
 - References: `TASK-034`, `TASK-007`, `EPIC-001`
 
 State confirmed after entry 2026-11-18 — Abschluss (09179b72d521)
-
 
 ## 2026-07-29 — Verifikation des vollständigen Standardprofils
 

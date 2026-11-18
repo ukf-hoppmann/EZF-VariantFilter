@@ -1,4 +1,4 @@
-# TASK-007 – Notes: Explizite Analyseauswahl in UI und API bereitstellen
+# TASK-007 — Explizite Analyseauswahl in UI und API bereitstellen
 
 ## State
 
@@ -15,7 +15,6 @@
 - References: `STORY-001`, `EPIC-001`, `TASK-005`
 
 State confirmed after entry 2026-11-18 — Zurückgestellt und umgehängt (70408b341af2)
-
 
 ## 2026-07-29 — Abgrenzung
 

@@ -1,4 +1,4 @@
-# TASK-006 – Notes: Toten Abbruchpfad in loadSnvData korrigieren
+# TASK-006 — Toten Abbruchpfad in loadSnvData korrigieren
 
 ## State
 
@@ -12,7 +12,6 @@
 - References: `src/Application/load.rs` (`load_snvs_with`); `tests/process_tracker_redesign.rs`; TASK-005
 
 State confirmed after entry 2026-11-18 — Prüfung und Abschluss (62bd236cc05b)
-
 
 ## 2026-09-23 — Fund
 

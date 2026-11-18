@@ -265,7 +265,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Uid: 93be7b62-a652-4c0d-a48a-8ce60f9d6402.
   - Type: Task.
   - Parent: `STORY-002`.
-  - Required for parent: No.
+  - Required for parent: Yes.
   - Status: Open.
   - Created: 2026-11-17.
   - Area: VariantFilter / Filter engine.
@@ -290,7 +290,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Uid: a553a539-0555-4a99-9689-47b8627a2267.
   - Type: Task.
   - Parent: `STORY-002`.
-  - Required for parent: No.
+  - Required for parent: Yes.
   - Status: In progress.
   - Created: 2026-11-18.
   - Area: VariantFilter / Cleanup.
@@ -323,7 +323,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Uid: a58cde39-e449-4301-8547-a00352259617.
   - Type: Task.
   - Parent: `STORY-002`.
-  - Required for parent: No.
+  - Required for parent: Yes.
   - Status: Open.
   - Created: 2026-11-18.
   - Area: UserApi / VariantFilter.
