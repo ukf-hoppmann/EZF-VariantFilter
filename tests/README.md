@@ -51,6 +51,20 @@ Memory grows with both values (100,000 index variants with 40 annotations need a
 so raise them step by step and check the memory of the machine first (1,000,000 index variants
 with 40 annotations need about 17 GB).
 
+## Table view benchmark
+
+`tests/implementation/integration/table_view_benchmark.rs` measures, on generated trio data, what
+building and sorting a list of occurrence ids costs (`TASK-010`): reading the sort key once per id
+against at every comparison, the pass over the ids with one, three, and five conditions on one,
+two, and four threads, and the direct annotation scan against the filter engine's projection. It
+is ignored by `cargo test`.
+
+```bash
+BENCH_SIZES=10000,50000 cargo test --release --test table_view_benchmark -- --ignored --nocapture
+```
+
+Options: `BENCH_SIZES` (index variants, default `10000,50000`), `BENCH_ANNOTATIONS` (default `29`).
+
 ## Functional tests
 
 Functional tests belong to the owner. They are not part of `cargo test`

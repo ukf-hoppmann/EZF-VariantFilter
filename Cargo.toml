@@ -103,5 +103,9 @@ name = "filter_benchmark"
 path = "tests/implementation/integration/filter_benchmark.rs"
 
 [[test]]
+name = "table_view_benchmark"
+path = "tests/implementation/integration/table_view_benchmark.rs"
+
+[[test]]
 name = "filter_endpoint_response"
 path = "tests/implementation/integration/filter_endpoint_response.rs"
