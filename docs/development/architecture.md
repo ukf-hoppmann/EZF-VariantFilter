@@ -137,6 +137,10 @@ The host may call one plugin instance from several threads at the same time.
   entry of that dataset: it is built once per dataset, counted in the cache's
   byte budget, and dropped with the entry. A filter request does not rebuild
   it and no other cache keeps a copy of it.
+  The data is built when the entry is created, in the load before
+  `SnvCacheStore::publish` and outside any lock (R-CONC-1). The entry is
+  immutable once published; a request never builds or changes lookup data.
+  New lookup data is added to that build step, never to the request path.
 
 ### 5. Error handling
 

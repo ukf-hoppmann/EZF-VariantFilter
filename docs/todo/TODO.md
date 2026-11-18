@@ -348,17 +348,19 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Priority: Normal.
   - Dependencies: `TASK-029`.
   - Goal: The lookup data that every filter request needs is built once per
-    cached dataset (on the first filter request) and reused by later requests
-    of the same session, counted against the cache budget.
-  - Completion criteria: 1. The lookups are built on the first filter request
-       of a dataset and reused afterwards; a changed filter value does not
-       rebuild them.
+    cached dataset, when the dataset is loaded (before it is published), and
+    reused by all later requests of the same session, counted against the cache
+    budget.
+  - Completion criteria: 1. The lookups are built when the dataset is loaded, before
+       `publish`, and reused by every filter request; no request builds them
+       and a changed filter value does not rebuild them.
     2. They are removed with the dataset (session close, unload, eviction)
        and counted in the `CachePolicy` byte budget.
-    3. No lock is held while they are built (R-CONC-1) and concurrent first
-       requests build them once or without wrong results (R-CONC-2).
-    4. Filter results do not change; tests cover reuse, eviction, and
-       concurrent first requests.
+    3. No lock is held while they are built (R-CONC-1); the published entry is
+       immutable, so concurrent requests need no synchronisation. A load that
+       turns stale is discarded with its lookups (R-CONC-2).
+    4. Filter results do not change; tests cover reuse, eviction, and a stale
+       load.
     5. Every structure that a request rebuilds today is cached with the
        dataset: the variant-to-simple-variant mapping (used in the
        preparation and in the response writer), the three passes over the
@@ -366,12 +368,12 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
        annotation-map passes for the projection and the response, and the
        distinct annotation names for the validation of custom filters
        (folds in `TASK-030`).
-    6. A second filter request on the same dataset builds none of them
-       (test), and the validation of a request without custom filters does
+    6. A filter request builds none of them (test counts the builds), and the validation of a request without custom filters does
        not scan the annotations.
-    7. R-CACHE-4 in docs/development/architecture.md loses its
-       "provisional" marker once 1 to 6 are verified.
-  - Summary: Do the heavy preparation once per loaded dataset instead of on
+    7. R-CACHE-4 in docs/development/architecture.md (extended on 2026-11-18
+       with the build time and the immutable entry) loses its "provisional"
+       marker once 1 to 6 are verified.
+  - Summary: Do the heavy preparation once when a dataset is loaded instead of on
     every filter request, for every structure a request rebuilds today; this
     also covers the validation scan of `TASK-030`.
 

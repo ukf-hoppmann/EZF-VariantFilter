@@ -8,14 +8,22 @@ dataset avoids repeating the same work on every request.
 
 ## Design
 
-- Built on the first filter request of a dataset (not at publication, so the
-  load stays fast and unfiltered datasets cost nothing) and kept with the
-  dataset's cache entry.
-- Counted in the `CachePolicy` byte budget; removed with the entry (session
-  close, unload, eviction).
-- Built outside any lock (R-CONC-1); concurrent first requests follow the
-  ticket pattern or accept a duplicate build without wrong results
-  (R-CONC-2).
+- Built when the dataset is loaded: in `publish_loaded` (`Application/load.rs`),
+  after `SnvDataset::try_from_raw_data` and before `SnvCacheStore::publish`, outside
+  any lock (R-CONC-1). The entry is immutable once published, so a request never
+  builds or changes lookup data and concurrent requests need no synchronisation
+  (owner decision, 2026-11-18; reverses the earlier "first filter request" design).
+  The price is a longer load and some memory for datasets that are never filtered;
+  the owner accepts this.
+- Kept with the dataset's cache entry and counted in the `CachePolicy` byte budget
+  (`estimate_entry_bytes`, see `TASK-024`); removed with the entry (session close,
+  unload, eviction). A load whose ticket turns stale is discarded together with its
+  lookups (ticket pattern, R-CONC-2).
+- The build passes over the variant map and the annotation map are combined where
+  possible. `publish_loaded` already computes the distinct annotation names for the
+  load response and then drops them; they are kept in the entry instead.
+- Open for the plan: whether the lookups live in the dataset type or in their own
+  type next to the dataset in the entry (check the layer rules in the architecture).
 - Which data is cached follows `TASK-029` and the list in "Structures a request
   rebuilds today" (for example the candidate list, the parent lookup, and the
   occurrence-to-annotation index), not annotation columns that depend on the
@@ -46,9 +54,8 @@ and belongs to the dataset's cache entry once this task is done (R-CACHE-4):
   annotation name is copied into a set of about 2.75 million entries at 50,000
   index variants to find about 30 distinct names. The distinct names are cached.
 
-Acceptance: a second filter request on the same dataset builds none of these
-structures (a test counts the builds), and a request without custom filters does
-no scan of the annotations.
+Acceptance: no filter request builds any of these structures (a test counts the
+builds), and a request without custom filters does no scan of the annotations.
 
 Once the criteria are verified, R-CACHE-4 loses its "provisional" marker
 (completion criterion 7).

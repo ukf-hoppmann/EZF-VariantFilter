@@ -3,19 +3,22 @@
 ## State
 
 - Goal/Status: Not started. The scope is widened to every structure a request rebuilds today (spec section "Structures a request rebuilds today"), including the validation scan that `TASK-030` covered. (2026-11-18)
-- Next step: Plan after `TASK-028` and `TASK-029`. (2026-11-18)
+- Next step: Measure the build time at load on generated data, check the layer rules for the place of the lookups, then present the plan for approval. (2026-11-18)
 - Open:
+  - Place of the lookups (dataset type or next to it in the entry), depends on the layer rules (2026-11-18)
+  - Build time at load on generated data, to be measured before the plan (2026-11-18)
   - Which derived facts the UI wants per surviving occurrence: decided to be a later task, created by the owner when the UI is built (2026-11-18)
 - Decided:
-  - The lookup data belongs to the SNV cache entry of the dataset (R-CACHE-4), built on the first filter request and counted in the byte budget (2026-11-17)
+  - The lookup data belongs to the SNV cache entry of the dataset (R-CACHE-4), built when the dataset is loaded (before `publish`, no lock) and counted in the byte budget; replaces the earlier "first filter request" design (owner, 2026-11-18)
   - Dependency changed to `TASK-029`; the projection is already done (2026-11-17)
   - No separate test for the lookup role of the filtered-result cache: `TASK-029` already compares the response built from the ids with the trimmed copy as oracle; it must keep passing (owner, 2026-11-18)
   - The UI fields are not chosen now; the cached lookups stay general by occurrence id, so a field can be added with little effort (owner, 2026-11-18)
+  - R-CACHE-4 extended: build at entry creation, immutable entry, new lookup data only in the build step (2026-11-18)
   - Spec: reference to `TASK-027` corrected to `TASK-029`; sections on the lookup role and on extensibility added (2026-11-18)
   - Scope widened to the full list of rebuilt structures; `TASK-030` is folded in and is to be closed together with this task (owner decision, 2026-11-18)
 - References: Spec TASK-022_spec.md; TASK-030; STORY-002 notes (2026-11-17); TASK-029; TASK-028
 
-State confirmed after entry 2026-11-18 — Open questions answered, spec corrected (8458cefa0b2b)
+State confirmed after entry 2026-11-18 — Build at load instead of on the first request (d327b7f4c2dd)
 
 ## 2026-11-17 — Dependency and place of the data
 
@@ -63,3 +66,23 @@ State confirmed after entry 2026-11-18 — Open questions answered, spec correct
 ### Open
 
 - None.
+
+## 2026-11-18 — Build at load instead of on the first request
+
+### Discussed
+
+- Question (owner): why not build the structures when the data is loaded, so that the entry holds the complete name space of the loaded data?
+- Option A, first filter request: the load stays fast and unfiltered datasets cost nothing; but an entry that changes after publication, a "not built yet" state, and a build race between concurrent first requests (R-CONC-2).
+- Option B, at load: the entry is complete and immutable after `publish`, no race, the first filter request is as fast as every other one, the byte budget knows the full size at publication; but the load is longer and datasets that are never filtered pay memory and time.
+- Code check: the load runs `begin_load`, `source.load`, `normalize_snv_payload`, then `publish_loaded` (dataset, footprint, distinct annotation names) outside the lock, then `cache.publish` under a short lock. The build fits in `publish_loaded` before `publish`. The distinct annotation names are already computed there for the load response and then dropped.
+- Recommendation: option B.
+
+### Decided
+
+- Owner: build at load; a longer load is acceptable ("it is built either way").
+- R-CACHE-4 is extended with the build time, the immutable entry, and the rule that new lookup data is added to the build step. Spec and completion criteria 1, 3, 4, 6 adjusted.
+
+### Open
+
+- Place of the lookups (in the dataset type or next to it in the entry) depends on the layer rules; to be checked for the plan.
+- Build time at load on generated data (50,000 index variants) to be measured first.
