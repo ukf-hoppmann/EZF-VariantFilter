@@ -2,8 +2,12 @@
 //! one pass, and runs whole-set filters as their own stage.
 //!
 //! The result equals applying every filter one after the other (all filters are combined with
-//! AND). The per-variant pass works on blocks of candidates, one block after the other on a
-//! single thread; the result does not depend on the block size.
+//! AND). The per-variant pass works on blocks of candidates. With one thread (the default) the
+//! blocks are worked through one after the other on the calling thread; with more threads
+//! (`FilterTuning::threads`) the threads take the blocks in turn and the survivors are joined in
+//! block order. The result, including its order, depends neither on the block size nor on the
+//! thread count. Whole-set filters always run on the calling thread, after the pass has been
+//! joined.
 use super::filter::{
     Candidate,
     Evaluation,
@@ -14,6 +18,7 @@ use super::filter::{
     VariantFilter,
 };
 use crate::Application::filter_tuning::FilterTuning;
+use std::{ sync::atomic::{ AtomicUsize, Ordering }, thread };
 
 enum Stage<'f> {
     /// Consecutive per-variant filters, in complexity order.
@@ -24,17 +29,14 @@ enum Stage<'f> {
 pub struct FilterMain {
     filters: Vec<Box<dyn IFilter>>,
     block_size: usize,
+    threads: usize,
 }
 
 impl FilterMain {
     /// Sorts `filters` by `complexity()`; equal values keep their order.
     pub fn new(mut filters: Vec<Box<dyn IFilter>>, tuning: &FilterTuning) -> Self {
         filters.sort_by_key(|filter| filter.complexity());
-        Self { filters, block_size: tuning.block_size.max(1) }
-    }
-
-    pub fn filter_count(&self) -> usize {
-        self.filters.len()
+        Self { filters, block_size: tuning.block_size.max(1), threads: tuning.threads.max(1) }
     }
 
     /// The annotation names and patients all filters of the list read.
@@ -94,18 +96,77 @@ impl FilterMain {
         ctx: &FilterContext<'a>,
         mut candidates: impl Iterator<Item = Candidate<'a>>
     ) -> Vec<Candidate<'a>> {
+        if self.threads > 1 {
+            return self.run_bundle_parallel(bundle, ctx, candidates.collect());
+        }
         let mut survivors = Vec::new();
         loop {
             let block: Vec<Candidate<'a>> = candidates.by_ref().take(self.block_size).collect();
             if block.is_empty() {
                 break;
             }
-            survivors.extend(
-                block
-                    .into_iter()
-                    .filter(|candidate| bundle.iter().all(|filter| filter.keep(ctx, candidate)))
-            );
+            survivors.extend(filter_block(bundle, ctx, &block));
         }
         survivors
     }
+
+    /// The same pass on several threads. The candidates are cut into blocks; the calling thread
+    /// and up to `threads - 1` helpers take the next free block until none is left. The survivors
+    /// of the blocks are joined in block order, so the result equals the single-thread run.
+    /// Helpers are scoped threads of this call: no pool and no state that outlives the request.
+    fn run_bundle_parallel<'a>(
+        &self,
+        bundle: &[&dyn VariantFilter],
+        ctx: &FilterContext<'a>,
+        candidates: Vec<Candidate<'a>>
+    ) -> Vec<Candidate<'a>> {
+        let blocks: Vec<&[Candidate<'a>]> = candidates.chunks(self.block_size).collect();
+        let next_block = AtomicUsize::new(0);
+        let work = || {
+            let mut done: Vec<(usize, Vec<Candidate<'a>>)> = Vec::new();
+            loop {
+                let index = next_block.fetch_add(1, Ordering::Relaxed);
+                let Some(block) = blocks.get(index) else {
+                    break;
+                };
+                done.push((index, filter_block(bundle, ctx, block)));
+            }
+            done
+        };
+
+        let helpers = self.threads.min(blocks.len()).saturating_sub(1);
+        let mut finished = thread::scope(|scope| {
+            // A helper that cannot be started is skipped: the other threads take its blocks.
+            let handles: Vec<_> = (0..helpers)
+                .filter_map(|_| thread::Builder::new().spawn_scoped(scope, &work).ok())
+                .collect();
+            let mut finished = work();
+            for handle in handles {
+                match handle.join() {
+                    Ok(done) => finished.extend(done),
+                    // A panic of a filter is not swallowed: it continues on the calling thread.
+                    Err(payload) => std::panic::resume_unwind(payload),
+                }
+            }
+            finished
+        });
+        finished.sort_by_key(|(index, _)| *index);
+        finished
+            .into_iter()
+            .flat_map(|(_, survivors)| survivors)
+            .collect()
+    }
+}
+
+/// The candidates of `block` that every filter of the bundle keeps, in order.
+fn filter_block<'a>(
+    bundle: &[&dyn VariantFilter],
+    ctx: &FilterContext<'a>,
+    block: &[Candidate<'a>]
+) -> Vec<Candidate<'a>> {
+    block
+        .iter()
+        .filter(|candidate| bundle.iter().all(|filter| filter.keep(ctx, candidate)))
+        .copied()
+        .collect()
 }

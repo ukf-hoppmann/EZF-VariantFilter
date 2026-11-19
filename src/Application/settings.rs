@@ -6,9 +6,9 @@
 //! the [`SettingsFileSource`] port, so this module does no I/O. Settings are read once when the
 //! host loads the plugin; a change takes effect after a restart.
 use crate::Application::{
-    cache::{ DEFAULT_IDLE_TTL as SNV_TTL, DEFAULT_MAX_BYTES as SNV_BYTES, DEFAULT_MAX_SESSIONS as SNV_SESSIONS },
-    cache_policy::CachePolicy,
-    filter_tuning::{ DEFAULT_BLOCK_SIZE, FilterTuning },
+    cache::{ DEFAULT_IDLE_TTL as SNV_TTL, DEFAULT_MAX_SESSIONS as SNV_SESSIONS },
+    cache_policy::{ CachePolicy, SnvCachePolicy },
+    filter_tuning::{ DEFAULT_BLOCK_SIZE, DEFAULT_THREADS, FilterTuning },
     filtered_cache::{
         DEFAULT_IDLE_TTL as FILTERED_TTL,
         DEFAULT_MAX_BYTES as FILTERED_BYTES,
@@ -64,7 +64,7 @@ pub struct SettingValue {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ResolvedSettings {
-    pub snv_cache: CachePolicy,
+    pub snv_cache: SnvCachePolicy,
     pub filtered_cache: CachePolicy,
     pub filter: FilterTuning,
     /// Every setting with its effective value and source, in a fixed order.
@@ -90,6 +90,13 @@ const DESCRIPTORS: [Descriptor; 7] = [
         default: DEFAULT_BLOCK_SIZE as u64,
     },
     Descriptor {
+        name: "filter.threads",
+        section: "filter",
+        key: "threads",
+        variable: "VARIANT_FILTER_FILTER_THREADS",
+        default: DEFAULT_THREADS as u64,
+    },
+    Descriptor {
         name: "snv_cache.ttl_secs",
         section: "snv_cache",
         key: "ttl_secs",
@@ -102,13 +109,6 @@ const DESCRIPTORS: [Descriptor; 7] = [
         key: "max_sessions",
         variable: "VARIANT_FILTER_SNV_CACHE_MAX_SESSIONS",
         default: SNV_SESSIONS as u64,
-    },
-    Descriptor {
-        name: "snv_cache.max_bytes",
-        section: "snv_cache",
-        key: "max_bytes",
-        variable: "VARIANT_FILTER_SNV_CACHE_MAX_BYTES",
-        default: SNV_BYTES as u64,
     },
     Descriptor {
         name: "filtered_cache.ttl_secs",
@@ -153,21 +153,17 @@ impl ResolvedSettings {
         }
 
         let value = |index: usize| values[index].value;
-        let snv_cache = cache_policy(value(1), value(2), value(3));
+        let snv_cache = SnvCachePolicy::new(
+            Duration::from_secs(value(2)),
+            to_usize(value(3))
+        );
         let filtered_cache = cache_policy(value(4), value(5), value(6));
-        let filter = FilterTuning { block_size: to_usize(value(0)) };
+        let filter = FilterTuning { block_size: to_usize(value(0)), threads: to_usize(value(1)) };
         Self { snv_cache, filtered_cache, filter, values, warnings }
     }
 
-    /// The lines the plugin writes to its log when it loads: every effective value with its
-    /// source, then the warnings. No patient data.
-    pub fn log_lines(&self) -> Vec<String> {
-        let mut lines = self.value_lines();
-        lines.extend(self.warnings.iter().map(|warning| format!("warning: {warning}")));
-        lines
-    }
-
-    /// One line per setting: `section.key = value (source)`.
+    /// One line per setting: `section.key = value (source)`; the plugin writes them to its log
+    /// when it loads. No patient data.
     pub fn value_lines(&self) -> Vec<String> {
         self.values
             .iter()

@@ -28,9 +28,7 @@
 /// ```ignore
 /// let raw_data = SnvRawData::default();
 /// raw_data.validate().expect("Data integrity check failed");
-/// let annotations = raw_data.annotations_for_occurrence(occurrence_id)?;
 /// ```
-use crate::Domain::Annotation::{ AnnotationValuesByName, interpret_annotation };
 use chrono::{ NaiveDate, NaiveDateTime };
 use serde::{ Deserialize, Deserializer, Serialize, Serializer, de::Error as DeError };
 use serde_json::Value;
@@ -48,7 +46,7 @@ pub enum PatientSex {
     Undefined,
 }
 
-/// Ordered like a genome listing: 1 to 22, X, Y (the order of the variants below).
+/// Ordered like a genome listing: 1 to 22, X, Y, MT (the order of the variants below).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum Chromosome {
     #[serde(rename = "1")]
@@ -97,6 +95,43 @@ pub enum Chromosome {
     TwentyTwo,
     X,
     Y,
+    /// The mitochondrial genome.
+    #[serde(rename = "MT")]
+    MT,
+}
+
+impl Chromosome {
+    /// The name of the chromosome as it is written in the data and shown in a table
+    /// (`1` to `22`, `X`, `Y`, `MT`).
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::One => "1",
+            Self::Two => "2",
+            Self::Three => "3",
+            Self::Four => "4",
+            Self::Five => "5",
+            Self::Six => "6",
+            Self::Seven => "7",
+            Self::Eight => "8",
+            Self::Nine => "9",
+            Self::Ten => "10",
+            Self::Eleven => "11",
+            Self::Twelve => "12",
+            Self::Thirteen => "13",
+            Self::Fourteen => "14",
+            Self::Fifteen => "15",
+            Self::Sixteen => "16",
+            Self::Seventeen => "17",
+            Self::Eighteen => "18",
+            Self::Nineteen => "19",
+            Self::Twenty => "20",
+            Self::TwentyOne => "21",
+            Self::TwentyTwo => "22",
+            Self::X => "X",
+            Self::Y => "Y",
+            Self::MT => "MT",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -364,6 +399,12 @@ impl SnvRawData {
             }
         }
 
+        // Counted once, so the check per occurrence is a lookup.
+        let mut simple_variant_counts: HashMap<Uuid, usize> = HashMap::new();
+        for simple_variant in self.simple_variants.values() {
+            *simple_variant_counts.entry(simple_variant.variant_id).or_default() += 1;
+        }
+
         for occurrence in self.analysis_specific_variants.values() {
             if !self.variants.contains_key(&occurrence.variant_id) {
                 return Err(SnvModelError::MissingReference {
@@ -380,10 +421,10 @@ impl SnvRawData {
                 });
             }
 
-            let simple_variant_count = self.simple_variants
-                .values()
-                .filter(|simple_variant| simple_variant.variant_id == occurrence.variant_id)
-                .count();
+            let simple_variant_count = simple_variant_counts
+                .get(&occurrence.variant_id)
+                .copied()
+                .unwrap_or(0);
             if simple_variant_count != 1 {
                 return Err(SnvModelError::InvalidSimpleVariantCount {
                     variant_id: occurrence.variant_id,
@@ -425,36 +466,5 @@ impl SnvRawData {
         }
 
         Ok(())
-    }
-
-    pub fn annotations_for_occurrence(
-        &self,
-        occurrence_id: Uuid
-    ) -> Result<AnnotationValuesByName, SnvModelError> {
-        if !self.analysis_specific_variants.contains_key(&occurrence_id) {
-            return Err(SnvModelError::OccurrenceNotFound { occurrence_id });
-        }
-        self.validate()?;
-
-        let mut grouped = AnnotationValuesByName::new();
-        for annotation_map in self.annotation_maps
-            .values()
-            .filter(|annotation_map| annotation_map.analysis_specific_variant_id == occurrence_id) {
-            let annotation = &self.annotations[&annotation_map.annotation_id];
-            grouped
-                .entry(annotation.annotation_name.clone())
-                .or_default()
-                .push(
-                    interpret_annotation(
-                        annotation.id,
-                        &annotation.annotation_name,
-                        &annotation.annotation_value
-                    )
-                );
-        }
-        for values in grouped.values_mut() {
-            values.sort_by_key(|value| value.annotation_id);
-        }
-        Ok(grouped)
     }
 }

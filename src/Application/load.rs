@@ -35,7 +35,7 @@
 use crate::{
     Application::cache::SnvCacheStore,
     Application::snvloader::normalize_snv_payload,
-    Domain::{ SnvDataset, SnvRawData, VariantFilterError },
+    Domain::{ SnvDataset, SnvLookups, SnvRawData, VariantFilterError },
 };
 use crate::Domain::SnvLoad::{
     LoadSnvDataRequest,
@@ -47,7 +47,7 @@ use crate::Domain::SnvLoad::{
     SnvLoadWarningCode,
 };
 use serde_json::Value;
-use std::{ collections::{ BTreeSet, HashSet }, time::Instant };
+use std::{ collections::HashSet, time::Instant };
 use uuid::Uuid;
 
 /// Port for reading the raw SNV payload of the requested patients. A failure is returned as
@@ -193,7 +193,6 @@ pub fn build_not_loaded_response(command: &SnvLoadCommand) -> SnvLoadResponse {
         patients: Vec::new(),
         variant_count: 0,
         annotation_names: Vec::new(),
-        cache_size_bytes: None,
         duration_ms: 0,
         warnings,
     }
@@ -212,19 +211,13 @@ pub fn publish_loaded(
     let dataset = SnvDataset::try_from_raw_data(raw_data).map_err(|error|
         load_failed(format!("invalid SNV model: {error}"))
     )?;
-    let footprint = dataset
-        .serialized_footprint()
-        .map_err(|error| load_failed(format!("invalid SNV raw-data transport: {error}")))?;
+    // R-CACHE-4: the lookup data of the dataset is built here, before the cache lock is taken.
+    let lookups = SnvLookups::build(&dataset);
     let variant_count = dataset.raw_data.variants.len();
-    let annotation_names: Vec<String> = dataset.raw_data.annotations
-        .values()
-        .map(|annotation| annotation.annotation_name.clone())
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect();
+    let annotation_names: Vec<String> = lookups.annotation_names().iter().cloned().collect();
     let warnings = selection_warnings(&command);
     let entry = cache
-        .publish(command.ticket.clone(), command.ticket.patient_ids.clone(), dataset)?;
+        .publish(command.ticket.clone(), command.ticket.patient_ids.clone(), dataset, lookups)?;
 
     Ok(SnvLoadResponse {
         status: SnvLoadStatus::Loaded,
@@ -233,7 +226,6 @@ pub fn publish_loaded(
         patients: command.selections,
         variant_count,
         annotation_names,
-        cache_size_bytes: Some(footprint.combined_bytes),
         duration_ms: 0,
         warnings,
     })

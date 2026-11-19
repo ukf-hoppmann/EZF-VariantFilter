@@ -119,8 +119,20 @@ fn chromosomes_are_ordered_like_a_genome_listing() {
         Chromosome::TwentyTwo,
         Chromosome::X,
         Chromosome::Y,
+        Chromosome::MT,
     ];
     for pair in ordered.windows(2) {
         assert!(pair[0] < pair[1], "{:?} must come before {:?}", pair[0], pair[1]);
+    }
+}
+
+#[test]
+fn the_mitochondrial_genome_is_read_and_written_as_mt_and_every_chromosome_has_its_label() {
+    let mt: Chromosome = serde_json::from_str("\"MT\"").expect("MT is a chromosome");
+    assert_eq!(mt, Chromosome::MT);
+    assert_eq!(serde_json::to_string(&Chromosome::MT).expect("serializes"), "\"MT\"");
+    for chromosome in [Chromosome::One, Chromosome::Ten, Chromosome::TwentyTwo, Chromosome::X, Chromosome::Y, Chromosome::MT] {
+        let written = serde_json::to_string(&chromosome).expect("serializes");
+        assert_eq!(written, format!("\"{}\"", chromosome.label()));
     }
 }

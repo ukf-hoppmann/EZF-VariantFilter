@@ -1,3 +1,7 @@
+#[path = "helpers/annotation_oracle.rs"]
+mod annotation_oracle;
+
+use annotation_oracle::annotations_for_occurrence;
 use VariantFilter::{
     Domain::{
         AnalysisRecord,
@@ -23,7 +27,7 @@ use VariantFilter::{
         annotation_kind,
         interpret_annotation,
     },
-    Domain::SnvLoad::{ LoadSnvDataRequest, SnvCacheResponse, SnvLoadStatus },
+    Domain::SnvLoad::LoadSnvDataRequest,
 };
 use chrono::{ NaiveDate, NaiveDateTime };
 use serde_json::json;
@@ -189,25 +193,6 @@ fn load_and_cache_transport_contracts_are_typed() {
 }
 
 #[test]
-fn cache_response_preserves_raw_data_and_variant_map() {
-    let response = SnvCacheResponse {
-        status: SnvLoadStatus::Loaded,
-        load_id: Uuid::from_u128(100),
-        generation: 2,
-        patient_ids: vec![Uuid::from_u128(1)],
-        created_at: "2026-08-03 12:00:00".to_owned(),
-        raw_data: serde_json::json!({"patients": {"1": {"id": "1"}}}),
-        variant_map: serde_json::json!({"by_variant": {"2": {"1": ["3"]}}}),
-    };
-
-    let document = serde_json::to_value(response).unwrap();
-    assert_eq!(document["status"], "loaded");
-    assert_eq!(document["generation"], 2);
-    assert!(document["raw_data"]["patients"].is_object());
-    assert!(document["variant_map"]["by_variant"].is_object());
-}
-
-#[test]
 fn known_and_unknown_annotations_keep_the_exact_raw_value() {
     assert_eq!(annotation_kind("zygosity"), AnnotationKind::Zygosity);
     assert_eq!(annotation_kind("t_ref_count"), AnnotationKind::Integer);
@@ -310,7 +295,7 @@ fn annotations_are_grouped_by_name_and_allow_multiple_values() {
         analysis_specific_variant_id: occurrence_id,
     });
 
-    let annotations = raw.annotations_for_occurrence(occurrence_id).unwrap();
+    let annotations = annotations_for_occurrence(&raw, occurrence_id).unwrap();
     assert_eq!(annotations["t_alt_count"].len(), 2);
     assert_eq!(annotations["custom_field"][0].raw_value, "unchanged,raw,value");
 }
@@ -454,9 +439,9 @@ fn invalid_snv_shape_and_unresolved_analysis_are_rejected() {
     assert!(error.to_string().contains("cannot be resolved to a patient"));
 
     let (raw, _, _, _) = fixture();
-    let error = raw.annotations_for_occurrence(id(999)).unwrap_err();
-    assert!(error.to_string().contains("analysis_specific_variants.id"));
-    assert!(error.to_string().contains(&id(999).to_string()));
+    let error = annotations_for_occurrence(&raw, id(999)).unwrap_err();
+    assert!(error.contains("analysis_specific_variants.id"));
+    assert!(error.contains(&id(999).to_string()));
 }
 
 #[test]
@@ -471,8 +456,4 @@ fn serialized_roundtrip_preserves_records_composite_keys_and_footprint() {
         decoded.variant_map,
         SnvDataset::try_from_raw_data(decoded.raw_data.clone()).unwrap().variant_map
     );
-
-    let footprint = dataset.serialized_footprint().unwrap();
-    assert!(footprint.raw_data_bytes > footprint.variant_map_bytes);
-    assert!(footprint.combined_bytes >= footprint.raw_data_bytes);
 }

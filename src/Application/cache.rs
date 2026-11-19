@@ -1,12 +1,12 @@
 /// In-memory cache implementation for SNV (Single Nucleotide Variant) dataset loading operations.
 ///
-/// The cache is session based and bounded by an idle TTL, a maximum session count, and an
-/// estimated resident-memory budget. Eviction is least-recently-used among inactive sessions;
-/// an in-flight load is never evicted.
+/// The cache is session based and bounded by an idle TTL and a maximum session count. It has no
+/// byte budget (R-CONC-4). Eviction is least-recently-used among inactive sessions; an
+/// in-flight load is never evicted.
 use crate::{
-    Application::cache_policy::CachePolicy,
-    Domain::SnvDataset,
-    Domain::SnvLoad::{ SnvCacheResponse, SnvLoadStatus, SnvLoadTicket },
+    Application::cache_policy::SnvCachePolicy,
+    Domain::{ SnvDataset, SnvLookups },
+    Domain::SnvLoad::SnvLoadTicket,
     Domain::VariantFilterError,
 };
 use chrono::{ NaiveDateTime, Utc };
@@ -17,11 +17,11 @@ use std::{
 };
 use uuid::Uuid;
 
+/// Datasets are agreed to stay at about this many index variants (R-CONC-4); a larger one is
+/// published all the same and only logged with a warning.
+pub const EXPECTED_MAX_VARIANTS: usize = 10_000;
 pub const DEFAULT_IDLE_TTL: Duration = Duration::from_secs(30 * 60);
 pub const DEFAULT_MAX_SESSIONS: usize = 16;
-pub const DEFAULT_MAX_BYTES: usize = 256 * 1024 * 1024;
-const RESIDENT_MEMORY_MULTIPLIER: usize = 2;
-const ENTRY_OVERHEAD_BYTES: usize = 4 * 1024;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SnvCacheEntry {
@@ -34,6 +34,9 @@ pub struct SnvCacheEntry {
     /// The dataset is immutable once published; an evicted or replaced entry stays alive as long
     /// as a request still holds this reference.
     pub dataset: Arc<SnvDataset>,
+    /// Lookup data derived from the dataset (R-CACHE-4): built in the load before `publish`,
+    /// immutable like the dataset, dropped with the entry.
+    pub lookups: Arc<SnvLookups>,
     pub created_at: NaiveDateTime,
 }
 
@@ -41,21 +44,9 @@ fn poisoned() -> VariantFilterError {
     VariantFilterError::SnvCacheFailed { detail: "SNV cache lock is poisoned".to_owned() }
 }
 
-fn sizing_failed() -> VariantFilterError {
-    VariantFilterError::SnvCacheFailed {
-        detail: "SNV cache entry size could not be estimated".to_owned(),
-    }
-}
-
 fn capacity_exhausted() -> VariantFilterError {
     VariantFilterError::CacheCapacity {
         detail: "SNV cache capacity is exhausted by active sessions or entries".to_owned(),
-    }
-}
-
-fn entry_too_large() -> VariantFilterError {
-    VariantFilterError::CacheCapacity {
-        detail: "SNV cache entry exceeds the configured memory budget".to_owned(),
     }
 }
 
@@ -79,7 +70,8 @@ pub trait SnvCacheStore: Send + Sync {
         &self,
         ticket: SnvLoadTicket,
         patient_ids: Vec<Uuid>,
-        dataset: SnvDataset
+        dataset: SnvDataset,
+        lookups: SnvLookups
     ) -> Result<SnvCacheEntry, VariantFilterError>;
 
     fn abort_load(&self, ticket: &SnvLoadTicket) -> Result<(), VariantFilterError>;
@@ -95,7 +87,6 @@ struct SessionState {
     generation: u64,
     active_ticket: Option<SnvLoadTicket>,
     current: Option<SnvCacheEntry>,
-    resident_bytes: usize,
     last_accessed: Instant,
 }
 
@@ -106,7 +97,6 @@ impl Default for SessionState {
             generation: 0,
             active_ticket: None,
             current: None,
-            resident_bytes: 0,
             last_accessed: Instant::now(),
         }
     }
@@ -115,22 +105,22 @@ impl Default for SessionState {
 #[derive(Debug)]
 pub struct InMemorySnvCache {
     sessions: Mutex<HashMap<String, SessionState>>,
-    policy: CachePolicy,
+    policy: SnvCachePolicy,
 }
 
 impl Default for InMemorySnvCache {
     fn default() -> Self {
         Self::with_policy(
-            CachePolicy::from_env(
+            SnvCachePolicy::from_env(
                 "VARIANT_FILTER_SNV_CACHE",
-                CachePolicy::new(DEFAULT_IDLE_TTL, DEFAULT_MAX_SESSIONS, DEFAULT_MAX_BYTES)
+                SnvCachePolicy::new(DEFAULT_IDLE_TTL, DEFAULT_MAX_SESSIONS)
             )
         )
     }
 }
 
 impl InMemorySnvCache {
-    pub fn with_policy(policy: CachePolicy) -> Self {
+    pub fn with_policy(policy: SnvCachePolicy) -> Self {
         Self {
             sessions: Mutex::new(HashMap::new()),
             policy,
@@ -157,17 +147,10 @@ impl InMemorySnvCache {
     fn evict_until_room(
         &self,
         sessions: &mut HashMap<String, SessionState>,
-        required_bytes: usize,
         protected_session: Option<&str>
     ) -> bool {
         loop {
-            let total_bytes: usize = sessions
-                .values()
-                .map(|state| state.resident_bytes)
-                .sum();
-            let session_room = sessions.len() < self.policy.max_sessions;
-            let memory_room = total_bytes.saturating_add(required_bytes) <= self.policy.max_bytes;
-            if session_room && memory_room {
+            if sessions.len() < self.policy.max_sessions {
                 return true;
             }
 
@@ -185,22 +168,6 @@ impl InMemorySnvCache {
             };
             sessions.remove(&candidate);
         }
-    }
-
-    fn estimate_entry_bytes(&self, entry: &SnvCacheEntry) -> Result<usize, VariantFilterError> {
-        let footprint = entry.dataset
-            .serialized_footprint()
-            .map_err(|_| sizing_failed())?;
-        let dynamic = entry.session_key
-            .len()
-            .saturating_add(entry.user_id.len())
-            .saturating_add(entry.patient_ids.len().saturating_mul(std::mem::size_of::<Uuid>()));
-        Ok(
-            footprint.combined_bytes
-                .saturating_mul(RESIDENT_MEMORY_MULTIPLIER)
-                .saturating_add(dynamic)
-                .saturating_add(ENTRY_OVERHEAD_BYTES)
-        )
     }
 }
 
@@ -238,7 +205,7 @@ impl SnvCacheStore for InMemorySnvCache {
         }
 
         if sessions.len() >= self.policy.max_sessions {
-            if !self.evict_until_room(&mut sessions, 0, Some(session_key)) {
+            if !self.evict_until_room(&mut sessions, Some(session_key)) {
                 return Err(capacity_exhausted());
             }
         }
@@ -262,12 +229,13 @@ impl SnvCacheStore for InMemorySnvCache {
         &self,
         ticket: SnvLoadTicket,
         patient_ids: Vec<Uuid>,
-        dataset: SnvDataset
+        dataset: SnvDataset,
+        lookups: SnvLookups
     ) -> Result<SnvCacheEntry, VariantFilterError> {
-        let entry = {
+        let (entry, session_count) = {
             let mut sessions = self.lock()?;
             self.prune_expired(&mut sessions, Instant::now());
-            let (generation, old_bytes) = {
+            let generation = {
                 let state = sessions.get(&ticket.session_key).ok_or_else(unknown_ticket)?;
                 let Some(active) = state.active_ticket.as_ref() else {
                     return if ticket.attempt < state.latest_attempt {
@@ -284,7 +252,7 @@ impl SnvCacheStore for InMemorySnvCache {
                 if active.attempt != ticket.attempt || active.load_id != ticket.load_id {
                     return Err(stale_ticket());
                 }
-                (state.generation.saturating_add(1), state.resident_bytes)
+                state.generation.saturating_add(1)
             };
 
             let entry = SnvCacheEntry {
@@ -294,43 +262,29 @@ impl SnvCacheStore for InMemorySnvCache {
                 generation,
                 patient_ids,
                 dataset: Arc::new(dataset),
+                lookups: Arc::new(lookups),
                 created_at: Utc::now().naive_utc(),
             };
-            let entry_bytes = self.estimate_entry_bytes(&entry)?;
-            if entry_bytes > self.policy.max_bytes {
-                return Err(entry_too_large());
-            }
-
-            let total_without_current = sessions
-                .values()
-                .map(|candidate| candidate.resident_bytes)
-                .sum::<usize>()
-                .saturating_sub(old_bytes);
-            let mut current_total = total_without_current;
-            while current_total.saturating_add(entry_bytes) > self.policy.max_bytes {
-                let candidate = sessions
-                    .iter()
-                    .filter(|(key, candidate)| {
-                        key.as_str() != ticket.session_key && candidate.active_ticket.is_none()
-                    })
-                    .min_by_key(|(_, candidate)| candidate.last_accessed)
-                    .map(|(key, _)| key.clone());
-                let Some(candidate) = candidate else {
-                    return Err(capacity_exhausted());
-                };
-                if let Some(removed) = sessions.remove(&candidate) {
-                    current_total = current_total.saturating_sub(removed.resident_bytes);
-                }
-            }
-
             let state = sessions.get_mut(&ticket.session_key).ok_or_else(unknown_ticket)?;
             state.generation = entry.generation;
             state.current = Some(entry.clone());
-            state.resident_bytes = entry_bytes;
             state.active_ticket = None;
             state.last_accessed = Instant::now();
-            entry
+            (entry, sessions.len())
         };
+
+        // Logged after the lock is released (R-CONC-1); counts only, no patient or variant data.
+        let variants = entry.dataset.raw_data.variants.len();
+        log::info!(
+            target: "VariantFilter",
+            "SNV dataset published: {variants} variants, {session_count} cached sessions"
+        );
+        if variants > EXPECTED_MAX_VARIANTS {
+            log::warn!(
+                target: "VariantFilter",
+                "SNV dataset has {variants} variants, more than the expected {EXPECTED_MAX_VARIANTS}; the cache has no byte budget, memory use may be high"
+            );
+        }
 
         Ok(entry)
     }
@@ -368,42 +322,6 @@ impl SnvCacheStore for InMemorySnvCache {
     }
 }
 
-fn serialization_failed(error: serde_json::Error) -> VariantFilterError {
-    VariantFilterError::SnvCacheFailed { detail: format!("SNV cache serialization failed: {error}") }
-}
-
-/// Converts one cache entry into the shared transport response after enforcing
-/// session ownership.
-pub fn current_cache_response(
-    cache: &dyn SnvCacheStore,
-    session_key: &str,
-    user_id: &str
-) -> Result<Option<SnvCacheResponse>, VariantFilterError> {
-    cache
-        .current(session_key)?
-        .map(|entry| {
-            if entry.user_id != user_id {
-                return Err(VariantFilterError::OwnerMismatch {
-                    detail: "SNV cache session owner does not match authenticated user".to_owned(),
-                });
-            }
-            Ok(SnvCacheResponse {
-                status: SnvLoadStatus::Loaded,
-                load_id: entry.load_id,
-                generation: entry.generation,
-                patient_ids: entry.patient_ids,
-                created_at: entry.created_at.to_string(),
-                raw_data: serde_json
-                    ::to_value(&entry.dataset.raw_data)
-                    .map_err(serialization_failed)?,
-                variant_map: serde_json
-                    ::to_value(&entry.dataset.variant_map)
-                    .map_err(serialization_failed)?,
-            })
-        })
-        .transpose()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -421,10 +339,10 @@ mod tests {
     #[test]
     fn ttl_expires_idle_sessions() {
         let cache = InMemorySnvCache::with_policy(
-            CachePolicy::new(Duration::from_millis(5), 16, 1024 * 1024)
+            SnvCachePolicy::new(Duration::from_millis(5), 16)
         );
         let t = ticket(&cache, "session-a", "user-a");
-        cache.publish(t, vec![Uuid::from_u128(1)], empty_dataset()).unwrap();
+        cache.publish(t, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default()).unwrap();
         thread::sleep(Duration::from_millis(15));
         assert!(cache.current("session-a").unwrap().is_none());
     }
@@ -432,10 +350,10 @@ mod tests {
     #[test]
     fn current_refreshes_idle_ttl() {
         let cache = InMemorySnvCache::with_policy(
-            CachePolicy::new(Duration::from_millis(20), 16, 1024 * 1024)
+            SnvCachePolicy::new(Duration::from_millis(20), 16)
         );
         let t = ticket(&cache, "session-a", "user-a");
-        cache.publish(t, vec![Uuid::from_u128(1)], empty_dataset()).unwrap();
+        cache.publish(t, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default()).unwrap();
         thread::sleep(Duration::from_millis(10));
         assert!(cache.current("session-a").unwrap().is_some());
         thread::sleep(Duration::from_millis(15));
@@ -445,37 +363,27 @@ mod tests {
     #[test]
     fn max_sessions_evicts_the_least_recently_used_idle_session() {
         let cache = InMemorySnvCache::with_policy(
-            CachePolicy::new(Duration::from_secs(60), 2, 1024 * 1024)
+            SnvCachePolicy::new(Duration::from_secs(60), 2)
         );
         for (session, value) in [
             ("session-a", 1u128),
             ("session-b", 2u128),
         ] {
             let t = ticket(&cache, session, "user");
-            cache.publish(t, vec![Uuid::from_u128(value)], empty_dataset()).unwrap();
+            cache.publish(t, vec![Uuid::from_u128(value)], empty_dataset(), SnvLookups::default()).unwrap();
         }
         assert!(cache.current("session-a").unwrap().is_some());
         let t = ticket(&cache, "session-c", "user");
-        cache.publish(t, vec![Uuid::from_u128(3)], empty_dataset()).unwrap();
+        cache.publish(t, vec![Uuid::from_u128(3)], empty_dataset(), SnvLookups::default()).unwrap();
         assert!(cache.current("session-a").unwrap().is_some());
         assert!(cache.current("session-b").unwrap().is_none());
         assert!(cache.current("session-c").unwrap().is_some());
     }
 
     #[test]
-    fn entry_larger_than_memory_budget_is_rejected() {
-        let cache = InMemorySnvCache::with_policy(CachePolicy::new(Duration::from_secs(60), 16, 1));
-        let t = ticket(&cache, "session-a", "user-a");
-        assert_eq!(
-            cache.publish(t, vec![Uuid::from_u128(1)], empty_dataset()),
-            Err(entry_too_large())
-        );
-    }
-
-    #[test]
     fn active_sessions_are_not_evicted_when_capacity_is_full() {
         let cache = InMemorySnvCache::with_policy(
-            CachePolicy::new(Duration::from_secs(60), 1, 1024 * 1024)
+            SnvCachePolicy::new(Duration::from_secs(60), 1)
         );
         let _t = ticket(&cache, "session-a", "user");
         assert_eq!(

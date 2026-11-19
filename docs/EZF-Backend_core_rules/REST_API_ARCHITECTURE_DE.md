@@ -85,7 +85,6 @@ POST /importDataset
 POST /persistProcessTemplate
 POST /persistProcessForm
 POST /persistRecursiveProcessForm
-GET  /getSnvCache
 POST /filterSnvData
 POST /loadSnvData
 ```
@@ -181,7 +180,7 @@ Swagger UI ist optional; Route- und OpenAPI-Erzeugung sind in `UserApi/src/ApiHe
 |---|---|---|
 | `PatientMaster` | Domain | `GET /getTableRowCount`, `GET /getPatientList`, `POST /persistPatient` |
 | `ProcessTracker` | Domain | `GET /getTreeByProcessId`, `GET /getTreeByProcessValueId`, `GET /getProcessListById`, `GET /getProcessById`, `GET /getFormById`, `GET /getRecursiveFormById`, `GET /getFieldExtension`, `GET /getViewByProcessIdRowCount`, `GET /getViewByProcessId`, `POST /persistProcessTemplate`, `POST /persistProcessForm`, `POST /persistRecursiveProcessForm`, `GET /exportDataset`, `POST /importDataset` |
-| `VariantFilter` | Domain | `GET /getSnvCache`, `POST /filterSnvData`, `POST /loadSnvData` |
+| `VariantFilter` | Domain | `POST /filterSnvData`, `POST /loadSnvData` |
 | `MolgenDB` | DataSource | Keine REST-Endpoints |
 
 Die Tabelle beschreibt die aktuell eingecheckten Plugin-Manifeste. Die Zuordnung wird nicht aus einer alten statischen Route-Tabelle abgeleitet.

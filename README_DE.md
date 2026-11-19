@@ -9,7 +9,7 @@
 | Eigenschaft | Aktueller Wert |
 | --- | --- |
 | Paket | `VariantFilter` |
-| Paketversion | `0.9.100` |
+| Paketversion | `0.11.1` |
 | Plugin-Typ | `Domain` |
 | Bibliothekstyp | Rust `cdylib` |
 | Laufzeitname | `VariantFilter` |
@@ -21,14 +21,16 @@
 | Methode | Pfad | Zweck |
 | --- | --- | --- |
 | POST | `/loadSnvData` | SNV-Daten für eindeutige Patienten-UUIDs in den Session-Cache laden |
-| GET | `/getSnvCache` | SNV-Daten des authentifizierten Session-Scopes liefern |
 | POST | `/filterSnvData` | typisiertes `FilterSettings` gegen den aktuellen Session-Cache auswerten |
+| GET | `/getSnvTable` | eine Seite des Filterergebnisses für die UI-Tabelle liefern, nach Tabellenfilter und -sortierung |
 
 ### Request-Verhalten
 
 `/loadSnvData` akzeptiert JSON mit `patient_ids`. Leere und doppelte Patienten-IDs werden abgewiesen.
 
 `/filterSnvData` verwendet den Filtervertrag aus `src/Domain/SnvFilter.rs`. Aktive Filter werden mit `AND` kombiniert. Simple Filters arbeiten auf den indizierten Varianten; optionale Parent-IDs wählen die unterstützten MOI-Auswertungsmodi.
+
+`/getSnvTable` nimmt die Tabellenanfrage der UI (AG-Grid-Tabelle in `ezf-ui`: Filter, Sortierung und Zeilen) als Base64-Parameter `filter` und liefert eine Seite mit der Gesamtzahl der Zeilen. Tabellenfilter und -sortierung verändern das Filterergebnis nie.
 
 Ein Cache-Miss wird als `404` gemeldet. Das rohe Browser-Session-Cookie wird weder an das Plugin weitergegeben noch in Responses offengelegt.
 
@@ -75,7 +77,7 @@ Das Plugin erhält niemals:
 
 ## Begrenzte In-Memory-Caches
 
-SNV-Cache und Filterergebnis-Cache sind pro Plugin-Instanz nach Idle-TTL, Session-Anzahl und Memory-Budget begrenzt; die Limits und ihre Umgebungsvariablen stehen in der [Konfiguration](docs/techdocs/configuration.md). Die Eviction erfolgt LRU-basiert unter geeigneten inaktiven Sessions; aktive SNV-Loads werden nicht verdrängt. Jeder `VariantFilter` besitzt eigene Instanzen beider Caches; PluginHost-Instanzen teilen daher keine SNV- oder Filterergebnisse. `on_session_closed` entfernt die Session aus beiden Caches, und `on_unload` leert beide vollständig.
+Der SNV-Cache ist pro Plugin-Instanz nach Idle-TTL und Session-Anzahl begrenzt (er hat kein Byte-Budget; ein Load mit mehr als 10.000 Varianten wird mit einer Warnung protokolliert), der Filterergebnis-Cache zusätzlich durch ein Memory-Budget; die Limits und ihre Umgebungsvariablen stehen in der [Konfiguration](docs/techdocs/configuration.md). Die Eviction erfolgt LRU-basiert unter geeigneten inaktiven Sessions; aktive SNV-Loads werden nicht verdrängt. Jeder `VariantFilter` besitzt eigene Instanzen beider Caches; PluginHost-Instanzen teilen daher keine SNV- oder Filterergebnisse. `on_session_closed` entfernt die Session aus beiden Caches, und `on_unload` leert beide vollständig.
 
 ## Lifecycle
 

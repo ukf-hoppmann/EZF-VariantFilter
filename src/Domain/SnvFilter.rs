@@ -28,7 +28,6 @@
 use super::Annotation::ImpactSeverity;
 use schemars::JsonSchema;
 use serde::{ Deserialize, Serialize };
-use serde_json::Value;
 use uuid::Uuid;
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -145,11 +144,68 @@ pub struct FilterSettings {
     pub custom_filters: Vec<CustomFilter>,
 }
 
-/// The filter response. Keeps the unfiltered variant *shape* (`raw_data` has the same structure
-/// `SnvCacheResponse::raw_data` does) but contains only the variants that survived filtering;
-/// pagination over this result is a separate later concern (`TASK-010`).
-#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-pub struct FilterResultResponse {
-    pub kept_variant_count: usize,
-    pub raw_data: Value,
+/// The table query of a table page request (`TASK-010`): the filter and sort of the UI table and
+/// the rows it asks for. The form is the one `EZF-Backend` and `ezf-ui` already use, so the AG
+/// Grid table is reusable; the table query is sent base64-encoded as the `filter` query parameter.
+/// Every field the UI may leave out or set to `null` is optional, and fields that only describe
+/// the JSON schema (`type`, `description`, `required`) are accepted and ignored. Parsing the
+/// column names and expressions is `Application::table_view`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TableFilterRoot {
+    pub tablefilterquery: TableFilterQuery,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TableFilterQuery {
+    pub properties: TableProperties,
+}
+
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TableProperties {
+    #[serde(default)]
+    pub sorting: Option<TableSorting>,
+    #[serde(default)]
+    pub filtering: Option<TableFiltering>,
+    #[serde(default)]
+    pub startrow: Option<TableStartRow>,
+    #[serde(default)]
+    pub endrow: Option<TableEndRow>,
+}
+
+/// One sort column; `order` is `asc` or `desc`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TableSorting {
+    pub column: String,
+    pub order: String,
+}
+
+/// The column filters and the conjunctions between them (`AND` or `OR`, one fewer than columns;
+/// a missing one means `AND`).
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TableFiltering {
+    #[serde(default)]
+    pub conjunctions: Vec<String>,
+    #[serde(default)]
+    pub columns: Vec<TableFilterColumn>,
+}
+
+/// One column filter: the column is named by `pivot`; `type` and `table` only matter for the
+/// process tables of `EZF-Backend` and are ignored here. `expression` is the filter text, for
+/// example `contains+abc` or `greaterThanOrEqual+5+AND+lessThanOrEqual+9`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TableFilterColumn {
+    pub pivot: String,
+    pub expression: String,
+}
+
+/// The first row asked for: `0`, or the 1-based number of the first row.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TableStartRow {
+    pub minimum: i64,
+}
+
+/// The end row asked for (exclusive in zero-based counting).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TableEndRow {
+    pub maximum: i64,
 }

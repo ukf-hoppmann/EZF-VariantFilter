@@ -20,13 +20,13 @@ pub enum VariantFilterError {
         detail: String,
     },
     /// A cache (SNV cache or filtered-result cache) cannot take the entry now: all sessions are
-    /// active, the memory budget is exhausted, or the entry alone exceeds the budget. `detail`
-    /// names the cache and the reason.
+    /// active, or (filtered-result cache only) the memory budget is exhausted or the entry alone
+    /// exceeds it. `detail` names the cache and the reason.
     CacheCapacity {
         detail: String,
     },
-    /// The SNV cache failed internally: its lock is poisoned, an entry size could not be
-    /// estimated, or an entry could not be serialized for the response.
+    /// The SNV cache failed internally: its lock is poisoned or an entry could not be
+    /// serialized for the response.
     SnvCacheFailed {
         detail: String,
     },
@@ -43,6 +43,12 @@ pub enum VariantFilterError {
     },
     /// The session has no cached SNV data. Applies when reading or filtering before a load.
     SnvCacheNotFound {
+        detail: String,
+    },
+    /// The session has no filtered result for its current SNV data: no filter has run since the
+    /// last load, or the result is older than the loaded data or has expired. Applies when a
+    /// table page is asked for. A client error; the answer is to run the filter again.
+    FilteredResultNotFound {
         detail: String,
     },
     /// The load request cannot be read: the body is not valid JSON of the expected shape.
@@ -68,6 +74,12 @@ pub enum VariantFilterError {
     InvalidFilterBody {
         detail: String,
     },
+    /// The table query of a table page request cannot be used: the value is not valid JSON of
+    /// the expected shape, a column is unknown, an expression or its value does not fit the
+    /// column, or the rows do not make a range. A client error.
+    InvalidTableQuery {
+        detail: String,
+    },
     /// The filtered result could not be serialized into the response body.
     ResponseSerializationFailed {
         detail: String,
@@ -84,11 +96,13 @@ impl VariantFilterError {
             | Self::FilteredCacheFailed { detail }
             | Self::LoadFailed { detail }
             | Self::SnvCacheNotFound { detail }
+            | Self::FilteredResultNotFound { detail }
             | Self::InvalidLoadRequest { detail }
             | Self::MissingPatientIds { detail }
             | Self::DuplicatePatientIds { detail }
             | Self::InvalidFilterRequest { detail }
             | Self::InvalidFilterBody { detail }
+            | Self::InvalidTableQuery { detail }
             | Self::ResponseSerializationFailed { detail } => detail,
         }
     }
@@ -101,11 +115,13 @@ impl VariantFilterError {
             Self::FilteredCacheFailed { .. } => "filtered result cache failed",
             Self::LoadFailed { .. } => "load failed",
             Self::SnvCacheNotFound { .. } => "SNV cache not found",
+            Self::FilteredResultNotFound { .. } => "filtered result not found",
             Self::InvalidLoadRequest { .. } => "invalid load request",
             Self::MissingPatientIds { .. } => "missing patient IDs",
             Self::DuplicatePatientIds { .. } => "duplicate patient IDs",
             Self::InvalidFilterRequest { .. } => "invalid filter request",
             Self::InvalidFilterBody { .. } => "invalid filter body",
+            Self::InvalidTableQuery { .. } => "invalid table query",
             Self::ResponseSerializationFailed { .. } => "response serialization failed",
         }
     }
@@ -242,9 +258,6 @@ pub enum SnvModelError {
         source_id: Uuid,
         target_id: Uuid,
     },
-    OccurrenceNotFound {
-        occurrence_id: Uuid,
-    },
     InvalidSimpleVariantCount {
         variant_id: Uuid,
         count: usize,
@@ -266,9 +279,6 @@ impl fmt::Display for SnvModelError {
                     formatter,
                     "{relationship} from record {source_id} references missing record {target_id}"
                 ),
-            Self::OccurrenceNotFound { occurrence_id } => {
-                write!(formatter, "analysis_specific_variants.id {occurrence_id} was not found")
-            }
             Self::InvalidSimpleVariantCount { variant_id, count } =>
                 write!(
                     formatter,

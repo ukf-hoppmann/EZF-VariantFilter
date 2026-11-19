@@ -1,6 +1,6 @@
 [package]
 name = "VariantFilter"
-version = "0.9.100"
+version = "0.11.1"
 edition = "2024"
 authors = [
     "Anselm Hoppmann <anselm.hoppmann@uniklinik-freiburg.de>",
@@ -32,6 +32,9 @@ version = "1.0"
 
 [dependencies.schemars]
 version = "0.8"
+
+[dependencies.base64]
+version = "0.22"
 
 [dependencies.rust-embed]
 version = "8.2.0"
@@ -79,6 +82,18 @@ name = "filter_engine"
 path = "tests/implementation/unit/filter_engine/main.rs"
 
 [[test]]
+name = "table_view"
+path = "tests/implementation/unit/table_view/main.rs"
+
+[[test]]
+name = "table_view_cache"
+path = "tests/implementation/unit/table_view_cache.rs"
+
+[[test]]
+name = "raw_data_validation"
+path = "tests/implementation/unit/raw_data_validation.rs"
+
+[[test]]
 name = "settings"
 path = "tests/implementation/unit/settings.rs"
 
@@ -93,6 +108,22 @@ path = "tests/implementation/unit/domain_values.rs"
 [[test]]
 name = "snv_cache_sharing"
 path = "tests/implementation/unit/snv_cache_sharing.rs"
+
+[[test]]
+name = "filter_benchmark"
+path = "tests/implementation/integration/filter_benchmark.rs"
+
+[[test]]
+name = "table_view_benchmark"
+path = "tests/implementation/integration/table_view_benchmark.rs"
+
+[[test]]
+name = "table_endpoint"
+path = "tests/implementation/integration/table_endpoint.rs"
+
+[[test]]
+name = "table_request"
+path = "tests/implementation/unit/table_request.rs"
 
 [[test]]
 name = "filter_endpoint_response"

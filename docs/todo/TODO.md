@@ -12,7 +12,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
 - `TASK-007` **Explizite Analyseauswahl in UI und API bereitstellen**
   - Uid: 4c338274-154f-49fd-be12-3da239334804.
   - Type: Task.
-  - Parent: `STORY-001`.
+  - Parent: `EPIC-004`.
   - Required for parent: No.
   - Status: Open.
   - Created: 2026-07-29.
@@ -28,85 +28,10 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     automatische Auswahl und ihre Workaround-Warnung werden entfernt; API-,
     Zuordnungs- und UI-Tests decken erfolgreiche sowie ungültige
     Auswahlfälle ab.
-  - Summary: Noch nicht begonnen;
-    `Application/load.rs::selection_warnings()` gibt weiterhin die
-    `TemporaryAnalysisAutoSelection`-Warnung aus, solange die Analyse nicht
-    explizit gewählt wird.
-
-- `TASK-010` **Paginierte Filter-API bereitstellen**
-  - Uid: 7e34584f-55bf-4f24-9d3e-5ae7840264d6.
-  - Type: Task.
-  - Parent: `STORY-002`.
-  - Required for parent: Yes.
-  - Status: Open.
-  - Created: 2026-07-27.
-  - Area: UserApi / VariantFilter.
-  - Priority: Prospective.
-  - Dependencies: `TASK-009`, `TASK-011`.
-  - Goal: Die zunächst vollständige SNV-Filterantwort später um eine
-    paginierte API erweitern.
-  - Completion criteria: Nur der Cache des aktuellen Benutzers wird
-    verwendet; fehlende und veraltete Load-IDs werden erkannt; die Antwort
-    enthält die ungefilterte Variantenform mit weniger Varianten, Gesamtzahl
-    und Pagination; ein akzeptiertes COMP_HET-Paar enthält beide Varianten;
-    große Ergebnisse müssen nicht als ein einzelnes JSON-Dokument übertragen
-    werden; API-Tests decken Validierung, Pagination, Familienrollen und
-    User-Isolation ab.
-  - Summary: Noch nicht begonnen — die vollständige Filterantwort soll
-    später um Offset- oder Cursor-Pagination über den bestehenden
-    Filterergebnis-Cache ergänzt werden.
-
-- `STORY-001` **SNV-Rohdaten benutzerbezogen laden und cachen**
-  - Uid: 8d05df13-9f35-4d63-bf5d-199dc979e95f.
-  - Type: Story.
-  - Parent: `EPIC-001`.
-  - Required for parent: Yes.
-  - Status: In progress.
-  - Created: 2026-07-27.
-  - Area: VariantFilter / MolgenDB / Cache.
-  - Priority: Important.
-  - Dependencies: `TASK-011`.
-  - Goal: Ein API-Nutzer kann SNV-Rohdaten für eine Liste von Patienten
-    laden, wobei pro Patient zunächst genau eine Analyse in einen
-    ausschließlich diesem Benutzer zugeordneten Cache übernommen wird.
-  - Completion criteria: Ein Load kann mehrere Patienten enthalten; pro
-    Patient wird genau ein genetischer Datensatz geladen; alle benötigten
-    SNV- und Annotationsdaten werden übernommen; ein erfolgreicher Load
-    ersetzt den bisherigen User-Cache atomar; fehlgeschlagene oder überholte
-    Loads überschreiben keinen gültigen Cache; unterschiedliche Benutzer
-    können niemals gegenseitig auf Cache-Daten zugreifen; die Cache-Größe
-    ist standardmäßig unbegrenzt und optional begrenzbar.
-  - Summary: Nutzer können SNV-Rohdaten mehrerer Patienten laden; die Daten
-    liegen danach isoliert im eigenen Cache und werden bei einem neuen Load
-    atomar ersetzt.
-
-- `TASK-005` **SNV-Load über die REST-API bereitstellen**
-  - Uid: 8fd60842-d497-4ef7-bf18-aa04a6793774.
-  - Type: Task.
-  - Parent: `STORY-001`.
-  - Required for parent: Yes.
-  - Status: In progress.
-  - Created: 2026-07-27.
-  - Area: UserApi / VariantFilter.
-  - Priority: Important.
-  - Dependencies: `TASK-003`, `TASK-004`, `TASK-011`.
-  - Goal: Den vollständigen patientenbezogenen SNV-Load über einen
-    Backend-Endpunkt auslösen und seinen erfolgreichen Cache-Stand
-    beschreiben.
-  - Completion criteria: Die Anfrage enthält die spezifizierte
-    Patientenauswahl; die bestehende Benutzeridentität wird an das Plugin
-    weitergereicht; die Antwort enthält Load-ID, Patientenanzahl,
-    Variantenanzahl, vorhandene Annotationsschlüssel, Laufzeit und
-    geschätzte Cache-Größe; der Endpunkt ist bei aktiviertem Swagger-Feature
-    in der OpenAPI-Beschreibung sichtbar; Request-Schema, Parameter,
-    Erfolgsantwort und Fehlerantworten sind in der Swagger-UI verständlich
-    dargestellt und über „Try it out“ aufrufbar; API-Integrationstests
-    decken erfolgreiche, fehlerhafte und überholte Loads sowie
-    Benutzerisolation ab; ein OpenAPI-/Swagger-Test prüft die
-    veröffentlichte Endpunktbeschreibung.
-  - Summary: Der REST-Endpunkt `POST /loadSnvData`, über den ein API-Nutzer
-    den SNV-Load für ausgewählte Patienten auslöst. Wegen `TASK-006` (toter
-    Abbruchpfad bei fehlender Analyse) auf „In progress“ zurückgesetzt.
+  - Summary: Zurückgestellt bis zum Bau der UI; hängt unter `EPIC-004`. Noch
+    nicht begonnen; `Application/load.rs::selection_warnings()` gibt
+    weiterhin die `TemporaryAnalysisAutoSelection`-Warnung aus, solange die
+    Analyse nicht explizit gewählt wird.
 
 - `EPIC-001` **SNV-Varianten laden, cachen und filtern**
   - Uid: 91cb4df7-f1cf-4147-b085-b47a8648b366.
@@ -193,30 +118,6 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Noch nicht begonnen; ein aktiver CNV-Filter ohne geladene
     CNV-Daten wird von der Filterengine bereits als verständlicher Bad
     Request abgewiesen (reservierter Platz in `FilterSettings`).
-
-- `TASK-006` **Toten Abbruchpfad in loadSnvData korrigieren**
-  - Uid: d060cb1b-318a-433c-8294-373000e66aa0.
-  - Type: Task.
-  - Parent: `STORY-001`.
-  - Required for parent: Yes.
-  - Status: Open.
-  - Created: 2026-09-23.
-  - Area: VariantFilter.
-  - Priority: Important.
-  - Dependencies: `TASK-005`.
-  - Goal: Bei fehlender `analysis_id` in einer Auswahl wird der SNV-Load
-    sauber abgebrochen und eine „not loaded“-Antwort zurückgegeben. Aktuell
-    baut `call_variant_filter_post_processing` in
-    `Plugins/VariantFilter/src/Api/mod.rs` diese Antwort, verwirft sie aber,
-    und die Verarbeitung läuft mit dem bereits abgebrochenen Load-Ticket
-    weiter.
-  - Completion criteria: Der Pfad gibt die „not loaded“-Antwort zurück und
-    veröffentlicht den abgebrochenen Load nicht mehr; ein Test in
-    `Plugins/VariantFilter/tests/` deckt den Fall ab.
-  - Summary: Behebt einen realen Bug: Die in `TASK-001`/`TASK-005`
-    spezifizierte atomare `not_loaded`-Antwort bei fehlender Analyse ist im
-    aktuellen Code nicht erreichbar, weil die gebaute Antwort verworfen wird
-    statt zurückgegeben zu werden.
 
 - `STORY-004` **Mehrere Caller je Analyse auswerten**
   - Uid: d6c2cb85-bd15-47b1-a88f-26d0ffc88525.
@@ -307,137 +208,92 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Abbruch-Merker des Hosts während Laden und Filtern regelmäßig
     prüfen; zurückgestellt bis zur Klärung am 24.11.
 
-- `TASK-020` **COMP_HET im Duo: Known-Disease-Flag des Elternteils auswerten**
-  - Uid: 36e3a233-930c-46e9-98f0-c7bb15e42d2a.
+- `TASK-033` **Choose the per-occurrence fields of the filter response for the UI**
+  - Uid: a58cde39-e449-4301-8547-a00352259617.
   - Type: Task.
-  - Parent: `STORY-002`.
+  - Parent: `EPIC-004`.
   - Required for parent: Yes.
   - Status: Open.
-  - Created: 2026-11-17.
-  - Area: VariantFilter / Genetik.
-  - Priority: Normal.
-  - Dependencies: None.
-  - Goal: Die COMP_HET-Auswertung im Duo beachtet `paternal_disease_known`
-    bzw. `maternal_disease_known` des gewählten Elternteils so, wie es der
-    Filtervertrag verlangt: Ein Elternteil mit bekannter Erkrankung muss
-    mindestens eine der beiden Komponenten liefern.
-  - Completion criteria: 1. Im Duo (Vater oder Mutter) mit gesetztem Known-Flag dieses Elternteils
-       wird ein COMP_HET-Paar verworfen, wenn der Elternteil keine der beiden
-       Varianten trägt, auch bei `check_for_denovo = true`.
-    2. Trägt der Elternteil mindestens eine Komponente, bleibt das Ergebnis
-       unverändert (Paar wird behalten, ein de-novo-Anteil nur mit
-       `check_for_denovo`).
-    3. Index-only und Trio sowie DOM und REC ändern sich nicht.
-    4. Ein Implementierungstest deckt den Fall ab; die Funktionsprüfung
-       `cargo test --test moi_matrix` meldet danach keine Abweichung mehr.
-    5. `docs/development/interfaces/filter-contract.md` bleibt unverändert
-       gültig oder wird bei Bedarf in der Duo-Zeile der COMP_HET-Tabelle
-       präzisiert.
-  - Summary: Ein Filterfehler bei COMP_HET im Duo: Das Flag „Erkrankung des
-    Elternteils bekannt“ wird dort bisher ignoriert, sodass Paare behalten
-    werden, die laut Vertrag verworfen werden müssen.
-
-- `TASK-021` **Benchmark the filter engine with generated trio data**
-  - Uid: df5bab9f-d13a-4388-9296-f85749f10547.
-  - Type: Task.
-  - Parent: `STORY-002`.
-  - Required for parent: No.
-  - Status: Open.
-  - Created: 2026-11-17.
-  - Area: VariantFilter / Filter engine.
-  - Priority: Normal.
-  - Dependencies: None.
-  - Goal: A repeatable benchmark with generated (synthetic) trio data shows how
-    setup time, filter time, and extra memory of one filter request grow with
-    the number of index variants. There is no real data; the numbers are
-    compared before and after the filter engine changes, not read as absolute
-    values.
-  - Completion criteria: 1. A generator builds a trio dataset (index, father,
-       mother) with a configurable number of index variants and annotations
-       per occurrence, without real patient data.
-    2. An ignored test under `tests/` runs one filter request at 10,000 and
-       1,000,000 index variants and prints setup time, filter time, and
-       extra memory; 10,000,000 only if the memory allows it.
-    3. The README of `tests/` explains how to run it.
-    4. A first result for the current engine is stored in the item's notes.
-  - Summary: Generated test data and a benchmark to see whether the filter
-    changes really help for large variant counts.
-
-- `TASK-022` **Build the filter lookup data once per dataset**
-  - Uid: cc895c7d-78ec-443d-9852-aa5a9eec5f65.
-  - Type: Task.
-  - Parent: `STORY-002`.
-  - Required for parent: No.
-  - Status: Open.
-  - Created: 2026-11-17.
-  - Area: VariantFilter / Cache.
-  - Priority: Normal.
-  - Dependencies: `TASK-029`.
-  - Goal: The lookup data that every filter request needs is built once per
-    cached dataset (on the first filter request) and reused by later requests
-    of the same session, counted against the cache budget.
-  - Completion criteria: 1. The lookups are built on the first filter request
-       of a dataset and reused afterwards; a changed filter value does not
-       rebuild them.
-    2. They are removed with the dataset (session close, unload, eviction)
-       and counted in the `CachePolicy` byte budget.
-    3. No lock is held while they are built (R-CONC-1) and concurrent first
-       requests build them once or without wrong results (R-CONC-2).
-    4. Filter results do not change; tests cover reuse, eviction, and
-       concurrent first requests.
-  - Summary: Do the heavy preparation once per loaded dataset instead of on
-    every filter request.
-
-- `TASK-023` **Run the per-variant filter pass on several threads**
-  - Uid: 93be7b62-a652-4c0d-a48a-8ce60f9d6402.
-  - Type: Task.
-  - Parent: `STORY-002`.
-  - Required for parent: No.
-  - Status: Open.
-  - Created: 2026-11-17.
-  - Area: VariantFilter / Filter engine.
+  - Created: 2026-11-18.
+  - Area: UserApi / VariantFilter.
   - Priority: Prospective.
-  - Dependencies: `TASK-025`.
-  - Goal: The chunks of the per-variant pass run in parallel on several
-    threads; results stay identical to the single-thread run.
-  - Completion criteria: 1. The thread count is an environment setting
-       (`VARIANT_FILTER_FILTER_THREADS`, default 1 = today's behavior)
-       documented in `docs/techdocs/configuration.md`; the tool (scoped threads or a plugin-owned pool) follows
-       R-CONC-3 and adds no process-wide state.
-    2. Results equal the single-thread run for several chunk sizes and thread
-       counts.
-    3. COMP_HET grouping still sees the whole set; any partial results are
-       merged before the set stage.
-    4. The benchmark shows the effect; cancellation is checked between chunks
-       if `TASK-016` has defined the check.
-  - Summary: Use several processor cores for the filter pass once the data
-    sizes call for it.
+  - Dependencies: `TASK-022`.
+  - Goal: The fields and derived facts that the UI shows for each surviving
+    occurrence (for example the MOI outcome) are decided when the UI is built
+    and added to the filter response. Adding a field takes one lookup in the
+    response view, not a new pass over the dataset.
+  - Completion criteria: 1. The owner has named the fields and derived facts
+       the UI needs per surviving occurrence.
+    2. Each of them is read by lookup by occurrence id from the cached dataset
+       or stored next to the id in the filter result; none needs a pass over
+       the whole dataset.
+    3. The response shape, the filter contract, and the technical docs match;
+       a test covers each added field.
+  - Summary: The UI is not built yet, so it is open which data it shows per
+    variant. This task collects that decision and adds the fields cheaply once
+    it is made.
 
-- `TASK-024` **Estimate the size of a cache entry without building JSON**
-  - Uid: 3969f1d5-52d5-4c98-945b-0cc6a7e3a590.
+- `EPIC-004` **Work to do once the UI exists**
+  - Uid: aebf3062-a91d-4aed-ac06-7d969811a0ea.
+  - Type: Epic.
+  - Status: Open.
+  - Created: 2026-11-18.
+  - Area: UserApi / UI / VariantFilter.
+  - Priority: Prospective.
+  - Dependencies: `TASK-010`.
+  - Goal: Collect the decisions and tasks that can only be settled when the UI
+    is built and tested against the backend: the choice of analysis, the
+    fields shown per occurrence, and the behaviour of compound-heterozygous
+    pairs under the table filter and sort.
+  - Completion criteria: 1. Every required child is completed.
+    2. The UI and the backend have been tried together on real data and no
+       decision left over from the backend phase is open.
+  - Summary: Parking place for everything that waits for the UI, so that the
+    backend epics are not held open by it.
+
+- `TASK-035` **Decide how COMP_HET pairs behave under the table filter and sort**
+  - Uid: e6d0f29d-8705-4984-bafa-ffa596619c38.
   - Type: Task.
-  - Parent: `STORY-002`.
+  - Parent: `EPIC-004`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Created: 2026-11-18.
+  - Area: UserApi / VariantFilter.
+  - Priority: Prospective.
+  - Dependencies: `TASK-010`.
+  - Goal: A table filter or sort acts on single occurrences, while an accepted
+    COMP_HET pair contains two variants. It is decided, with the UI at hand,
+    whether the two stay together (shown next to each other, kept or dropped
+    together) or are treated as independent rows, and the table view
+    implements that decision.
+  - Completion criteria: 1. The owner has decided how a pair is shown, filtered,
+       and sorted in the table.
+    2. The table view follows the decision; the partner of a pair is available
+       to it (see `TASK-033`).
+    3. A test covers a pair where the table filter matches only one of the two
+       variants, and a sort that would separate them.
+    4. The filter contract and the technical docs state the behaviour.
+  - Summary: Left open on purpose: the filter result keeps both variants of an
+    accepted pair, but the table layer was designed for single rows. Decide it
+    when the UI shows pairs.
+
+- `TASK-036` **Debounce the table filter input in the UI**
+  - Uid: 30ef9e97-5d9f-4614-9c9d-ddc9b17432ff.
+  - Type: Task.
+  - Parent: `EPIC-004`.
   - Required for parent: No.
   - Status: Open.
-  - Created: 2026-11-17.
-  - Area: VariantFilter / Cache.
-  - Priority: Normal.
-  - Dependencies: None.
-  - Goal: Loading a dataset no longer spends seconds and gigabytes on sizing.
-    The size used for the cache budget and for `cache_size_bytes` of the load
-    response is determined without building JSON and once per load, instead of
-    three serializations in `serialized_footprint()` called twice.
-  - Completion criteria: 1. The size of a dataset is counted in one pass
-       without building the JSON text (a counting writer, or a structural
-       estimate), and the third serialization of both parts together is gone.
-    2. It is computed once per load; the cache publication and the load
-       response use the same value.
-    3. `cache_size_bytes` keeps its documented meaning (serialized size of
-       `raw_data` plus `variant_map`), or the owner decides a new meaning that
-       is then documented; the budget and eviction behave as before on the test
-       fixtures.
-    4. Time and peak memory of a load are measured before and after on
-       generated data at several sizes and recorded.
-    5. The technical docs and the interface docs match.
-  - Summary: Every load currently serializes the whole dataset to JSON several
-    times only to count its bytes. This task replaces that by a cheap count.
+  - Created: 2026-11-18.
+  - Area: UI.
+  - Priority: Prospective.
+  - Dependencies: `TASK-010`.
+  - Goal: AG Grid sends the complete filter model on every change, so typing
+    several column filters in a row would send one request each. The UI waits
+    a short moment after the last change before it asks the backend.
+  - Completion criteria: 1. Several filter changes within the waiting time
+       give one request to the table endpoint.
+    2. A change after the waiting time gives a new request; the table view of
+       the earlier request is replaced on the backend (one per user).
+    3. The waiting time is a named constant of the UI.
+  - Summary: Saves requests while a user types filters. The backend keeps only
+    the latest table view, so skipped requests cost nothing there.

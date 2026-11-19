@@ -25,9 +25,10 @@ representation. A filter only keeps or removes variants; a successful
 compound-heterozygous match keeps both variants in its pair. The result of a filter run is
 the ordered list of the surviving occurrence ids (`filter_engine::FilterResult`); the response
 is written from the SNV cache's dataset by these ids (`FilterResponseView`), with the shape of
-the unfiltered data. Pagination is a separate later concern. It must reuse one complete filter
-evaluation through a separate, user-scoped filtered-result cache, which holds only these ids,
-and must not add a "last filter" result to the immutable raw-data cache.
+the unfiltered data. Pagination for the UI table does not evaluate the filter again: it reads the
+filtered-result cache, which holds only these ids, applies the table's own filter and sort, and
+serves slices of the resulting ids ([table view](table-view.md), `GET /getSnvTable`). No "last
+filter" result is added to the immutable raw-data cache.
 
 ## Use
 
@@ -125,16 +126,20 @@ short-lived filtered-result cache:
    count, the raw-load generation, a canonical `FilterSettings` fingerprint, and
    the owner. It holds no records. A reader asks with the generation of the
    current dataset (`current_for_generation`); a result of another generation
-   counts as not found (R-CACHE-3). It is prepared for a later paginated
-   response, which reads a slice of the ids and looks the records up in the
-   `SnvCache` dataset, without reevaluating complex filters.
+   counts as not found (R-CACHE-3). The table page endpoint reads it and never changes it.
+3. `TableViewCache` stores one view per session, the latest: the ids of the filtered result
+   after the table's own filter and sort, in table order, again as identity only (R-CACHE-5).
+   It is valid for one generation, one filtered result, and one table query; a request with
+   another table query replaces it. A page is a slice of it; the records are looked up in the
+   `SnvCache` dataset, without reevaluating the filters.
 
 `SnvCache` is atomically replaced by a successful new load and cleared when the
-session ends. A successful filter evaluation atomically replaces the prior
+session ends. The table view is derived from the filtered result and can be dropped and rebuilt
+at any time. A successful filter evaluation atomically replaces the prior
 `FilteredResultCache` entry. A failed evaluation publishes no new result, so
 an older filtered-result entry remains until a later successful evaluation or
-explicit cleanup. `on_session_closed` clears both caches of the session and
-`on_unload` clears both caches completely.
+explicit cleanup. `on_session_closed` clears all caches of the session and
+`on_unload` clears all caches completely.
 
 ### Derived simple-filter values
 
@@ -176,8 +181,19 @@ enabled filter.
 ### Engine structure
 
 `Application/filter_engine` builds the filters from the validated request and runs them as a
-list. `run_filter(dataset, settings)` is the single entry point (default tuning);
-`run_filter_with(dataset, settings, &FilterTuning)` takes the tuning.
+list. `run_filter(dataset, lookups, settings)` is the single entry point (default tuning);
+`run_filter_with(dataset, lookups, settings, &FilterTuning)` takes the tuning. `lookups` is the
+`SnvLookups` of the dataset (see below); a request reads it and never builds it.
+
+- `SnvLookups` (`Domain/Lookups.rs`) holds the lookup data that depends on the dataset alone. It is
+  built once when the dataset is loaded (`Application/load.rs`, before `SnvCacheStore::publish`,
+  without a lock), kept next to the dataset in `SnvCacheEntry.lookups`, and dropped with the entry
+  (R-CACHE-4). It holds ids and small numbers and borrows
+  nothing: `variant_id` to simple variant, the SNV identity class of a variant (`SnvClass`: same
+  chromosome, position, reference, and alternate allele), per patient the variants it carries with
+  the first occurrence and the first occurrence per class, per occurrence the annotation ids, and
+  the distinct annotation names. The names serve the validation of custom filter columns, so a
+  request without or with custom filters does not scan the annotations.
 
 - Every filter implements `IFilter`: `complexity() -> u32` (low = cheap, runs first) and
   `evaluation()`, which is either `PerVariant(&dyn VariantFilter)` (decides one `Candidate` on its
@@ -189,16 +205,18 @@ list. `run_filter(dataset, settings)` is the single entry point (default tuning)
   are derived on demand. A filter declares the annotation names it reads
   (`IFilter::required_annotations`) and the patients (parents) whose variants it compares the index
   with (`IFilter::required_patients`); `FilterMain::needs()` combines them (`FilterNeeds`).
-  `PreparedDataset::new(dataset, index_uuid, &needs)` builds the data of one run for these needs
-  only: an `AnnotationProjection` (the declared names for the first occurrence of every index
+  `PreparedDataset::new(dataset, lookups, index_uuid, &needs)` builds the data of one run for these
+  needs only: an `AnnotationProjection` (the declared names for the first occurrence of every index
   variant and of every variant of the declared parents; raw text borrowed from the dataset, typed
   by `interpret_annotation_ref`, values of one name ordered by annotation id) and a `ParentIndex`
-  (per declared parent: `SnvKey` to occurrence). A name nobody declared is not available to the
+  (per declared parent: `SnvClass` to occurrence, read from the lookups). A name nobody declared is not available to the
   filters. `FilterContext` carries the projection and the parent index; `parent_zygosity` gives the
   zygosity of a key in a parent (no matching occurrence is wild type, a match without a readable
   zygosity is indeterminate).
-- `SnvKey<'a>` borrows chromosome, position, and the two alleles from the variant record. The
-  stored allele hashes are not used for matching.
+- The identity of an SNV across patients is chromosome, position, reference allele, and alternate
+  allele (`SnvKey<'a>` borrows them from the variant record; `SnvLookups` maps equal keys to one
+  `SnvClass`, which the engine uses for matching). The stored allele hashes are not used for
+  matching.
 - `FilterFactory::from_settings(&FilterSettings)` creates only the active filters: panel genes,
   lookup genes, read depth (flag and value set), impact (flag and non-empty set), one custom
   column filter per `CustomFilter`, and the MOI filter of the selected mode
@@ -207,15 +225,20 @@ list. `run_filter(dataset, settings)` is the single entry point (default tuning)
   position, and occurrence id, and their count. `SurvivorsView` / `FilterResponseView` borrow the
   records those occurrences refer to (occurrence, variant, simple variant, analysis, sequences,
   samples, patients, annotations) from the dataset and serialize them with the shape of
-  `SnvRawData`; records shared by several occurrences are written once. Until the SNV cache keeps
-  an index from an occurrence to its annotations, building the view makes one pass over the
-  annotation map.
+  `SnvRawData`; records shared by several occurrences are written once. The annotations of an
+  occurrence are found through the occurrence index of the lookups, so building the view is
+  proportional to the surviving occurrences.
 - `FilterMain::new(filters, &FilterTuning)` sorts the list by `complexity()` (stable). Consecutive
   per-variant filters form one bundle: one pass over the candidates, in blocks of
   `FilterTuning::block_size`, each candidate going through the bundle in order and stopping at the
   first filter that rejects it. A whole-set filter is its own stage and receives the output of the
   previous stage. The result equals applying every filter one after the other; it does not depend
-  on the block size.
+  on the block size or the thread count. With `FilterTuning::threads` above 1, the calling thread
+  and up to `threads - 1` scoped helper threads take the blocks of a bundle in turn (the candidates
+  are collected first); the survivors are joined in block order, so the order is the same as with
+  one thread. Whole-set stages run on the calling thread after the join. The threads live only for
+  the call; there is no pool and no process-wide state (R-CONC-3). A helper that cannot be started
+  is skipped, and a panic in a filter continues on the calling thread.
 - Complexity values (`filter_engine::complexity`): read depth 10, panel and lookup genes 20,
   impact 30, custom column 40, MOI 100. Only their order matters; MOI stays after all simple and
   custom filters, as required by "Evaluation order".
@@ -223,7 +246,8 @@ list. `run_filter(dataset, settings)` is the single entry point (default tuning)
   them in `Application/settings.rs` (environment variable, then settings file, then default; see
   [configuration](../../techdocs/configuration.md)): `filter.block_size` /
   `VARIANT_FILTER_FILTER_BLOCK_SIZE` (default 4096; missing, empty, invalid, or `0` falls back to
-  the next source). `FilterTuning::DEFAULT` is the fixed default used by `run_filter`.
+  the next source) and `filter.threads` / `VARIANT_FILTER_FILTER_THREADS` (default 1, same
+  fallback rule). `FilterTuning::DEFAULT` is the fixed default used by `run_filter`.
 - To add a filter: a type that implements `VariantFilter` (or `SetFilter`) and `IFilter` (with the
   annotation names and parents it reads), a complexity value, an entry in
   `FilterFactory::from_settings`, and validation in `filter_settings.rs`.
@@ -283,7 +307,7 @@ father and mother. A row marked `de novo` is accepted only when
 | `DOM` | matching SNV is HET | `P=WT` | de novo |
 | `REC` | matching SNV is HOM | `P=HET` or `P=HOM` | parental contribution |
 | `REC` | matching SNV is HOM | `P=WT` | de novo contribution |
-| `COMP_HET` | two different HET SNVs in one gene | each component is HET or WT in `P` | inherited, de-novo, or mixed per component |
+| `COMP_HET` | two different HET SNVs in one gene | each component is HET or WT in `P`; with the known-disease flag of `P`, `P` carries at least one of the two | inherited, de-novo, or mixed per component |
 
 For Trio, the same component classification is made against each parent:
 
@@ -331,5 +355,6 @@ the surrounding filter contract.
 
 - [architecture.md](../architecture.md), rules R-LAYER-3 (contract types vs. rules), R-ERR-1
 - [error-handling.md](error-handling.md): `InvalidFilterRequest`, `InvalidFilterBody`
+- [table-view.md](table-view.md): the table page endpoint, the table query, and the table view cache
 - Tests: `tests/filter/` (simple, custom, complex, pipeline), `tests/filtered_cache.rs`, `tests/implementation/integration/filter_endpoint_response.rs`, and `tests/implementation/unit/filter_engine/` (traits, runner, factory, tuning, individual filters)
-- Open work: pagination `TASK-010`, real gene-MOI source `STORY-003`
+- Open work: real gene-MOI source `STORY-003`

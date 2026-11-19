@@ -9,17 +9,23 @@ on one thread.
 
 ## Design
 
-- Thread count from the environment setting `VARIANT_FILTER_FILTER_THREADS`
-  (default 1 = today's behavior), part of `FilterTuning` from
-  `TASK-025`; read once when the plugin instance is created and
-  documented in `docs/techdocs/configuration.md`.
-- Scoped threads (no new dependency) or a pool owned by the plugin instance;
-  no process-wide pool (R-CONC-3).
-- Each chunk is filtered independently; the results are concatenated in
-  candidate order so the output is deterministic.
-- Set filters (COMP_HET) still run on the merged set. Partial per-chunk
-  structures (for example gene groups) are merged before the set stage.
-- Cancellation is checked between chunks once `TASK-016` defines the check.
+- Thread count `filter.threads` / `VARIANT_FILTER_FILTER_THREADS` (default 1 =
+  the former behavior; missing, empty, invalid, or `0` falls back like the other
+  settings), part of `FilterTuning` and of the settings file (`TASK-026`);
+  read once when the plugin instance is created and documented in
+  `docs/techdocs/configuration.md`. No upper limit other than the number of
+  blocks (owner decision 2026-11-18).
+- Scoped threads (`std::thread::scope`, no new dependency, no pool); no
+  process-wide state (R-CONC-3). The calling thread works too and `threads - 1`
+  helpers are started; a helper that cannot start is skipped.
+- With more than one thread the candidates of a bundle are collected, cut into
+  blocks, and the threads take the next free block. Each block is filtered
+  independently; the results are joined in block order so the output, including
+  its order, equals the single-thread run.
+- Set filters (COMP_HET) run on the joined set after the pass, so no partial
+  per-chunk structures exist and none have to be merged.
+- Cancellation is checked between chunks once `TASK-016` defines the check
+  (not part of this task).
 
 ## Not in scope
 

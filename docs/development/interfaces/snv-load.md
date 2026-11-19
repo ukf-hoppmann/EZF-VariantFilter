@@ -1,12 +1,11 @@
-# Interface: SNV load and cache read
+# Interface: SNV load
 
 <!-- Current state only. -->
 
 ## Purpose
 
 `POST /loadSnvData` loads the SNV data of the given patients from MolgenDB in
-one atomic step and publishes it as the session's cached dataset;
-`GET /getSnvCache` returns that dataset. Owner: `Api` (`src/Api/mod.rs`,
+one atomic step and publishes it as the session's cached dataset. Owner: `Api` (`src/Api/mod.rs`,
 endpoints and mapping), `Application` (`src/Application/load.rs`, the load use
 case; `src/Application/cache.rs`, the `SnvCacheStore` port and its in-memory
 store), `Domain` (`src/Domain/SnvLoad.rs`, request, response, and ticket
@@ -26,8 +25,8 @@ Request body: one or more unique patient IDs.
 An empty list or a duplicate ID is rejected (`missing_patient_ids`,
 `duplicate_patient_ids`). The request stays open until the database read and
 the cache publication are finished. There is no load timeout and no limit on
-patients or variants; the only limit is the cache budget
-([configuration](../../techdocs/configuration.md)).
+patients or variants. The SNV cache has no byte budget; a dataset above 10,000 variants is
+published and logged with a warning ([configuration](../../techdocs/configuration.md)).
 
 Successful response (`SnvLoadResponse`, `200`):
 
@@ -38,21 +37,11 @@ Successful response (`SnvLoadResponse`, `200`):
 | `generation` | Session-local number of the published dataset (`null` if not loaded) |
 | `patients` | Selected `{patient_id, analysis_id}` per patient (empty if not loaded) |
 | `variant_count`, `annotation_names` | Size and annotation names of the dataset |
-| `cache_size_bytes` | Serialized size of `raw_data` plus `variant_map`; not allocator or process memory (`null` if not loaded) |
-| `duration_ms` | Whole use case: database read, validation, publication |
+| `duration_ms` | Whole use case: database read, validation, building the lookup data, publication |
 | `warnings` | `SnvLoadWarning` list, see below |
 
 Warnings have `code`, `patient_id`, `analysis_id`, and `message`. The message
 text is German and for display only; callers use `code`.
-
-### GET /getSnvCache
-
-Returns the session's published dataset without touching the database or
-filtering it: `status`, `load_id`, `generation`, `patient_ids`, `created_at`,
-`raw_data`, and the derived `variant_map` of the same generation. Without a
-published dataset the answer is `404 snv_cache_not_found`. The cache hands out its dataset by shared reference (`SnvCacheEntry.dataset` is an `Arc`), so reading copies no data (R-CACHE-2). This endpoint is
-temporary: it serves integration testing and is to be removed once the cache
-is verified independently of the filter endpoint.
 
 ## Behavior
 

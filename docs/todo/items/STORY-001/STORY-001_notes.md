@@ -1,4 +1,16 @@
-# STORY-001 – Notes: SNV-Rohdaten benutzerbezogen laden und cachen
+# STORY-001 — SNV-Rohdaten benutzerbezogen laden und cachen
+
+## State
+
+- Goal/Status: Alle Pflicht-Kinder abgeschlossen; Kriterium zur Cache-Größe an den Stand nach `TASK-034` angepasst; vom Owner bestätigt (2026-11-18).
+- Next step: Keine.
+- Open: None.
+- Decided:
+  - Das Kriterium „optional begrenzbar“ entfällt, weil der SNV-Cache kein Byte-Budget mehr hat (2026-11-18)
+  - `TASK-007` (explizite Analyseauswahl) hängt direkt unter `EPIC-001`, weil sie auf die UI wartet (2026-11-18)
+- References: `TASK-034`, `TASK-007`, `EPIC-001`
+
+State confirmed after entry 2026-11-18 — Abschluss (09179b72d521)
 
 ## 2026-07-29 — Verifikation des vollständigen Standardprofils
 
@@ -39,3 +51,21 @@ als „Required for parent: Yes“ mit `STORY-001` verknüpft.
 
 ### Open
 Die Story bleibt „In progress“, bis `TASK-006` abgeschlossen ist.
+
+## 2026-11-18 — Abschluss
+
+### Discussed
+Alle Pflicht-Kinder sind `Completed`. Das Completion-Kriterium „Cache-Größe
+standardmäßig unbegrenzt und optional begrenzbar“ passte nicht mehr: `TASK-034`
+hat das Byte-Budget des SNV-Caches entfernt, er wird nur noch über Idle-TTL und
+Sessionzahl begrenzt. Das optionale Kind `TASK-007` (explizite
+Analyseauswahl) ist nicht gebaut und wartet auf die UI; solange es unter dieser
+Story hängt, kann sie nicht abgeschlossen werden.
+
+### Decided
+Das Kriterium wird auf „die Cache-Größe wird nicht begrenzt“ angepasst
+(Entscheidung des Owners). `TASK-007` wird unter `EPIC-001` umgehängt. Der Owner
+bestätigt die Story als `Completed`.
+
+### Open
+Keine.

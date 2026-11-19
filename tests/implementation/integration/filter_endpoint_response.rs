@@ -10,16 +10,18 @@ mod family_dataset;
 #[allow(dead_code)]
 #[path = "../../helpers/fake_host.rs"]
 mod fake_host;
+#[path = "../../helpers/response_shape.rs"]
+mod response_shape;
 #[path = "../../helpers/trim_oracle.rs"]
 mod trim_oracle;
 
 use family_dataset::{ build_family, family_payload };
-use fake_host::{ filter_with, get_cache, load_patients, plugin_with_fake_database, set_fake_payload };
-use serde_json::Value;
+use fake_host::{ filter_with, load_patients, plugin_with_fake_database, set_fake_payload };
+use response_shape::FilterResultResponse;
 use std::collections::BTreeSet;
 use VariantFilter::{
     Application::filter_engine::run_filter,
-    Domain::{ SnvDataset, SnvFilter::{ FilterResultResponse, FilterSettings }, SnvRawData },
+    Domain::{ SnvFilter::FilterSettings, SnvRawData },
 };
 
 const SESSION: &str = "session-filter-response";
@@ -33,16 +35,13 @@ fn the_response_has_the_content_of_the_trimmed_copy() {
     load_patients(&*plugin, USER, SESSION, &[family.index, family.father, family.mother])
         .expect("load succeeds");
 
-    let cache: Value = serde_json::from_slice(&get_cache(&*plugin, USER, SESSION).expect("cache").body)
-        .expect("cache response is JSON");
-    let raw: SnvRawData = serde_json::from_value(cache["raw_data"].clone()).expect("raw data");
-    let dataset = SnvDataset::try_from_raw_data(raw).expect("dataset");
+    let dataset = family.dataset.clone();
 
     let mut settings = FilterSettings { index_uuid: family.index, ..Default::default() };
     settings.complex_filter_parameter.paternal_uuid = Some(family.father);
     settings.complex_filter_parameter.maternal_uuid = Some(family.mother);
     settings.complex_filter_parameter.check_for_denovo = true;
-    let result = run_filter(&dataset, &settings).expect("direct run");
+    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("direct run");
     let kept: BTreeSet<_> = result.occurrence_ids.iter().copied().collect();
     let expected = serde_json::to_value(trim_oracle::trim_to_occurrences(&dataset.raw_data, &kept))
         .expect("oracle serializes");

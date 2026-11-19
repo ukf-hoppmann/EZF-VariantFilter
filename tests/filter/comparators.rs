@@ -83,3 +83,26 @@ fn is_one_of_checks_membership() {
     assert!(is_one_of(&"high", &["high", "med"]));
     assert!(!is_one_of(&"low", &["high", "med"]));
 }
+
+#[test]
+fn text_contains_starts_with_and_ends_with_ignore_ascii_case() {
+    assert!(compare_text("Missense_Variant", &TextOp::Contains("SENSE")));
+    assert!(!compare_text("Missense_Variant", &TextOp::Contains("stop")));
+    assert!(compare_text("Missense_Variant", &TextOp::NotContains("stop")));
+    assert!(!compare_text("Missense_Variant", &TextOp::NotContains("sense")));
+    assert!(compare_text("Missense_Variant", &TextOp::StartsWith("MISS")));
+    assert!(!compare_text("Missense_Variant", &TextOp::StartsWith("sense")));
+    assert!(compare_text("Missense_Variant", &TextOp::EndsWith("_VARIANT")));
+    assert!(!compare_text("Missense_Variant", &TextOp::EndsWith("Missense")));
+}
+
+#[test]
+fn text_part_comparisons_handle_empty_and_longer_needles_and_multibyte_text() {
+    assert!(compare_text("abc", &TextOp::Contains("")));
+    assert!(compare_text("", &TextOp::Contains("")));
+    assert!(!compare_text("ab", &TextOp::Contains("abc")));
+    assert!(!compare_text("ab", &TextOp::StartsWith("abc")));
+    assert!(!compare_text("ab", &TextOp::EndsWith("abc")));
+    assert!(compare_text("Größe", &TextOp::Contains("öß")));
+    assert!(compare_text("Größe", &TextOp::EndsWith("e")));
+}
