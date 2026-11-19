@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Umgesetzt (Sessions A–C) auf dem Branch `claude/great-noether-ahzzqd`, nicht gemergt; wartet auf Bestätigung.
-- Next step: Owner bestätigt, dass ohne Löschung abgeschlossen wird; dann Completed und Merge in `main`.
+- Goal/Status: Abgeschlossen; vom Owner bestätigt, in `main` gemergt.
+- Next step: Keiner.
 - Open:
   - Keine.
 - Decided:
@@ -16,7 +16,7 @@
   - Die beiden namensgleichen Testpaare sind keine Duplikate; Tests auf verschiedenen Ebenen bleiben (2026-11-19)
 - References: Spec `TASK-012_spec.md`; `tests/README.md`; `tests/helpers/fake_host.rs`
 
-State confirmed after entry 2026-11-19 — Prüfung der namensgleichen Testpaare (f21e52ba64ea)
+State confirmed after entry 2026-11-19 — Abschluss (d48625b9122c)
 
 
 ## 2026-09-23 — Ausgangslage
@@ -292,6 +292,22 @@ Ohne Gegenstück in den übrigen Modulen: `run::comparators::*` (11),
   Modulen ist eindeutig über den Modulpfad. Open von 2026-11-19
   (Duplikate) erledigt. Bestätigung des Owners für den Abschluss ohne
   Fix-Session steht aus.
+
+### Open
+
+- Keine.
+
+## 2026-11-19 — Abschluss
+
+### Discussed
+
+- Owner zum Ergebnis der Duplikatprüfung: „ja, completed und mergen“.
+
+### Decided
+
+- TASK-012 `Completed`, archiviert; Branch `claude/great-noether-ahzzqd`
+  wird in `main` gemergt. Keine Release: nur Tests, Test-Konfiguration in
+  `Cargo.toml` und Dokumentation (SemVer-Stufe „none“).
 
 ### Open
 

@@ -8,6 +8,36 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
 
 ## Work items
 
+- `TASK-012` **Inline-Tests im VariantFilter nach tests/ verschieben**
+  - Uid: e4bf0fd7-9a0e-4ad1-b597-a8fa50176680.
+  - Type: Task.
+  - Parent: None.
+  - Status: Completed.
+  - Created: 2026-09-23.
+  - Area: VariantFilter.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: Alle Tests des VariantFilter-Plugins liegen in der Struktur von
+    `tests/README.md` (`tests/implementation/unit/`,
+    `tests/implementation/integration/`, `tests/functional/`, gemeinsame
+    Helfer in `tests/helpers/`), sodass sie an einem Ort auffindbar und
+    ausführbar sind; Tests prüfen öffentliche Verträge statt Interna.
+  - Completion criteria: `src/` enthält kein `#[cfg(test)]` mehr, abgesichert
+    durch einen Test in `tests/implementation/unit/architecture_rules.rs`;
+    alle 62 Inline-Tests (`Domain/Moi.rs` 29, `Application/filter_settings.rs`
+    15, `Domain/Derived.rs` 5, `Application/cache.rs` 4,
+    `Application/filtered_cache.rs` 4, `lib.rs` 3, `Api/mod.rs` 1,
+    `Adapters/Reading/Molgen.rs` 1) sind verschoben, auf die öffentliche
+    Schnittstelle umgeschrieben oder begründet entfernt; die alten Testdateien
+    direkt in `tests/` und in `tests/filter/` sind in die neue Struktur
+    umgezogen; eine Zuordnungsliste alt → neu steht in den Notizen;
+    `tests/README.md` beschreibt den neuen Stand; `cargo test` besteht.
+  - Summary: Aufräumarbeit: Inline-Tests aus den Quelldateien und die alten
+    Testdateien in die einheitliche Teststruktur bringen und dabei möglichst
+    über öffentliche Verträge testen.
+  - Resolution: Vom Projektinhaber am 2026-11-19 bestätigt; die namensgleichen
+    Testpaare sind keine Duplikate und bleiben, Merge in `main` freigegeben.
+
 - `STORY-001` **SNV-Rohdaten benutzerbezogen laden und cachen**
   - Uid: 8d05df13-9f35-4d63-bf5d-199dc979e95f.
   - Type: Story.
