@@ -72,34 +72,6 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Noch nicht begonnen; im aktuellen Code gibt es noch keinerlei
     Fusionsbezug, auch keinen reservierten Platz.
 
-- `STORY-002` **Gecachte SNVs filtern und tabellarisch bereitstellen**
-  - Uid: 99b30a6b-489f-4ab3-9567-9431b69efa44.
-  - Type: Story.
-  - Parent: `EPIC-001`.
-  - Required for parent: Yes.
-  - Status: In progress.
-  - Created: 2026-07-27.
-  - Area: VariantFilter / UserApi.
-  - Priority: Important.
-  - Dependencies: `STORY-001`.
-  - Goal: Ein API-Nutzer kann seinen aktuellen SNV-Cache mit dem typisierten
-    `FilterSettings`-Vertrag im Backend auswerten und die verbleibenden
-    Varianten vollständig abrufen.
-  - Completion criteria: Der REST-Vertrag verwendet `FilterSettings` statt
-    eines allgemeinen AND/OR-Filterbaums; feste Simple Filter, Complex
-    Filter und Custom Filter sind typisiert und validiert; ausschließlich
-    der Cache des aktuellen Benutzers wird verwendet; Filterergebnisse
-    ersetzen nur den aktuellen Filterergebnis-Cache; jede Prüfung
-    entscheidet nur über Behalten oder Verwerfen einer Variante; ein
-    akzeptiertes COMP_HET-Paar behält beide Varianten; die Antwort behält
-    die ungefilterte Variantenform bei und enthält nur die verbleibenden
-    Varianten als vollständige Liste; zusätzlich sind die Ergebnisse
-    paginiert abrufbar.
-  - Summary: Der geladene SNV-Cache eines Nutzers kann über `POST
-    /filterSnvData` mit kombinierbaren Filtern (einfache Feldvergleiche,
-    MOI-Logik, freie Spaltenfilter) ausgewertet werden; das Ergebnis liegt
-    kurzlebig in einem eigenen Filter-Cache.
-
 - `EPIC-002` **CNVs laden und filtern**
   - Uid: caf37fc6-0eda-4014-946a-07fd3793dfce.
   - Type: Epic.
@@ -123,7 +95,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Uid: d6c2cb85-bd15-47b1-a88f-26d0ffc88525.
   - Type: Story.
   - Parent: `EPIC-001`.
-  - Required for parent: No.
+  - Required for parent: Yes.
   - Status: Open.
   - Created: 2026-07-27.
   - Area: VariantFilter / Caller.
@@ -168,7 +140,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Uid: e4f8a1a1-7e20-4ecc-8bcb-1e2fc06b6a2a.
   - Type: Story.
   - Parent: `EPIC-001`.
-  - Required for parent: No.
+  - Required for parent: Yes.
   - Status: Open.
   - Created: 2026-07-27.
   - Area: VariantFilter / Genetik.

@@ -1039,3 +1039,32 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     or nobody used are removed, and so is the stopgap endpoint
     `GET /getSnvCache` with its dead dependents.
   - Resolution: Vom Projektinhaber am 2026-11-19 bestätigt. `GET /getSnvCache` und die Reste des früheren Ergebnispfads sind entfernt.
+
+- `STORY-002` **Gecachte SNVs filtern und tabellarisch bereitstellen**
+  - Uid: 99b30a6b-489f-4ab3-9567-9431b69efa44.
+  - Type: Story.
+  - Parent: `EPIC-001`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-07-27.
+  - Area: VariantFilter / UserApi.
+  - Priority: Important.
+  - Dependencies: `STORY-001`.
+  - Goal: Ein API-Nutzer kann seinen aktuellen SNV-Cache mit dem typisierten
+    `FilterSettings`-Vertrag im Backend auswerten und die verbleibenden
+    Varianten vollständig abrufen.
+  - Completion criteria: Der REST-Vertrag verwendet `FilterSettings` statt
+    eines allgemeinen AND/OR-Filterbaums; feste Simple Filter, Complex
+    Filter und Custom Filter sind typisiert und validiert; ausschließlich
+    der Cache des aktuellen Benutzers wird verwendet; Filterergebnisse
+    ersetzen nur den aktuellen Filterergebnis-Cache; jede Prüfung
+    entscheidet nur über Behalten oder Verwerfen einer Variante; ein
+    akzeptiertes COMP_HET-Paar behält beide Varianten; die Antwort behält
+    die ungefilterte Variantenform bei und enthält nur die verbleibenden
+    Varianten als vollständige Liste; zusätzlich sind die Ergebnisse
+    paginiert abrufbar.
+  - Summary: Der geladene SNV-Cache eines Nutzers kann über `POST
+    /filterSnvData` mit kombinierbaren Filtern (einfache Feldvergleiche,
+    MOI-Logik, freie Spaltenfilter) ausgewertet werden; das Ergebnis liegt
+    kurzlebig in einem eigenen Filter-Cache.
+  - Resolution: Vom Projektinhaber am 2026-11-19 bestätigt. Alle Pflicht-Kinder sind abgeschlossen; `POST /filterSnvData` und `GET /getSnvTable` decken Filterung und paginierten Abruf ab.
