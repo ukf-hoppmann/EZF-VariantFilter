@@ -15,7 +15,7 @@
   - Testzahl als Maßstab: Baseline 382 bestanden, 5 ignoriert; Ziel ebenfalls 382 (−1 Duplikat, +1 Architekturtest) (2026-11-19)
 - References: Spec `TASK-012_spec.md`; `tests/README.md`; `tests/helpers/fake_host.rs`
 
-State confirmed after entry 2026-11-19 — Session B (05c7e46702ee)
+State confirmed after entry 2026-11-19 — Session B (336ced5e6b5b)
 
 
 ## 2026-09-23 — Ausgangslage
@@ -140,12 +140,13 @@ Gemessen: `cargo test` 382 bestanden, 5 ignoriert; Unittests aus
 
 ### Decided
 
-§3 (`Api/mod.rs`) nicht umgesetzt: `LoadRequest` ist privat, der Test
-bleibt vorerst inline (lib-Unittests 13 statt 12).
-
-### Open
-
-- `LoadRequest` für den Manifest-Test: Test auf `Domain::SnvLoad::LoadSnvDataRequest` umstellen oder Typ öffentlich machen?
+- §3: `src/Api/mod.rs` inline `manifest_exports_only_the_public_snv_routes` →
+  `tests/implementation/integration/plugin_lifecycle.rs` (`plugin_lifecycle`, 1 Test),
+  Manifest über `CreatePlugin().manifest()`. `LoadRequest` ist privat und
+  `LoadSnvDataRequest` verlangt zusätzlich `session_key`/`user_id`, passt also
+  nicht zum Beispiel-JSON; der Test nutzt eine lokale Struct mit nur
+  `patient_ids` (Owner: auf `LoadSnvDataRequest` umstellen, so gelöst).
+- Gemessen nach §3: 382 bestanden, 5 ignoriert; lib-Unittests 13 → 12.
 
 ## 2026-11-19 — Session B
 
@@ -169,6 +170,7 @@ bleibt vorerst inline (lib-Unittests 13 statt 12).
 
 ### Decided
 
+- Merge mit Remote: Der Remote-Stand enthielt bereits eine Fassung von §3 (Commit c980d24, lokale Struct statt `LoadRequest`, 1 Test). Ersetzt durch die Fassung dieser Session (Owner-Entscheidung im Auftrag: Beispiel als `serde_json::Value`, plus Test gegen den Load-Endpoint); der Test `manifest_exports_only_the_public_snv_routes` behält Namen und Aussagen. Die §3-Beschreibung im Eintrag Session A ist damit überholt.
 - `LoadRequest` bleibt privat (Owner-Regel: öffentliche Verträge, keine Sichtbarkeit nur für Tests). Das Open aus Session A (LoadRequest) ist damit erledigt: Das Lade-Beispiel wird als `serde_json::Value` auf `patient_ids` (2 Einträge) geprüft und zusätzlich als Body an `/loadSnvData` geschickt; abgelehnt werden darf es nicht mit 400 `invalid_snv_request`.
 - §3 und §5 liegen in einem Commit (dieselbe Datei `plugin_lifecycle.rs`); Zwischenstand 383 wurde gemessen, Endstand nach §4 382.
 
