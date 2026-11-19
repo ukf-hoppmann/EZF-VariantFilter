@@ -128,3 +128,11 @@ path = "tests/implementation/unit/table_request.rs"
 [[test]]
 name = "filter_endpoint_response"
 path = "tests/implementation/integration/filter_endpoint_response.rs"
+
+[[test]]
+name = "moi"
+path = "tests/implementation/unit/moi.rs"
+
+[[test]]
+name = "derived"
+path = "tests/implementation/unit/derived.rs"
