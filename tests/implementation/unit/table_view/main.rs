@@ -1,7 +1,7 @@
 //! Unit tests of the table view (`Application/table_view`, `TASK-010`): the table query, the
 //! column access with its sort keys, and the build of the ordered id list.
 #[allow(dead_code)]
-#[path = "../../../filter/common.rs"]
+#[path = "../../../helpers/filter_fixtures.rs"]
 mod common;
 
 #[path = "../../../helpers/trim_oracle.rs"]

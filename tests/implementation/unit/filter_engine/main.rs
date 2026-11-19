@@ -1,6 +1,6 @@
 //! Unit tests of the filter engine structure (`Application/filter_engine`): the filter traits,
 //! the stage runner, the factory, the tuning, and the individual filters.
-#[path = "../../../filter/common.rs"]
+#[path = "../../../helpers/filter_fixtures.rs"]
 mod common;
 
 #[path = "../../../helpers/annotation_oracle.rs"]
@@ -24,6 +24,7 @@ mod moi;
 mod parents;
 mod pipeline;
 mod projection;
+mod run;
 mod response;
 mod runner;
 mod tuning;

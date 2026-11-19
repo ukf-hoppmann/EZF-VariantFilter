@@ -2,7 +2,7 @@
 //! with the table query of the UI (`TASK-010`). Only the host's database function is replaced.
 
 #[allow(dead_code)]
-#[path = "../../filter/common.rs"]
+#[path = "../../helpers/filter_fixtures.rs"]
 mod common;
 #[allow(dead_code)]
 #[path = "../../functional/filters/family_dataset.rs"]

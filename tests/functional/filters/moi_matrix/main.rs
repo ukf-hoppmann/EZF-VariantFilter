@@ -8,7 +8,7 @@
 //!     [--topology index|duo-father|duo-mother|trio|all] [--out report.md | --stdout]
 
 #[allow(dead_code)]
-#[path = "../../../filter/common.rs"]
+#[path = "../../../helpers/filter_fixtures.rs"]
 mod common;
 mod genotypes;
 mod oracle;

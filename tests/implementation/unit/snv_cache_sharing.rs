@@ -1,6 +1,6 @@
 //! The SNV cache hands out its dataset by shared reference (R-CACHE-2): a read copies no data, a
 //! running reader keeps its data when a newer load is published, and no lock is held by a reader.
-#[path = "../../filter/common.rs"]
+#[path = "../../helpers/filter_fixtures.rs"]
 #[allow(dead_code)]
 mod common;
 
