@@ -15,7 +15,7 @@
   - Testzahl als Maßstab: Baseline 382 bestanden, 5 ignoriert; Ziel ebenfalls 382 (−1 Duplikat, +1 Architekturtest) (2026-11-19)
 - References: Spec `TASK-012_spec.md`; `tests/README.md`; `tests/helpers/fake_host.rs`
 
-State confirmed after entry 2026-11-19 — Session B (336ced5e6b5b)
+State confirmed after entry 2026-11-19 — Session C (5f167fe978d5)
 
 
 ## 2026-09-23 — Ausgangslage
