@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Filter engine rebuilt as a list of filters, settings file, projection, shared dataset reference, and filtered result as occurrence ids: all five tasks confirmed by the owner on 2026-11-17. Open follow-ups: `TASK-022`, `TASK-021`, `TASK-023`, `TASK-024`, and the paginated API `TASK-010`. (2026-11-17)
-- Next step: `TASK-022` (builds the annotation index and the distinct annotation names inside the cache entry); then the paginated API. (2026-11-17)
+- Goal/Status: All required children are closed; the story is confirmed by the owner and archived (2026-11-19).
+- Next step: None.
 - Open:
   - Genes, order of rows, and which derived facts the UI wants per survivor (for example the MOI outcome); decided in the plan of `TASK-029` (2026-11-17)
   - Genlisten comparison and storage form of gene names from 2026-07-27 stays open (2026-07-27)
@@ -14,7 +14,8 @@
   - All active filters are combined with AND; MOI, SNV matching, and the stringent gate as decided on 2026-07-27 (2026-07-27)
 - References: TASK-025, TASK-026, TASK-027, TASK-028, TASK-029, TASK-022, TASK-010; docs/development/architecture.md (R-CACHE-1..4)
 
-State confirmed after entry 2026-11-17 — Owner confirmation of the engine and cache tasks (1860b2067729)
+State confirmed after entry 2026-11-19 — Story completed (157bb83a1cc5)
+
 
 ## 2026-07-27 — Filtersemantik
 
@@ -95,3 +96,14 @@ Keine neuen.
 ### Open
 
 - The validation scan over all annotations (own task or part of `TASK-022`).
+
+## 2026-11-19 — Story completed
+
+### Discussed
+All required children are `Completed` (`TASK-024` was rejected). The completion criteria are met: the typed `FilterSettings` contract, the filters, the current user's cache only, the filtered-result cache, the full response of surviving variants (`POST /filterSnvData`), and the paginated retrieval (`GET /getSnvTable`, `TASK-010`). The last child was `TASK-031` (removal of `GET /getSnvCache`).
+
+### Decided
+The owner confirmed the story on 2026-11-19; it moves to the archive. Not checked with the real database or the UI (only automated tests and a benchmark). The gene list comparison from 2026-07-27 was not part of the closed work and is not tracked here any more.
+
+### Open
+None.
