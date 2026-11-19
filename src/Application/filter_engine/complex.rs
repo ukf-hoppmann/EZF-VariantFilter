@@ -29,6 +29,9 @@ struct PairCandidate<'a> {
     occurrence_id: Uuid,
     key: SnvClass,
     zygosity: ZygosityCall,
+    /// The family evidence of a heterozygous candidate, looked up once here and not per pair;
+    /// `None` for every other candidate, which never forms a pair.
+    evidence: Option<FamilyEvidence>,
     genes: Vec<&'a str>,
 }
 
@@ -160,14 +163,21 @@ impl SetFilter for CompHetFilter {
     fn apply<'a>(&self, ctx: &FilterContext<'a>, mut set: Vec<Candidate<'a>>) -> Vec<Candidate<'a>> {
         let candidates: Vec<PairCandidate<'a>> = set
             .iter()
-            .map(|candidate| PairCandidate {
-                occurrence_id: candidate.occurrence_id,
-                key: candidate.key(),
-                zygosity: zygosity_call_of(candidate),
-                genes: candidate.genes().collect(),
+            .map(|candidate| {
+                let key = candidate.key();
+                let zygosity = zygosity_call_of(candidate);
+                PairCandidate {
+                    occurrence_id: candidate.occurrence_id,
+                    key,
+                    zygosity,
+                    evidence: (zygosity == ZygosityCall::Het).then(||
+                        self.evidence_of(ctx, key, zygosity)
+                    ),
+                    genes: candidate.genes().collect(),
+                }
             })
             .collect();
-        let kept = self.matching_occurrences(ctx, &candidates);
+        let kept = self.matching_occurrences(&candidates);
         set.retain(|candidate| kept.contains(&candidate.occurrence_id));
         set
     }
@@ -176,11 +186,7 @@ impl SetFilter for CompHetFilter {
 impl CompHetFilter {
     /// Pairs of distinct heterozygous candidates within the same gene; both occurrences of a
     /// matching pair are kept.
-    fn matching_occurrences(
-        &self,
-        ctx: &FilterContext<'_>,
-        candidates: &[PairCandidate<'_>]
-    ) -> BTreeSet<Uuid> {
+    fn matching_occurrences(&self, candidates: &[PairCandidate<'_>]) -> BTreeSet<Uuid> {
         let mut by_gene: HashMap<String, Vec<usize>> = HashMap::new();
         for (index, candidate) in candidates.iter().enumerate() {
             if candidate.zygosity != ZygosityCall::Het {
@@ -203,7 +209,10 @@ impl CompHetFilter {
                     if a.key == b.key {
                         continue;
                     }
-                    let outcome = self.pair_outcome(ctx, a.key, b.key);
+                    let (Some(evidence_a), Some(evidence_b)) = (&a.evidence, &b.evidence) else {
+                        continue;
+                    };
+                    let outcome = Moi::comp_het_pair_outcome(evidence_a, evidence_b, &self.options);
                     if Moi::apply_gene_moi_gate(outcome, gene, self.stringent).is_some() {
                         kept.insert(a.occurrence_id);
                         kept.insert(b.occurrence_id);
@@ -214,33 +223,17 @@ impl CompHetFilter {
         kept
     }
 
-    fn pair_outcome(
+    /// The evidence of one candidate: its own zygosity and that of each selected parent.
+    fn evidence_of(
         &self,
         ctx: &FilterContext<'_>,
-        a: SnvClass,
-        b: SnvClass
-    ) -> Option<Moi::MoiOutcome> {
-        match (self.father, self.mother) {
-            (None, None) => Some(Moi::comp_het_index_only_outcome()),
-            (Some(parent_id), None) | (None, Some(parent_id)) =>
-                Moi::comp_het_duo_outcome(
-                    ctx.parent_zygosity(parent_id, a),
-                    ctx.parent_zygosity(parent_id, b),
-                    &self.options
-                ),
-            (Some(father_id), Some(mother_id)) => {
-                let component_a = (
-                    ctx.parent_zygosity(father_id, a),
-                    ctx.parent_zygosity(mother_id, a),
-                );
-                let component_b = (
-                    ctx.parent_zygosity(father_id, b),
-                    ctx.parent_zygosity(mother_id, b),
-                );
-                Moi::comp_het_trio_outcome(component_a, component_b, &self.options).filter(|_| {
-                    Moi::comp_het_disease_known_satisfied(component_a, component_b, &self.options)
-                })
-            }
+        key: SnvClass,
+        index: ZygosityCall
+    ) -> FamilyEvidence {
+        FamilyEvidence {
+            index,
+            father: self.father.map(|parent_id| ctx.parent_zygosity(parent_id, key)),
+            mother: self.mother.map(|parent_id| ctx.parent_zygosity(parent_id, key)),
         }
     }
 }

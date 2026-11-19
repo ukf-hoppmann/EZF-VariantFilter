@@ -79,7 +79,9 @@ dann darf die Known-Regel es nicht verwerfen.
 ## Randbedingungen
 
 - Das Verhalten von Index-only, Trio, DOM und REC darf sich nicht ändern. Die
-  vorhandenen Tests (`src/Domain/Moi.rs`, `tests/implementation/unit/filter_engine`,
+  Signatur von `comp_het_disease_known_satisfied` ändert sich (sie bekommt
+  `FamilyEvidence`); nur die Aufrufe der zwei Bestandstests dazu werden
+  angepasst, Eingaben und Erwartungen bleiben. Die übrigen vorhandenen Tests (`src/Domain/Moi.rs`, `tests/implementation/unit/filter_engine`,
   `tests/filter`) bleiben unverändert grün; ein Test, der angepasst werden
   müsste, zeigt einen Fehler im Umbau an und wird nicht „repariert“.
 - Schichten und Regeln: `Domain` kennt weder Kontext noch Vertragstypen

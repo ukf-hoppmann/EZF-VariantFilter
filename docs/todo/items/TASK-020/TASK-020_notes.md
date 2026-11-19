@@ -2,17 +2,18 @@
 
 ## State
 
-- Goal/Status: Fehler gefunden, Vertrag gilt; Lösung entworfen und Spec geschrieben, Umsetzung noch nicht begonnen (2026-11-19).
-- Next step: Plan aus der Spec vorstellen, nach Freigabe umsetzen: erst Test für den Duo-Fehler, dann gemeinsame Vererbungsprüfung (2026-11-19).
+- Goal/Status: Umgesetzt und geprüft: Duo-Fehler behoben, gemeinsame Known-Regel für Duo und Trio, Vererbung pro Variante einmal ermittelt; wartet auf Bestätigung (2026-11-19).
+- Next step: Bestätigung durch den Projektinhaber (2026-11-19).
 - Open: None
 - Decided:
   - Der Vertrag (`filter-contract.md`) gilt, die Engine wird angepasst (2026-11-17).
   - Fix und Performance-Umbau in einer Änderung, kein eigener Task (2026-11-19).
-  - Vererbung jeder Variante wird pro Gen einmal ermittelt, die Paarprüfung vergleicht nur Ergebnisse; Paarstruktur und Gen-Gruppierung bleiben (2026-11-19).
-  - Eine gemeinsame Known-Regel für Duo und Trio ersetzt `father_only`/`mother_only` (2026-11-19).
-- References: Spec TASK-020_spec.md; `docs/test/filter_test/2026-11-17_moi_matrix.md`; `src/Domain/Moi.rs`; `src/Application/filter_engine/complex.rs`; `docs/development/interfaces/filter-contract.md`; `STORY-002`
+  - Vererbung jeder Variante wird einmal ermittelt, die Paarprüfung vergleicht nur Ergebnisse; Paarstruktur und Gen-Gruppierung bleiben (2026-11-19).
+  - Eine gemeinsame Known-Regel für Duo und Trio; Flag eines nicht vorhandenen Elternteils wird weiter nicht ausgewertet (2026-11-19).
+  - Signatur von `comp_het_disease_known_satisfied` geändert (arbeitet auf `FamilyEvidence`); zwei Bestandstests in `Moi.rs` nur mechanisch angepasst, gleiche Eingaben und Erwartungen (2026-11-19).
+- References: Spec TASK-020_spec.md; `docs/test/filter_test/2026-11-19_moi_matrix.md`; `src/Domain/Moi.rs`; `src/Application/filter_engine/complex.rs`; `docs/development/interfaces/filter-contract.md`; `STORY-002`
 
-State confirmed after entry 2026-11-19 — Lösungsweg und Umfang (38b35cfed292)
+State confirmed after entry 2026-11-19 — Umsetzung (74763c715b02)
 
 ## 2026-11-17 — Fund aus der MOI-Matrix
 
@@ -47,6 +48,24 @@ State confirmed after entry 2026-11-19 — Lösungsweg und Umfang (38b35cfed292)
 - Option B (Projektinhaber, 2026-11-19), mit Vorab-Bewertung pro Variante in derselben Änderung statt in einem eigenen Task.
 - Die paarweise Struktur und die Gen-Gruppierung bleiben, weil sie getestet sind; ergebnisgleiche Umstellung, gesichert durch vorhandene Tests und `moi_matrix`.
 - Completion criteria entsprechend erweitert (Kriterien 3 bis 5, Docs in 7).
+
+### Open
+
+- None
+
+## 2026-11-19 — Umsetzung
+
+### Discussed
+
+- Test zuerst: fünf Duo-Tests in `tests/implementation/unit/filter_engine/moi.rs` (Vater und Mutter, Elternteil trägt nichts / eine / beide / `unk`, mit und ohne Flag). Vorher schlug genau der Fehlerfall fehl.
+- `Domain/Moi.rs`: neue `comp_het_pair_outcome` (Index-only, Duo, Trio) und eine Known-Regel auf `FamilyEvidence`; `father_only`/`mother_only` ersetzt durch `supplied_by_father`/`supplied_by_mother`. Im Trio muss der andere Elternteil weiter Wildtyp sein, im Duo gibt es keinen anderen.
+- `complex.rs`: die Zygosität der Eltern wird je Het-Kandidat einmal ermittelt (`evidence_of`), die Paarschleife vergleicht nur noch. `pair_outcome` entfiel.
+- Ergebnis: `cargo test` komplett grün, `moi_matrix` 0 Abweichungen (vorher 2, nur diese zwei Zellen haben sich geändert). Vertrag: nur die Duo-Zeile der COMP_HET-Tabelle präzisiert.
+- Nicht gemessen: die Leistungswirkung (kein Benchmark gelaufen).
+
+### Decided
+
+- Signaturänderung der Known-Funktion ist nötig, weil sie auch das Duo bedienen muss; die zwei betroffenen Bestandstests wurden nur im Aufruf angepasst.
 
 ### Open
 

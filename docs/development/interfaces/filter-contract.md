@@ -307,7 +307,7 @@ father and mother. A row marked `de novo` is accepted only when
 | `DOM` | matching SNV is HET | `P=WT` | de novo |
 | `REC` | matching SNV is HOM | `P=HET` or `P=HOM` | parental contribution |
 | `REC` | matching SNV is HOM | `P=WT` | de novo contribution |
-| `COMP_HET` | two different HET SNVs in one gene | each component is HET or WT in `P` | inherited, de-novo, or mixed per component |
+| `COMP_HET` | two different HET SNVs in one gene | each component is HET or WT in `P`; with the known-disease flag of `P`, `P` carries at least one of the two | inherited, de-novo, or mixed per component |
 
 For Trio, the same component classification is made against each parent:
 
