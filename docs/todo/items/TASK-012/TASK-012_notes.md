@@ -1,5 +1,20 @@
 # TASK-012 – Notes: Inline-Tests im VariantFilter nach tests/ verschieben
 
+## State
+
+- Goal/Status: Bestandsaufnahme erledigt, Umfang und Completion criteria neu gefasst; Umsetzung noch nicht begonnen.
+- Next step: Entscheidung zum Molgen-Test treffen, dann Umsetzungsplan vorlegen.
+- Open:
+  - Molgen-Test: über Fake-Host ersetzen oder ersatzlos löschen (2026-11-19)
+- Decided:
+  - Inline-Tests über öffentliche Verträge testen; nichts bleibt inline (2026-11-19)
+  - Completion criteria auf 62 Tests in 8 Dateien und die Struktur aus `tests/README.md` angepasst (2026-11-19)
+  - Die alten Testdateien in `tests/` und `tests/filter/` ziehen in diesem Task mit um (2026-11-19)
+  - Tests mit `plugin.on_load()` teilen kein Binary (2026-09-23)
+- References: `tests/README.md`; `tests/helpers/fake_host.rs`
+
+State confirmed after entry 2026-11-19 — Bestandsaufnahme und Vorgehen (630b70025238)
+
 ## 2026-09-23 — Ausgangslage
 
 ### Discussed
@@ -32,3 +47,50 @@ gegen den aktuellen Code verifiziert und stimmen exakt.
 
 ### Open
 Keine neuen.
+
+## 2026-11-19 — Bestandsaufnahme und Vorgehen
+
+### Discussed
+
+- Der Task war veraltet: Das Repo ist das Plugin selbst (kein
+  `Plugins/VariantFilter/`), Dateinamen `Moi.rs`/`Derived.rs`, und statt 52
+  Tests in 5 Dateien sind es 62 in 8 (`Moi.rs` 29, `filter_settings.rs` 15,
+  `Derived.rs` 5, `cache.rs` 4, `filtered_cache.rs` 4, `lib.rs` 3,
+  `Api/mod.rs` 1, `Molgen.rs` 1). Das Muster `tests/filter/` ist inzwischen
+  die alte Struktur; maßgeblich ist `tests/README.md`.
+- Einordnung pro Datei:
+  - Nur verschieben (Funktionen sind `pub`): `Moi.rs`, `Derived.rs`,
+    `filter_settings.rs`. MOI-Tests bleiben auf Funktionsebene, weil die
+    Funktionen die Domänenregeln selbst sind; über die Engine wird MOI schon
+    in `filter_engine/moi.rs` und `moi_matrix` getestet.
+  - Kleine Anpassung: `cache.rs`, `filtered_cache.rs` vergleichen mit
+    privaten Error-Konstruktoren; stattdessen `matches!` auf die Fehlerart.
+    `entry_larger_than_memory_budget_is_rejected` dupliziert
+    `tests/filtered_cache.rs::an_entry_larger_than_the_budget_is_reported_as_capacity`.
+    TTL-Tests mit `sleep` von 5–20 ms können flackern (nur Hinweis).
+  - Umschreiben: `lib.rs` greift auf private Cache-Felder zu; neu über
+    `IPlugin` und `tests/helpers/fake_host.rs` (Laden, Session schließen,
+    Klon, Entladen; Wirkung über „nicht geladen“ beim Filtern). Felder
+    öffentlich machen oder Test-Accessoren: abgelehnt, weil die API nur für
+    Tests wachsen würde.
+  - `Api/mod.rs`: `manifest()` ist `pub(crate)`, aber über
+    `IPlugin::manifest()` erreichbar; verschieben.
+  - `Molgen.rs`: Der Test baut den `QueryRequest` selbst und prüft seine
+    eigenen Werte, ruft den Adapter nicht auf und schützt damit nichts.
+    Der Fake-Host ignoriert den eingehenden Request; dass das Plugin nur die
+    Spalte `payload` und genau einen Parameter (JSON-Liste der Patienten-IDs)
+    anfragt, ist heute ungetestet.
+- Zusätzlich: Architekturtest „kein `#[cfg(test)]` in `src/`“; Hinweis auf
+  TASK-012 in `tests/README.md` entfernen.
+
+### Decided
+
+- Completion criteria wie vorgeschlagen angepasst (Owner: ja).
+- Die alten Testdateien direkt in `tests/` und in `tests/filter/` ziehen in
+  diesem Task mit um (Owner: „wenn es geht gerne direkt hier mitmachen“).
+  Open von 2026-09-23 (Tests privater Funktionen) erledigt: alle über die
+  öffentliche Schnittstelle, nichts bleibt inline.
+
+### Open
+
+- Molgen-Test: über Fake-Host ersetzen oder ersatzlos löschen.

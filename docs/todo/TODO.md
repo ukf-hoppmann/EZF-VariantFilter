@@ -122,19 +122,24 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Area: VariantFilter.
   - Priority: Important.
   - Dependencies: None.
-  - Goal: Alle Tests des VariantFilter-Plugins liegen unter
-    `Plugins/VariantFilter/tests/`, sodass sie an einem Ort auffindbar und
-    ausführbar sind.
-  - Completion criteria: Die Inline-Testmodule in `src/Domain/moi.rs` (27),
-    `src/Application/filter_settings.rs` (15), `src/Domain/derived.rs` (5),
-    `src/Application/filtered_cache.rs` (4) und `src/Api/mod.rs` (1) sind
-    nach `tests/` verschoben; bei Tests privater Funktionen ist
-    dokumentiert, ob sie nun über die öffentliche Schnittstelle getestet
-    werden oder bewusst inline bleiben; Testanzahl und -namen stimmen
-    vorher/nachher überein; `cargo test -p VariantFilter` besteht.
-  - Summary: Aufräumarbeit, damit alle Tests dem bereits etablierten Muster
-    in `tests/filter/` folgen, statt teils inline in den Quelldateien zu
-    liegen.
+  - Goal: Alle Tests des VariantFilter-Plugins liegen in der Struktur von
+    `tests/README.md` (`tests/implementation/unit/`,
+    `tests/implementation/integration/`, `tests/functional/`, gemeinsame
+    Helfer in `tests/helpers/`), sodass sie an einem Ort auffindbar und
+    ausführbar sind; Tests prüfen öffentliche Verträge statt Interna.
+  - Completion criteria: `src/` enthält kein `#[cfg(test)]` mehr, abgesichert
+    durch einen Test in `tests/implementation/unit/architecture_rules.rs`;
+    alle 62 Inline-Tests (`Domain/Moi.rs` 29, `Application/filter_settings.rs`
+    15, `Domain/Derived.rs` 5, `Application/cache.rs` 4,
+    `Application/filtered_cache.rs` 4, `lib.rs` 3, `Api/mod.rs` 1,
+    `Adapters/Reading/Molgen.rs` 1) sind verschoben, auf die öffentliche
+    Schnittstelle umgeschrieben oder begründet entfernt; die alten Testdateien
+    direkt in `tests/` und in `tests/filter/` sind in die neue Struktur
+    umgezogen; eine Zuordnungsliste alt → neu steht in den Notizen;
+    `tests/README.md` beschreibt den neuen Stand; `cargo test` besteht.
+  - Summary: Aufräumarbeit: Inline-Tests aus den Quelldateien und die alten
+    Testdateien in die einheitliche Teststruktur bringen und dabei möglichst
+    über öffentliche Verträge testen.
 
 - `STORY-003` **Stringente Gen-MOI-Prüfung vervollständigen**
   - Uid: e4f8a1a1-7e20-4ecc-8bcb-1e2fc06b6a2a.
