@@ -136,3 +136,7 @@ path = "tests/implementation/unit/moi.rs"
 [[test]]
 name = "derived"
 path = "tests/implementation/unit/derived.rs"
+
+[[test]]
+name = "filter_settings"
+path = "tests/implementation/unit/filter_settings.rs"
