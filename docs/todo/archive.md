@@ -966,3 +966,45 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     aus dem Filterergebnis und dem Tabellenfilter entsteht. COMP_HET-Paare
     unter dem Tabellenfilter regelt `TASK-035`.
   - Resolution: Confirmed by the project owner on 2026-11-19.
+
+- `TASK-020` **COMP_HET im Duo: Known-Disease-Flag des Elternteils auswerten**
+  - Uid: 36e3a233-930c-46e9-98f0-c7bb15e42d2a.
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-11-17.
+  - Area: VariantFilter / Genetik.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: Die COMP_HET-Auswertung im Duo beachtet `paternal_disease_known`
+    bzw. `maternal_disease_known` des gewählten Elternteils so, wie es der
+    Filtervertrag verlangt: Ein Elternteil mit bekannter Erkrankung muss
+    mindestens eine der beiden Komponenten liefern.
+  - Completion criteria: 1. Im Duo (Vater oder Mutter) mit gesetztem Known-Flag dieses Elternteils
+       wird ein COMP_HET-Paar verworfen, wenn der Elternteil keine der beiden
+       Varianten trägt, auch bei `check_for_denovo = true`.
+    2. Trägt der Elternteil mindestens eine Komponente, bleibt das Ergebnis
+       unverändert (Paar wird behalten, ein de-novo-Anteil nur mit
+       `check_for_denovo`).
+    3. Die Vererbung jeder Variante (Vater, Mutter, de novo, unbekannt) wird
+       pro Lauf einmal ermittelt und nicht mehr bei jedem Paar neu
+       nachgeschlagen; die Paarprüfung vergleicht nur noch diese fertigen
+       Ergebnisse.
+    4. Eine gemeinsame Regel prüft das Known-Flag für Duo und Trio und
+       ersetzt `father_only`/`mother_only`; die Ergebnisse im Trio bleiben
+       unverändert.
+    5. Index-only sowie DOM und REC ändern sich nicht; die vorhandenen Tests
+       laufen unverändert grün.
+    6. Ein Implementierungstest deckt den Duo-Fall ab (Vater und Mutter); die
+       Funktionsprüfung `cargo test --test moi_matrix` meldet danach keine
+       Abweichung mehr.
+    7. `docs/development/interfaces/filter-contract.md` bleibt unverändert
+       gültig oder wird bei Bedarf in der Duo-Zeile der COMP_HET-Tabelle
+       präzisiert; die Docs der Bausteine werden nachgeführt.
+  - Summary: Ein Filterfehler bei COMP_HET im Duo: Das Flag „Erkrankung des
+    Elternteils bekannt“ wird dort bisher ignoriert, sodass Paare behalten
+    werden, die laut Vertrag verworfen werden müssen. Der Fehler wird mit
+    einer gemeinsamen Vererbungsprüfung für Duo und Trio behoben; die
+    Vererbung wird dabei pro Variante nur einmal ermittelt.
+  - Resolution: Vom Projektinhaber am 2026-11-19 bestätigt. Fix und Umbau (gemeinsame Known-Regel, Vererbung je Variante einmal ermittelt) in einer Änderung umgesetzt und in `main` gemergt.
