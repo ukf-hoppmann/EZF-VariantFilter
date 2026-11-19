@@ -108,3 +108,33 @@ fn a_session_without_a_result_gives_none() {
     let cache = InMemoryFilteredResultCache::default();
     assert!(cache.current_for_generation("session-a", "user-a", 1).unwrap().is_none());
 }
+
+#[test]
+fn ttl_expires_idle_results() {
+    let cache = InMemoryFilteredResultCache::with_policy(CachePolicy::new(Duration::from_millis(5), 16, 1024 * 1024));
+    cache.publish(entry("session-1", "user-1")).unwrap();
+    std::thread::sleep(Duration::from_millis(15));
+    assert_eq!(cache.current("session-1", "user-1").unwrap(), None);
+}
+
+#[test]
+fn current_refreshes_idle_ttl() {
+    let cache = InMemoryFilteredResultCache::with_policy(CachePolicy::new(Duration::from_millis(20), 16, 1024 * 1024));
+    cache.publish(entry("session-1", "user-1")).unwrap();
+    std::thread::sleep(Duration::from_millis(10));
+    assert!(cache.current("session-1", "user-1").unwrap().is_some());
+    std::thread::sleep(Duration::from_millis(15));
+    assert!(cache.current("session-1", "user-1").unwrap().is_some());
+}
+
+#[test]
+fn max_sessions_evicts_the_least_recently_used_result() {
+    let cache = InMemoryFilteredResultCache::with_policy(CachePolicy::new(Duration::from_secs(60), 2, 1024 * 1024));
+    cache.publish(entry("session-a", "user")).unwrap();
+    cache.publish(entry("session-b", "user")).unwrap();
+    assert!(cache.current("session-a", "user").unwrap().is_some());
+    cache.publish(entry("session-c", "user")).unwrap();
+    assert!(cache.current("session-a", "user").unwrap().is_some());
+    assert!(cache.current("session-b", "user").unwrap().is_none());
+    assert!(cache.current("session-c", "user").unwrap().is_some());
+}

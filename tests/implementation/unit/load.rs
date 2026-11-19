@@ -1,14 +1,105 @@
+//! Loading of SNV data: the selection of analyses, the not-loaded response, and `load_snvs_with`
+//! with a test double for the data source (what is published, kept, or rejected).
 use std::sync::atomic::{ AtomicUsize, Ordering };
-use PluginContracts::{ ApiContract::{ PluginCancellation, PluginSessionContext } };
 use uuid::Uuid;
 use VariantFilter::{
     Application::{
         cache::{ InMemorySnvCache, SnvCacheStore },
-        load::{ SnvLoadSource, load_snvs_with },
+        load::{ SnvLoadSource, build_not_loaded_response, load_snvs_with, selection_warnings },
     },
     Domain::{ SnvDataset, SnvLookups, SnvRawData, VariantFilterError },
-    Domain::SnvLoad::{ LoadSnvDataRequest, SnvLoadStatus },
+    Domain::SnvLoad::{
+        AnalysisSelection,
+        LoadSnvDataRequest,
+        SnvLoadCommand,
+        SnvLoadStatus,
+        SnvLoadTicket,
+        SnvLoadWarningCode,
+    },
 };
+
+#[test]
+fn no_analysis_response_is_descriptive_and_does_not_claim_a_load() {
+    let patient_id = Uuid::from_u128(1);
+    let command = SnvLoadCommand {
+        ticket: SnvLoadTicket {
+            session_key: "session-a".into(),
+            user_id: "user-a".into(),
+            patient_ids: vec![patient_id],
+            load_id: Uuid::from_u128(100),
+            attempt: 1,
+        },
+        raw_data: None,
+        selections: vec![AnalysisSelection {
+            patient_id,
+            analysis_id: None,
+        }],
+    };
+
+    let response = build_not_loaded_response(&command);
+
+    assert_eq!(response.status, SnvLoadStatus::NotLoaded);
+    assert!(response.load_id.is_none());
+    assert!(response.generation.is_none());
+    assert_eq!(response.warnings.len(), 1);
+    assert_eq!(response.warnings[0].code, SnvLoadWarningCode::NoAnalysisFound);
+    assert!(response.warnings[0].message.contains(&patient_id.to_string()));
+    assert!(response.warnings[0].message.contains("bisherige Cache bleibt unverändert"));
+}
+
+#[test]
+fn automatic_analysis_selection_is_visible_for_every_patient() {
+    let patient_one = Uuid::from_u128(1);
+    let patient_two = Uuid::from_u128(2);
+    let analysis_one = Uuid::from_u128(11);
+    let analysis_two = Uuid::from_u128(12);
+    let command = SnvLoadCommand {
+        ticket: SnvLoadTicket {
+            session_key: "session-a".into(),
+            user_id: "user-a".into(),
+            patient_ids: vec![patient_one, patient_two],
+            load_id: Uuid::from_u128(100),
+            attempt: 1,
+        },
+        raw_data: Some(serde_json::json!({})),
+        selections: vec![
+            AnalysisSelection {
+                patient_id: patient_one,
+                analysis_id: Some(analysis_one),
+            },
+            AnalysisSelection {
+                patient_id: patient_two,
+                analysis_id: Some(analysis_two),
+            }
+        ],
+    };
+
+    let warnings = selection_warnings(&command);
+
+    assert_eq!(warnings.len(), 2);
+    assert!(
+        warnings
+            .iter()
+            .all(|warning| {
+                warning.code == SnvLoadWarningCode::TemporaryAnalysisAutoSelection &&
+                    warning.message.contains("analyses[0]")
+            })
+    );
+    assert!(
+        warnings
+            .iter()
+            .any(|warning| {
+                warning.patient_id == patient_one && warning.analysis_id == Some(analysis_one)
+            })
+    );
+    assert!(
+        warnings
+            .iter()
+            .any(|warning| {
+                warning.patient_id == patient_two && warning.analysis_id == Some(analysis_two)
+            })
+    );
+}
 
 struct Source {
     calls: AtomicUsize,
@@ -48,28 +139,6 @@ fn publish_empty_dataset(
         )
         .unwrap();
     load_id
-}
-
-#[test]
-fn manifest_uses_endpoint_local_services_without_protocol_functions() {
-    let plugin = VariantFilter::CreatePlugin();
-    let manifest = plugin.manifest();
-
-    assert!(manifest.endpoints.iter().any(|endpoint| endpoint.path == "/loadSnvData"));
-    assert!(manifest.endpoints.iter().any(|endpoint| endpoint.path == "/getSnvTable"));
-    assert!(!manifest.endpoints.iter().any(|endpoint| endpoint.path == "/getSnvCache"));
-}
-
-#[test]
-fn plugin_lifecycle_has_no_protocol_operation() {
-    let mut plugin = VariantFilter::CreatePlugin();
-    assert_eq!(plugin.name(), "VariantFilter");
-    assert!(!plugin.isLoaded());
-    assert!(plugin.on_load());
-    assert!(plugin.to_box().isLoaded());
-
-    assert!(plugin.on_unload(&PluginCancellation::uncancelled()));
-    assert!(!plugin.isLoaded());
 }
 
 #[test]
@@ -169,17 +238,6 @@ fn a_load_for_another_user_than_the_authenticated_one_is_an_owner_mismatch() {
         "unexpected error: {error:?}"
     );
     assert_eq!(source.calls.load(Ordering::SeqCst), 0);
-}
-
-#[test]
-fn session_close_rejects_an_empty_opaque_identifier() {
-    let plugin = VariantFilter::CreatePlugin();
-
-    let error = plugin
-        .on_session_closed(&PluginSessionContext::new("   "), &PluginCancellation::uncancelled())
-        .unwrap_err();
-
-    assert_eq!(error.code, "variant_filter_session_id_missing");
 }
 
 #[test]

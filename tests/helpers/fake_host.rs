@@ -11,7 +11,8 @@ use PluginContracts::{
         PluginHostServices, PluginHttpMethod, PluginPrincipal,
     },
     DatabaseContracts::{
-        DatabaseColumn, DatabaseError, DatabaseResponse, DatabaseRow, DatabaseValue, ResultSet,
+        DatabaseColumn, DatabaseError, DatabaseRequest, DatabaseResponse, DatabaseRow,
+        DatabaseValue, ResultSet,
     },
     IPlugin::IPlugin,
     PluginAbi::{AbiBuffer, AbiSlice, PluginCancellationV2, PluginHostServicesV2, PLUGIN_STATUS_OK},
@@ -26,6 +27,13 @@ pub const PATIENT: Uuid = Uuid::from_u128(1);
 thread_local! {
     /// Payload that the fake database returns on this thread instead of the fixture payload.
     static PAYLOAD_OVERRIDE: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+    /// Last request that the plugin sent to the fake database on this thread.
+    static LAST_DATABASE_REQUEST: std::cell::RefCell<Option<DatabaseRequest>> = const { std::cell::RefCell::new(None) };
+}
+
+/// The last database request that the plugin sent to the fake host on the calling thread.
+pub fn last_database_request() -> Option<DatabaseRequest> {
+    LAST_DATABASE_REQUEST.with(|cell| cell.borrow().clone())
 }
 
 /// Makes the fake database of the calling thread return `payload` (the JSON text the Molgen
@@ -37,10 +45,14 @@ pub fn set_fake_payload(payload: String) {
 unsafe extern "C" fn log(_level: u8, _message: AbiSlice) {}
 
 unsafe extern "C" fn execute(
-    _request: AbiSlice,
+    request: AbiSlice,
     _cancellation: PluginCancellationV2,
     response_out: *mut AbiBuffer,
 ) -> i32 {
+    // SAFETY: the plugin passes a slice that stays readable for the duration of this call.
+    let request_bytes = unsafe { request.to_vec() }.expect("request bytes are readable");
+    let decoded: DatabaseRequest = serde_json::from_slice(&request_bytes).expect("request decodes");
+    LAST_DATABASE_REQUEST.with(|cell| *cell.borrow_mut() = Some(decoded));
     let row = DatabaseRow {
         columns: vec![DatabaseColumn {
             name: "payload".to_owned(),

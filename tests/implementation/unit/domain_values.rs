@@ -1,5 +1,5 @@
 //! The two forms of the annotation interpretation agree, and `SnvKey` borrows instead of copying.
-#[path = "../../filter/common.rs"]
+#[path = "../../helpers/filter_fixtures.rs"]
 #[allow(dead_code)]
 mod common;
 

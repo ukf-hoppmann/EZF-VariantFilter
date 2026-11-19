@@ -1,10 +1,10 @@
 # Tests
 
-All tests live below `tests/`. Functional tests live in `tests/functional/<function>/`. Older test files still sit directly in
-`tests/` and in `tests/filter/`; inline `#[cfg(test)]` modules in `src/` are
-moved here by TASK-012. New tests go into `tests/implementation/unit/` or
-`tests/implementation/integration/` and are registered as `[[test]]` in
-`Cargo.toml`.
+All tests live below `tests/`; `src/` contains no test modules (R-LAYER-4, checked by
+`architecture_rules`). Implementation tests are in `tests/implementation/unit/` and
+`tests/implementation/integration/`, owner-run functional tests in `tests/functional/<function>/`.
+Shared helpers (fake host, fixture builders, oracles, generators) are in `tests/helpers/`, test data
+in `tests/fixtures/`. Every implementation test binary is registered as `[[test]]` in `Cargo.toml`.
 
 ## Commands
 

@@ -128,3 +128,43 @@ path = "tests/implementation/unit/table_request.rs"
 [[test]]
 name = "filter_endpoint_response"
 path = "tests/implementation/integration/filter_endpoint_response.rs"
+
+[[test]]
+name = "moi"
+path = "tests/implementation/unit/moi.rs"
+
+[[test]]
+name = "derived"
+path = "tests/implementation/unit/derived.rs"
+
+[[test]]
+name = "filter_settings"
+path = "tests/implementation/unit/filter_settings.rs"
+
+[[test]]
+name = "plugin_lifecycle"
+path = "tests/implementation/integration/plugin_lifecycle.rs"
+
+[[test]]
+name = "snv_cache"
+path = "tests/implementation/unit/snv_cache.rs"
+
+[[test]]
+name = "filtered_cache"
+path = "tests/implementation/unit/filtered_cache.rs"
+
+[[test]]
+name = "load_database_request"
+path = "tests/implementation/integration/load_database_request.rs"
+
+[[test]]
+name = "snv_loader"
+path = "tests/implementation/unit/snv_loader.rs"
+
+[[test]]
+name = "snv_raw_data"
+path = "tests/implementation/unit/snv_raw_data.rs"
+
+[[test]]
+name = "load"
+path = "tests/implementation/unit/load.rs"

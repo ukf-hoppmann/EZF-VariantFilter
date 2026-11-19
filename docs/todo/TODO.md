@@ -113,29 +113,6 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Noch nicht begonnen; im aktuellen Code gibt es weder einen
     Caller-Begriff in `FilterSettings` noch in den Rohdatenstrukturen.
 
-- `TASK-012` **Inline-Tests im VariantFilter nach tests/ verschieben**
-  - Uid: e4bf0fd7-9a0e-4ad1-b597-a8fa50176680.
-  - Type: Task.
-  - Parent: None.
-  - Status: Open.
-  - Created: 2026-09-23.
-  - Area: VariantFilter.
-  - Priority: Important.
-  - Dependencies: None.
-  - Goal: Alle Tests des VariantFilter-Plugins liegen unter
-    `Plugins/VariantFilter/tests/`, sodass sie an einem Ort auffindbar und
-    ausführbar sind.
-  - Completion criteria: Die Inline-Testmodule in `src/Domain/moi.rs` (27),
-    `src/Application/filter_settings.rs` (15), `src/Domain/derived.rs` (5),
-    `src/Application/filtered_cache.rs` (4) und `src/Api/mod.rs` (1) sind
-    nach `tests/` verschoben; bei Tests privater Funktionen ist
-    dokumentiert, ob sie nun über die öffentliche Schnittstelle getestet
-    werden oder bewusst inline bleiben; Testanzahl und -namen stimmen
-    vorher/nachher überein; `cargo test -p VariantFilter` besteht.
-  - Summary: Aufräumarbeit, damit alle Tests dem bereits etablierten Muster
-    in `tests/filter/` folgen, statt teils inline in den Quelldateien zu
-    liegen.
-
 - `STORY-003` **Stringente Gen-MOI-Prüfung vervollständigen**
   - Uid: e4f8a1a1-7e20-4ecc-8bcb-1e2fc06b6a2a.
   - Type: Story.

@@ -2,7 +2,7 @@
 //! and reports the count otherwise.
 
 #[allow(dead_code)]
-#[path = "../../filter/common.rs"]
+#[path = "../../helpers/filter_fixtures.rs"]
 mod common;
 
 use common::FixtureBuilder;

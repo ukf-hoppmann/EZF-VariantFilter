@@ -4,7 +4,7 @@
 //! sie auf den Testdatensatz in `family_dataset.rs` an und zeigt eine Tabelle: pro Variante
 //! "BLEIBT" oder "entfernt". Start: siehe `tests/README.md`.
 #[allow(dead_code)]
-#[path = "../../filter/common.rs"]
+#[path = "../../helpers/filter_fixtures.rs"]
 mod common;
 mod family_dataset;
 #[allow(dead_code)]

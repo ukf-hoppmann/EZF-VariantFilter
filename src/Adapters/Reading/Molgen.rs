@@ -55,21 +55,3 @@ impl SnvLoadSource for MolgenSnvSource {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn query_contract_requests_only_the_payload_column() {
-        let request = QueryRequest {
-            statement: SNV_QUERY.to_owned(),
-            parameters: vec![DatabaseParameter::new(DatabaseValue::Text("[]".to_owned()))],
-            columns: vec![ResultColumn::new("payload", DatabaseType::Text)],
-        };
-
-        assert_eq!(request.parameters.len(), 1);
-        assert_eq!(request.columns, vec![ResultColumn::new("payload", DatabaseType::Text)]);
-        assert!(request.statement.contains("sql"));
-    }
-}

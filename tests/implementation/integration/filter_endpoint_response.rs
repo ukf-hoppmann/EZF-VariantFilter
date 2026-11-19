@@ -2,7 +2,7 @@
 //! the shape of `FilterResultResponse`; the filtered-result cache can serve the same ids later.
 
 #[allow(dead_code)]
-#[path = "../../filter/common.rs"]
+#[path = "../../helpers/filter_fixtures.rs"]
 mod common;
 #[allow(dead_code)]
 #[path = "../../functional/filters/family_dataset.rs"]

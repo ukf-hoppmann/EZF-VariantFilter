@@ -1,10 +1,9 @@
 //! Checks the mechanically checkable rules of `docs/development/architecture.md`:
 //! R-LAYER-1/2 (import direction), R-LAYER-3 (model files do not use contract types), R-ERR-1 (one place for error enums, no catch-all arm in the translation),
-//! R-ERR-3 (no panics in production code) and R-CONC-3 (no process-wide state).
+//! R-ERR-3 (no panics in production code), R-CONC-3 (no process-wide state) and R-LAYER-4
+//! (no tests under `src/`).
 //!
-//! The checks read the source files under `src/`. Production code of a file is
-//! everything before its first `#[cfg(test)]` line; inline test modules sit at
-//! the end of their files. Comment lines are ignored.
+//! The checks read the source files under `src/`. Comment lines are ignored.
 
 use std::{ collections::BTreeSet, fs, path::{ Path, PathBuf } };
 
@@ -49,7 +48,6 @@ fn source_files() -> Vec<SourceFile> {
             let lines = text
                 .lines()
                 .enumerate()
-                .take_while(|(_, line)| line.trim() != "#[cfg(test)]")
                 .filter(|(_, line)| !line.trim_start().starts_with("//"))
                 .map(|(index, line)| (index + 1, line.to_owned()))
                 .collect();
@@ -279,4 +277,23 @@ fn every_source_file_belongs_to_a_known_module() {
             file.path.display()
         );
     }
+}
+
+#[test]
+fn source_files_contain_no_tests() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut paths = Vec::new();
+    collect(&root, &mut paths);
+    paths.sort();
+    let mut violations = Vec::new();
+    for path in paths {
+        let text = fs::read_to_string(&path).expect("source file is readable");
+        for (index, line) in text.lines().enumerate() {
+            let code = line.trim();
+            if code.starts_with("#[cfg(test)]") || code.starts_with("#[test]") {
+                violations.push(format!("{}:{}: {}", path.display(), index + 1, code));
+            }
+        }
+    }
+    assert!(violations.is_empty(), "tests belong under tests/, not src/:\n{}", violations.join("\n"));
 }
