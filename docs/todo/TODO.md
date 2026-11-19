@@ -188,7 +188,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Status: Open.
   - Created: 2026-11-18.
   - Area: UserApi / VariantFilter.
-  - Priority: Prospective.
+  - Priority: Normal.
   - Dependencies: `TASK-022`.
   - Goal: The fields and derived facts that the UI shows for each surviving
     occurrence (for example the MOI outcome) are decided when the UI is built
@@ -231,7 +231,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Status: Open.
   - Created: 2026-11-18.
   - Area: UserApi / VariantFilter.
-  - Priority: Prospective.
+  - Priority: Important.
   - Dependencies: `TASK-010`.
   - Goal: A table filter or sort acts on single occurrences, while an accepted
     COMP_HET pair contains two variants. It is decided, with the UI at hand,
@@ -257,7 +257,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Status: Open.
   - Created: 2026-11-18.
   - Area: UI.
-  - Priority: Prospective.
+  - Priority: Normal.
   - Dependencies: `TASK-010`.
   - Goal: AG Grid sends the complete filter model on every change, so typing
     several column filters in a row would send one request each. The UI waits
@@ -270,11 +270,13 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Saves requests while a user types filters. The backend keeps only
     the latest table view, so skipped requests cost nothing there.
 
-- `NEW-gene-list-validation` **Validate how MolgenDB stores gene names for the gene list comparison**
+- `TASK-037` **Validate how MolgenDB stores gene names for the gene list comparison**
+  - Uid: e869a630-cf82-494b-9403-88bae20e0cf0.
   - Type: Task.
   - Parent: `EPIC-001`.
   - Required for parent: Yes.
   - Status: Open.
+  - Created: 2026-11-19.
   - Area: VariantFilter / Genetik.
   - Priority: Normal.
   - Dependencies: None.

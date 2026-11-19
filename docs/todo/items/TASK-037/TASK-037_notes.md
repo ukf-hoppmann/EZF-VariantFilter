@@ -1,4 +1,4 @@
-# NEW-gene-list-validation — Notes: Validate how MolgenDB stores gene names
+# TASK-037 — Validate how MolgenDB stores gene names for the gene list comparison
 
 ## State
 
