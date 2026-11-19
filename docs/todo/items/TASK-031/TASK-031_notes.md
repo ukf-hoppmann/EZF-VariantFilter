@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: All leftovers removed, including `GET /getSnvCache` and its dead dependents; tests green, docs updated. Awaiting the owner's confirmation (2026-11-19).
-- Next step: Owner confirms `Completed`.
+- Goal/Status: All leftovers removed, including `GET /getSnvCache` and its dead dependents; tests green, docs updated. Confirmed by the owner and archived (2026-11-19).
+- Next step: None.
 - Open: None.
 - Decided:
   - `GET /getSnvCache` is removed together with `SnvCacheResponse`, `GetSnvCacheRequest`, and `current_cache_response`; the owner no longer needs it (2026-11-19)

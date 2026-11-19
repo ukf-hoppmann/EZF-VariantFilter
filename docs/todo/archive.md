@@ -1008,3 +1008,34 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     einer gemeinsamen Vererbungsprüfung für Duo und Trio behoben; die
     Vererbung wird dabei pro Variante nur einmal ermittelt.
   - Resolution: Vom Projektinhaber am 2026-11-19 bestätigt. Fix und Umbau (gemeinsame Known-Regel, Vererbung je Variante einmal ermittelt) in einer Änderung umgesetzt und in `main` gemergt.
+
+- `TASK-031` **Remove the GET /getSnvCache stopgap and the leftovers of the former result path**
+  - Uid: a553a539-0555-4a99-9689-47b8627a2267.
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-11-18.
+  - Area: VariantFilter / Cleanup.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: The code that only tests or the former trimmed-result path still
+    use is removed, so the code matches R-CACHE-1 to R-CACHE-3. The stopgap
+    `GET /getSnvCache` is removed as well, because the owner no longer needs it.
+  - Completion criteria: 1. `GET /getSnvCache` is removed from the endpoint
+       list, the handler, the manifest, the test fake host, and the technical
+       and interface docs (REST architecture and plugin cookbook, both
+       languages). Done.
+    2. `FilterResultResponse` (Domain) is removed; the response shape lives
+       in the test helpers. Done.
+    3. `FilterMain::filter_count` is removed. Done.
+    4. `annotations_for_occurrence` is removed from production code; the
+       tests use a test helper; the doc comments match. Done.
+    5. `ResolvedSettings::log_lines` and the alias `VariantFilterPlugin` are
+       removed; the settings test reads `value_lines`. Done.
+    6. The tests that use these items are updated; `cargo test` is green.
+       Done.
+  - Summary: Five leftovers of the earlier architecture that only tests used
+    or nobody used are removed, and so is the stopgap endpoint
+    `GET /getSnvCache` with its dead dependents.
+  - Resolution: Vom Projektinhaber am 2026-11-19 bestätigt. `GET /getSnvCache` und die Reste des früheren Ergebnispfads sind entfernt.
