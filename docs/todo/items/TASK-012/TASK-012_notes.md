@@ -2,18 +2,20 @@
 
 ## State
 
-- Goal/Status: Bestandsaufnahme erledigt, Umfang und Completion criteria neu gefasst; Umsetzung noch nicht begonnen.
-- Next step: Entscheidung zum Molgen-Test treffen, dann Umsetzungsplan vorlegen.
+- Goal/Status: In Umsetzung; Plan in drei aufeinanderfolgenden Sonnet-Sessions (A, B, C) auf dem Branch `claude/great-noether-ahzzqd`.
+- Next step: Session A (Inline-Tests mit öffentlichen Funktionen verschieben).
 - Open:
-  - Molgen-Test: über Fake-Host ersetzen oder ersatzlos löschen (2026-11-19)
+  - Welche Tests in `tests/filter/` und `tests/implementation/unit/filter_engine/` echte Duplikate sind; Liste kommt aus Session C, gelöscht wird erst nach Freigabe (2026-11-19)
 - Decided:
   - Inline-Tests über öffentliche Verträge testen; nichts bleibt inline (2026-11-19)
   - Completion criteria auf 62 Tests in 8 Dateien und die Struktur aus `tests/README.md` angepasst (2026-11-19)
   - Die alten Testdateien in `tests/` und `tests/filter/` ziehen in diesem Task mit um (2026-11-19)
-  - Tests mit `plugin.on_load()` teilen kein Binary (2026-09-23)
-- References: `tests/README.md`; `tests/helpers/fake_host.rs`
+  - Molgen-Test wird durch einen Integrationstest über den Fake-Host ersetzt, der den Request an den Host prüft (2026-11-19)
+  - Die Regel „Tests mit `on_load()` teilen kein Binary“ ist überholt; `on_load` registriert keinen Logger mehr (2026-11-19)
+  - Testzahl als Maßstab: Baseline 382 bestanden, 5 ignoriert; Ziel ebenfalls 382 (−1 Duplikat, +1 Architekturtest) (2026-11-19)
+- References: Spec `TASK-012_spec.md`; `tests/README.md`; `tests/helpers/fake_host.rs`
 
-State confirmed after entry 2026-11-19 — Bestandsaufnahme und Vorgehen (630b70025238)
+State confirmed after entry 2026-11-19 — Molgen-Test und Umsetzung (fba05200ce90)
 
 ## 2026-09-23 — Ausgangslage
 
@@ -94,3 +96,27 @@ Keine neuen.
 ### Open
 
 - Molgen-Test: über Fake-Host ersetzen oder ersatzlos löschen.
+
+## 2026-11-19 — Molgen-Test und Umsetzung
+
+### Discussed
+
+- Molgen-Test löschen verliert keinen Schutz (er prüft sich selbst).
+  Ersetzen schließt die Lücke, dass die Anfrage des Plugins an den Host
+  (Parameter, Spalte, SQL) heute ungetestet ist.
+- Die Logger-Regel vom 2026-09-23 geprüft: `on_load`/`on_load_with_host`
+  registrieren keinen Logger; mehrere Integrationstests in einem Binary
+  laden das Plugin bereits mehrfach (z. B. `owner_mismatch_endpoints.rs`).
+- Baseline `cargo test`: 382 bestanden, 5 ignoriert, alles grün.
+
+### Decided
+
+- Molgen-Test ersetzen (Owner). Open von 2026-11-19 (Molgen) erledigt.
+- Umsetzung in neuen Sessions mit Sonnet (Owner); drei Sessions
+  nacheinander, Plan wird jeder Session vollständig mitgegeben.
+- Duplikate zwischen `tests/filter/` und `filter_engine/` werden nur
+  aufgelistet, nicht gelöscht; der Owner entscheidet danach.
+
+### Open
+
+- Duplikatliste `tests/filter/` ↔ `filter_engine/` (kommt aus Session C).
