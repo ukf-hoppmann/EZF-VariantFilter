@@ -268,15 +268,26 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     2. Trägt der Elternteil mindestens eine Komponente, bleibt das Ergebnis
        unverändert (Paar wird behalten, ein de-novo-Anteil nur mit
        `check_for_denovo`).
-    3. Index-only und Trio sowie DOM und REC ändern sich nicht.
-    4. Ein Implementierungstest deckt den Fall ab; die Funktionsprüfung
-       `cargo test --test moi_matrix` meldet danach keine Abweichung mehr.
-    5. `docs/development/interfaces/filter-contract.md` bleibt unverändert
+    3. Die Vererbung jeder Variante (Vater, Mutter, de novo, unbekannt) wird
+       pro Lauf einmal ermittelt und nicht mehr bei jedem Paar neu
+       nachgeschlagen; die Paarprüfung vergleicht nur noch diese fertigen
+       Ergebnisse.
+    4. Eine gemeinsame Regel prüft das Known-Flag für Duo und Trio und
+       ersetzt `father_only`/`mother_only`; die Ergebnisse im Trio bleiben
+       unverändert.
+    5. Index-only sowie DOM und REC ändern sich nicht; die vorhandenen Tests
+       laufen unverändert grün.
+    6. Ein Implementierungstest deckt den Duo-Fall ab (Vater und Mutter); die
+       Funktionsprüfung `cargo test --test moi_matrix` meldet danach keine
+       Abweichung mehr.
+    7. `docs/development/interfaces/filter-contract.md` bleibt unverändert
        gültig oder wird bei Bedarf in der Duo-Zeile der COMP_HET-Tabelle
-       präzisiert.
+       präzisiert; die Docs der Bausteine werden nachgeführt.
   - Summary: Ein Filterfehler bei COMP_HET im Duo: Das Flag „Erkrankung des
     Elternteils bekannt“ wird dort bisher ignoriert, sodass Paare behalten
-    werden, die laut Vertrag verworfen werden müssen.
+    werden, die laut Vertrag verworfen werden müssen. Der Fehler wird mit
+    einer gemeinsamen Vererbungsprüfung für Duo und Trio behoben; die
+    Vererbung wird dabei pro Variante nur einmal ermittelt.
 
 - `TASK-031` **Remove the GET /getSnvCache stopgap and the leftovers of the former result path**
   - Uid: a553a539-0555-4a99-9689-47b8627a2267.
