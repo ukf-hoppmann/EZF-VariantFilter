@@ -175,6 +175,118 @@ mod comp_het {
         );
         assert_eq!(kept_positions(&dataset, index_id), vec![100, 200]);
     }
+
+    /// Which parent a duo has.
+    #[derive(Clone, Copy)]
+    enum Parent {
+        Father,
+        Mother,
+    }
+
+    /// An index with two heterozygous variants in BRCA1 (positions 100 and 200) and one parent
+    /// who carries them as given (`None` = wild type). Returns the kept positions of a
+    /// `CompHetFilter` for that duo; `known` sets the known-disease flag of that parent.
+    fn duo_kept_positions(
+        parent: Parent,
+        carries: (Option<&str>, Option<&str>),
+        known: bool,
+        check_for_denovo: bool
+    ) -> Vec<i64> {
+        let mut builder = FixtureBuilder::default();
+        let (index_id, index_analysis) = builder.add_patient_with_analysis();
+        let (parent_id, parent_analysis) = builder.add_patient_with_analysis();
+        for (number, parent_zygosity) in [carries.0, carries.1].into_iter().enumerate() {
+            let variant_id = builder.add_variant(
+                Chromosome::Seven,
+                (number as i64 + 1) * 100,
+                "A",
+                "G"
+            );
+            builder.add_occurrence(variant_id, index_analysis, "het", &[("hugo_symbol", "BRCA1")]);
+            if let Some(zygosity) = parent_zygosity {
+                builder.add_occurrence(variant_id, parent_analysis, zygosity, &[]);
+            }
+        }
+        let dataset = builder.build();
+
+        let mut settings = minimal_settings(Uuid::nil());
+        let parameter = &mut settings.complex_filter_parameter;
+        parameter.check_for_denovo = check_for_denovo;
+        match parent {
+            Parent::Father => {
+                parameter.paternal_uuid = Some(parent_id);
+                parameter.paternal_disease_known = known;
+            }
+            Parent::Mother => {
+                parameter.maternal_uuid = Some(parent_id);
+                parameter.maternal_disease_known = known;
+            }
+        }
+        let filter = CompHetFilter::new(&settings.complex_filter_parameter);
+        let needs = FilterNeeds::of([&filter as &dyn IFilter]);
+        let lookups = VariantFilter::Domain::SnvLookups::build(&dataset);
+        let prepared = PreparedDataset::new(&dataset, &lookups, index_id, &needs);
+        let ctx = prepared.context();
+        let set: Vec<Candidate<'_>> = prepared.index_candidates().collect();
+        let mut positions: Vec<i64> = filter
+            .apply(&ctx, set)
+            .iter()
+            .map(|candidate| candidate.variant.start_position)
+            .collect();
+        positions.sort_unstable();
+        positions
+    }
+
+    const BOTH_PARENTS: [Parent; 2] = [Parent::Father, Parent::Mother];
+
+    #[test]
+    fn duo_known_disease_drops_a_pair_the_parent_carries_no_part_of() {
+        for parent in BOTH_PARENTS {
+            for check_for_denovo in [false, true] {
+                assert!(duo_kept_positions(parent, (None, None), true, check_for_denovo).is_empty());
+            }
+        }
+    }
+
+    #[test]
+    fn duo_without_the_known_flag_still_keeps_a_de_novo_pair_when_asked() {
+        for parent in BOTH_PARENTS {
+            assert_eq!(duo_kept_positions(parent, (None, None), false, true), vec![100, 200]);
+            assert!(duo_kept_positions(parent, (None, None), false, false).is_empty());
+        }
+    }
+
+    #[test]
+    fn duo_known_disease_keeps_a_pair_the_parent_carries_one_part_of_only_as_de_novo_mix() {
+        for parent in BOTH_PARENTS {
+            for carried in [(Some("het"), None), (None, Some("hom"))] {
+                assert_eq!(duo_kept_positions(parent, carried, true, true), vec![100, 200]);
+                assert!(duo_kept_positions(parent, carried, true, false).is_empty());
+            }
+        }
+    }
+
+    #[test]
+    fn duo_known_disease_keeps_a_pair_the_parent_carries_both_parts_of() {
+        for parent in BOTH_PARENTS {
+            for check_for_denovo in [false, true] {
+                let kept = duo_kept_positions(
+                    parent,
+                    (Some("het"), Some("het")),
+                    true,
+                    check_for_denovo
+                );
+                assert_eq!(kept, vec![100, 200]);
+            }
+        }
+    }
+
+    #[test]
+    fn duo_known_disease_drops_a_pair_with_an_undecided_part() {
+        for parent in BOTH_PARENTS {
+            assert!(duo_kept_positions(parent, (Some("het"), Some("unk")), true, true).is_empty());
+        }
+    }
 }
 
 #[test]

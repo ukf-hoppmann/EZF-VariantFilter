@@ -15,9 +15,11 @@
 ///   ignored as a fallback and never a positive match, per the contract).
 /// - [`FamilyEvidence`] + [`dom_outcome`]/[`rec_outcome`]: Index-only/Duo/Trio evaluation for
 ///   `DOM`/`REC`, including the `paternalDiseaseKnown`/`maternalDiseaseKnown` truth table.
-/// - [`comp_het_duo_outcome`]/[`comp_het_trio_outcome`]/[`comp_het_disease_known_satisfied`]:
-///   the `COMP_HET` evaluation. Gene grouping (finding the two heterozygous index components in
-///   the same gene) is not a MOI rule and stays in `Application/filter_engine/complex.rs`.
+/// - [`comp_het_pair_outcome`]: the `COMP_HET` evaluation of one pair of components for any family
+///   shape. It uses [`comp_het_duo_outcome`]/[`comp_het_trio_outcome`] and, for both, the one
+///   known-disease rule [`comp_het_disease_known_satisfied`]. It works on prepared
+///   [`FamilyEvidence`] of the two components. Gene grouping and the one-time lookup of each
+///   variant's evidence are not MOI rules and stay in `Application/filter_engine/complex.rs`.
 /// - [`GeneMoiStatus`]/[`gene_moi_status`]/[`apply_gene_moi_gate`]: the "Gene-MOI and Stringent"
 ///   section — a deliberately prepared checker that always returns `NotKnown` until a validated
 ///   gene-MOI source is connected (`STORY-003`), plus the `stringent` gate applied on top of
@@ -322,35 +324,62 @@ pub fn comp_het_trio_outcome(
     }
 }
 
-/// A component is sourced exclusively by the father when the father carries it (HET/HOM) and
-/// the mother is wild type for it, and vice versa.
-fn father_only(component: (ZygosityCall, ZygosityCall)) -> bool {
-    carries(component.0) && component.1 == ZygosityCall::Wt
+/// A component is supplied by the father when the father carries it (HET/HOM) and the mother, if
+/// she is part of the family, is wild type for it. In a duo there is no other parent to rule out.
+fn supplied_by_father(evidence: &FamilyEvidence) -> bool {
+    evidence.father.is_some_and(carries) &&
+        evidence.mother.is_none_or(|mother| mother == ZygosityCall::Wt)
 }
 
-fn mother_only(component: (ZygosityCall, ZygosityCall)) -> bool {
-    carries(component.1) && component.0 == ZygosityCall::Wt
+/// The mirror of [`supplied_by_father`].
+fn supplied_by_mother(evidence: &FamilyEvidence) -> bool {
+    evidence.mother.is_some_and(carries) &&
+        evidence.father.is_none_or(|father| father == ZygosityCall::Wt)
 }
 
-/// The `paternalDiseaseKnown`/`maternalDiseaseKnown` constraint for `COMP_HET`: each enabled
-/// known-disease parent must supply at least one distinct component; a component used to meet
-/// paternal inheritance must be wild type in the mother, and vice versa. Both flags together
-/// are only valid when father and mother each supply a different component. Call this in
-/// addition to [`comp_het_trio_outcome`] — it does not evaluate `check_for_denovo` or basic
-/// zygosity, only the disease-known constraint.
+/// The `paternalDiseaseKnown`/`maternalDiseaseKnown` constraint for `COMP_HET` (Duo and Trio):
+/// each enabled known-disease parent must supply at least one distinct component; in a trio a
+/// component used to meet paternal inheritance must be wild type in the mother, and vice versa.
+/// Both flags together are only valid when father and mother each supply a different component.
+/// A flag of a parent who is not part of the family (Index-only, or the other parent of a duo)
+/// is not evaluated. `a` and `b` are the two components' family evidence. Call this in addition
+/// to the zygosity/de-novo outcome (see [`comp_het_pair_outcome`]).
 pub fn comp_het_disease_known_satisfied(
-    component_a: (ZygosityCall, ZygosityCall),
-    component_b: (ZygosityCall, ZygosityCall),
+    a: &FamilyEvidence,
+    b: &FamilyEvidence,
     options: &MoiOptions
 ) -> bool {
-    match (options.paternal_disease_known, options.maternal_disease_known) {
+    let paternal = options.paternal_disease_known && a.father.is_some();
+    let maternal = options.maternal_disease_known && a.mother.is_some();
+    match (paternal, maternal) {
         (false, false) => true,
-        (true, false) => father_only(component_a) || father_only(component_b),
-        (false, true) => mother_only(component_a) || mother_only(component_b),
+        (true, false) => supplied_by_father(a) || supplied_by_father(b),
+        (false, true) => supplied_by_mother(a) || supplied_by_mother(b),
         (true, true) =>
-            (father_only(component_a) && mother_only(component_b)) ||
-                (father_only(component_b) && mother_only(component_a)),
+            (supplied_by_father(a) && supplied_by_mother(b)) ||
+                (supplied_by_father(b) && supplied_by_mother(a)),
     }
+}
+
+/// The `COMP_HET` outcome of one pair of components for any family shape (Index-only, Duo,
+/// Trio): the zygosity/de-novo rule of that shape, then the known-disease constraint. `a` and
+/// `b` are prepared evidence, so no lookup happens per pair; `index` of the evidence is not
+/// read.
+pub fn comp_het_pair_outcome(
+    a: &FamilyEvidence,
+    b: &FamilyEvidence,
+    options: &MoiOptions
+) -> Option<MoiOutcome> {
+    let outcome = match (a.father.zip(b.father), a.mother.zip(b.mother)) {
+        (None, None) => {
+            return Some(comp_het_index_only_outcome());
+        }
+        (Some((father_a, father_b)), None) => comp_het_duo_outcome(father_a, father_b, options),
+        (None, Some((mother_a, mother_b))) => comp_het_duo_outcome(mother_a, mother_b, options),
+        (Some((father_a, father_b)), Some((mother_a, mother_b))) =>
+            comp_het_trio_outcome((father_a, mother_a), (father_b, mother_b), options),
+    };
+    outcome.filter(|_| comp_het_disease_known_satisfied(a, b, options))
 }
 
 /// Gene-level MOI knowledge, separate from the zygosity-derived candidate mode evaluated above.
@@ -586,17 +615,46 @@ mod tests {
         opts.paternal_disease_known = true;
         opts.maternal_disease_known = true;
         // component_a sourced by father only, component_b sourced by mother only.
-        assert!(comp_het_disease_known_satisfied((Het, Wt), (Wt, Het), &opts));
+        assert!(comp_het_disease_known_satisfied(&trio((Het, Wt)), &trio((Wt, Het)), &opts));
         // Both components sourced by the same parent does not satisfy both flags.
-        assert!(!comp_het_disease_known_satisfied((Het, Wt), (Het, Wt), &opts));
+        assert!(!comp_het_disease_known_satisfied(&trio((Het, Wt)), &trio((Het, Wt)), &opts));
     }
 
     #[test]
     fn comp_het_disease_known_single_flag_needs_one_matching_component() {
         let mut opts = options(true);
         opts.paternal_disease_known = true;
-        assert!(comp_het_disease_known_satisfied((Het, Wt), (Wt, Het), &opts));
-        assert!(!comp_het_disease_known_satisfied((Wt, Het), (Wt, Het), &opts));
+        assert!(comp_het_disease_known_satisfied(&trio((Het, Wt)), &trio((Wt, Het)), &opts));
+        assert!(!comp_het_disease_known_satisfied(&trio((Wt, Het)), &trio((Wt, Het)), &opts));
+    }
+
+    /// A component's evidence in a trio: `(father, mother)`.
+    fn trio(parents: (ZygosityCall, ZygosityCall)) -> FamilyEvidence {
+        evidence(Het, Some(parents.0), Some(parents.1))
+    }
+
+    #[test]
+    fn comp_het_duo_known_flag_needs_the_parent_to_carry_a_component() {
+        let mut opts = options(true);
+        opts.paternal_disease_known = true;
+        let father = |zygosity| evidence(Het, Some(zygosity), None);
+        assert!(!comp_het_disease_known_satisfied(&father(Wt), &father(Wt), &opts));
+        assert!(comp_het_disease_known_satisfied(&father(Het), &father(Wt), &opts));
+        assert!(comp_het_disease_known_satisfied(&father(Wt), &father(Hom), &opts));
+        assert_eq!(comp_het_pair_outcome(&father(Wt), &father(Wt), &opts), None);
+    }
+
+    #[test]
+    fn comp_het_known_flag_of_an_absent_parent_is_not_evaluated() {
+        let mut opts = options(true);
+        opts.maternal_disease_known = true;
+        let father = |zygosity| evidence(Het, Some(zygosity), None);
+        assert!(comp_het_disease_known_satisfied(&father(Wt), &father(Wt), &opts));
+        let index_only = evidence(Het, None, None);
+        assert_eq!(
+            comp_het_pair_outcome(&index_only, &index_only, &opts),
+            Some(MoiOutcome::IndexCondition)
+        );
     }
 
     // ---- Gene-MOI / Stringent ----
