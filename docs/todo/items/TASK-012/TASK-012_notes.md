@@ -3,9 +3,8 @@
 ## State
 
 - Goal/Status: In Umsetzung; Plan in drei aufeinanderfolgenden Sonnet-Sessions (A, B, C) auf dem Branch `claude/great-noether-ahzzqd`.
-- Next step: Session B (Session A hat §1 und §2 erledigt; §3 `Api/mod.rs` wartet auf Entscheidung zu `LoadRequest`, siehe Open).
+- Next step: Session C (§1–§6 erledigt: alle Inline-Tests entfernt; offen sind die alten Testdateien `snv_load`, `plugin_load`, `snv_raw_data`, `process_tracker_redesign`, `tests/filter/`, Architekturtest und Docs).
 - Open:
-  - `Api/mod.rs::manifest_exports_only_the_public_snv_routes` parst das Beispiel in `LoadRequest` (privat in `src/Api/mod.rs:66`, nirgends exportiert); Test blieb inline, bis Owner entscheidet (2026-11-19)
   - Welche Tests in `tests/filter/` und `tests/implementation/unit/filter_engine/` echte Duplikate sind; Liste kommt aus Session C, gelöscht wird erst nach Freigabe (2026-11-19)
 - Decided:
   - Inline-Tests über öffentliche Verträge testen; nichts bleibt inline (2026-11-19)
@@ -16,7 +15,8 @@
   - Testzahl als Maßstab: Baseline 382 bestanden, 5 ignoriert; Ziel ebenfalls 382 (−1 Duplikat, +1 Architekturtest) (2026-11-19)
 - References: Spec `TASK-012_spec.md`; `tests/README.md`; `tests/helpers/fake_host.rs`
 
-State confirmed after entry 2026-11-19 — Session A (3969ddda3a01)
+State confirmed after entry 2026-11-19 — Session B (05c7e46702ee)
+
 
 ## 2026-09-23 — Ausgangslage
 
@@ -147,3 +147,31 @@ bleibt vorerst inline (lib-Unittests 13 statt 12).
 
 - `LoadRequest` für den Manifest-Test: Test auf `Domain::SnvLoad::LoadSnvDataRequest` umstellen oder Typ öffentlich machen?
 
+## 2026-11-19 — Session B
+
+### Discussed
+
+| Alt | Neu | Tests |
+|---|---|---|
+| `src/Api/mod.rs` (inline) `manifest_exports_only_the_public_snv_routes` | `tests/implementation/integration/plugin_lifecycle.rs` (`plugin_lifecycle`), Manifest über `IPlugin::manifest()` | 1 |
+| neu: `the_load_example_of_the_manifest_is_accepted_by_the_load_endpoint` | `plugin_lifecycle` | 1 |
+| `src/lib.rs` (inline, 3), über `IPlugin` umgeschrieben, Namen unverändert | `plugin_lifecycle` | 3 |
+| `src/Application/cache.rs` (inline, 4) + `tests/snv_cache.rs` (7) | `tests/implementation/unit/snv_cache.rs` (`snv_cache`) | 11 |
+| `src/Application/filtered_cache.rs` (inline, 4, davon 1 entfallen) + `tests/filtered_cache.rs` (8) | `tests/implementation/unit/filtered_cache.rs` (`filtered_cache`) | 11 |
+| `src/Adapters/Reading/Molgen.rs` (inline, 1; prüfte sich selbst) | `tests/implementation/integration/load_database_request.rs`: `the_load_asks_the_host_only_for_the_payload_of_the_requested_patients` | 1 |
+
+- `tests/snv_cache.rs` und `tests/filtered_cache.rs` gelöscht.
+- `fake_host` merkt sich den letzten Datenbank-Request (thread-lokal) und bietet `last_database_request()`; Verhalten für bestehende Tests unverändert.
+- „Nicht geladen“ in den Lebenszyklus-Tests = 404 `snv_cache_not_found` bei `filter` und `get_table`.
+- Gegenprobe Molgen: Spaltenname in `Molgen.rs` testweise auf `payloadX` geändert; der Test wurde rot (`left: payloadX`, `right: payload`), Änderung zurückgesetzt, nicht committet.
+- Docs: `architecture.md` (R-CACHE-3), `filter-contract.md`, `snv-load.md` (nur der `snv_cache`-Verweis; `plugin_load`/`snv_load` folgen in Session C).
+- Messung: `cargo test` 382 bestanden, 5 ignoriert; Unittests aus `src/lib.rs` 13 → 0. `src/` enthält kein `#[cfg(test)]` mehr.
+
+### Decided
+
+- `LoadRequest` bleibt privat (Owner-Regel: öffentliche Verträge, keine Sichtbarkeit nur für Tests). Das Open aus Session A (LoadRequest) ist damit erledigt: Das Lade-Beispiel wird als `serde_json::Value` auf `patient_ids` (2 Einträge) geprüft und zusätzlich als Body an `/loadSnvData` geschickt; abgelehnt werden darf es nicht mit 400 `invalid_snv_request`.
+- §3 und §5 liegen in einem Commit (dieselbe Datei `plugin_lifecycle.rs`); Zwischenstand 383 wurde gemessen, Endstand nach §4 382.
+
+### Open
+
+- Keine neuen.
