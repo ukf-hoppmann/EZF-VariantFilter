@@ -138,3 +138,36 @@ fn unload_clears_both_instance_caches() {
     assert_not_loaded(filter(&*plugin, "user", "unload-session"));
     assert_not_loaded(get_table(&*plugin, "user", "unload-session", None));
 }
+
+#[test]
+fn manifest_uses_endpoint_local_services_without_protocol_functions() {
+    let plugin = VariantFilter::CreatePlugin();
+    let manifest = plugin.manifest();
+
+    assert!(manifest.endpoints.iter().any(|endpoint| endpoint.path == "/loadSnvData"));
+    assert!(manifest.endpoints.iter().any(|endpoint| endpoint.path == "/getSnvTable"));
+    assert!(!manifest.endpoints.iter().any(|endpoint| endpoint.path == "/getSnvCache"));
+}
+
+#[test]
+fn plugin_lifecycle_has_no_protocol_operation() {
+    let mut plugin = VariantFilter::CreatePlugin();
+    assert_eq!(plugin.name(), "VariantFilter");
+    assert!(!plugin.isLoaded());
+    assert!(plugin.on_load());
+    assert!(plugin.to_box().isLoaded());
+
+    assert!(plugin.on_unload(&PluginCancellation::uncancelled()));
+    assert!(!plugin.isLoaded());
+}
+
+#[test]
+fn session_close_rejects_an_empty_opaque_identifier() {
+    let plugin = VariantFilter::CreatePlugin();
+
+    let error = plugin
+        .on_session_closed(&PluginSessionContext::new("   "), &PluginCancellation::uncancelled())
+        .unwrap_err();
+
+    assert_eq!(error.code, "variant_filter_session_id_missing");
+}

@@ -102,9 +102,9 @@ Useful commands:
 
 ```bash
 cargo test -p VariantFilter
-cargo test -p VariantFilter --test process_tracker_redesign
+cargo test -p VariantFilter --test plugin_lifecycle
 cargo test -p VariantFilter --test snv_cache
-cargo test -p VariantFilter --test snv_load
+cargo test -p VariantFilter --test snv_loader
 cargo test -p VariantFilter --test snv_raw_data
 cargo test -p VariantFilter --test architecture_rules
 cargo test -p VariantFilter --test load_endpoint_errors

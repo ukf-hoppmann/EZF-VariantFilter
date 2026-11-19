@@ -1,4 +1,4 @@
-#[path = "helpers/annotation_oracle.rs"]
+#[path = "../../helpers/annotation_oracle.rs"]
 mod annotation_oracle;
 
 use annotation_oracle::annotations_for_occurrence;

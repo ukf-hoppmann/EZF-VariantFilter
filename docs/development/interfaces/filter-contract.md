@@ -356,5 +356,5 @@ the surrounding filter contract.
 - [architecture.md](../architecture.md), rules R-LAYER-3 (contract types vs. rules), R-ERR-1
 - [error-handling.md](error-handling.md): `InvalidFilterRequest`, `InvalidFilterBody`
 - [table-view.md](table-view.md): the table page endpoint, the table query, and the table view cache
-- Tests: `tests/filter/` (simple, custom, complex, pipeline), `tests/implementation/unit/filtered_cache.rs`, `tests/implementation/integration/filter_endpoint_response.rs`, and `tests/implementation/unit/filter_engine/` (traits, runner, factory, tuning, individual filters)
+- Tests: `tests/implementation/unit/filter_engine/run/` (simple, custom, complex, comparators, pipeline), `tests/implementation/unit/filtered_cache.rs`, `tests/implementation/integration/filter_endpoint_response.rs`, and `tests/implementation/unit/filter_engine/` (traits, runner, factory, tuning, individual filters)
 - Open work: real gene-MOI source `STORY-003`

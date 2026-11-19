@@ -156,3 +156,15 @@ path = "tests/implementation/unit/filtered_cache.rs"
 [[test]]
 name = "load_database_request"
 path = "tests/implementation/integration/load_database_request.rs"
+
+[[test]]
+name = "snv_loader"
+path = "tests/implementation/unit/snv_loader.rs"
+
+[[test]]
+name = "snv_raw_data"
+path = "tests/implementation/unit/snv_raw_data.rs"
+
+[[test]]
+name = "load"
+path = "tests/implementation/unit/load.rs"

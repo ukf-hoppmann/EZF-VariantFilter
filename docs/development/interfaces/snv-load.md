@@ -93,5 +93,5 @@ patient are outside the current contract.
 
 - [architecture.md](../architecture.md), rules R-CONC-1, R-CONC-2, R-CONC-4, R-SEC-3
 - [error-handling.md](error-handling.md), [filter-contract.md](filter-contract.md) (consumes the cached dataset)
-- Tests: `tests/plugin_load.rs`, `tests/snv_load.rs`, `tests/implementation/unit/snv_cache.rs`
+- Tests: `tests/implementation/unit/load.rs`, `tests/implementation/unit/snv_loader.rs`, `tests/implementation/unit/snv_cache.rs`
 - Open work: explicit analysis selection `TASK-007`
