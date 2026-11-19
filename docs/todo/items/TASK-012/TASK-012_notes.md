@@ -3,9 +3,8 @@
 ## State
 
 - Goal/Status: In Umsetzung; Plan in drei aufeinanderfolgenden Sonnet-Sessions (A, B, C) auf dem Branch `claude/great-noether-ahzzqd`.
-- Next step: Session B (Session A hat §1 und §2 erledigt; §3 `Api/mod.rs` wartet auf Entscheidung zu `LoadRequest`, siehe Open).
+- Next step: Session B (Session A hat §1–§3 erledigt).
 - Open:
-  - `Api/mod.rs::manifest_exports_only_the_public_snv_routes` parst das Beispiel in `LoadRequest` (privat in `src/Api/mod.rs:66`, nirgends exportiert); Test blieb inline, bis Owner entscheidet (2026-11-19)
   - Welche Tests in `tests/filter/` und `tests/implementation/unit/filter_engine/` echte Duplikate sind; Liste kommt aus Session C, gelöscht wird erst nach Freigabe (2026-11-19)
 - Decided:
   - Inline-Tests über öffentliche Verträge testen; nichts bleibt inline (2026-11-19)
@@ -16,7 +15,7 @@
   - Testzahl als Maßstab: Baseline 382 bestanden, 5 ignoriert; Ziel ebenfalls 382 (−1 Duplikat, +1 Architekturtest) (2026-11-19)
 - References: Spec `TASK-012_spec.md`; `tests/README.md`; `tests/helpers/fake_host.rs`
 
-State confirmed after entry 2026-11-19 — Session A (3969ddda3a01)
+State confirmed after entry 2026-11-19 — Session A (1ef8cc82bdbd)
 
 ## 2026-09-23 — Ausgangslage
 
@@ -140,10 +139,11 @@ Gemessen: `cargo test` 382 bestanden, 5 ignoriert; Unittests aus
 
 ### Decided
 
-§3 (`Api/mod.rs`) nicht umgesetzt: `LoadRequest` ist privat, der Test
-bleibt vorerst inline (lib-Unittests 13 statt 12).
-
-### Open
-
-- `LoadRequest` für den Manifest-Test: Test auf `Domain::SnvLoad::LoadSnvDataRequest` umstellen oder Typ öffentlich machen?
+- §3: `src/Api/mod.rs` inline `manifest_exports_only_the_public_snv_routes` →
+  `tests/implementation/integration/plugin_lifecycle.rs` (`plugin_lifecycle`, 1 Test),
+  Manifest über `CreatePlugin().manifest()`. `LoadRequest` ist privat und
+  `LoadSnvDataRequest` verlangt zusätzlich `session_key`/`user_id`, passt also
+  nicht zum Beispiel-JSON; der Test nutzt eine lokale Struct mit nur
+  `patient_ids` (Owner: auf `LoadSnvDataRequest` umstellen, so gelöst).
+- Gemessen nach §3: 382 bestanden, 5 ignoriert; lib-Unittests 13 → 12.
 

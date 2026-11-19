@@ -140,3 +140,7 @@ path = "tests/implementation/unit/derived.rs"
 [[test]]
 name = "filter_settings"
 path = "tests/implementation/unit/filter_settings.rs"
+
+[[test]]
+name = "plugin_lifecycle"
+path = "tests/implementation/integration/plugin_lifecycle.rs"
