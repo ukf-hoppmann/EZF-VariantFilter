@@ -1,4 +1,4 @@
-# TASK-031 – Notes: Remove the leftovers of the former result path
+# TASK-031 — Remove the GET /getSnvCache stopgap and the leftovers of the former result path
 
 ## State
 
@@ -13,7 +13,6 @@
 - References: `tests/helpers/response_shape.rs`; `tests/helpers/annotation_oracle.rs`
 
 State confirmed after entry 2026-11-19 — Endpoint removed (370fdbd21a31)
-
 
 ## 2026-11-18 — Scope and result
 
