@@ -269,3 +269,26 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     3. The waiting time is a named constant of the UI.
   - Summary: Saves requests while a user types filters. The backend keeps only
     the latest table view, so skipped requests cost nothing there.
+
+- `NEW-gene-list-validation` **Validate how MolgenDB stores gene names for the gene list comparison**
+  - Type: Task.
+  - Parent: `EPIC-001`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Area: VariantFilter / Genetik.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: Gene lists are compared as the intersection of both value lists
+    (decision of 2026-07-27). Before the plugin goes into production, the real
+    storage form of gene names in MolgenDB is known and the comparison is
+    checked against it.
+  - Completion criteria: 1. The storage form of gene names (one name or a
+       list, separator, case, aliases) is established from real data and
+       written down.
+    2. The gene list comparison matches the established form, or the
+       difference is recorded as a decision with its reason.
+    3. Tests cover the established form.
+  - Summary: Closes an open point from the gene list comparison of
+    `STORY-002`: the comparison was built on an assumption about how gene
+    names are stored, and that assumption has not been checked against
+    MolgenDB yet.
