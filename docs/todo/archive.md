@@ -925,3 +925,44 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     took 0.07 s instead of 0.17 s (4 threads), but the request is dominated
     by the data preparation (1.5 s), which stays on one thread.
   - Resolution: Confirmed by the project owner on 2026-11-18.
+
+- `TASK-010` **Paginierte Filter-API bereitstellen**
+  - Uid: 7e34584f-55bf-4f24-9d3e-5ae7840264d6.
+  - Type: Task.
+  - Parent: `STORY-002`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-07-27.
+  - Area: UserApi / VariantFilter.
+  - Priority: Prospective.
+  - Dependencies: `TASK-009`, `TASK-011`.
+  - Goal: Die zunächst vollständige SNV-Filterantwort später um eine
+    paginierte API erweitern.
+  - Completion criteria: 1. Das Backend liefert einen Block von Zeilen der Tabelle
+       anhand von Start- und Endzeile; die Antwort enthält die Seite in der
+       Form der ungefilterten Daten, die geordneten IDs der Seite und die
+       Gesamtzahl. Es gibt keinen eigenen Zeilenzähler-Endpunkt.
+    2. Nur der Cache des aktuellen Benutzers wird verwendet; fehlendes
+       Filterergebnis, fehlende und veraltete Load-ID werden erkannt und über
+       das gemeinsame Fehler-Enum gemeldet.
+    3. Tabellenfilter und -sortierung wirken nur auf das Filterergebnis und
+       verändern es nicht. Die Sortierung läuft nur über die Tabelle; ohne
+       Sortierung gilt Chromosom, Start, Occurrence-ID.
+    4. Es gibt pro Benutzer genau eine Tabellensicht aus IDs, die bei einer
+       neuen Anfrage überschrieben wird; sie hält keine Records und keine
+       Sortschlüssel. Mehrere Spaltenfilter werden in einem Durchlauf
+       ausgewertet.
+    5. Die Anfrage nutzt das bestehende Tabellenfilter-Format von
+       `EZF-Backend` und `ezf-ui`.
+    6. Große Ergebnisse werden seitenweise übertragen, nicht als ein einzelnes
+       JSON-Dokument.
+    7. Die Messung mit den generierten Trio-Daten (50.000 Index-Varianten) ist
+       dokumentiert; API-, Implementierungs- und Unit-Tests decken Validierung,
+       Pagination, Sortierung, Filter, Ersetzen der Sicht und
+       User-Isolation ab.
+  - Summary: Umgesetzt und geprüft; wartet auf die Bestätigung des Owners.
+    `GET /getSnvTable` liefert Seiten des Filterergebnisses. Die Spec ist geschrieben. Die UI-Tabelle
+    (AG Grid) liest Seiten per Offset aus einer Tabellensicht aus IDs, die
+    aus dem Filterergebnis und dem Tabellenfilter entsteht. COMP_HET-Paare
+    unter dem Tabellenfilter regelt `TASK-035`.
+  - Resolution: Confirmed by the project owner on 2026-11-19.
