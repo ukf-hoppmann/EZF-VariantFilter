@@ -6,7 +6,7 @@
 use crate::{
     Application::cache_policy::SnvCachePolicy,
     Domain::{ SnvDataset, SnvLookups },
-    Domain::SnvLoad::{ SnvCacheResponse, SnvLoadStatus, SnvLoadTicket },
+    Domain::SnvLoad::SnvLoadTicket,
     Domain::VariantFilterError,
 };
 use chrono::{ NaiveDateTime, Utc };
@@ -320,42 +320,6 @@ impl SnvCacheStore for InMemorySnvCache {
         self.lock()?.remove(session_key);
         Ok(())
     }
-}
-
-fn serialization_failed(error: serde_json::Error) -> VariantFilterError {
-    VariantFilterError::SnvCacheFailed { detail: format!("SNV cache serialization failed: {error}") }
-}
-
-/// Converts one cache entry into the shared transport response after enforcing
-/// session ownership.
-pub fn current_cache_response(
-    cache: &dyn SnvCacheStore,
-    session_key: &str,
-    user_id: &str
-) -> Result<Option<SnvCacheResponse>, VariantFilterError> {
-    cache
-        .current(session_key)?
-        .map(|entry| {
-            if entry.user_id != user_id {
-                return Err(VariantFilterError::OwnerMismatch {
-                    detail: "SNV cache session owner does not match authenticated user".to_owned(),
-                });
-            }
-            Ok(SnvCacheResponse {
-                status: SnvLoadStatus::Loaded,
-                load_id: entry.load_id,
-                generation: entry.generation,
-                patient_ids: entry.patient_ids,
-                created_at: entry.created_at.to_string(),
-                raw_data: serde_json
-                    ::to_value(&entry.dataset.raw_data)
-                    .map_err(serialization_failed)?,
-                variant_map: serde_json
-                    ::to_value(&entry.dataset.variant_map)
-                    .map_err(serialization_failed)?,
-            })
-        })
-        .transpose()
 }
 
 #[cfg(test)]

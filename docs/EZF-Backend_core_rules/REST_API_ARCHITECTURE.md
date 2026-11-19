@@ -85,7 +85,6 @@ POST /importDataset
 POST /persistProcessTemplate
 POST /persistProcessForm
 POST /persistRecursiveProcessForm
-GET  /getSnvCache
 POST /filterSnvData
 POST /loadSnvData
 ```
@@ -181,7 +180,7 @@ Swagger UI is optional; the route and OpenAPI generation are implemented in `Use
 |---|---|---|
 | `PatientMaster` | Domain | `GET /getTableRowCount`, `GET /getPatientList`, `POST /persistPatient` |
 | `ProcessTracker` | Domain | `GET /getTreeByProcessId`, `GET /getTreeByProcessValueId`, `GET /getProcessListById`, `GET /getProcessById`, `GET /getFormById`, `GET /getRecursiveFormById`, `GET /getFieldExtension`, `GET /getViewByProcessIdRowCount`, `GET /getViewByProcessId`, `POST /persistProcessTemplate`, `POST /persistProcessForm`, `POST /persistRecursiveProcessForm`, `GET /exportDataset`, `POST /importDataset` |
-| `VariantFilter` | Domain | `GET /getSnvCache`, `POST /filterSnvData`, `POST /loadSnvData` |
+| `VariantFilter` | Domain | `POST /filterSnvData`, `POST /loadSnvData` |
 | `MolgenDB` | DataSource | No REST endpoints |
 
 This table describes the checked-in plugin manifests; endpoint ownership is not inferred from a legacy static route map.

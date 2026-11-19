@@ -14,7 +14,7 @@ Aktuelle Beispiele:
 |---|---|---|
 | `PatientMaster` | Patientenstammdaten und Persistierung | `GET /getTableRowCount`, `GET /getPatientList`, `POST /persistPatient` |
 | `ProcessTracker` | Prozessvorlagen, Prozess-/Formulardaten und Datensätze | `GET /getTreeByProcessId`, `GET /getTreeByProcessValueId`, `GET /getProcessListById`, `GET /getProcessById`, `GET /getFormById`, `GET /getRecursiveFormById`, `GET /getFieldExtension`, `GET /getViewByProcessIdRowCount`, `GET /getViewByProcessId`, `POST /persistProcessTemplate`, `POST /persistProcessForm`, `POST /persistRecursiveProcessForm`, `GET /exportDataset`, `POST /importDataset` |
-| `VariantFilter` | Sitzungsbezogenes Laden und Filtern von SNV-Daten | `GET /getSnvCache`, `POST /filterSnvData`, `POST /loadSnvData` |
+| `VariantFilter` | Sitzungsbezogenes Laden und Filtern von SNV-Daten | `POST /filterSnvData`, `POST /loadSnvData` |
 
 ## 2. Repository- und Crate-Struktur
 

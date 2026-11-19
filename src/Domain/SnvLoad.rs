@@ -11,12 +11,10 @@
 /// # Request Structures
 ///
 /// - `LoadSnvDataRequest`: Request to load SNV data for specified patients.
-/// - `GetSnvCacheRequest`: Request to retrieve cached SNV data.
 ///
 /// # Response Structures
 ///
 /// - `SnvLoadResponse`: Response containing loaded SNV data, variant information, and metadata.
-/// - `SnvCacheResponse`: Response containing cached SNV data with generation and timestamp information.
 ///
 /// # Internal Structures
 ///
@@ -69,12 +67,6 @@ pub struct LoadSnvDataRequest {
     pub patient_ids: Vec<Uuid>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct GetSnvCacheRequest {
-    pub session_key: String,
-    pub user_id: String,
-}
-
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SnvLoadReadResult {
     pub raw_data: Option<Value>,
@@ -110,15 +102,3 @@ pub struct SnvLoadResponse {
     pub warnings: Vec<SnvLoadWarning>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-pub struct SnvCacheResponse {
-    pub status: SnvLoadStatus,
-    #[schemars(with = "String")]
-    pub load_id: Uuid,
-    pub generation: u64,
-    #[schemars(with = "Vec<String>")]
-    pub patient_ids: Vec<Uuid>,
-    pub created_at: String,
-    pub raw_data: Value,
-    pub variant_map: Value,
-}

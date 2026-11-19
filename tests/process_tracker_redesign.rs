@@ -3,7 +3,7 @@ use PluginContracts::{ ApiContract::{ PluginCancellation, PluginSessionContext }
 use uuid::Uuid;
 use VariantFilter::{
     Application::{
-        cache::{ InMemorySnvCache, SnvCacheStore, current_cache_response },
+        cache::{ InMemorySnvCache, SnvCacheStore },
         load::{ SnvLoadSource, load_snvs_with },
     },
     Domain::{ SnvDataset, SnvLookups, SnvRawData, VariantFilterError },
@@ -56,7 +56,8 @@ fn manifest_uses_endpoint_local_services_without_protocol_functions() {
     let manifest = plugin.manifest();
 
     assert!(manifest.endpoints.iter().any(|endpoint| endpoint.path == "/loadSnvData"));
-    assert!(manifest.endpoints.iter().any(|endpoint| endpoint.path == "/getSnvCache"));
+    assert!(manifest.endpoints.iter().any(|endpoint| endpoint.path == "/getSnvTable"));
+    assert!(!manifest.endpoints.iter().any(|endpoint| endpoint.path == "/getSnvCache"));
 }
 
 #[test]
@@ -137,7 +138,7 @@ fn missing_analysis_returns_not_loaded_without_publishing() {
 }
 
 #[test]
-fn cache_response_enforces_the_owner_and_keeps_sessions_separate() {
+fn cache_sessions_stay_separate() {
     let session_key = "process-tracker-cache-command".to_owned();
     let other_session_key = "process-tracker-other-cache".to_owned();
     let patient_id = Uuid::from_u128(5);
@@ -145,12 +146,9 @@ fn cache_response_enforces_the_owner_and_keeps_sessions_separate() {
     publish_empty_dataset(&cache, &session_key, "user-cache", patient_id);
     publish_empty_dataset(&cache, &other_session_key, "user-cache", patient_id);
 
-    let current = current_cache_response(&cache, &session_key, "user-cache").unwrap().unwrap();
+    let current = cache.current(&session_key).unwrap().unwrap();
     assert_eq!(current.patient_ids, vec![patient_id]);
-    let foreign = current_cache_response(&cache, &session_key, "other-user").unwrap_err();
-    assert!(matches!(foreign, VariantFilterError::OwnerMismatch { .. }), "unexpected error: {foreign:?}");
-
-    assert!(cache.current(&session_key).unwrap().is_some());
+    assert_eq!(current.user_id, "user-cache");
     assert!(cache.current(&other_session_key).unwrap().is_some());
 }
 

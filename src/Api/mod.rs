@@ -18,7 +18,6 @@
 /// # Private Functions
 ///
 /// - `load_snv_data()` - Loads SNV data for specified patients into session cache
-/// - `get_snv_cache()` - Retrieves the current session's cached SNV data
 /// - `filter_snv_data()` - Filters cached SNV data based on provided filter settings
 /// - `get_snv_table()` - Returns one page of the filtered result for the UI table
 /// - `error_response()` - The one translation from the shared error enum to a plugin endpoint error
@@ -37,7 +36,7 @@ pub mod table_request;
 use crate::{
     Adapters::{ Reading::Molgen::MolgenSnvSource, Settings::FileSettingsSource },
     Application::{
-        cache::{ SnvCacheEntry, SnvCacheStore, current_cache_response },
+        cache::{ SnvCacheEntry, SnvCacheStore },
         filter_engine::{ FilterResponseView, run_filter_with },
         filter_tuning::FilterTuning,
         filtered_cache::{
@@ -52,7 +51,7 @@ use crate::{
     },
     Domain::{
         SnvFilter::FilterSettings,
-        SnvLoad::{ LoadSnvDataRequest, SnvCacheResponse },
+        SnvLoad::LoadSnvDataRequest,
         VariantFilterError,
     },
 };
@@ -88,14 +87,6 @@ pub(crate) fn manifest() -> PluginManifest {
     );
 
     manifest.endpoints = vec![
-        get(
-            TITLE,
-            "get-snv-cache",
-            "/getSnvCache",
-            "Returns SNV data cached for the current session",
-            None,
-            false
-        ),
         get(
             TITLE,
             "get-snv-table",
@@ -147,7 +138,6 @@ pub(crate) fn handle(
 ) -> Result<PluginEndpointResponse, PluginEndpointError> {
     match request.endpoint_id.as_str() {
         "load-snv-data" => load_snv_data(&request, snv_cache),
-        "get-snv-cache" => get_snv_cache(&request, snv_cache),
         "filter-snv-data" => filter_snv_data(&request, snv_cache, filtered_result_cache, filter_tuning),
         "get-snv-table" =>
             get_snv_table(&request, snv_cache, filtered_result_cache, table_view_cache, filter_tuning),
@@ -271,29 +261,6 @@ pub fn error_response(error: &VariantFilterError) -> PluginEndpointError {
                 "variant_filter_response_serialization_failed",
                 "The filtered result could not be serialized",
                 detail
-            ),
-    }
-}
-
-fn get_snv_cache(
-    request: &PluginEndpointRequest,
-    snv_cache: &dyn SnvCacheStore
-) -> Result<PluginEndpointResponse, PluginEndpointError> {
-    let cache: Option<SnvCacheResponse> = current_cache_response(
-        snv_cache,
-        &request.principal.session_id,
-        &request.principal.user_id
-    ).map_err(|error| error_response(&error))?;
-
-    match cache {
-        Some(cache) => PluginEndpointResponse::json(200, &cache),
-        None =>
-            Err(
-                error_response(
-                    &(VariantFilterError::SnvCacheNotFound {
-                        detail: "No cache entry is associated with the authenticated session".to_owned(),
-                    })
-                )
             ),
     }
 }
@@ -456,13 +423,13 @@ mod tests {
     fn manifest_exports_only_the_public_snv_routes() {
         let manifest = manifest();
 
-        assert_eq!(manifest.endpoints.len(), 4);
+        assert_eq!(manifest.endpoints.len(), 3);
+        assert!(!manifest.endpoints.iter().any(|endpoint| endpoint.path == "/getSnvCache"));
         assert!(manifest.endpoints.iter().any(|endpoint| endpoint.path == "/getSnvTable"));
         let load_endpoint = manifest.endpoints
             .iter()
             .find(|endpoint| endpoint.path == "/loadSnvData")
             .expect("load endpoint is missing");
-        assert!(manifest.endpoints.iter().any(|endpoint| endpoint.path == "/getSnvCache"));
 
         let filter_endpoint = manifest.endpoints
             .iter()

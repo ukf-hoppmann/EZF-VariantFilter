@@ -21,7 +21,6 @@
 | Methode | Pfad | Zweck |
 | --- | --- | --- |
 | POST | `/loadSnvData` | SNV-Daten für eindeutige Patienten-UUIDs in den Session-Cache laden |
-| GET | `/getSnvCache` | SNV-Daten des authentifizierten Session-Scopes liefern |
 | POST | `/filterSnvData` | typisiertes `FilterSettings` gegen den aktuellen Session-Cache auswerten |
 | GET | `/getSnvTable` | eine Seite des Filterergebnisses für die UI-Tabelle liefern, nach Tabellenfilter und -sortierung |
 

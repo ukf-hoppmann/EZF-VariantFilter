@@ -2,17 +2,18 @@
 
 ## State
 
-- Goal/Status: Five leftovers removed (`FilterResultResponse`, `FilterMain::filter_count`, `annotations_for_occurrence`, `log_lines`, `VariantFilterPlugin`); tests green. The endpoint `GET /getSnvCache` still exists, so the task stays open (In progress).
-- Next step: Remove `GET /getSnvCache` (criterion 1) once the owner decides it is no longer needed.
+- Goal/Status: All leftovers removed, including `GET /getSnvCache` and its dead dependents; tests green, docs updated. Awaiting the owner's confirmation (2026-11-19).
+- Next step: Owner confirms `Completed`.
 - Open: None.
 - Decided:
+  - `GET /getSnvCache` is removed together with `SnvCacheResponse`, `GetSnvCacheRequest`, and `current_cache_response`; the owner no longer needs it (2026-11-19)
   - `log_lines` and `VariantFilterPlugin` go too; the settings test now reads `value_lines` (2026-11-18)
   - `resolve_analysis_selections` stays until `TASK-007`, `current_for_generation` stays for `TASK-010` (2026-11-18)
-  - `GET /getSnvCache` stays for now; the task stays open for its removal, criterion 1 is restored (2026-11-18)
   - The response shape and the plain annotation interpretation move into the test helpers (2026-11-18)
 - References: `tests/helpers/response_shape.rs`; `tests/helpers/annotation_oracle.rs`
 
-State confirmed after entry 2026-11-18 — Task stays open for the endpoint (77b48480e1f1)
+State confirmed after entry 2026-11-19 — Endpoint removed (370fdbd21a31)
+
 
 ## 2026-11-18 — Scope and result
 
@@ -68,3 +69,23 @@ of 2026-11-18 (Scope and result) that dropped the criterion is superseded.
 ### Open
 When `GET /getSnvCache` is no longer needed (probably once the UI reads the
 cache another way). Until then nothing is left to do here.
+
+## 2026-11-19 — Endpoint removed
+
+### Discussed
+The owner said `GET /getSnvCache` is no longer needed, so the open criterion 1
+can be completed.
+
+### Decided
+Removed the manifest entry, the handler, the routing, the test fake host
+helper `get_cache`, and the entries in README (both languages), the REST
+architecture and plugin cookbook (both languages), the techdocs, and the
+interface docs. `SnvCacheResponse`, `GetSnvCacheRequest`, and
+`current_cache_response` served only this endpoint and are removed too. Tests
+that used the endpoint now use `/getSnvTable`, `/filterSnvData`, or the family
+dataset directly; the manifest tests assert that `/getSnvCache` is gone.
+`cargo test` is green without warnings. The task goes to `Awaiting
+confirmation`.
+
+### Open
+None.

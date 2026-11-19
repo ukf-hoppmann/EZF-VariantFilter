@@ -57,8 +57,7 @@ flowchart LR
    load ticket, the adapter queries MolgenDB through the host's database
    capability, Application normalizes and validates the payload and publishes
    it to the SNV cache. A failed load leaves the previous dataset untouched.
-2. `GET /getSnvCache`: returns the session's cached dataset.
-3. `POST /filterSnvData`: evaluates `FilterSettings` against the cached
+2. `POST /filterSnvData`: evaluates `FilterSettings` against the cached
    dataset. The result is the ordered list of surviving occurrence ids; it is
    cached per session and settings (ids only, no records) and the response is
    written from the cached dataset by these ids. The filter engine
@@ -67,7 +66,7 @@ flowchart LR
    candidates (on one thread, or on several when `filter.threads` is above 1). Each filter declares the annotations and parents it reads, so a
    request prepares only those for the index patient and the selected parents; the lookup data that depends on the dataset alone is not rebuilt per request (see Data model); the inheritance filter COMP_HET, which needs the whole set, is
    its own stage (see the [filter contract](../development/interfaces/filter-contract.md#engine-structure)).
-4. `GET /getSnvTable`: returns one page of the filtered result for the UI table.
+3. `GET /getSnvTable`: returns one page of the filtered result for the UI table.
    The table's own filter and sort are applied to the ordered ids of the filtered result in
    one pass (all column filters together, then one sort); the resulting ordered ids are the
    table view, kept per session in the table view cache (ids only). A page is a slice of the

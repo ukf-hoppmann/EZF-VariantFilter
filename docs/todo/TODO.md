@@ -213,19 +213,18 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Type: Task.
   - Parent: `STORY-002`.
   - Required for parent: Yes.
-  - Status: In progress.
+  - Status: Awaiting confirmation.
   - Created: 2026-11-18.
   - Area: VariantFilter / Cleanup.
   - Priority: Normal.
   - Dependencies: None.
   - Goal: The code that only tests or the former trimmed-result path still
     use is removed, so the code matches R-CACHE-1 to R-CACHE-3. The stopgap
-    `GET /getSnvCache` stays for now and is removed when the owner decides
-    that it is no longer needed.
+    `GET /getSnvCache` is removed as well, because the owner no longer needs it.
   - Completion criteria: 1. `GET /getSnvCache` is removed from the endpoint
        list, the handler, the manifest, the test fake host, and the technical
        and interface docs (REST architecture and plugin cookbook, both
-       languages). Open: waits for the owner's decision.
+       languages). Done.
     2. `FilterResultResponse` (Domain) is removed; the response shape lives
        in the test helpers. Done.
     3. `FilterMain::filter_count` is removed. Done.

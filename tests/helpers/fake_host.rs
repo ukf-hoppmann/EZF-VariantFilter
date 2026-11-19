@@ -118,10 +118,6 @@ pub fn load(plugin: &dyn IPlugin, user_id: &str, session_id: &str) -> Result<Plu
     call(plugin, request("load-snv-data", PluginHttpMethod::Post, "/loadSnvData", body, user_id, session_id))
 }
 
-pub fn get_cache(plugin: &dyn IPlugin, user_id: &str, session_id: &str) -> Result<PluginEndpointResponse, PluginEndpointError> {
-    call(plugin, request("get-snv-cache", PluginHttpMethod::Get, "/getSnvCache", Vec::new(), user_id, session_id))
-}
-
 pub fn filter(plugin: &dyn IPlugin, user_id: &str, session_id: &str) -> Result<PluginEndpointResponse, PluginEndpointError> {
     let settings = VariantFilter::Domain::SnvFilter::FilterSettings {
         index_uuid: PATIENT,

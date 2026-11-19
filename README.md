@@ -21,7 +21,6 @@
 | Method | Path | Purpose |
 | --- | --- | --- |
 | POST | `/loadSnvData` | load SNV data for unique patient UUIDs into the session cache |
-| GET | `/getSnvCache` | return the authenticated session's cached SNV dataset |
 | POST | `/filterSnvData` | evaluate typed `FilterSettings` against the current session cache |
 | GET | `/getSnvTable` | return one page of the filtered result for the UI table, after the table's own filter and sort |
 

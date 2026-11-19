@@ -14,7 +14,7 @@ Current examples:
 |---|---|---|
 | `PatientMaster` | Patient master data and persistence | `GET /getTableRowCount`, `GET /getPatientList`, `POST /persistPatient` |
 | `ProcessTracker` | Process templates, process/form data and datasets | `GET /getTreeByProcessId`, `GET /getTreeByProcessValueId`, `GET /getProcessListById`, `GET /getProcessById`, `GET /getFormById`, `GET /getRecursiveFormById`, `GET /getFieldExtension`, `GET /getViewByProcessIdRowCount`, `GET /getViewByProcessId`, `POST /persistProcessTemplate`, `POST /persistProcessForm`, `POST /persistRecursiveProcessForm`, `GET /exportDataset`, `POST /importDataset` |
-| `VariantFilter` | Session-bound SNV data loading and filtering | `GET /getSnvCache`, `POST /filterSnvData`, `POST /loadSnvData` |
+| `VariantFilter` | Session-bound SNV data loading and filtering | `POST /filterSnvData`, `POST /loadSnvData` |
 
 ## 2. Repository and crate shape
 

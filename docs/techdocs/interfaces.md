@@ -16,7 +16,6 @@ translates each entry once to status, code, and message; see
 | Interface | Kind | Purpose |
 |---|---|---|
 | `POST /loadSnvData` | REST endpoint | Load SNV data of patients into the session cache |
-| `GET /getSnvCache` | REST endpoint | Return the session's cached SNV dataset |
 | `POST /filterSnvData` | REST endpoint | Filter the cached dataset with `FilterSettings` |
 | `GET /getSnvTable` | REST endpoint | Return one page of the filtered result for the UI table, after the table's own filter and sort |
 | `SnvLoadSource` | Rust port (`Application::load`) | Source of the raw SNV payload; implemented by the Molgen adapter |
@@ -44,15 +43,6 @@ translates each entry once to status, code, and message; see
 | 500 | `variant_filter_load_failed` | Database, payload, or other internal load failure |
 | 500 | `variant_filter_cache_failed` | The SNV cache failed internally while loading (lock, size estimate) |
 | 499 | `plugin_cancelled` | The host cancelled the call before it started |
-
-## GET /getSnvCache
-
-- Purpose: return the dataset cached for the caller's session.
-- Input: none besides the authenticated session.
-- Output: `200` with the cached dataset.
-- Errors: `403 variant_filter_owner_mismatch` when the cached data belongs to
-  another user; `404 snv_cache_not_found` when nothing is cached;
-  `500 variant_filter_cache_failed` on an internal cache failure.
 
 ## POST /filterSnvData
 
