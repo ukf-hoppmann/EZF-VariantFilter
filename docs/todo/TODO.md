@@ -95,7 +95,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Uid: d6c2cb85-bd15-47b1-a88f-26d0ffc88525.
   - Type: Story.
   - Parent: `EPIC-001`.
-  - Required for parent: No.
+  - Required for parent: Yes.
   - Status: Open.
   - Created: 2026-07-27.
   - Area: VariantFilter / Caller.
@@ -140,7 +140,7 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Uid: e4f8a1a1-7e20-4ecc-8bcb-1e2fc06b6a2a.
   - Type: Story.
   - Parent: `EPIC-001`.
-  - Required for parent: No.
+  - Required for parent: Yes.
   - Status: Open.
   - Created: 2026-07-27.
   - Area: VariantFilter / Genetik.
