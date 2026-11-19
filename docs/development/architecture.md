@@ -59,6 +59,10 @@ ProcessTracker and PatientMaster.
   contract types) do not use those contract types. A change of the REST format
   therefore does not reach the rules.
   Enforced by: `tests/implementation/unit/architecture_rules.rs`.
+- **R-LAYER-4 (MUST):** Tests live only under `tests/`; `src/` contains no
+  test modules (`#[cfg(test)]`, `#[test]`).
+  Enforced by: `tests/implementation/unit/architecture_rules.rs`
+  (`source_files_contain_no_tests`).
 
 ### 3. Plugin contract
 
