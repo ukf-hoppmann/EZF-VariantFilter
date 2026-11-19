@@ -1,11 +1,19 @@
+use std::{ thread, time::Duration };
 use VariantFilter::{
-    Application::cache::{ InMemorySnvCache, SnvCacheStore },
-    Domain::{ SnvDataset, SnvLookups, SnvRawData, VariantFilterError },
+    Application::{
+        cache::{ InMemorySnvCache, SnvCacheStore },
+        cache_policy::SnvCachePolicy,
+    },
+    Domain::{ SnvDataset, SnvLoad::SnvLoadTicket, SnvLookups, SnvRawData, VariantFilterError },
 };
 use uuid::Uuid;
 
 fn empty_dataset() -> SnvDataset {
     SnvDataset::try_from_raw_data(SnvRawData::default()).unwrap()
+}
+
+fn ticket(cache: &InMemorySnvCache, session: &str, user: &str) -> SnvLoadTicket {
+    cache.begin_load(session, user, vec![Uuid::from_u128(1)]).unwrap()
 }
 
 #[test]
@@ -107,4 +115,60 @@ fn the_owner_can_load_again_in_its_session() {
     cache.publish(first, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default()).unwrap();
 
     assert!(cache.begin_load(session, "user-a", vec![Uuid::from_u128(2)]).is_ok());
+}
+
+#[test]
+fn ttl_expires_idle_sessions() {
+    let cache = InMemorySnvCache::with_policy(
+        SnvCachePolicy::new(Duration::from_millis(5), 16)
+    );
+    let t = ticket(&cache, "session-a", "user-a");
+    cache.publish(t, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default()).unwrap();
+    thread::sleep(Duration::from_millis(15));
+    assert!(cache.current("session-a").unwrap().is_none());
+}
+
+#[test]
+fn current_refreshes_idle_ttl() {
+    let cache = InMemorySnvCache::with_policy(
+        SnvCachePolicy::new(Duration::from_millis(20), 16)
+    );
+    let t = ticket(&cache, "session-a", "user-a");
+    cache.publish(t, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default()).unwrap();
+    thread::sleep(Duration::from_millis(10));
+    assert!(cache.current("session-a").unwrap().is_some());
+    thread::sleep(Duration::from_millis(15));
+    assert!(cache.current("session-a").unwrap().is_some());
+}
+
+#[test]
+fn max_sessions_evicts_the_least_recently_used_idle_session() {
+    let cache = InMemorySnvCache::with_policy(
+        SnvCachePolicy::new(Duration::from_secs(60), 2)
+    );
+    for (session, value) in [
+        ("session-a", 1u128),
+        ("session-b", 2u128),
+    ] {
+        let t = ticket(&cache, session, "user");
+        cache.publish(t, vec![Uuid::from_u128(value)], empty_dataset(), SnvLookups::default()).unwrap();
+    }
+    assert!(cache.current("session-a").unwrap().is_some());
+    let t = ticket(&cache, "session-c", "user");
+    cache.publish(t, vec![Uuid::from_u128(3)], empty_dataset(), SnvLookups::default()).unwrap();
+    assert!(cache.current("session-a").unwrap().is_some());
+    assert!(cache.current("session-b").unwrap().is_none());
+    assert!(cache.current("session-c").unwrap().is_some());
+}
+
+#[test]
+fn active_sessions_are_not_evicted_when_capacity_is_full() {
+    let cache = InMemorySnvCache::with_policy(
+        SnvCachePolicy::new(Duration::from_secs(60), 1)
+    );
+    let _t = ticket(&cache, "session-a", "user");
+    assert!(matches!(
+        cache.begin_load("session-b", "user", vec![]),
+        Err(VariantFilterError::CacheCapacity { .. })
+    ));
 }

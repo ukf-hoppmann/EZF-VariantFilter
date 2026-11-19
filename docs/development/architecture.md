@@ -134,7 +134,7 @@ The host may call one plugin instance from several threads at the same time.
   for the load generation it was built from. If the dataset has another
   generation or is gone, the result counts as not found; it is never combined
   with another dataset. The owner checks of R-SEC-3 apply to both caches.
-  Enforced by: `tests/filtered_cache.rs`.
+  Enforced by: `tests/implementation/unit/filtered_cache.rs`.
 - **R-CACHE-4 (MUST):** The SNV cache is the one place
   that holds the loaded data. Lookup data derived from a dataset (for example
   the index from an occurrence to its annotations) belongs to the SNV cache
