@@ -3,19 +3,20 @@
 ## State
 
 - Goal/Status: Umgesetzt (Sessions A–C) auf dem Branch `claude/great-noether-ahzzqd`, nicht gemergt; wartet auf Bestätigung.
-- Next step: Owner-Bestätigung und Entscheidung zu den Duplikaten (Liste unter Open und im Eintrag Session C).
+- Next step: Owner bestätigt, dass ohne Löschung abgeschlossen wird; dann Completed und Merge in `main`.
 - Open:
-  - Duplikate zwischen `filter_engine/run/` und den übrigen `filter_engine/`-Modulen: Owner entscheidet, was gelöscht wird; bisher wurde nichts gelöscht (2026-11-19)
+  - Keine.
 - Decided:
   - Inline-Tests über öffentliche Verträge testen; nichts bleibt inline (2026-11-19)
   - Completion criteria auf 62 Tests in 8 Dateien und die Struktur aus `tests/README.md` angepasst (2026-11-19)
   - Die alten Testdateien in `tests/` und `tests/filter/` ziehen in diesem Task mit um (2026-11-19)
   - Molgen-Test wird durch einen Integrationstest über den Fake-Host ersetzt, der den Request an den Host prüft (2026-11-19)
   - Die Regel „Tests mit `on_load()` teilen kein Binary“ ist überholt; `on_load` registriert keinen Logger mehr (2026-11-19)
-  - Testzahl als Maßstab: Baseline 382 bestanden, 5 ignoriert; Ziel ebenfalls 382 (−1 Duplikat, +1 Architekturtest) (2026-11-19)
+  - Testzahl: Baseline 382, Endstand 383 bestanden, 5 ignoriert (−1 Duplikat, +1 Endpoint-Test, +1 Architekturtest) (2026-11-19)
+  - Die beiden namensgleichen Testpaare sind keine Duplikate; Tests auf verschiedenen Ebenen bleiben (2026-11-19)
 - References: Spec `TASK-012_spec.md`; `tests/README.md`; `tests/helpers/fake_host.rs`
 
-State confirmed after entry 2026-11-19 — Session C (5f167fe978d5)
+State confirmed after entry 2026-11-19 — Prüfung der namensgleichen Testpaare (f21e52ba64ea)
 
 
 ## 2026-09-23 — Ausgangslage
@@ -263,3 +264,35 @@ Ohne Gegenstück in den übrigen Modulen: `run::comparators::*` (11),
 ### Open
 
 - Welche der Duplikate gelöscht werden (Owner).
+
+## 2026-11-19 — Prüfung der namensgleichen Testpaare
+
+### Discussed
+
+- Owner-Auftrag: die zwei namensgleichen Paare prüfen und Duplikate in
+  einer neuen Session beheben.
+- `run::complex::dom_duo_keeps_a_variant_inherited_from_the_father` ↔
+  `moi::dom_duo_keeps_a_variant_inherited_from_the_father`: gleicher
+  fachlicher Fall (Index het, Vater het, DOM, Duo), aber andere Ebene. `run`
+  geht über `run_filter` mit `FilterSettings` (Settings → Factory → Engine
+  → Zählung), `moi` prüft `MoiVariantFilter::dom` allein. Kein Duplikat:
+  `run` findet Fehler in der Verdrahtung, `moi` im Filter.
+- `pipeline::the_result_does_not_depend_on_the_block_size` ↔
+  `runner::the_result_does_not_depend_on_the_block_size`: beide lagen schon
+  vor TASK-012 in `filter_engine/` (nicht aus `tests/filter/`). `pipeline`
+  prüft `run_filter_with` mit echten Filtern und allen drei MOI-Modi
+  (inkl. COMP_HET als Set-Stufe), `runner` den Stage-Runner mit einem
+  synthetischen Filter und Blockgrößen um die Datengrenze. Kein Duplikat.
+- Die übrigen Paare aus der Liste von Session C sind nach deren eigener
+  Einschätzung ebenfalls „andere Ebene“.
+
+### Decided
+
+- Nichts wird gelöscht oder umbenannt; Namensgleichheit in verschiedenen
+  Modulen ist eindeutig über den Modulpfad. Open von 2026-11-19
+  (Duplikate) erledigt. Bestätigung des Owners für den Abschluss ohne
+  Fix-Session steht aus.
+
+### Open
+
+- Keine.
