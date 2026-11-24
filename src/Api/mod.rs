@@ -294,9 +294,9 @@ fn owned_snv_entry(
     Ok(cache_entry)
 }
 
-/// Filters the current session's cached SNV data. Unlike `load_snv_data`/`get_snv_cache`, this
-/// Calls the application service directly, matching the other endpoint-local VariantFilter
-/// services. No global protocol or user-function enum is involved.
+/// Filters the current session's cached SNV data. The handler validates the typed request,
+/// resolves the session-owned cache entry, and delegates filter execution to the application
+/// filter engine. No global protocol or user-function enum is involved.
 fn filter_snv_data(
     request: &PluginEndpointRequest,
     snv_cache: &dyn SnvCacheStore,
