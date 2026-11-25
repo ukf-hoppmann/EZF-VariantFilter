@@ -1,4 +1,4 @@
-# NEW-loaded-row-identity — Decide the row identity of the unfiltered table of all patients
+# TASK-041 — Decide the row identity of the unfiltered table of all patients
 
 ## State
 
@@ -12,7 +12,7 @@
   - Wording change of R-CACHE-1 and R-CACHE-5 (2026-11-25)
 - Decided:
   - Nothing yet (2026-11-25)
-- References: NEW-loaded-table (notes, spec)
+- References: STORY-009 (notes, spec)
 
 State confirmed after entry 2026-11-25 — Preparation (31da898f6925)
 

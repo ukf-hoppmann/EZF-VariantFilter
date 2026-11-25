@@ -1,4 +1,4 @@
-# NEW-filter-no-moi — Run the filter without an inheritance mode
+# STORY-010 — Run the filter without an inheritance mode
 
 ## State
 
@@ -12,7 +12,7 @@
 - Decided:
   - Order: open; concerns the UI's story `STORY-025` (2026-11-25)
   - With no inheritance filter the result stays the variants of the index patient after the simple and custom filters (2026-11-25)
-- References: Spec NEW-filter-no-moi_spec.md; `docs/development/interfaces/filter-contract.md`; `TASK-033`
+- References: Spec STORY-010_spec.md; `docs/development/interfaces/filter-contract.md`; `TASK-033`
 
 State confirmed after entry 2026-11-25 — Request from the UI and code check (de0ebf3e92a4)
 

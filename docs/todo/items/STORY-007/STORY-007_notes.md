@@ -1,19 +1,19 @@
-# NEW-session-state — Report the current SNV state of a session (`GET /getSnvState`)
+# STORY-007 — Report the current SNV state of a session (`GET /getSnvState`)
 
 ## State
 
 - Goal/Status: Prepared from the UI request; code checked, nothing implemented. To be discussed item by item. (2026-11-25)
-- Next step: Discuss `NEW-state-cache-facts` (where the applied settings live, R-CACHE-1), then the endpoint name and shape. (2026-11-25)
+- Next step: Discuss `TASK-038` (where the applied settings live, R-CACHE-1), then the endpoint name and shape. (2026-11-25)
 - Open:
   - Final endpoint name (`/getSnvState` is the UI's proposal) (2026-11-25)
   - `status: "none"`: omit the other fields or send them as `null` (2026-11-25)
   - Whether the filter dropping out after 10 idle minutes (filtered cache TTL) while the data stays loaded (30 minutes) is acceptable for the UI (2026-11-25)
-  - Whether `loading` is built now or later, see `NEW-state-loading-flag` (2026-11-25)
+  - Whether `loading` is built now or later, see `TASK-039` (2026-11-25)
 - Decided:
   - The backend is prepared only; the owner discusses each item before implementation (2026-11-25)
   - The UI builds against a mockup first; the backend follows (2026-11-25)
   - No new entry of the shared error enum: an owner mismatch reuses `OwnerMismatch` (403 `variant_filter_owner_mismatch`) (2026-11-25)
-- References: Spec NEW-session-state_spec.md; NEW-state-cache-facts, NEW-state-loading-flag, NEW-state-endpoint
+- References: Spec STORY-007_spec.md; TASK-038, TASK-039, TASK-040
 
 State confirmed after entry 2026-11-25 — Request from the UI and code check (632f2ffca318)
 

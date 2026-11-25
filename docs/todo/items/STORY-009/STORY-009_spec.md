@@ -1,10 +1,10 @@
-# NEW-loaded-table — Spec
+# STORY-009 — Spec
 
-Open points are in the notes and in `NEW-loaded-row-identity`; they are not decided here.
+Open points are in the notes and in `TASK-041`; they are not decided here.
 
 ## What and why
 
-After a load the user can see all loaded variants of all loaded patients, without a filter, in the same table (filter, sort, pages) as the filtered result. A column names the patient of each row. The simple filter run without inheritance mode is a separate story (`NEW-filter-no-moi`).
+After a load the user can see all loaded variants of all loaded patients, without a filter, in the same table (filter, sort, pages) as the filtered result. A column names the patient of each row. The simple filter run without inheritance mode is a separate story (`STORY-010`).
 
 ## Contract requested by the UI
 
@@ -31,4 +31,4 @@ R-CACHE-1 and R-CACHE-5 (ids only; the exact id type is part of the row-identity
 
 ## Acceptance
 
-The completion criteria of `NEW-loaded-table` and its tasks.
+The completion criteria of `STORY-009` and its tasks.

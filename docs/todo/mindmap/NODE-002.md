@@ -5,14 +5,14 @@ Mark:
 Deleted:
 Items:
 - VariantFilter:EPIC-001
-- VariantFilter:NEW-session-state
-- VariantFilter:NEW-state-cache-facts
-- VariantFilter:NEW-state-loading-flag
-- VariantFilter:NEW-state-endpoint
-- VariantFilter:NEW-snv-availability
-- VariantFilter:NEW-loaded-table
-- VariantFilter:NEW-loaded-row-identity
-- VariantFilter:NEW-loaded-table-source
-- VariantFilter:NEW-filter-no-moi
-- VariantFilter:NEW-utf8-table-query
-- VariantFilter:NEW-unicode-case-compare
+- VariantFilter:STORY-007
+- VariantFilter:STORY-008
+- VariantFilter:STORY-009
+- VariantFilter:STORY-010
+- VariantFilter:TASK-038
+- VariantFilter:TASK-039
+- VariantFilter:TASK-040
+- VariantFilter:TASK-041
+- VariantFilter:TASK-042
+- VariantFilter:TASK-043
+- VariantFilter:TASK-044

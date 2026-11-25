@@ -1,18 +1,18 @@
-# NEW-loaded-table — Show all loaded variants of all patients without a filter (`source=loaded`)
+# STORY-009 — Show all loaded variants of all patients without a filter (`source=loaded`)
 
 ## State
 
 - Goal/Status: Prepared from the UI request; code checked, not discussed yet. (2026-11-25)
-- Next step: Discuss `NEW-loaded-row-identity`, which decides the shape of everything else. (2026-11-25)
+- Next step: Discuss `TASK-041`, which decides the shape of everything else. (2026-11-25)
 - Open:
-  - Row identity and the patient of a row (see `NEW-loaded-row-identity`) (2026-11-25)
+  - Row identity and the patient of a row (see `TASK-041`) (2026-11-25)
   - Parameter name and values (`source=loaded|filtered` is the UI's proposal) (2026-11-25)
   - Whether the per-row patient is also delivered for `source=filtered` (recommended: yes, additive) (2026-11-25)
   - Handling of an unknown `source` value (2026-11-25)
 - Decided:
   - Order: open, not part of the UI's story `STORY-026`; concerns `STORY-025` and the later visualisation (2026-11-25)
   - `source=filtered` stays the default and keeps today's behaviour (2026-11-25)
-- References: Spec NEW-loaded-table_spec.md; NEW-loaded-row-identity, NEW-loaded-table-source; `TASK-035`
+- References: Spec STORY-009_spec.md; TASK-041, TASK-042; `TASK-035`
 
 State confirmed after entry 2026-11-25 — Request from the UI and code check (8a4e19a6fd5b)
 

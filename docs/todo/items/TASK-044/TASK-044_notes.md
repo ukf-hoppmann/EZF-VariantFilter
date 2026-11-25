@@ -1,4 +1,4 @@
-# NEW-unicode-case-compare — Decide on Unicode case-insensitive text comparison
+# TASK-044 — Decide on Unicode case-insensitive text comparison
 
 ## State
 
@@ -10,7 +10,7 @@
   - Effect on the filter benchmark (the byte comparison avoids allocation on purpose) (2026-11-25)
 - Decided:
   - Nothing yet (2026-11-25)
-- References: `src/Application/filter_engine/comparators.rs`; `NEW-utf8-table-query`
+- References: `src/Application/filter_engine/comparators.rs`; `TASK-043`
 
 State confirmed after entry 2026-11-25 — Finding (a25a636a9766)
 

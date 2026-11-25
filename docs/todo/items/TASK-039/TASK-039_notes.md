@@ -1,4 +1,4 @@
-# NEW-state-loading-flag — Report a running load in the state
+# TASK-039 — Report a running load in the state
 
 ## State
 
@@ -10,7 +10,7 @@
   - Whether a running load without a loaded entry reports `status: "none"` with `loading: true` (2026-11-25)
 - Decided:
   - Nothing yet (2026-11-25)
-- References: NEW-session-state (notes, spec)
+- References: STORY-007 (notes, spec)
 
 State confirmed after entry 2026-11-25 — Preparation (d04f25521d6f)
 

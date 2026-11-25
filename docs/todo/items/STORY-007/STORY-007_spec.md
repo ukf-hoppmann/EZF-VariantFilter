@@ -1,4 +1,4 @@
-# NEW-session-state — Spec
+# STORY-007 — Spec
 
 Current state of the requirement. Open points are in the notes; they are not decided here.
 
@@ -55,4 +55,4 @@ R-SEC-3 (session and user must match for both caches), R-SEC-2 (no patient data 
 
 ## Acceptance
 
-The completion criteria of `NEW-session-state` and its tasks.
+The completion criteria of `STORY-007` and its tasks.

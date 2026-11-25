@@ -4,7 +4,7 @@ Active project work: open, in progress, or awaiting a project-owner decision.
 Completed and rejected items are moved to `archive.md`; per-item notes and
 specs live in `items/<ID>/`.
 
-Format: Claude_Harness backlog format version 2. The rules are defined in
+Format: Claude_Harness backlog format version 3. The rules are defined in
 `docs/techdocs/interfaces.md` of the ToDo Viewer.
 
 ## Work items
@@ -272,7 +272,8 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     names are stored, and that assumption has not been checked against
     MolgenDB yet.
 
-- `NEW-session-state` **Report the current SNV state of a session (`GET /getSnvState`)**
+- `STORY-007` **Report the current SNV state of a session (`GET /getSnvState`)**
+  - Uid: 53d28661-5b90-48f9-b299-e43a96c2bfe1.
   - Type: Story.
   - Parent: `EPIC-001`.
   - Required for parent: Yes.
@@ -287,30 +288,31 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     running. The UI keeps no copy of this state (UI rule 4). Requested by the
     UI for its story `STORY-026` (UI backlog); the UI builds against a mockup
     first and the backend follows.
-  - Completion criteria: 1. `GET /getSnvState` (name open) takes no parameter,
-       answers 200 in every case, and returns `status: "none"` when nothing is
-       loaded or the cache has expired, otherwise `status: "loaded"` with
-       `load_id`, `generation`, `patients`, `variant_count`,
-       `annotation_names`, `loaded_at`, `warnings`, and `filter`.
-    2. `filter` is `null` until a filter ran successfully since the last load;
-       then it holds the applied `FilterSettings`, `kept_variant_count`, and
-       `applied_at`. A new load resets it; a failed filter run does not change
-       it.
+  - Completion criteria: 1. `GET /getSnvState` (name open) takes no
+    parameter, answers 200 in every case, and returns `status: "none"` when
+    nothing is loaded or the cache has expired, otherwise `status: "loaded"`
+    with `load_id`, `generation`, `patients`, `variant_count`,
+    `annotation_names`, `loaded_at`, `warnings`, and `filter`.
+    2. `filter` is `null` until a filter ran successfully since the last
+    load; then it holds the applied `FilterSettings`, `kept_variant_count`,
+    and `applied_at`. A new load resets it; a failed filter run does not
+    change it.
     3. A session that holds data of another user gets 403
-       `variant_filter_owner_mismatch`; no patient or variant data appears in
-       diagnostic details (R-SEC-2).
-    4. While a load is running the answer also carries `loading: true`, as far
-       as this is possible without large effort (`NEW-state-loading-flag`).
+    `variant_filter_owner_mismatch`; no patient or variant data appears in
+    diagnostic details (R-SEC-2).
+    4. While a load is running the answer also carries `loading: true`, as
+    far as this is possible without large effort (`TASK-039`).
     5. The interface docs, the technical docs, the manifest, and tests are
-       updated in the same step, and the UI is told the final name and shape.
+    updated in the same step, and the UI is told the final name and shape.
   - Summary: Gives the UI one call that answers "what is loaded and filtered in
     my session", so tabs and reloads stay consistent. Needs the backend to
     remember the load facts and the applied filter settings, which it does not
     do today.
 
-- `NEW-state-cache-facts` **Keep the load facts and the applied filter settings in the session caches**
+- `TASK-038` **Keep the load facts and the applied filter settings in the session caches**
+  - Uid: 9b4ebc31-cb56-4c39-b7f7-a613e7dfc542.
   - Type: Task.
-  - Parent: `NEW-session-state`.
+  - Parent: `STORY-007`.
   - Required for parent: Yes.
   - Status: Open.
   - Created: 2026-11-25.
@@ -336,9 +338,10 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     loaded and filtered. Touches a binding architecture rule, so the wording
     needs the owner's approval.
 
-- `NEW-state-loading-flag` **Report a running load in the state**
+- `TASK-039` **Report a running load in the state**
+  - Uid: 695f4bdf-b6c0-4635-b5b9-5b260b6a76aa.
   - Type: Task.
-  - Parent: `NEW-session-state`.
+  - Parent: `STORY-007`.
   - Required for parent: No.
   - Status: Open.
   - Created: 2026-11-25.
@@ -359,31 +362,32 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     other tabs. Cheap, but a ticket that is never closed must not look like a
     load that runs forever.
 
-- `NEW-state-endpoint` **Provide the state endpoint with documentation and tests**
+- `TASK-040` **Provide the state endpoint with documentation and tests**
+  - Uid: 137f8e53-74d6-4614-b6bb-37590ac7c8cd.
   - Type: Task.
-  - Parent: `NEW-session-state`.
+  - Parent: `STORY-007`.
   - Required for parent: Yes.
   - Status: Open.
   - Created: 2026-11-25.
   - Priority: Urgent.
-  - Dependencies: `NEW-state-cache-facts`.
+  - Dependencies: `TASK-038`.
   - Goal: Declare and handle `GET /getSnvState` in `Api`, build the response
     from the two caches, and document it for the UI.
-  - Completion criteria: 1. The endpoint is in the manifest and answers as the
-       story's criteria 1 to 4 describe (`loading` once `NEW-state-loading-flag`
-       is done).
-    2. An entry of another user gives 403 `variant_filter_owner_mismatch`; an
-       expired or missing cache gives `status: "none"`; no new entry of the
-       shared error enum is needed (R-ERR-4).
+  - Completion criteria: 1. The endpoint is in the manifest and answers as
+    the story's criteria 1 to 4 describe (`loading` once `TASK-039` is
+    done).
+    2. An entry of another user gives 403 `variant_filter_owner_mismatch`;
+    an expired or missing cache gives `status: "none"`; no new entry of the
+    shared error enum is needed (R-ERR-4).
     3. `docs/development/interfaces/snv-load.md` and
-       `docs/techdocs/interfaces.md` describe the endpoint and the shape.
+    `docs/techdocs/interfaces.md` describe the endpoint and the shape.
     4. API tests cover none, loaded without filter, loaded with filter, new
-       load after filter, failed filter run, expired cache, and owner
-       mismatch.
+    load after filter, failed filter run, expired cache, and owner mismatch.
   - Summary: The visible endpoint the UI calls; builds on the cached load facts
     and filter settings.
 
-- `NEW-snv-availability` **Check whether patients have SNV data (`POST /checkSnvAvailability`)**
+- `STORY-008` **Check whether patients have SNV data (`POST /checkSnvAvailability`)**
+  - Uid: 0c310a40-cdf7-4c91-bb6d-a3fa059e89f1.
   - Type: Story.
   - Parent: `EPIC-001`.
   - Required for parent: Yes.
@@ -413,7 +417,8 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     the load failing for the whole selection. Needs a new read-only database
     query and port.
 
-- `NEW-loaded-table` **Show all loaded variants of all patients without a filter (`source=loaded`)**
+- `STORY-009` **Show all loaded variants of all patients without a filter (`source=loaded`)**
+  - Uid: 3b8cfafc-35d8-4fda-a618-bcae749ad2fd.
   - Type: Story.
   - Parent: `EPIC-001`.
   - Required for parent: Yes.
@@ -443,9 +448,10 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     before filtering. The open question is how a row names its patient, since
     one analysis can belong to several patients.
 
-- `NEW-loaded-row-identity` **Decide the row identity of the unfiltered table of all patients**
+- `TASK-041` **Decide the row identity of the unfiltered table of all patients**
+  - Uid: 39482151-80cd-4501-8cda-370e820c1538.
   - Type: Task.
-  - Parent: `NEW-loaded-table`.
+  - Parent: `STORY-009`.
   - Required for parent: Yes.
   - Status: Open.
   - Created: 2026-11-25.
@@ -456,23 +462,24 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     analysis belongs to several patients, and what the table view cache holds
     for it, before the source is built.
   - Completion criteria: 1. The owner has decided the row identity, the
-       default order of the rows, and the behaviour for an occurrence of
-       several patients.
+    default order of the rows, and the behaviour for an occurrence of
+    several patients.
     2. The needed changes of R-CACHE-1 and R-CACHE-5 are decided and, after
-       the owner's approval, written into the architecture file.
-    3. The spec of `NEW-loaded-table` states the result.
+    the owner's approval, written into the architecture file.
+    3. The spec of `STORY-009` states the result.
   - Summary: Decision task: the table view keeps only occurrence ids today, but
     one occurrence can belong to several patients. The answer decides how the
     unfiltered table is built.
 
-- `NEW-loaded-table-source` **Serve `source=loaded` with a `patient_id` column**
+- `TASK-042` **Serve `source=loaded` with a `patient_id` column**
+  - Uid: 6e0a3296-f8ee-410b-803f-e889fb628ec2.
   - Type: Task.
-  - Parent: `NEW-loaded-table`.
+  - Parent: `STORY-009`.
   - Required for parent: Yes.
   - Status: Open.
   - Created: 2026-11-25.
   - Priority: Important.
-  - Dependencies: `NEW-loaded-row-identity`.
+  - Dependencies: `TASK-041`.
   - Goal: Implement the decision: the `source` parameter, the row list of all
     loaded patients, the `patient_id` column and per-row patient in the page,
     the cache handling, docs, and tests.
@@ -484,7 +491,8 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: The implementation of the unfiltered table once its row identity
     is decided.
 
-- `NEW-filter-no-moi` **Run the filter without an inheritance mode**
+- `STORY-010` **Run the filter without an inheritance mode**
+  - Uid: 3e585735-67b9-47f4-9bc1-e7fe6cac9d00.
   - Type: Story.
   - Parent: `EPIC-001`.
   - Required for parent: Yes.
@@ -511,7 +519,8 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Lets the UI filter without choosing an inheritance mode, which is
     needed before family roles are set.
 
-- `NEW-utf8-table-query` **Prove that the table query accepts UTF-8 base64 with umlauts**
+- `TASK-043` **Prove that the table query accepts UTF-8 base64 with umlauts**
+  - Uid: 70fce2bc-63b4-4292-b53c-5efa5cb96648.
   - Type: Task.
   - Parent: `EPIC-001`.
   - Required for parent: Yes.
@@ -533,7 +542,8 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
   - Summary: Confirms that umlauts in table filters arrive correctly after the
     UI's change of encoding; by reading, the decoder should already handle it.
 
-- `NEW-unicode-case-compare` **Decide on Unicode case-insensitive text comparison**
+- `TASK-044` **Decide on Unicode case-insensitive text comparison**
+  - Uid: a852e7fa-1d23-4d77-8a9e-5d7fb8348e05.
   - Type: Task.
   - Parent: `EPIC-001`.
   - Required for parent: No.

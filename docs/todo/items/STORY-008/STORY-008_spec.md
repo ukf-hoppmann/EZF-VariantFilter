@@ -1,4 +1,4 @@
-# NEW-snv-availability — Spec
+# STORY-008 — Spec
 
 ## What and why
 
@@ -42,4 +42,4 @@ R-LAYER-1 (port in `Application`, implementation in `Adapters`), R-API-4 (SQL on
 
 ## Acceptance
 
-The completion criteria of `NEW-snv-availability`.
+The completion criteria of `STORY-008`.

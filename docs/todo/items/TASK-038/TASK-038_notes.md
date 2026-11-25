@@ -1,4 +1,4 @@
-# NEW-state-cache-facts — Keep the load facts and the applied filter settings in the session caches
+# TASK-038 — Keep the load facts and the applied filter settings in the session caches
 
 ## State
 
@@ -10,7 +10,7 @@
   - Whether a failure after the filter result was published but before the response was built should leave the applied filter unchanged (2026-11-25)
 - Decided:
   - Nothing yet (2026-11-25)
-- References: NEW-session-state (notes, spec)
+- References: STORY-007 (notes, spec)
 
 State confirmed after entry 2026-11-25 — Preparation (c561412cace2)
 
@@ -18,7 +18,7 @@ State confirmed after entry 2026-11-25 — Preparation (c561412cace2)
 
 ### Discussed
 
-- The options for the settings and their reasons are in the notes of `NEW-session-state` (settings in the filtered result entry recommended; SNV entry rejected because of R-CACHE-4; parsing the fingerprint rejected).
+- The options for the settings and their reasons are in the notes of `STORY-007` (settings in the filtered result entry recommended; SNV entry rejected because of R-CACHE-4; parsing the fingerprint rejected).
 - R-CACHE-1 says the filtered result cache holds "the identity of a filter result only" and lists ids, count, generation, fingerprint, owner. Settings are no data records, but the list is binding, so its wording changes with the owner's approval. Facts about the load (patients, analysis ids, warnings) are small and belong to the dataset's entry; R-CACHE-4 allows lookup data there, and these facts are built before `publish`, outside any lock.
 - The 10-minute TTL of the filtered cache against the 30 minutes of the SNV cache is the cost of option (a).
 - Today `filter_snv_data` publishes the result before building the response (`FilterResponseView::new`); a failure afterwards leaves the new filter applied.

@@ -1,4 +1,4 @@
-# NEW-filter-no-moi — Spec
+# STORY-010 — Spec
 
 Open points are in the notes; they are not decided here.
 
@@ -33,4 +33,4 @@ R-LAYER-3 (the contract type stays in `Domain/SnvFilter.rs`), R-ERR-4 (reuse exi
 
 ## Acceptance
 
-The completion criteria of `NEW-filter-no-moi`.
+The completion criteria of `STORY-010`.

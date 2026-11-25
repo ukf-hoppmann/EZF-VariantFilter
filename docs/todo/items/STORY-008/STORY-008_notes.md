@@ -1,4 +1,4 @@
-# NEW-snv-availability — Check whether patients have SNV data (`POST /checkSnvAvailability`)
+# STORY-008 — Check whether patients have SNV data (`POST /checkSnvAvailability`)
 
 ## State
 
@@ -12,7 +12,7 @@
 - Decided:
   - Read only, no cache changed (2026-11-25)
   - Until the backend delivers, the UI loads without the check (2026-11-25)
-- References: Spec NEW-snv-availability_spec.md; `/loadSnvData` in `docs/development/interfaces/snv-load.md`
+- References: Spec STORY-008_spec.md; `/loadSnvData` in `docs/development/interfaces/snv-load.md`
 
 State confirmed after entry 2026-11-25 — Request from the UI and code check (5d0912405caa)
 
