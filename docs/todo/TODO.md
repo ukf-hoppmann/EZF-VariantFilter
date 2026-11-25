@@ -271,3 +271,284 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     `STORY-002`: the comparison was built on an assumption about how gene
     names are stored, and that assumption has not been checked against
     MolgenDB yet.
+
+- `NEW-session-state` **Report the current SNV state of a session (`GET /getSnvState`)**
+  - Type: Story.
+  - Parent: `EPIC-001`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Created: 2026-11-25.
+  - Priority: Urgent.
+  - Dependencies: None.
+  - Goal: The UI can ask the backend what its session currently holds, so that
+    a reloaded page and every browser tab show the same state: the loaded
+    patients with their analyses, the variant count, the annotation names,
+    the load warnings, the filter settings applied last, and whether a load is
+    running. The UI keeps no copy of this state (UI rule 4). Requested by the
+    UI for its story `STORY-026` (UI backlog); the UI builds against a mockup
+    first and the backend follows.
+  - Completion criteria: 1. `GET /getSnvState` (name open) takes no parameter,
+       answers 200 in every case, and returns `status: "none"` when nothing is
+       loaded or the cache has expired, otherwise `status: "loaded"` with
+       `load_id`, `generation`, `patients`, `variant_count`,
+       `annotation_names`, `loaded_at`, `warnings`, and `filter`.
+    2. `filter` is `null` until a filter ran successfully since the last load;
+       then it holds the applied `FilterSettings`, `kept_variant_count`, and
+       `applied_at`. A new load resets it; a failed filter run does not change
+       it.
+    3. A session that holds data of another user gets 403
+       `variant_filter_owner_mismatch`; no patient or variant data appears in
+       diagnostic details (R-SEC-2).
+    4. While a load is running the answer also carries `loading: true`, as far
+       as this is possible without large effort (`NEW-state-loading-flag`).
+    5. The interface docs, the technical docs, the manifest, and tests are
+       updated in the same step, and the UI is told the final name and shape.
+  - Summary: Gives the UI one call that answers "what is loaded and filtered in
+    my session", so tabs and reloads stay consistent. Needs the backend to
+    remember the load facts and the applied filter settings, which it does not
+    do today.
+
+- `NEW-state-cache-facts` **Keep the load facts and the applied filter settings in the session caches**
+  - Type: Task.
+  - Parent: `NEW-session-state`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Created: 2026-11-25.
+  - Priority: Urgent.
+  - Dependencies: None.
+  - Goal: The SNV cache entry keeps the patients with their analysis ids and
+    the warnings of the load that created it; the filtered result entry keeps
+    the `FilterSettings` of the run that created it. Both are read later by
+    the state endpoint. The load response stays unchanged and is built from
+    the same data.
+  - Completion criteria: 1. The owner has decided where the applied settings
+       are kept and how the wording of R-CACHE-1 (and R-CACHE-4, if the SNV
+       entry grows) changes; the architecture file is updated after that
+       approval.
+    2. A published SNV entry exposes patients, analysis ids, and warnings; a
+       published filtered result exposes its settings, and a result of
+       another load generation still counts as not found (R-CACHE-3).
+    3. No copy of data records is added (R-CACHE-1); the architecture test
+       still passes or is updated with the rule.
+    4. Tests cover both caches, including the reset of the filter by a new
+       load and the unchanged filter after a failed run.
+  - Summary: Prepares the two caches so the state endpoint can read what was
+    loaded and filtered. Touches a binding architecture rule, so the wording
+    needs the owner's approval.
+
+- `NEW-state-loading-flag` **Report a running load in the state**
+  - Type: Task.
+  - Parent: `NEW-session-state`.
+  - Required for parent: No.
+  - Status: Open.
+  - Created: 2026-11-25.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: The state tells whether a load of the session is running, so that
+    other tabs can show the progress. The cache already holds the active load
+    ticket; it only has no read access to it.
+  - Completion criteria: 1. The SNV cache store can tell whether a load ticket
+       is active for a session and which user owns it; the owner check of
+       R-SEC-3 applies.
+    2. The owner has decided what happens to a ticket that is never ended (a
+       crashed request): such a ticket must not report `loading: true`
+       forever.
+    3. A test covers a running load, a finished load, an aborted load, and a
+       ticket of another user.
+  - Summary: Optional part of the state endpoint: shows a running load in
+    other tabs. Cheap, but a ticket that is never closed must not look like a
+    load that runs forever.
+
+- `NEW-state-endpoint` **Provide the state endpoint with documentation and tests**
+  - Type: Task.
+  - Parent: `NEW-session-state`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Created: 2026-11-25.
+  - Priority: Urgent.
+  - Dependencies: `NEW-state-cache-facts`.
+  - Goal: Declare and handle `GET /getSnvState` in `Api`, build the response
+    from the two caches, and document it for the UI.
+  - Completion criteria: 1. The endpoint is in the manifest and answers as the
+       story's criteria 1 to 4 describe (`loading` once `NEW-state-loading-flag`
+       is done).
+    2. An entry of another user gives 403 `variant_filter_owner_mismatch`; an
+       expired or missing cache gives `status: "none"`; no new entry of the
+       shared error enum is needed (R-ERR-4).
+    3. `docs/development/interfaces/snv-load.md` and
+       `docs/techdocs/interfaces.md` describe the endpoint and the shape.
+    4. API tests cover none, loaded without filter, loaded with filter, new
+       load after filter, failed filter run, expired cache, and owner
+       mismatch.
+  - Summary: The visible endpoint the UI calls; builds on the cached load facts
+    and filter settings.
+
+- `NEW-snv-availability` **Check whether patients have SNV data (`POST /checkSnvAvailability`)**
+  - Type: Story.
+  - Parent: `EPIC-001`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Created: 2026-11-25.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: Before loading, the UI can ask for a list of patients whether each
+    has an analysis with SNV data, so that nobody selects patients that make
+    `POST /loadSnvData` fail with `NO_ANALYSIS_FOUND` for the whole load. The
+    call only reads and changes no cache. Requested by the UI; until the
+    backend delivers, the UI loads without the check.
+  - Completion criteria: 1. `POST /checkSnvAvailability` (name open) takes
+       `{"patient_ids": [...]}` and answers 200 with one entry per requested
+       patient, in request order: `patient_id`, `has_snv_data`,
+       `analysis_count`.
+    2. An unknown patient id gives `has_snv_data: false`, `analysis_count: 0`.
+    3. An empty list and duplicates are rejected as in `/loadSnvData`; the
+       owner has decided the maximum list size.
+    4. A list of about 20 patients answers fast enough for a search list; no
+       cache is read or changed.
+    5. The meaning of `has_snv_data` is decided and documented, and it matches
+       what makes `/loadSnvData` abort.
+    6. Interface docs, technical docs, manifest, and tests are updated in the
+       same step.
+  - Summary: Lets the UI mark patients without data before loading, instead of
+    the load failing for the whole selection. Needs a new read-only database
+    query and port.
+
+- `NEW-loaded-table` **Show all loaded variants of all patients without a filter (`source=loaded`)**
+  - Type: Story.
+  - Parent: `EPIC-001`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Created: 2026-11-25.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: After loading, the user sees the loaded variants of all loaded
+    patients as a table before any filter ran, with a column that names the
+    patient of each row, the table filter, the sort, and the pages of
+    `GET /getSnvTable`. Requested by the UI for its story `STORY-025` and the
+    later visualisation; the backend decides the solution.
+  - Completion criteria: 1. `GET /getSnvTable` has a parameter that selects the
+       source: `loaded` (all occurrences of all loaded patients, no filter)
+       or `filtered` (default, today's behaviour, unchanged for existing
+       callers).
+    2. Both sources take the same table query (`filter=<base64>`) and answer
+       the same page shape; every row names its patient, and `patient_id` is
+       a built-in column for table filter and sort.
+    3. `source=loaded` works right after a load, without a filter run, and
+       follows the owner and generation rules (R-SEC-3, R-CACHE-3).
+    4. An unknown `source` value is rejected as a bad request without a new
+       error entry, unless a different message is justified (R-ERR-4).
+    5. The cache rules (R-CACHE-1, R-CACHE-5) and the interface docs match
+       the solution; tests cover both sources.
+  - Summary: Lets the UI show the whole loaded data set for all patients
+    before filtering. The open question is how a row names its patient, since
+    one analysis can belong to several patients.
+
+- `NEW-loaded-row-identity` **Decide the row identity of the unfiltered table of all patients**
+  - Type: Task.
+  - Parent: `NEW-loaded-table`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Created: 2026-11-25.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: Decide what a row of the unfiltered table is (an occurrence, or an
+    occurrence together with a patient), how its patient is determined when an
+    analysis belongs to several patients, and what the table view cache holds
+    for it, before the source is built.
+  - Completion criteria: 1. The owner has decided the row identity, the
+       default order of the rows, and the behaviour for an occurrence of
+       several patients.
+    2. The needed changes of R-CACHE-1 and R-CACHE-5 are decided and, after
+       the owner's approval, written into the architecture file.
+    3. The spec of `NEW-loaded-table` states the result.
+  - Summary: Decision task: the table view keeps only occurrence ids today, but
+    one occurrence can belong to several patients. The answer decides how the
+    unfiltered table is built.
+
+- `NEW-loaded-table-source` **Serve `source=loaded` with a `patient_id` column**
+  - Type: Task.
+  - Parent: `NEW-loaded-table`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Created: 2026-11-25.
+  - Priority: Important.
+  - Dependencies: `NEW-loaded-row-identity`.
+  - Goal: Implement the decision: the `source` parameter, the row list of all
+    loaded patients, the `patient_id` column and per-row patient in the page,
+    the cache handling, docs, and tests.
+  - Completion criteria: 1. The story's criteria 1 to 5 are met.
+    2. A test with two patients covers the page, a table filter on
+       `patient_id`, a sort, and a patient-specific row count.
+    3. Switching between both sources in turn gives correct pages (the table
+       view cache keeps one view per session).
+  - Summary: The implementation of the unfiltered table once its row identity
+    is decided.
+
+- `NEW-filter-no-moi` **Run the filter without an inheritance mode**
+  - Type: Story.
+  - Parent: `EPIC-001`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Created: 2026-11-25.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: A filter run with only the simple filters (genes, read depth,
+    impact) and custom column filters is possible, without an inheritance
+    filter. Today `mode_of_inheritance` is required and the factory always
+    adds `MoiVariantFilter` or `CompHetFilter`. Requested by the UI for
+    its story `STORY-025`.
+  - Completion criteria: 1. `FilterSettings` accepts a value for "no
+       inheritance filter" (proposed: `NONE`, the default stays `DOM`);
+       existing payloads keep working.
+    2. With it, the factory adds no inheritance filter, and the result is the
+       index patient's variants that pass the simple and custom filters.
+    3. The owner has decided what happens when a parent is named together
+       with `NONE`; the validation follows and uses the existing
+       `InvalidFilterBody` or `InvalidFilterRequest` entries.
+    4. `filter-contract.md`, the technical docs, and tests (including the
+       unchanged behaviour of `DOM`, `REC`, `COMP_HET`) are updated in the
+       same step.
+  - Summary: Lets the UI filter without choosing an inheritance mode, which is
+    needed before family roles are set.
+
+- `NEW-utf8-table-query` **Prove that the table query accepts UTF-8 base64 with umlauts**
+  - Type: Task.
+  - Parent: `EPIC-001`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Created: 2026-11-25.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: The UI now sends the table query of `GET /getSnvTable` as base64 of
+    UTF-8 instead of `btoa` of Latin-1. The decoder (`decode_table_query`)
+    first reads UTF-8 and falls back to Latin-1, but only the Latin-1 case has
+    a test. Prove the UTF-8 case with a test and fix it if it fails.
+  - Completion criteria: 1. A test sends a filter value with umlauts (and a
+       character outside Latin-1) as base64 of UTF-8, with the transport
+       variants the decoder accepts, and gets the value back unchanged.
+    2. A test shows that a filter on such a value finds a row with that
+       exact text.
+    3. The module comment of `table_request.rs` and the interface docs
+       describe both encodings and the rule that decides between them.
+  - Summary: Confirms that umlauts in table filters arrive correctly after the
+    UI's change of encoding; by reading, the decoder should already handle it.
+
+- `NEW-unicode-case-compare` **Decide on Unicode case-insensitive text comparison**
+  - Type: Task.
+  - Parent: `EPIC-001`.
+  - Required for parent: No.
+  - Status: Open.
+  - Created: 2026-11-25.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: Text comparison of filters is case-insensitive for ASCII only
+    (`eq_ignore_ascii_case`), so a filter for `ö` does not find `Ö`. Decide
+    whether to support Unicode case folding or to document the limit.
+  - Completion criteria: 1. The owner has decided: Unicode case folding, or
+       ASCII only with the limit documented.
+    2. The comparators, the table filter, and the custom filter behave the
+       same way, as the decision says.
+    3. Tests cover umlaut text for equality, contains, starts-with, and
+       ends-with; the filter contract states the behaviour.
+  - Summary: Found while checking umlauts: case-insensitive search works for
+    ASCII only. Decide whether that is acceptable for German text.
