@@ -2,12 +2,11 @@
 
 ## State
 
-- Goal/Status: Richtung der Tabellenquelle entschieden (Sitzungsstand statt Parameter); Zeilenidentität folgt der Annahme „eine Analyse, ein Patient“. (2026-11-25)
+- Goal/Status: Richtung der Tabellenquelle und Reset entschieden (zwei Quellen, Reset über Filtersettings = none); Zeilenidentität folgt der Annahme „eine Analyse, ein Patient“. (2026-11-25)
 - Next step: `TASK-041` abschließen (Reihenfolge, erstes Vorkommen, Wortlaut R-CACHE-1/5) und `TASK-038` (Filtersettings im Cache) besprechen. (2026-11-25)
 - Open:
   - Ob der Request-Parameter `source` entfällt, weil das Backend die Quelle aus dem Sitzungsstand bestimmt und sie in der Antwort mitgibt; Abschlusskriterien 1 und 4 der Story müssten dann angepasst werden (2026-11-25)
-  - Wie ein leerer `FilterSettings` gekennzeichnet wird: wie ein Reset behandelt, aber die Quelle ist laut Projektinhaber `filtered`; genau klären (2026-11-25)
-  - Ein leerer `FilterSettings` setzt voraus, dass der Vererbungsmodus optional ist (`STORY-010`) (2026-11-25)
+  - Wie die UI den Reset ausdrückt (Filtersettings = none): Form des Aufrufs (2026-11-25)
   - Zeilenidentität und Patient einer Zeile (siehe `TASK-041`) (2026-11-25)
   - Name und Werte des Parameters (`source=loaded|filtered` ist der Vorschlag der Oberfläche) (2026-11-25)
   - Ob der Patient je Zeile auch bei `source=filtered` geliefert wird (empfohlen: ja, rein ergänzend) (2026-11-25)
@@ -18,11 +17,12 @@
   - Filtersettings werden Teil des Caches (`TASK-038`) (2026-11-25)
   - Ohne Filtersettings zeigt die Tabelle alle Vorkommen aus der `VariantMap`, bei Bedarf gebaut und nur in der Tabellensicht gehalten (kein weiterer Cache); mit Settings, aber ohne Filter-Cache, wird der Filter-Cache aus den Settings neu gebaut; das Backend gibt die Herkunft der Daten mit (2026-11-25)
   - Es braucht einen Weg zurück auf ungefiltert; das wird von Anfang an mitgeplant (2026-11-25)
+  - Es gibt genau zwei Quellen: `loaded` (keine Filtersettings in der Sitzung) und `filtered` (Settings vorhanden, die Liste ist voll oder reduziert). Aktiver Reset = die UI schickt Filtersettings = none, die Sitzung fällt auf `loaded` zurück. Ein `FilterSettings` ohne wirksame Einträge bekommt keine Sonderbehandlung und ist `filtered`. Ein leerer Filter als eigener Zustand ist nicht vorgesehen (2026-11-25)
   - Annahme: eine Analyse gehört genau einem Patienten; Frage als Memo für den Sprint 2026-12-01 (2026-11-25)
   - `source=filtered` bleibt der Standard und behält das heutige Verhalten (2026-11-25)
 - References: Spec STORY-009_spec.md; TASK-041, TASK-042, TASK-038, STORY-010; `TASK-035`; neue Story NEW-data-handling-annotations; Memo „2026-12-01: Sprint: zu klären“
 
-State confirmed after entry 2026-11-25 — Tabellenquelle nach Sitzungsstand (5b0b0e83f5a1)
+State confirmed after entry 2026-11-25 — Reset und die zwei Quellen (b911a9b248f4)
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -69,6 +69,23 @@ State confirmed after entry 2026-11-25 — Tabellenquelle nach Sitzungsstand (5b
 - Das setzt voraus, dass die Sitzung ihre Filtersettings kennt (`TASK-038`). Als Nebeneffekt kann ein abgelaufener Filter-Cache automatisch neu gebaut werden.
 - Reset: Es braucht einen Weg, auf ungefiltert zurückzugehen. Ein leerer `FilterSettings` (das Objekt existiert, erzeugt aber keinen Filter) soll wie ein Reset behandelt werden; die Quelle wäre laut Projektinhaber `filtered`. Voraussetzung ist ein optionaler Vererbungsmodus (`STORY-010`). Wie der leere Fall genau gekennzeichnet wird, ist noch zu klären.
 - Zeilenidentität: Der Projektinhaber geht davon aus, dass eine Analyse nur einen Patienten hat. Dann ist ein Vorkommen genau einem Patienten zugeordnet, und die Zeile kann ein Vorkommen sein (`TASK-041`). Die Datenhaltungsfragen (gemeinsame gegen individuelle Annotationen) liegen in der neuen Story `NEW-data-handling-annotations`.
+
+### Decided
+
+- Siehe Kopf.
+
+### Open
+
+- Siehe Kopf.
+
+## 2026-11-25 — Reset und die zwei Quellen
+
+### Discussed
+
+- Es gibt zwei denkbare Arten des Resets: (1) aktiver Reset, die UI schickt Filtersettings = none, die Sitzung fällt auf die `VariantMap` zurück; (2) die UI schickt Filtersettings mit nur leeren Einträgen, die Filter tun nichts, die Liste ist dieselbe, aber die Settings sind nicht none und die Quelle wäre `filtered`.
+- Der Projektinhaber hält (2) für wenig sinnvoll: Ab dem ersten Filtern ist die Quelle immer `filtered`, einmal mit der vollen, einmal mit der reduzierten Liste.
+- Der Vererbungsmodus ist heute Pflicht (Abhängigkeit zu `STORY-010`); damit gibt es heute keinen leeren Filter. Technisch könnte `STORY-010` später einen Filter ohne wirksame Einträge ermöglichen; er wird dann wie jeder andere `filtered`-Fall behandelt und braucht keine Sonderlogik.
+- Der angefangene Satz der früheren Nachricht („Zudem brauchen wir …“) war nur ein Schreibrest und ist zu ignorieren.
 
 ### Decided
 
