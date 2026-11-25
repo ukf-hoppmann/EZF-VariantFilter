@@ -13,7 +13,7 @@
   - Ein Weg zurück auf ungefiltert wird mitgeplant: aktiver Reset = Filtersettings = none, danach ist die Quelle `loaded`; ein leerer `FilterSettings` wird nicht als Reset behandelt (2026-11-25)
 - References: STORY-007 (Notizen, Spec); STORY-009 (Eintrag „Tabellenquelle nach Sitzungsstand“)
 
-State confirmed after entry 2026-11-25 — Anforderung aus STORY-009 (bf7d04eab073)
+State confirmed after entry 2026-11-25 — Reset präzisiert (ac8a747153fe)
 
 ## 2026-11-25 — Vorbereitung
 
@@ -38,6 +38,20 @@ State confirmed after entry 2026-11-25 — Anforderung aus STORY-009 (bf7d04eab0
 
 - Die Tabellenquelle von `STORY-009` hängt von den gemerkten Filtersettings ab: ohne Settings alle Vorkommen, mit Settings der Filter-Cache, bei fehlendem Cache wird er aus den Settings neu gebaut (das fängt auch den Ablauf nach 10 Minuten Leerlauf ab).
 - Der Projektinhaber hat entschieden: Die Filtersettings werden Teil des Caches. Zusätzlich braucht es einen Reset auf ungefiltert; ein leerer `FilterSettings` (existiert, erzeugt keinen Filter) soll wie ein Reset behandelt werden. Der leere Fall setzt einen optionalen Vererbungsmodus voraus (`STORY-010`).
+
+### Decided
+
+- Siehe Kopf.
+
+### Open
+
+- Siehe Kopf.
+
+## 2026-11-25 — Reset präzisiert
+
+### Discussed
+
+- Der Eintrag „Anforderung aus STORY-009“ nannte einen leeren `FilterSettings` als Reset. Das gilt nicht mehr: Der Reset ist Filtersettings = none (Quelle danach `loaded`); ein `FilterSettings` ohne wirksame Einträge bekommt keine Sonderbehandlung und bleibt `filtered`. Begründung und Verlauf in `STORY-009`, Eintrag „Reset und die zwei Quellen“.
 
 ### Decided
 
