@@ -12,7 +12,7 @@
 - Decided:
   - Zeile = Vorkommen; der Patient ergibt sich aus der Analyse des Vorkommens, weil angenommen wird, dass eine Analyse nur einen Patienten hat (2026-11-25)
   - Woher die ungefilterte Liste kommt: aus der `VariantMap` bei Bedarf, ohne weiteren Cache; kein Arbeitscache beim Laden (siehe `STORY-009`, Eintrag „Tabellenquelle nach Sitzungsstand“) (2026-11-25)
-- References: STORY-009 (Notizen, Spec; Einträge „Arbeitscache schon beim Laden aufbauen“ und „Tabellenquelle nach Sitzungsstand“); Memo „2026-12-01: Sprint: zu klären“; NEW-data-handling-annotations
+- References: STORY-009 (Notizen, Spec; Einträge „Arbeitscache schon beim Laden aufbauen“ und „Tabellenquelle nach Sitzungsstand“); Memo „2026-12-01: Sprint: zu klären“; STORY-011
 
 State confirmed after entry 2026-11-25 — Zeilenidentität und Quelle der Liste entschieden (Teil) (6b7305ada386)
 

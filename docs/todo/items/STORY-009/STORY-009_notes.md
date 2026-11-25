@@ -21,7 +21,7 @@
   - Reset: Die UI schickt in der Praxis wohl nie none, sondern immer Filter; das Backend plant trotzdem ein, dass die Filtersettings none/null sein können, und behandelt das als Reset auf `loaded` (2026-11-25)
   - Annahme: eine Analyse gehört genau einem Patienten; Frage als Memo für den Sprint 2026-12-01 (2026-11-25)
   - `source=filtered` bleibt der Standard und behält das heutige Verhalten (2026-11-25)
-- References: Spec STORY-009_spec.md; TASK-041, TASK-042, TASK-038, STORY-010; `TASK-035`; neue Story NEW-data-handling-annotations; Memo „2026-12-01: Sprint: zu klären“
+- References: Spec STORY-009_spec.md; TASK-041, TASK-042, TASK-038, STORY-010; `TASK-035`; neue Story STORY-011; Memo „2026-12-01: Sprint: zu klären“
 
 State confirmed after entry 2026-11-25 — Reset: none bleibt eingeplant (24b62a0f3df0)
 
@@ -69,7 +69,7 @@ State confirmed after entry 2026-11-25 — Reset: none bleibt eingeplant (24b62a
 - Gewählter Ablauf (Vorschlag des Projektinhabers): Gibt es keine Filtersettings in der Sitzung, kommt die Tabelle aus allen Vorkommen der `VariantMap`. Gibt es Settings und einen Filter-Cache, wird er genutzt; fehlt der Cache, wird er aus den Settings gebaut. Das Backend gibt mit, woher die Daten stammen. Die ungefilterte Liste braucht keinen eigenen Cache, nur die Tabellensicht hält sie.
 - Das setzt voraus, dass die Sitzung ihre Filtersettings kennt (`TASK-038`). Als Nebeneffekt kann ein abgelaufener Filter-Cache automatisch neu gebaut werden.
 - Reset: Es braucht einen Weg, auf ungefiltert zurückzugehen. Ein leerer `FilterSettings` (das Objekt existiert, erzeugt aber keinen Filter) soll wie ein Reset behandelt werden; die Quelle wäre laut Projektinhaber `filtered`. Voraussetzung ist ein optionaler Vererbungsmodus (`STORY-010`). Wie der leere Fall genau gekennzeichnet wird, ist noch zu klären.
-- Zeilenidentität: Der Projektinhaber geht davon aus, dass eine Analyse nur einen Patienten hat. Dann ist ein Vorkommen genau einem Patienten zugeordnet, und die Zeile kann ein Vorkommen sein (`TASK-041`). Die Datenhaltungsfragen (gemeinsame gegen individuelle Annotationen) liegen in der neuen Story `NEW-data-handling-annotations`.
+- Zeilenidentität: Der Projektinhaber geht davon aus, dass eine Analyse nur einen Patienten hat. Dann ist ein Vorkommen genau einem Patienten zugeordnet, und die Zeile kann ein Vorkommen sein (`TASK-041`). Die Datenhaltungsfragen (gemeinsame gegen individuelle Annotationen) liegen in der neuen Story `STORY-011`.
 
 ### Decided
 

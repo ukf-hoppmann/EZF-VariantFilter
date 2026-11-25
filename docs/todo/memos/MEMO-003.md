@@ -1,13 +1,18 @@
-# NEW
+# MEMO-003
+Uid: 947bbc3f-b8e6-47d5-9c55-6ea307bb7b77
 Summary: 2026-12-01: Sprint: zu klären – Kann eine Analyse mehreren Patienten gehören?
 Status: waiting
 Topic:
 Review: 2026-12-01T08:00:00Z
 Mode: any
+Created: 2026-11-25T15:36:32.065392Z
+Updated: 2026-11-25T15:36:32.065392Z
+Archived: false
+Deleted:
 Links:
 - reference VariantFilter:STORY-009
+- reference VariantFilter:STORY-011
 - reference VariantFilter:TASK-041
-- reference VariantFilter:NEW-data-handling-annotations
 
 ## Die Frage
 

@@ -5,11 +5,11 @@ Mark:
 Deleted:
 Items:
 - VariantFilter:EPIC-001
-- VariantFilter:NEW-data-handling-annotations
 - VariantFilter:STORY-007
 - VariantFilter:STORY-008
 - VariantFilter:STORY-009
 - VariantFilter:STORY-010
+- VariantFilter:STORY-011
 - VariantFilter:TASK-038
 - VariantFilter:TASK-039
 - VariantFilter:TASK-040

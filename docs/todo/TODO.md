@@ -582,7 +582,8 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     Groß-/Kleinschreibung gilt nur für ASCII. Entscheiden, ob das für
     deutschen Text reicht.
 
-- `NEW-data-handling-annotations` **Datenhaltung: gemeinsame und patientenindividuelle Annotationen sauber getrennt halten**
+- `STORY-011` **Datenhaltung: gemeinsame und patientenindividuelle Annotationen sauber getrennt halten**
+  - Uid: 0be7448d-af5d-4e1a-add4-cd663516d564.
   - Type: Story.
   - Parent: `EPIC-001`.
   - Required for parent: No.

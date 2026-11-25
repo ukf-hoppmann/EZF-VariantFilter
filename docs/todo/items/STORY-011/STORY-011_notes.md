@@ -1,4 +1,4 @@
-# NEW-data-handling-annotations — Datenhaltung: gemeinsame und patientenindividuelle Annotationen sauber getrennt halten
+# STORY-011 — Datenhaltung: gemeinsame und patientenindividuelle Annotationen sauber getrennt halten
 
 ## State
 
@@ -11,7 +11,7 @@
   - Ob ein Test ausdrücklich absichert, dass Zygosität von Index und Eltern getrennt bleibt (2026-11-25)
 - Decided:
   - Weitere Planung geht davon aus, dass eine Analyse nur einen Patienten hat; die Frage steht als Memo für den Sprint 2026-12-01 (2026-11-25)
-- References: Spec NEW-data-handling-annotations_spec.md; STORY-009, TASK-041, STORY-004, STORY-007
+- References: Spec STORY-011_spec.md; STORY-009, TASK-041, STORY-004, STORY-007
 
 State confirmed after entry 2026-11-25 — Problem und Ist-Zustand (aus der Besprechung zu STORY-009) (0d8ebf9da8d1)
 
