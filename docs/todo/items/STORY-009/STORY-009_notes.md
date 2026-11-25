@@ -5,6 +5,7 @@
 - Goal/Status: Aus der Anfrage der Oberfläche vorbereitet; Code geprüft, noch nicht besprochen. (2026-11-25)
 - Next step: `TASK-041` besprechen; sie bestimmt die Form von allem Weiteren. (2026-11-25)
 - Open:
+  - Neuer Ansatz des Projektinhabers: Arbeitscache (Filterergebnis und Tabellensicht) schon beim Laden mit leerem Filter aufbauen, damit die Tabelle sofort existiert; Abwägung gegen die Id-Liste im SNV-Eintrag (2026-11-25)
   - Zeilenidentität und Patient einer Zeile (siehe `TASK-041`) (2026-11-25)
   - Name und Werte des Parameters (`source=loaded|filtered` ist der Vorschlag der Oberfläche) (2026-11-25)
   - Ob der Patient je Zeile auch bei `source=filtered` geliefert wird (empfohlen: ja, rein ergänzend) (2026-11-25)
@@ -14,7 +15,7 @@
   - `source=filtered` bleibt der Standard und behält das heutige Verhalten (2026-11-25)
 - References: Spec STORY-009_spec.md; TASK-041, TASK-042; `TASK-035`
 
-State confirmed after entry 2026-11-25 — Anfrage der Oberfläche und Codeprüfung (9065116082a7)
+State confirmed after entry 2026-11-25 — Arbeitscache schon beim Laden aufbauen (e54b07858fe9)
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -33,3 +34,21 @@ State confirmed after entry 2026-11-25 — Anfrage der Oberfläche und Codeprüf
 ### Open
 
 - Siehe Kopf.
+
+## 2026-11-25 — Arbeitscache schon beim Laden aufbauen
+
+### Discussed
+
+- Klärung des Ist-Zustands: Der Rohcache (`SnvRawData`, `VariantMap`, `SnvLookups`) entsteht beim Laden. Der Arbeitscache besteht aus zwei getrennten Stores: dem Filterergebnis-Cache (geordnete Vorkommens-Ids nach den Filtern) und dem Tabellensicht-Cache (Ids nach Tabellenfilter und Sortierung, aus dem Filterergebnis abgeleitet, das Filterergebnis bleibt unverändert). Beide entstehen erst nach dem ersten `POST /filterSnvData` bzw. `GET /getSnvTable`; davor antwortet `/getSnvTable` mit 404 `filtered_result_not_found`.
+- Problem der Oberfläche: Die Tabelle lässt sich erst nach dem ersten Filtern anzeigen, weil die Werte vorher nicht existieren.
+- Ansatz des Projektinhabers: Die Arbeitscaches beim Laden mitbauen, mit einem leeren Filter (alles überlebt), sodass sie existieren und angezeigt werden können. Das ist derselbe Gedanke wie der Eintrag „Wo die ungefilterte Id-Liste liegt“ in `TASK-041`, nun auf beide Arbeitscaches bezogen. Die Gegenargumente dort gelten weiter (Leerlauf-Ablauf nach 10 gegen 30 Minuten, zwei Caches mit getrennter Lebensdauer, `GET /getSnvState` mit `filter = null`, Zeilenidentität bleibt offen).
+- Die Nachricht des Projektinhabers brach nach „Zudem brauchen wir“ ab; ein weiterer Punkt fehlt und ist zu erfragen.
+
+### Decided
+
+- Noch nichts.
+
+### Open
+
+- Welcher weitere Punkt nach „Zudem brauchen wir“ gemeint ist.
+- Ob die Arbeitscaches beim Laden gebaut werden (Ansatz des Projektinhabers) oder die Id-Liste im SNV-Eintrag liegt (Empfehlung aus `TASK-041`), und wie das zum Parameter `source` passt.

@@ -13,7 +13,7 @@
   - Woher die ungefilterte Tabelle ihre Id-Liste bekommt: eigene Quelle `source=loaded`, ein beim Laden veröffentlichtes ungefiltertes Filterergebnis (Idee des Projektinhabers) oder eine Id-Liste im SNV-Eintrag (empfohlen); siehe Eintrag „Wo die ungefilterte Id-Liste liegt“ (2026-11-25)
 - Decided:
   - Noch nichts (2026-11-25)
-- References: STORY-009 (Notizen, Spec)
+- References: STORY-009 (Notizen, Spec; Eintrag „Arbeitscache schon beim Laden aufbauen“)
 
 State confirmed after entry 2026-11-25 — Wo die ungefilterte Id-Liste liegt (d145f0d726ce)
 
