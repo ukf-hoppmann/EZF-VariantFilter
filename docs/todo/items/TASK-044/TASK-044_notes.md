@@ -1,32 +1,32 @@
-# TASK-044 — Decide on Unicode case-insensitive text comparison
+# TASK-044 — Entscheiden: Groß-/Kleinschreibung bei Umlauten im Filter
 
 ## State
 
-- Goal/Status: Finding while checking umlauts; decision needed, not discussed yet. (2026-11-25)
-- Next step: Decide Unicode case folding or ASCII only. (2026-11-25)
+- Goal/Status: Befund beim Prüfen der Umlaute; Entscheidung nötig, noch nicht besprochen. (2026-11-25)
+- Next step: Unicode-Vergleich oder nur ASCII entscheiden. (2026-11-25)
 - Open:
-  - Unicode folding (`to_lowercase`, allocation per comparison, or a char-wise comparison) or ASCII only with the limit documented (2026-11-25)
-  - Whether the comparison of gene names (`any_in_text`) and custom filters follow the same rule (2026-11-25)
-  - Effect on the filter benchmark (the byte comparison avoids allocation on purpose) (2026-11-25)
+  - Unicode-Vergleich (`to_lowercase`, Speicherzuweisung je Vergleich, oder ein zeichenweiser Vergleich) oder nur ASCII mit dokumentierter Grenze (2026-11-25)
+  - Ob der Vergleich von Gennamen (`any_in_text`) und eigenen Filtern derselben Regel folgt (2026-11-25)
+  - Wirkung auf den Filter-Benchmark (der Bytevergleich vermeidet Speicherzuweisungen mit Absicht) (2026-11-25)
 - Decided:
-  - Nothing yet (2026-11-25)
+  - Noch nichts (2026-11-25)
 - References: `src/Application/filter_engine/comparators.rs`; `TASK-043`
 
-State confirmed after entry 2026-11-25 — Finding (a25a636a9766)
+State confirmed after entry 2026-11-25 — Befund (5d6f6d7f1142)
 
-## 2026-11-25 — Finding
+## 2026-11-25 — Befund
 
 ### Discussed
 
-- `compare_text` and `any_in_text` use `eq_ignore_ascii_case` and a byte window search: no panic on non-ASCII text (no slicing at char boundaries; checked), but `ö` never equals `Ö`, and `ß` never equals `SS`. The docs say only "case-insensitive in the first release".
-- Option 1, Unicode folding: correct for German text; costs more per comparison and the earlier measurements avoided allocation. A char-wise comparison without allocation is possible.
-- Option 2, ASCII only: no cost; document it in the filter contract. Gene names and annotation values from the sources are mostly ASCII, free text columns may not be.
-- Recommendation: decide after the owner sees which columns carry non-ASCII text in real data.
+- `compare_text` und `any_in_text` nutzen `eq_ignore_ascii_case` und eine Bytefenster-Suche: kein Absturz bei Nicht-ASCII-Text (kein Schneiden an Zeichengrenzen; geprüft), aber `ö` ist nie gleich `Ö`, und `ß` nie gleich `SS`. Die Doku sagt nur „case-insensitive in the first release“.
+- Option 1, Unicode-Vergleich: korrekt für deutschen Text; kostet mehr je Vergleich, und die früheren Messungen vermieden Speicherzuweisungen. Ein zeichenweiser Vergleich ohne Zuweisung ist möglich.
+- Option 2, nur ASCII: keine Kosten; im Filtervertrag dokumentieren. Gennamen und Annotationswerte aus den Quellen sind meist ASCII, Freitextspalten vielleicht nicht.
+- Empfehlung: entscheiden, nachdem der Projektinhaber gesehen hat, welche Spalten in echten Daten Nicht-ASCII-Text tragen.
 
 ### Decided
 
-- Nothing.
+- Nichts.
 
 ### Open
 
-- See the head.
+- Siehe Kopf.

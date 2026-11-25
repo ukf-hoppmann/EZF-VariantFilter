@@ -1,31 +1,31 @@
-# TASK-039 — Report a running load in the state
+# TASK-039 — Laufenden Ladevorgang im Sitzungsstand anzeigen
 
 ## State
 
-- Goal/Status: Prepared, optional ("if possible without large effort"), not discussed yet. (2026-11-25)
-- Next step: Decide how a never-closed ticket is handled, then decide whether to build it with the endpoint or later. (2026-11-25)
+- Goal/Status: Vorbereitet, optional („wenn ohne großen Aufwand“), noch nicht besprochen. (2026-11-25)
+- Next step: Entscheiden, wie ein nie beendetes Ticket behandelt wird, dann ob es mit dem Endpunkt oder später gebaut wird. (2026-11-25)
 - Open:
-  - Handling of a ticket that is never ended (limit by age, or report the start time and let the UI decide) (2026-11-25)
-  - Whether `loading: false` is sent when nothing runs (2026-11-25)
-  - Whether a running load without a loaded entry reports `status: "none"` with `loading: true` (2026-11-25)
+  - Umgang mit einem nie beendeten Ticket (Begrenzung nach Alter, oder Startzeit melden und die Oberfläche entscheiden lassen) (2026-11-25)
+  - Ob `loading: false` gesendet wird, wenn nichts läuft (2026-11-25)
+  - Ob ein laufender Ladevorgang ohne geladenen Eintrag `status: "none"` mit `loading: true` meldet (2026-11-25)
 - Decided:
-  - Nothing yet (2026-11-25)
-- References: STORY-007 (notes, spec)
+  - Noch nichts (2026-11-25)
+- References: STORY-007 (Notizen, Spec)
 
-State confirmed after entry 2026-11-25 — Preparation (d04f25521d6f)
+State confirmed after entry 2026-11-25 — Vorbereitung (5ca6870de1fb)
 
-## 2026-11-25 — Preparation
+## 2026-11-25 — Vorbereitung
 
 ### Discussed
 
-- `SessionState.active_ticket` already holds the running load; `begin_load` sets it and `publish` / `abort_load` clear it. The cache has no read method for it.
-- `prune_expired` keeps every session with an active ticket, so a ticket left behind by a lost request would keep the session alive and "loading" for good. R-CONC-5 (cancellation ends with `abort_load`) covers normal cancellation, not a crash.
-- Options: give the ticket a start time and stop reporting `loading` after a limit; or report `loading_since` and let the UI decide. A new load replaces a stale ticket anyway (`begin_load` overwrites it).
+- `SessionState.active_ticket` hält den laufenden Ladevorgang bereits; `begin_load` setzt es, `publish` und `abort_load` löschen es. Der Cache hat keine Lesemethode dafür.
+- `prune_expired` behält jede Sitzung mit aktivem Ticket. Ein Ticket, das eine verlorene Anfrage zurückgelassen hat, würde die Sitzung also für immer am Leben und „lädt“ halten. R-CONC-5 (Abbruch endet mit `abort_load`) deckt den normalen Abbruch ab, nicht einen Absturz.
+- Optionen: dem Ticket eine Startzeit geben und `loading` nach einer Grenze nicht mehr melden; oder `loading_since` melden und die Oberfläche entscheiden lassen. Ein neuer Ladevorgang ersetzt ein altes Ticket ohnehin (`begin_load` überschreibt es).
 
 ### Decided
 
-- Nothing.
+- Nichts.
 
 ### Open
 
-- See the head.
+- Siehe Kopf.

@@ -1,36 +1,36 @@
 # STORY-010 — Spec
 
-Open points are in the notes; they are not decided here.
+Offene Punkte stehen in den Notizen; sie sind hier nicht entschieden.
 
-## What and why
+## Was und warum
 
-The UI wants a filter run with only the simple filters and custom column filters, before roles and an inheritance mode are chosen. Today `mode_of_inheritance` always selects an inheritance filter.
+Die Oberfläche will einen Filterlauf nur mit den einfachen Filtern und den eigenen Spaltenfiltern, bevor Rollen und ein Vererbungsmodus gewählt sind. Heute wählt `mode_of_inheritance` immer einen Vererbungsfilter.
 
-## Requested by the UI
+## Wunsch der Oberfläche
 
-`mode_of_inheritance` optional or the value `NONE`: no inheritance filter; the result stays the variants of the index patient after the simple filters.
+`mode_of_inheritance` optional oder der Wert `NONE`: kein Vererbungsfilter; das Ergebnis bleibt die Varianten des Index-Patienten nach den einfachen Filtern.
 
-## Proposed form (to be confirmed)
+## Vorgeschlagene Form (zu bestätigen)
 
-- New value `NONE` of `ModeOfInheritance` (serialized `NONE`, `SCREAMING_SNAKE_CASE`); the default stays `DOM`.
-- `FilterFactory::from_settings` adds no complex filter for `NONE`.
-- Validation: parent ids together with `NONE` are rejected (to be confirmed).
+- Neuer Wert `NONE` von `ModeOfInheritance` (serialisiert `NONE`, `SCREAMING_SNAKE_CASE`); der Standard bleibt `DOM`.
+- `FilterFactory::from_settings` fügt bei `NONE` keinen komplexen Filter hinzu.
+- Validierung: Elternteil-IDs zusammen mit `NONE` werden abgelehnt (zu bestätigen).
 
-## Current code (facts)
+## Heutiger Code (Fakten)
 
-- `Domain/SnvFilter.rs`: `ModeOfInheritance { Dom (default), Rec, CompHet }`, `ComplexFilterParameter`, `FilterSettings`.
-- `Application/filter_engine/factory.rs`: the `match` on the mode always pushes a filter.
-- `Application/filter_engine/mod.rs::run_filter_with`: validates the index and parents, builds `PreparedDataset` for the index, runs `FilterMain`.
-- `Application/filter_settings.rs`: validation of the settings.
+- `Domain/SnvFilter.rs`: `ModeOfInheritance { Dom (Standard), Rec, CompHet }`, `ComplexFilterParameter`, `FilterSettings`.
+- `Application/filter_engine/factory.rs`: das `match` auf den Modus fügt immer einen Filter hinzu.
+- `Application/filter_engine/mod.rs::run_filter_with`: prüft Index und Eltern, baut `PreparedDataset` für den Index, führt `FilterMain` aus.
+- `Application/filter_settings.rs`: Validierung der Einstellungen.
 
-## Constraints
+## Randbedingungen
 
-R-LAYER-3 (the contract type stays in `Domain/SnvFilter.rs`), R-ERR-4 (reuse existing entries for the rejection), `filter-contract.md` is the binding contract document and changes in the same step; the settings fingerprint of the filtered cache changes with the new value without further work.
+R-LAYER-3 (der Vertragstyp bleibt in `Domain/SnvFilter.rs`), R-ERR-4 (für die Ablehnung vorhandene Einträge wiederverwenden), `filter-contract.md` ist das verbindliche Vertragsdokument und ändert sich im selben Schritt; der Fingerprint der Einstellungen im Filter-Cache ändert sich mit dem neuen Wert ohne weitere Arbeit.
 
-## Affected files (expected)
+## Betroffene Dateien (erwartet)
 
-`Domain/SnvFilter.rs`, `Application/filter_engine/factory.rs`, `Application/filter_settings.rs`, `Application/filter_engine/complex.rs` (only if the enum is matched there), `docs/development/interfaces/filter-contract.md`, `docs/techdocs/interfaces.md`, tests under `tests/functional/filters` and `tests/implementation/`.
+`Domain/SnvFilter.rs`, `Application/filter_engine/factory.rs`, `Application/filter_settings.rs`, `Application/filter_engine/complex.rs` (nur wenn das Enum dort ausgewertet wird), `docs/development/interfaces/filter-contract.md`, `docs/techdocs/interfaces.md`, Tests unter `tests/functional/filters` und `tests/implementation/`.
 
-## Acceptance
+## Abnahme
 
-The completion criteria of `STORY-010`.
+Die Abschlusskriterien von `STORY-010`.

@@ -1,34 +1,34 @@
 # STORY-009 — Spec
 
-Open points are in the notes and in `TASK-041`; they are not decided here.
+Offene Punkte stehen in den Notizen und in `TASK-041`; sie sind hier nicht entschieden.
 
-## What and why
+## Was und warum
 
-After a load the user can see all loaded variants of all loaded patients, without a filter, in the same table (filter, sort, pages) as the filtered result. A column names the patient of each row. The simple filter run without inheritance mode is a separate story (`STORY-010`).
+Nach dem Laden sieht man alle geladenen Varianten aller geladenen Patienten ohne Filter in derselben Tabelle (Filter, Sortierung, Seiten) wie das Filterergebnis. Eine Spalte nennt den Patienten jeder Zeile. Der Filterlauf nur mit einfachen Filtern ohne Vererbungsmodus ist eine eigene Story (`STORY-010`).
 
-## Contract requested by the UI
+## Vertrag, den die Oberfläche wünscht
 
-- `GET /getSnvTable` with a parameter that selects the source, for example `source=loaded` (all occurrences of all loaded patients, no filter) or `source=filtered` (default, today's behaviour).
-- The same table query (`filter=<base64>`) and the same answer; additionally the patient of each row, for example as built-in column `patient_id` usable for table filter and sort.
+- `GET /getSnvTable` mit einem Parameter, der die Quelle wählt, zum Beispiel `source=loaded` (alle Vorkommen aller geladenen Patienten, ohne Filter) oder `source=filtered` (Standard, heutiges Verhalten).
+- Dieselbe Tabellenabfrage (`filter=<base64>`) und dieselbe Antwort; zusätzlich der Patient jeder Zeile, zum Beispiel als eingebaute Spalte `patient_id` für Tabellenfilter und Sortierung.
 
-The backend decides the solution (name, shape).
+Die Lösung (Name, Form) legt das Backend fest.
 
-## Current code (facts)
+## Heutiger Code (Fakten)
 
-- `Api/mod.rs::get_snv_table`: decodes the query, reads the SNV entry (`owned_snv_entry`), requires a filtered result of the same generation (else 404 `filtered_result_not_found`), builds or reuses the table view, writes a page by lookup.
-- `Api/table_request.rs`: reads only the `filter` parameter of the raw query.
-- `Application/table_view/`: `build_table_view(dataset, lookups, ids, query, tuning)`, `Column` (built-in columns `chromosome`, `start_position`, `end_position`, `reference_allele`, `alt_allele`, or an annotation), `TablePageResponse`.
-- `Application/table_view_cache.rs`: one view per session, valid for generation, filtered fingerprint, and query fingerprint; holds ordered ids only.
-- `Domain/Dataset.rs` and `Lookups.rs`: `VariantMap`, `carried_by(patient)`, `occurrences_of_patient`.
+- `Api/mod.rs::get_snv_table`: dekodiert die Abfrage, liest den SNV-Eintrag (`owned_snv_entry`), verlangt ein Filterergebnis derselben Generation (sonst 404 `filtered_result_not_found`), baut oder nutzt die Tabellensicht, schreibt eine Seite per Lookup.
+- `Api/table_request.rs`: liest nur den Parameter `filter` der Roh-Query.
+- `Application/table_view/`: `build_table_view(dataset, lookups, ids, query, tuning)`, `Column` (eingebaute Spalten `chromosome`, `start_position`, `end_position`, `reference_allele`, `alt_allele` oder eine Annotation), `TablePageResponse`.
+- `Application/table_view_cache.rs`: eine Sicht je Sitzung, gültig für Generation, Fingerprint des Filterergebnisses und Fingerprint der Abfrage; hält nur geordnete Ids.
+- `Domain/Dataset.rs` und `Lookups.rs`: `VariantMap`, `carried_by(patient)`, `occurrences_of_patient`.
 
-## Constraints
+## Randbedingungen
 
-R-CACHE-1 and R-CACHE-5 (ids only; the exact id type is part of the row-identity decision), R-CACHE-3 (generation), R-SEC-3, R-ERR-4 (an unknown `source` value is a bad request; reuse `InvalidTableQuery` unless a different message is justified), R-API-1 (query parameter declared in the manifest), R-CONC-1.
+R-CACHE-1 und R-CACHE-5 (nur Ids; der genaue Id-Typ gehört zur Entscheidung über die Zeilenidentität), R-CACHE-3 (Generation), R-SEC-3, R-ERR-4 (ein unbekannter `source`-Wert ist eine fehlerhafte Anfrage; `InvalidTableQuery` wiederverwenden, außer eine andere Meldung ist begründet), R-API-1 (Query-Parameter im Manifest deklarieren), R-CONC-1.
 
-## Affected files (expected)
+## Betroffene Dateien (erwartet)
 
-`Api/mod.rs`, `Api/table_request.rs`, `Application/table_view/*`, `Application/table_view_cache.rs`, `Domain/SnvFilter.rs`, `docs/development/interfaces/table-view.md`, `docs/techdocs/interfaces.md`, tests.
+`Api/mod.rs`, `Api/table_request.rs`, `Application/table_view/*`, `Application/table_view_cache.rs`, `Domain/SnvFilter.rs`, `docs/development/interfaces/table-view.md`, `docs/techdocs/interfaces.md`, Tests.
 
-## Acceptance
+## Abnahme
 
-The completion criteria of `STORY-009` and its tasks.
+Die Abschlusskriterien von `STORY-009` und ihrer Tasks.

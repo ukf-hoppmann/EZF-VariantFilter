@@ -1,14 +1,14 @@
 # STORY-007 — Spec
 
-Current state of the requirement. Open points are in the notes; they are not decided here.
+Aktueller Stand der Anforderung. Offene Punkte stehen in den Notizen; sie sind hier nicht entschieden.
 
-## What and why
+## Was und warum
 
-The UI keeps no business state. After a reload and whenever a tab returns to the front it asks the backend for the session's state and shows exactly that. All tabs of a session show the same state. The filter mask is filled from the filter settings applied last, so filter and filtered data never diverge.
+Die Oberfläche hält keinen fachlichen Zustand. Nach dem Neuladen und jedes Mal, wenn ein Tab wieder in den Vordergrund kommt, fragt sie das Backend nach dem Stand der Sitzung und zeigt genau das an. Alle Tabs einer Sitzung zeigen denselben Stand. Die Filtermaske füllt sich aus den zuletzt angewendeten Filtereinstellungen, damit Filter und gefilterte Daten nie auseinanderlaufen.
 
-## Contract requested by the UI
+## Vertrag, den die Oberfläche wünscht
 
-`GET /getSnvState` (name open), no parameters, session and user as for the other endpoints. Answer `200` in every case:
+`GET /getSnvState` (Name offen), ohne Parameter, Sitzung und Nutzer wie bei den anderen Endpunkten. Antwort `200` in jedem Fall:
 
 ```json
 {
@@ -22,37 +22,37 @@ The UI keeps no business state. After a reload and whenever a tab returns to the
   "loaded_at": "2026-11-25T10:15:00Z",
   "warnings": [{ "code": "TEMPORARY_ANALYSIS_AUTO_SELECTION", "patient_id": "…", "analysis_id": "…", "message": "…" }],
   "filter": {
-    "settings": { "…": "FilterSettings as in /filterSnvData" },
+    "settings": { "…": "FilterSettings wie bei /filterSnvData" },
     "kept_variant_count": 321,
     "applied_at": "2026-11-25T10:20:00Z"
   }
 }
 ```
 
-Rules:
+Regeln:
 
-- Nothing loaded: `{ "status": "none" }`; the other fields are missing or `null`.
-- `filter` is `null` until a filter ran successfully since the last load. A new load sets it to `null` (the old settings can name patients that are no longer loaded). A failed filter run does not change it.
-- `warnings` as in the load response, so a temporary-analysis warning can be shown after a reload.
-- An expired cache (TTL) counts as "nothing loaded".
-- Errors: `403 variant_filter_owner_mismatch` if the session holds data of another user; internal errors as for the other endpoints.
-- While a load is running: additionally `"loading": true`, if possible without large effort. Whether `loading` is also sent as `false` otherwise is open.
+- Nichts geladen: `{ "status": "none" }`; die übrigen Felder fehlen oder sind `null`.
+- `filter` ist `null`, bis seit dem letzten Laden ein Filter erfolgreich lief. Ein neues Laden setzt es auf `null` (die alten Einstellungen können Patienten nennen, die nicht mehr geladen sind). Ein fehlgeschlagener Filterlauf ändert es nicht.
+- `warnings` wie beim Laden, damit die Warnung zur vorläufigen Analyseauswahl auch nach dem Neuladen gezeigt werden kann.
+- Ein abgelaufener Cache (TTL) gilt als „nichts geladen“.
+- Fehler: `403 variant_filter_owner_mismatch`, wenn die Sitzung Daten eines anderen Nutzers hält; interne Fehler wie bei den anderen Endpunkten.
+- Läuft gerade ein Ladevorgang: zusätzlich `"loading": true`, wenn das ohne großen Aufwand geht. Offen ist, ob sonst `"loading": false` gesendet wird.
 
-## Current code (facts)
+## Heutiger Code (Fakten)
 
-- `Application/cache.rs`: `SnvCacheEntry { session_key, user_id, load_id, generation, patient_ids, dataset, lookups, created_at }`; `SessionState.active_ticket` exists but is not readable from outside; `current()` prunes expired sessions.
-- `Application/load.rs::publish_loaded` builds the load response (patients, warnings, annotation names) and does not store patients or warnings.
-- `Application/filtered_cache.rs`: `FilteredResultEntry` holds the fingerprint, not the settings; its TTL is 10 minutes, the SNV cache's 30 minutes. `current_for_generation` returns `None` for another generation.
-- `Api/mod.rs::owned_snv_entry` turns a missing entry into `SnvCacheNotFound`; the state endpoint needs a variant that accepts "nothing loaded".
+- `Application/cache.rs`: `SnvCacheEntry { session_key, user_id, load_id, generation, patient_ids, dataset, lookups, created_at }`; `SessionState.active_ticket` existiert, ist aber von außen nicht lesbar; `current()` räumt abgelaufene Sitzungen auf.
+- `Application/load.rs::publish_loaded` baut die Antwort beim Laden (Patienten, Warnungen, Annotationsnamen) und speichert weder Patienten noch Warnungen.
+- `Application/filtered_cache.rs`: `FilteredResultEntry` hält den Fingerprint, nicht die Einstellungen; die Lebensdauer beträgt 10 Minuten, beim SNV-Cache 30 Minuten. `current_for_generation` liefert bei anderer Generation `None`.
+- `Api/mod.rs::owned_snv_entry` macht aus einem fehlenden Eintrag `SnvCacheNotFound`; der Zustandsendpunkt braucht eine Variante, die „nichts geladen“ akzeptiert.
 
-## Constraints
+## Randbedingungen
 
-R-SEC-3 (session and user must match for both caches), R-SEC-2 (no patient data in diagnostics), R-CONC-1 (no lock across work), R-CACHE-1 and R-CACHE-4 (what the caches may hold; entries are immutable), R-ERR-1 and R-ERR-4 (no new error entry needed), R-API-1 (declare in the manifest only), R-LAYER-3 (response types live in `Domain/SnvLoad.rs` or `SnvFilter.rs`).
+R-SEC-3 (Sitzung und Nutzer müssen bei beiden Caches passen), R-SEC-2 (keine Patientendaten in Diagnosen), R-CONC-1 (kein Lock über Arbeit hinweg), R-CACHE-1 und R-CACHE-4 (was die Caches halten dürfen; Einträge sind unveränderlich), R-ERR-1 und R-ERR-4 (kein neuer Fehlereintrag nötig), R-API-1 (nur im Manifest deklarieren), R-LAYER-3 (Antworttypen liegen in `Domain/SnvLoad.rs` oder `SnvFilter.rs`).
 
-## Affected files (expected)
+## Betroffene Dateien (erwartet)
 
-`Api/mod.rs`, `Application/cache.rs`, `Application/load.rs`, `Application/filtered_cache.rs`, `Domain/SnvLoad.rs`, `docs/development/interfaces/snv-load.md`, `docs/techdocs/interfaces.md`, tests under `tests/implementation/`.
+`Api/mod.rs`, `Application/cache.rs`, `Application/load.rs`, `Application/filtered_cache.rs`, `Domain/SnvLoad.rs`, `docs/development/interfaces/snv-load.md`, `docs/techdocs/interfaces.md`, Tests unter `tests/implementation/`.
 
-## Acceptance
+## Abnahme
 
-The completion criteria of `STORY-007` and its tasks.
+Die Abschlusskriterien von `STORY-007` und ihrer Tasks.

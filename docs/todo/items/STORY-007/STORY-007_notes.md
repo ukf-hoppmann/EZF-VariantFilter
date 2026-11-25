@@ -1,37 +1,37 @@
-# STORY-007 — Report the current SNV state of a session (`GET /getSnvState`)
+# STORY-007 — Aktuellen Stand der Sitzung abfragen: Was ist geladen, welcher Filter gilt?
 
 ## State
 
-- Goal/Status: Prepared from the UI request; code checked, nothing implemented. To be discussed item by item. (2026-11-25)
-- Next step: Discuss `TASK-038` (where the applied settings live, R-CACHE-1), then the endpoint name and shape. (2026-11-25)
+- Goal/Status: Aus der Anfrage der Oberfläche vorbereitet; Code geprüft, nichts umgesetzt. Wird Punkt für Punkt besprochen. (2026-11-25)
+- Next step: `TASK-038` besprechen (wo die angewendeten Einstellungen liegen, R-CACHE-1), danach Endpunktname und Antwortform. (2026-11-25)
 - Open:
-  - Final endpoint name (`/getSnvState` is the UI's proposal) (2026-11-25)
-  - `status: "none"`: omit the other fields or send them as `null` (2026-11-25)
-  - Whether the filter dropping out after 10 idle minutes (filtered cache TTL) while the data stays loaded (30 minutes) is acceptable for the UI (2026-11-25)
-  - Whether `loading` is built now or later, see `TASK-039` (2026-11-25)
+  - Endgültiger Endpunktname (`/getSnvState` ist der Vorschlag der Oberfläche) (2026-11-25)
+  - `status: "none"`: übrige Felder weglassen oder als `null` senden (2026-11-25)
+  - Ob es für die Oberfläche in Ordnung ist, dass der Filter nach 10 Minuten Leerlauf (Lebensdauer des Filter-Caches) verschwindet, während die Daten (30 Minuten) geladen bleiben (2026-11-25)
+  - Ob `loading` jetzt oder später gebaut wird, siehe `TASK-039` (2026-11-25)
 - Decided:
-  - The backend is prepared only; the owner discusses each item before implementation (2026-11-25)
-  - The UI builds against a mockup first; the backend follows (2026-11-25)
-  - No new entry of the shared error enum: an owner mismatch reuses `OwnerMismatch` (403 `variant_filter_owner_mismatch`) (2026-11-25)
+  - Das Backend wird nur vorbereitet; der Projektinhaber bespricht jeden Eintrag vor der Umsetzung (2026-11-25)
+  - Die Oberfläche baut zuerst gegen ein Mockup; das Backend zieht nach (2026-11-25)
+  - Kein neuer Eintrag im gemeinsamen Fehler-Enum: ein fremder Eigentümer nutzt `OwnerMismatch` (403 `variant_filter_owner_mismatch`) (2026-11-25)
 - References: Spec STORY-007_spec.md; TASK-038, TASK-039, TASK-040
 
-State confirmed after entry 2026-11-25 — Request from the UI and code check (632f2ffca318)
+State confirmed after entry 2026-11-25 — Anfrage der Oberfläche und Codeprüfung (de01608f8ac4)
 
-## 2026-11-25 — Request from the UI and code check
+## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
 ### Discussed
 
-- The UI (its story `STORY-026`, filter mask `STORY-025`; these are UI backlog ids, not ids of this backlog) asks the backend after a page reload and whenever a tab comes to the front: what is loaded, which filter applies. Business state lives only in the backend (UI rule 4).
-- Code check. Present: the SNV cache entry holds `load_id`, `generation`, `patient_ids`, `created_at`, the dataset, and the lookups; variant count and annotation names are derivable. Missing: the analysis id per patient and the warnings are only returned once in the `/loadSnvData` response. The filtered result entry holds only the settings fingerprint (a serialized JSON string, a cache key, not a contract).
-- Options for the applied settings: (a) settings in the filtered result entry: simple, the generation check resets them on a new load, a failed run publishes nothing; needs a wording change of R-CACHE-1, which lists what that entry holds. (b) settings in the SNV entry: rejected, the entry is immutable once published (R-CACHE-4) while the filter changes later. (c) parse the fingerprint back: rejected, it is a key and not a stable contract.
-- Recommendation: (a), and accept that the filter is reported as `null` after the filtered result expired: `/getSnvTable` would answer 404 then anyway.
-- `loading` is cheap in principle: the session already holds the active load ticket. Risk: a ticket that is never closed keeps the session "loading" forever, because sessions with an active ticket are not pruned.
-- One detail of `filter_snv_data`: the result is published before the response is built; if building fails, the applied filter has changed although the call failed. Small, but the state would show it.
+- Die Oberfläche (ihre Story `STORY-026`, Filtermaske `STORY-025`; das sind IDs des UI-Backlogs, nicht dieses Backlogs) fragt das Backend nach dem Neuladen der Seite und jedes Mal, wenn ein Tab in den Vordergrund kommt: Was ist geladen, welcher Filter gilt? Der fachliche Stand liegt nur im Backend (UI-Regel 4).
+- Codeprüfung. Vorhanden: Der SNV-Cache-Eintrag hält `load_id`, `generation`, `patient_ids`, `created_at`, das Dataset und die Lookups; Variantenzahl und Annotationsnamen lassen sich ableiten. Es fehlt: Die Analyse-ID je Patient und die Warnungen werden nur einmal in der Antwort von `/loadSnvData` zurückgegeben. Der Filterergebnis-Eintrag hält nur den Fingerprint der Einstellungen (ein serialisierter JSON-String, ein Cache-Schlüssel, kein Vertrag).
+- Optionen für die angewendeten Einstellungen: (a) Einstellungen im Filterergebnis-Eintrag: einfach, die Prüfung der Generation setzt sie bei einem neuen Laden zurück, ein fehlgeschlagener Lauf veröffentlicht nichts; der Wortlaut von R-CACHE-1 muss geändert werden, weil die Regel aufzählt, was dieser Eintrag hält. (b) Einstellungen im SNV-Eintrag: verworfen, der Eintrag ist nach der Veröffentlichung unveränderlich (R-CACHE-4), der Filter ändert sich aber später. (c) den Fingerprint zurückparsen: verworfen, er ist ein Schlüssel und kein stabiler Vertrag.
+- Empfehlung: (a), und in Kauf nehmen, dass der Filter nach Ablauf des Filterergebnisses als `null` gemeldet wird: `/getSnvTable` würde dann ohnehin mit 404 antworten.
+- `loading` ist grundsätzlich billig: Die Sitzung hält das aktive Ladeticket schon. Risiko: Ein nie geschlossenes Ticket hält die Sitzung für immer im Zustand „lädt“, weil Sitzungen mit aktivem Ticket nicht aufgeräumt werden.
+- Ein Detail von `filter_snv_data`: Das Ergebnis wird veröffentlicht, bevor die Antwort gebaut wird; scheitert der Bau, hat sich der angewendete Filter geändert, obwohl der Aufruf fehlschlug. Klein, aber der Stand würde es zeigen.
 
 ### Decided
 
-- Items created as stories and tasks; discussion before implementation.
+- Einträge als Stories und Tasks angelegt; Besprechung vor der Umsetzung.
 
 ### Open
 
-- All points under Open in the head.
+- Alle Punkte unter Open im Kopf.

@@ -1,36 +1,36 @@
-# STORY-008 — Check whether patients have SNV data (`POST /checkSnvAvailability`)
+# STORY-008 — Vor dem Laden prüfen, ob Patienten Variantendaten haben
 
 ## State
 
-- Goal/Status: Prepared from the UI request; code checked, not discussed yet. (2026-11-25)
-- Next step: Decide the meaning of `has_snv_data`, the list limit, and the error for a database failure. (2026-11-25)
+- Goal/Status: Aus der Anfrage der Oberfläche vorbereitet; Code geprüft, noch nicht besprochen. (2026-11-25)
+- Next step: Bedeutung von `has_snv_data`, Listengröße und Fehler bei einem Datenbankfehler entscheiden. (2026-11-25)
 - Open:
-  - `has_snv_data` = "at least one analysis" (recommended, same rule as the load) or "at least one SNV" (2026-11-25)
-  - Maximum list size (the UI sends up to about 20) (2026-11-25)
-  - Error for a failed database read: reuse `LoadFailed` (message says "could not be loaded") or a new entry with its own message (R-ERR-4) (2026-11-25)
-  - Endpoint name (2026-11-25)
+  - `has_snv_data` = „mindestens eine Analyse“ (empfohlen) oder „mindestens eine SNV“ (2026-11-25)
+  - Höchstzahl der Liste (die Oberfläche sendet bis etwa 20) (2026-11-25)
+  - Fehler bei einem fehlgeschlagenen Datenbanklesen: `LoadFailed` wiederverwenden (Meldung sagt „konnte nicht geladen werden“) oder neuer Eintrag mit eigener Meldung (R-ERR-4) (2026-11-25)
+  - Endpunktname (2026-11-25)
 - Decided:
-  - Read only, no cache changed (2026-11-25)
-  - Until the backend delivers, the UI loads without the check (2026-11-25)
+  - Nur lesend, kein Cache wird geändert (2026-11-25)
+  - Bis das Backend liefert, lädt die Oberfläche ohne Prüfung (2026-11-25)
 - References: Spec STORY-008_spec.md; `/loadSnvData` in `docs/development/interfaces/snv-load.md`
 
-State confirmed after entry 2026-11-25 — Request from the UI and code check (5d0912405caa)
+State confirmed after entry 2026-11-25 — Anfrage der Oberfläche und Codeprüfung (8afde23748d0)
 
-## 2026-11-25 — Request from the UI and code check
+## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
 ### Discussed
 
-- UI request: show per search hit and per chip whether SNV data exist, so patients without data are not loaded; today a patient without analysis aborts the whole load (`not_loaded`, `NO_ANALYSIS_FOUND`).
-- Code check: the load picks the first analysis per patient through `samples → sequences → seq_ana_maps → analyses` (`sql/snv_loaded.sql`); the same join gives `analysis_count`. The load reads through a port (`SnvLoadSource`) implemented in `Adapters/Reading/Molgen.rs`; the check needs a second read-only port and a SQL asset (R-API-4: bound parameters, SQL only from `sql/`). Validation (empty, duplicates) exists in `validate_request`.
-- Meaning of `has_snv_data`: "an analysis exists" matches exactly what makes the load abort and is cheap. "At least one SNV row" is more literal but needs a count over the variant tables per patient; an analysis with zero SNVs would then differ from the load's behaviour. Recommendation: analysis exists; name it clearly in the docs.
-- `analysis_count` greater than 1 means the load will pick `analyses[0]` (see `TASK-007`).
-- The current load does not check which patients a user may see (`_user_id` is unused in `MolgenSnvSource`); the check inherits that. Worth a sentence in the docs.
-- Error entry: a failed read maps to `LoadFailed` with the user message "The SNV data could not be loaded"; for this call the message is wrong, so R-ERR-4 may justify a separate entry.
+- Wunsch der Oberfläche: bei jedem Treffer und jedem Chip anzeigen, ob SNV-Daten vorliegen, damit Patienten ohne Daten nicht geladen werden; heute bricht ein Patient ohne Analyse den ganzen Ladevorgang ab (`not_loaded`, `NO_ANALYSIS_FOUND`).
+- Codeprüfung: Das Laden wählt je Patient die erste Analyse über `samples → sequences → seq_ana_maps → analyses` (`sql/snv_loaded.sql`); derselbe Join liefert `analysis_count`. Das Laden liest über einen Port (`SnvLoadSource`), implementiert in `Adapters/Reading/Molgen.rs`; die Prüfung braucht einen zweiten, nur lesenden Port und ein SQL-Asset (R-API-4: gebundene Parameter, SQL nur aus `sql/`). Die Validierung (leer, Doppelte) gibt es in `validate_request`.
+- Bedeutung von `has_snv_data`: „Eine Analyse existiert“ entspricht genau dem, was das Laden abbrechen lässt, und ist billig. „Mindestens eine SNV-Zeile“ ist wörtlicher, braucht aber je Patient eine Zählung über die Variantentabellen; eine Analyse ohne SNVs würde dann vom Verhalten beim Laden abweichen. Empfehlung: Analyse existiert; in der Doku klar benennen.
+- `analysis_count` größer als 1 heißt: Das Laden nimmt `analyses[0]` (siehe `TASK-007`).
+- Das Laden prüft heute nicht, welche Patienten ein Nutzer sehen darf (`_user_id` wird in `MolgenSnvSource` nicht benutzt); die Prüfung erbt das. Einen Satz in der Doku wert.
+- Fehlereintrag: Ein fehlgeschlagenes Lesen wird auf `LoadFailed` mit der Nutzermeldung „The SNV data could not be loaded“ abgebildet; für diesen Aufruf ist die Meldung falsch, daher kann R-ERR-4 einen eigenen Eintrag rechtfertigen.
 
 ### Decided
 
-- Nothing beyond the head.
+- Nichts über den Kopf hinaus.
 
 ### Open
 
-- See the head.
+- Siehe Kopf.

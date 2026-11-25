@@ -272,7 +272,7 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     names are stored, and that assumption has not been checked against
     MolgenDB yet.
 
-- `STORY-007` **Report the current SNV state of a session (`GET /getSnvState`)**
+- `STORY-007` **Aktuellen Stand der Sitzung abfragen: Was ist geladen, welcher Filter gilt?**
   - Uid: 53d28661-5b90-48f9-b299-e43a96c2bfe1.
   - Type: Story.
   - Parent: `EPIC-001`.
@@ -281,35 +281,38 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Created: 2026-11-25.
   - Priority: Urgent.
   - Dependencies: None.
-  - Goal: The UI can ask the backend what its session currently holds, so that
-    a reloaded page and every browser tab show the same state: the loaded
-    patients with their analyses, the variant count, the annotation names,
-    the load warnings, the filter settings applied last, and whether a load is
-    running. The UI keeps no copy of this state (UI rule 4). Requested by the
-    UI for its story `STORY-026` (UI backlog); the UI builds against a mockup
-    first and the backend follows.
-  - Completion criteria: 1. `GET /getSnvState` (name open) takes no
-    parameter, answers 200 in every case, and returns `status: "none"` when
-    nothing is loaded or the cache has expired, otherwise `status: "loaded"`
-    with `load_id`, `generation`, `patients`, `variant_count`,
-    `annotation_names`, `loaded_at`, `warnings`, and `filter`.
-    2. `filter` is `null` until a filter ran successfully since the last
-    load; then it holds the applied `FilterSettings`, `kept_variant_count`,
-    and `applied_at`. A new load resets it; a failed filter run does not
-    change it.
-    3. A session that holds data of another user gets 403
-    `variant_filter_owner_mismatch`; no patient or variant data appears in
-    diagnostic details (R-SEC-2).
-    4. While a load is running the answer also carries `loading: true`, as
-    far as this is possible without large effort (`TASK-039`).
-    5. The interface docs, the technical docs, the manifest, and tests are
-    updated in the same step, and the UI is told the final name and shape.
-  - Summary: Gives the UI one call that answers "what is loaded and filtered in
-    my session", so tabs and reloads stay consistent. Needs the backend to
-    remember the load facts and the applied filter settings, which it does not
-    do today.
+  - Goal: Die Oberfläche kann das Backend fragen, was ihre Sitzung gerade enthält,
+    damit eine neu geladene Seite und jeder Browser-Tab denselben Stand
+    zeigen: die geladenen Patienten mit ihren Analysen, die Zahl der
+    Varianten, die Annotationsnamen, die Warnungen vom Laden, die zuletzt
+    angewendeten Filtereinstellungen und ob gerade ein Ladevorgang läuft. Die
+    Oberfläche hält keine Kopie dieses Stands (UI-Regel 4). Angefordert von
+    der Oberfläche für ihre Story `STORY-026` (UI-Backlog); die Oberfläche
+    baut zuerst gegen ein Mockup, das Backend zieht nach.
+  - Completion criteria: 1. `GET /getSnvState` (Name offen) hat keinen Parameter, antwortet immer
+       mit 200 und liefert `status: "none"`, wenn nichts geladen oder der
+       Cache abgelaufen ist, sonst `status: "loaded"` mit `load_id`,
+       `generation`, `patients`, `variant_count`, `annotation_names`,
+       `loaded_at`, `warnings` und `filter`.
+    2. `filter` ist `null`, bis seit dem letzten Laden ein Filter erfolgreich
+       lief; danach enthält es die angewendeten `FilterSettings`,
+       `kept_variant_count` und `applied_at`. Ein neues Laden setzt es
+       zurück; ein fehlgeschlagener Filterlauf ändert es nicht.
+    3. Hält die Sitzung Daten eines anderen Nutzers, antwortet der Endpunkt
+       mit 403 `variant_filter_owner_mismatch`; in den Fehlerdetails stehen
+       keine Patienten- oder Variantendaten (R-SEC-2).
+    4. Läuft gerade ein Ladevorgang, enthält die Antwort zusätzlich
+       `loading: true`, soweit das ohne großen Aufwand möglich ist
+       (`TASK-039`).
+    5. Schnittstellen-Doku, technische Doku, Manifest und Tests sind im
+       selben Schritt aktualisiert, und die Oberfläche kennt den endgültigen
+       Namen und die Form der Antwort.
+  - Summary: Gibt der Oberfläche einen Aufruf, der beantwortet: „Was ist in meiner
+    Sitzung geladen und gefiltert?“ – damit Tabs und Neuladen übereinstimmen.
+    Dafür muss sich das Backend merken, was geladen und welcher Filter
+    angewendet wurde; das tut es heute nicht.
 
-- `TASK-038` **Keep the load facts and the applied filter settings in the session caches**
+- `TASK-038` **Sitzung merkt sich, was geladen wurde und welcher Filter gilt**
   - Uid: 9b4ebc31-cb56-4c39-b7f7-a613e7dfc542.
   - Type: Task.
   - Parent: `STORY-007`.
@@ -318,27 +321,30 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Created: 2026-11-25.
   - Priority: Urgent.
   - Dependencies: None.
-  - Goal: The SNV cache entry keeps the patients with their analysis ids and
-    the warnings of the load that created it; the filtered result entry keeps
-    the `FilterSettings` of the run that created it. Both are read later by
-    the state endpoint. The load response stays unchanged and is built from
-    the same data.
-  - Completion criteria: 1. The owner has decided where the applied settings
-       are kept and how the wording of R-CACHE-1 (and R-CACHE-4, if the SNV
-       entry grows) changes; the architecture file is updated after that
-       approval.
-    2. A published SNV entry exposes patients, analysis ids, and warnings; a
-       published filtered result exposes its settings, and a result of
-       another load generation still counts as not found (R-CACHE-3).
-    3. No copy of data records is added (R-CACHE-1); the architecture test
-       still passes or is updated with the rule.
-    4. Tests cover both caches, including the reset of the filter by a new
-       load and the unchanged filter after a failed run.
-  - Summary: Prepares the two caches so the state endpoint can read what was
-    loaded and filtered. Touches a binding architecture rule, so the wording
-    needs the owner's approval.
+  - Goal: Der SNV-Cache-Eintrag behält die Patienten mit ihren Analyse-IDs und die
+    Warnungen des Ladevorgangs, der ihn erzeugt hat; der Filterergebnis-Eintrag
+    behält die `FilterSettings` des Filterlaufs, der ihn erzeugt hat. Beides
+    liest später der Endpunkt für den Sitzungsstand. Die Antwort beim Laden
+    bleibt unverändert und wird aus denselben Daten gebaut.
+  - Completion criteria: 1. Der Projektinhaber hat entschieden, wo die angewendeten Einstellungen
+       liegen und wie sich der Wortlaut von R-CACHE-1 (und R-CACHE-4, falls
+       der SNV-Eintrag wächst) ändert; die Architekturdatei ist nach seiner
+       Freigabe angepasst.
+    2. Ein veröffentlichter SNV-Eintrag stellt Patienten, Analyse-IDs und
+       Warnungen bereit; ein veröffentlichtes Filterergebnis stellt seine
+       Einstellungen bereit, und ein Ergebnis einer anderen Ladegeneration
+       gilt weiterhin als nicht gefunden (R-CACHE-3).
+    3. Es kommen keine Kopien von Datensätzen hinzu (R-CACHE-1); der
+       Architekturtest besteht weiter oder wird mit der Regel angepasst.
+    4. Tests decken beide Caches ab, auch das Zurücksetzen des Filters durch
+       ein neues Laden und den unveränderten Filter nach einem
+       fehlgeschlagenen Lauf.
+  - Summary: Bereitet die beiden Caches vor, damit der Endpunkt für den Sitzungsstand
+    lesen kann, was geladen und gefiltert wurde. Berührt eine verbindliche
+    Architekturregel; der Wortlaut braucht deshalb die Freigabe des
+    Projektinhabers.
 
-- `TASK-039` **Report a running load in the state**
+- `TASK-039` **Laufenden Ladevorgang im Sitzungsstand anzeigen**
   - Uid: 695f4bdf-b6c0-4635-b5b9-5b260b6a76aa.
   - Type: Task.
   - Parent: `STORY-007`.
@@ -347,22 +353,21 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Created: 2026-11-25.
   - Priority: Normal.
   - Dependencies: None.
-  - Goal: The state tells whether a load of the session is running, so that
-    other tabs can show the progress. The cache already holds the active load
-    ticket; it only has no read access to it.
-  - Completion criteria: 1. The SNV cache store can tell whether a load ticket
-       is active for a session and which user owns it; the owner check of
-       R-SEC-3 applies.
-    2. The owner has decided what happens to a ticket that is never ended (a
-       crashed request): such a ticket must not report `loading: true`
-       forever.
-    3. A test covers a running load, a finished load, an aborted load, and a
-       ticket of another user.
-  - Summary: Optional part of the state endpoint: shows a running load in
-    other tabs. Cheap, but a ticket that is never closed must not look like a
-    load that runs forever.
+  - Goal: Der Sitzungsstand zeigt an, ob gerade ein Ladevorgang der Sitzung läuft,
+    damit andere Tabs den Fortschritt anzeigen können. Der Cache kennt das
+    aktive Ladeticket bereits; es fehlt nur der lesende Zugriff darauf.
+  - Completion criteria: 1. Der SNV-Cache kann sagen, ob für eine Sitzung ein Ladeticket aktiv ist
+       und welchem Nutzer es gehört; die Eigentümerprüfung nach R-SEC-3 gilt.
+    2. Der Projektinhaber hat entschieden, was mit einem Ticket geschieht,
+       das nie beendet wird (abgestürzte Anfrage): ein solches Ticket darf
+       nicht für immer `loading: true` melden.
+    3. Ein Test deckt einen laufenden, einen beendeten, einen abgebrochenen
+       Ladevorgang und ein Ticket eines anderen Nutzers ab.
+  - Summary: Optionaler Teil des Endpunkts für den Sitzungsstand: zeigt einen laufenden
+    Ladevorgang in anderen Tabs. Wenig Aufwand, aber ein nie geschlossenes
+    Ticket darf nicht wie ein ewig laufender Ladevorgang aussehen.
 
-- `TASK-040` **Provide the state endpoint with documentation and tests**
+- `TASK-040` **Endpunkt für den Sitzungsstand mit Doku und Tests bereitstellen**
   - Uid: 137f8e53-74d6-4614-b6bb-37590ac7c8cd.
   - Type: Task.
   - Parent: `STORY-007`.
@@ -371,22 +376,24 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Created: 2026-11-25.
   - Priority: Urgent.
   - Dependencies: `TASK-038`.
-  - Goal: Declare and handle `GET /getSnvState` in `Api`, build the response
-    from the two caches, and document it for the UI.
-  - Completion criteria: 1. The endpoint is in the manifest and answers as
-    the story's criteria 1 to 4 describe (`loading` once `TASK-039` is
-    done).
-    2. An entry of another user gives 403 `variant_filter_owner_mismatch`;
-    an expired or missing cache gives `status: "none"`; no new entry of the
-    shared error enum is needed (R-ERR-4).
-    3. `docs/development/interfaces/snv-load.md` and
-    `docs/techdocs/interfaces.md` describe the endpoint and the shape.
-    4. API tests cover none, loaded without filter, loaded with filter, new
-    load after filter, failed filter run, expired cache, and owner mismatch.
-  - Summary: The visible endpoint the UI calls; builds on the cached load facts
-    and filter settings.
+  - Goal: `GET /getSnvState` in `Api` deklarieren und behandeln, die Antwort aus den
+    beiden Caches bauen und für die Oberfläche dokumentieren.
+  - Completion criteria: 1. Der Endpunkt steht im Manifest und antwortet, wie es die Kriterien 1 bis
+       4 der Story beschreiben (`loading`, sobald `TASK-039` erledigt ist).
+    2. Ein Eintrag eines anderen Nutzers ergibt 403
+       `variant_filter_owner_mismatch`; ein abgelaufener oder fehlender Cache
+       ergibt `status: "none"`; ein neuer Eintrag im gemeinsamen Fehler-Enum
+       ist nicht nötig (R-ERR-4).
+    3. `docs/development/interfaces/snv-load.md` und
+       `docs/techdocs/interfaces.md` beschreiben den Endpunkt und die Form
+       der Antwort.
+    4. API-Tests decken ab: nichts geladen, geladen ohne Filter, geladen mit
+       Filter, neues Laden nach Filter, fehlgeschlagener Filterlauf,
+       abgelaufener Cache und fremder Nutzer.
+  - Summary: Der sichtbare Endpunkt, den die Oberfläche aufruft; baut auf den
+    gemerkten Ladefakten und Filtereinstellungen auf.
 
-- `STORY-008` **Check whether patients have SNV data (`POST /checkSnvAvailability`)**
+- `STORY-008` **Vor dem Laden prüfen, ob Patienten Variantendaten haben**
   - Uid: 0c310a40-cdf7-4c91-bb6d-a3fa059e89f1.
   - Type: Story.
   - Parent: `EPIC-001`.
@@ -395,29 +402,31 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Created: 2026-11-25.
   - Priority: Important.
   - Dependencies: None.
-  - Goal: Before loading, the UI can ask for a list of patients whether each
-    has an analysis with SNV data, so that nobody selects patients that make
-    `POST /loadSnvData` fail with `NO_ANALYSIS_FOUND` for the whole load. The
-    call only reads and changes no cache. Requested by the UI; until the
-    backend delivers, the UI loads without the check.
-  - Completion criteria: 1. `POST /checkSnvAvailability` (name open) takes
-       `{"patient_ids": [...]}` and answers 200 with one entry per requested
-       patient, in request order: `patient_id`, `has_snv_data`,
-       `analysis_count`.
-    2. An unknown patient id gives `has_snv_data: false`, `analysis_count: 0`.
-    3. An empty list and duplicates are rejected as in `/loadSnvData`; the
-       owner has decided the maximum list size.
-    4. A list of about 20 patients answers fast enough for a search list; no
-       cache is read or changed.
-    5. The meaning of `has_snv_data` is decided and documented, and it matches
-       what makes `/loadSnvData` abort.
-    6. Interface docs, technical docs, manifest, and tests are updated in the
-       same step.
-  - Summary: Lets the UI mark patients without data before loading, instead of
-    the load failing for the whole selection. Needs a new read-only database
-    query and port.
+  - Goal: Vor dem Laden kann die Oberfläche für eine Liste von Patienten fragen, ob
+    jeder eine Analyse mit SNV-Daten hat. So wählt niemand Patienten, bei
+    denen `POST /loadSnvData` mit `NO_ANALYSIS_FOUND` den ganzen Ladevorgang
+    abbricht. Der Aufruf liest nur und ändert keinen Cache. Angefordert von
+    der Oberfläche; bis das Backend liefert, lädt sie ohne Prüfung.
+  - Completion criteria: 1. `POST /checkSnvAvailability` (Name offen) nimmt
+       `{"patient_ids": [...]}` und antwortet mit 200 und einem Eintrag je
+       angefragtem Patienten, in der Reihenfolge der Anfrage: `patient_id`,
+       `has_snv_data`, `analysis_count`.
+    2. Eine unbekannte Patienten-ID ergibt `has_snv_data: false` und
+       `analysis_count: 0`.
+    3. Eine leere Liste und Doppelte werden wie bei `/loadSnvData`
+       abgelehnt; der Projektinhaber hat die Höchstzahl der Liste
+       entschieden.
+    4. Eine Liste von etwa 20 Patienten antwortet schnell genug für eine
+       Suchliste; kein Cache wird gelesen oder geändert.
+    5. Die Bedeutung von `has_snv_data` ist entschieden und dokumentiert und
+       passt dazu, was `/loadSnvData` abbrechen lässt.
+    6. Schnittstellen-Doku, technische Doku, Manifest und Tests sind im
+       selben Schritt aktualisiert.
+  - Summary: Die Oberfläche kann Patienten ohne Daten schon vor dem Laden markieren,
+    statt dass das Laden für die ganze Auswahl scheitert. Braucht eine neue,
+    nur lesende Datenbankabfrage.
 
-- `STORY-009` **Show all loaded variants of all patients without a filter (`source=loaded`)**
+- `STORY-009` **Geladene Varianten aller Patienten ohne Filter in der Tabelle anzeigen**
   - Uid: 3b8cfafc-35d8-4fda-a618-bcae749ad2fd.
   - Type: Story.
   - Parent: `EPIC-001`.
@@ -426,29 +435,32 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Created: 2026-11-25.
   - Priority: Important.
   - Dependencies: None.
-  - Goal: After loading, the user sees the loaded variants of all loaded
-    patients as a table before any filter ran, with a column that names the
-    patient of each row, the table filter, the sort, and the pages of
-    `GET /getSnvTable`. Requested by the UI for its story `STORY-025` and the
-    later visualisation; the backend decides the solution.
-  - Completion criteria: 1. `GET /getSnvTable` has a parameter that selects the
-       source: `loaded` (all occurrences of all loaded patients, no filter)
-       or `filtered` (default, today's behaviour, unchanged for existing
-       callers).
-    2. Both sources take the same table query (`filter=<base64>`) and answer
-       the same page shape; every row names its patient, and `patient_id` is
-       a built-in column for table filter and sort.
-    3. `source=loaded` works right after a load, without a filter run, and
-       follows the owner and generation rules (R-SEC-3, R-CACHE-3).
-    4. An unknown `source` value is rejected as a bad request without a new
-       error entry, unless a different message is justified (R-ERR-4).
-    5. The cache rules (R-CACHE-1, R-CACHE-5) and the interface docs match
-       the solution; tests cover both sources.
-  - Summary: Lets the UI show the whole loaded data set for all patients
-    before filtering. The open question is how a row names its patient, since
-    one analysis can belong to several patients.
+  - Goal: Nach dem Laden sieht man die geladenen Varianten aller geladenen Patienten
+    als Tabelle, bevor ein Filter lief – mit einer Spalte, die jeder Zeile
+    ihren Patienten zuordnet, sowie Tabellenfilter, Sortierung und Seiten wie
+    bei `GET /getSnvTable`. Angefordert von der Oberfläche für ihre Story
+    `STORY-025` und die spätere Visualisierung; die Lösung legt das Backend
+    fest.
+  - Completion criteria: 1. `GET /getSnvTable` hat einen Parameter, der die Quelle wählt: `loaded`
+       (alle Vorkommen aller geladenen Patienten, ohne Filter) oder
+       `filtered` (Standard, heutiges Verhalten, für bestehende Aufrufer
+       unverändert).
+    2. Beide Quellen nehmen dieselbe Tabellenabfrage (`filter=<base64>`) und
+       antworten in derselben Seitenform; jede Zeile nennt ihren Patienten,
+       und `patient_id` ist eine eingebaute Spalte für Tabellenfilter und
+       Sortierung.
+    3. `source=loaded` funktioniert direkt nach dem Laden ohne Filterlauf und
+       folgt den Regeln für Eigentümer und Generation (R-SEC-3, R-CACHE-3).
+    4. Ein unbekannter `source`-Wert wird als fehlerhafte Anfrage abgelehnt,
+       ohne neuen Fehlereintrag, außer eine andere Meldung ist begründet
+       (R-ERR-4).
+    5. Die Cache-Regeln (R-CACHE-1, R-CACHE-5) und die Schnittstellen-Doku
+       passen zur Lösung; Tests decken beide Quellen ab.
+  - Summary: Die Oberfläche kann den ganzen geladenen Datenbestand aller Patienten vor
+    dem Filtern zeigen. Offen ist, wie eine Zeile ihren Patienten nennt, weil
+    eine Analyse mehreren Patienten gehören kann.
 
-- `TASK-041` **Decide the row identity of the unfiltered table of all patients**
+- `TASK-041` **Entscheiden, wie eine Zeile der ungefilterten Tabelle ihrem Patienten zugeordnet wird**
   - Uid: 39482151-80cd-4501-8cda-370e820c1538.
   - Type: Task.
   - Parent: `STORY-009`.
@@ -457,21 +469,22 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Created: 2026-11-25.
   - Priority: Important.
   - Dependencies: None.
-  - Goal: Decide what a row of the unfiltered table is (an occurrence, or an
-    occurrence together with a patient), how its patient is determined when an
-    analysis belongs to several patients, and what the table view cache holds
-    for it, before the source is built.
-  - Completion criteria: 1. The owner has decided the row identity, the
-    default order of the rows, and the behaviour for an occurrence of
-    several patients.
-    2. The needed changes of R-CACHE-1 and R-CACHE-5 are decided and, after
-    the owner's approval, written into the architecture file.
-    3. The spec of `STORY-009` states the result.
-  - Summary: Decision task: the table view keeps only occurrence ids today, but
-    one occurrence can belong to several patients. The answer decides how the
-    unfiltered table is built.
+  - Goal: Entscheiden, was eine Zeile der ungefilterten Tabelle ist (ein Vorkommen
+    oder ein Vorkommen zusammen mit einem Patienten), wie ihr Patient
+    bestimmt wird, wenn eine Analyse mehreren Patienten gehört, und was der
+    Cache der Tabellensicht dafür hält – bevor die Quelle gebaut wird.
+  - Completion criteria: 1. Der Projektinhaber hat die Zeilenidentität, die Standardreihenfolge der
+       Zeilen und das Verhalten bei einem Vorkommen mehrerer Patienten
+       entschieden.
+    2. Die nötigen Änderungen an R-CACHE-1 und R-CACHE-5 sind entschieden und
+       nach der Freigabe des Projektinhabers in die Architekturdatei
+       geschrieben.
+    3. Die Spec von `STORY-009` nennt das Ergebnis.
+  - Summary: Entscheidungsaufgabe: Die Tabellensicht hält heute nur Vorkommens-IDs, aber
+    ein Vorkommen kann mehreren Patienten gehören. Die Antwort bestimmt, wie
+    die ungefilterte Tabelle gebaut wird.
 
-- `TASK-042` **Serve `source=loaded` with a `patient_id` column**
+- `TASK-042` **Ungefilterte Tabelle mit Patientenspalte umsetzen (`source=loaded`)**
   - Uid: 6e0a3296-f8ee-410b-803f-e889fb628ec2.
   - Type: Task.
   - Parent: `STORY-009`.
@@ -480,18 +493,18 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Created: 2026-11-25.
   - Priority: Important.
   - Dependencies: `TASK-041`.
-  - Goal: Implement the decision: the `source` parameter, the row list of all
-    loaded patients, the `patient_id` column and per-row patient in the page,
-    the cache handling, docs, and tests.
-  - Completion criteria: 1. The story's criteria 1 to 5 are met.
-    2. A test with two patients covers the page, a table filter on
-       `patient_id`, a sort, and a patient-specific row count.
-    3. Switching between both sources in turn gives correct pages (the table
-       view cache keeps one view per session).
-  - Summary: The implementation of the unfiltered table once its row identity
-    is decided.
+  - Goal: Die Entscheidung umsetzen: den Parameter `source`, die Zeilenliste aller
+    geladenen Patienten, die Spalte `patient_id` und den Patienten je Zeile in
+    der Seite, den Umgang mit dem Cache, Doku und Tests.
+  - Completion criteria: 1. Die Kriterien 1 bis 5 der Story sind erfüllt.
+    2. Ein Test mit zwei Patienten deckt die Seite, einen Tabellenfilter auf
+       `patient_id`, eine Sortierung und die Zeilenzahl je Patient ab.
+    3. Der Wechsel zwischen beiden Quellen liefert nacheinander richtige
+       Seiten (der Cache der Tabellensicht hält eine Sicht je Sitzung).
+  - Summary: Die Umsetzung der ungefilterten Tabelle, sobald ihre Zeilenidentität
+    entschieden ist.
 
-- `STORY-010` **Run the filter without an inheritance mode**
+- `STORY-010` **Filtern ohne Vererbungsmodus**
   - Uid: 3e585735-67b9-47f4-9bc1-e7fe6cac9d00.
   - Type: Story.
   - Parent: `EPIC-001`.
@@ -500,26 +513,27 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Created: 2026-11-25.
   - Priority: Important.
   - Dependencies: None.
-  - Goal: A filter run with only the simple filters (genes, read depth,
-    impact) and custom column filters is possible, without an inheritance
-    filter. Today `mode_of_inheritance` is required and the factory always
-    adds `MoiVariantFilter` or `CompHetFilter`. Requested by the UI for
-    its story `STORY-025`.
-  - Completion criteria: 1. `FilterSettings` accepts a value for "no
-       inheritance filter" (proposed: `NONE`, the default stays `DOM`);
-       existing payloads keep working.
-    2. With it, the factory adds no inheritance filter, and the result is the
-       index patient's variants that pass the simple and custom filters.
-    3. The owner has decided what happens when a parent is named together
-       with `NONE`; the validation follows and uses the existing
-       `InvalidFilterBody` or `InvalidFilterRequest` entries.
-    4. `filter-contract.md`, the technical docs, and tests (including the
-       unchanged behaviour of `DOM`, `REC`, `COMP_HET`) are updated in the
-       same step.
-  - Summary: Lets the UI filter without choosing an inheritance mode, which is
-    needed before family roles are set.
+  - Goal: Ein Filterlauf nur mit den einfachen Filtern (Gene, Lesetiefe, Impact) und
+    eigenen Spaltenfiltern ist möglich, ohne Vererbungsfilter. Heute ist
+    `mode_of_inheritance` Pflicht, und die Factory hängt immer
+    `MoiVariantFilter` oder `CompHetFilter` an. Angefordert von der
+    Oberfläche für ihre Story `STORY-025`.
+  - Completion criteria: 1. `FilterSettings` akzeptiert einen Wert für „kein Vererbungsfilter“
+       (Vorschlag: `NONE`, der Standard bleibt `DOM`); bestehende Anfragen
+       funktionieren weiter.
+    2. Damit hängt die Factory keinen Vererbungsfilter an, und das Ergebnis
+       sind die Varianten des Index-Patienten, die die einfachen und die
+       eigenen Filter bestehen.
+    3. Der Projektinhaber hat entschieden, was passiert, wenn zu `NONE` ein
+       Elternteil angegeben wird; die Validierung folgt dem und nutzt die
+       vorhandenen Einträge `InvalidFilterBody` oder `InvalidFilterRequest`.
+    4. `filter-contract.md`, die technische Doku und Tests (auch zum
+       unveränderten Verhalten von `DOM`, `REC`, `COMP_HET`) sind im selben
+       Schritt aktualisiert.
+  - Summary: Die Oberfläche kann filtern, ohne einen Vererbungsmodus zu wählen. Das
+    braucht sie, bevor die Familienrollen gesetzt sind.
 
-- `TASK-043` **Prove that the table query accepts UTF-8 base64 with umlauts**
+- `TASK-043` **Prüfen, dass Umlaute in der Tabellenabfrage ankommen**
   - Uid: 70fce2bc-63b4-4292-b53c-5efa5cb96648.
   - Type: Task.
   - Parent: `EPIC-001`.
@@ -528,21 +542,24 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Created: 2026-11-25.
   - Priority: Normal.
   - Dependencies: None.
-  - Goal: The UI now sends the table query of `GET /getSnvTable` as base64 of
-    UTF-8 instead of `btoa` of Latin-1. The decoder (`decode_table_query`)
-    first reads UTF-8 and falls back to Latin-1, but only the Latin-1 case has
-    a test. Prove the UTF-8 case with a test and fix it if it fails.
-  - Completion criteria: 1. A test sends a filter value with umlauts (and a
-       character outside Latin-1) as base64 of UTF-8, with the transport
-       variants the decoder accepts, and gets the value back unchanged.
-    2. A test shows that a filter on such a value finds a row with that
-       exact text.
-    3. The module comment of `table_request.rs` and the interface docs
-       describe both encodings and the rule that decides between them.
-  - Summary: Confirms that umlauts in table filters arrive correctly after the
-    UI's change of encoding; by reading, the decoder should already handle it.
+  - Goal: Die Oberfläche sendet die Tabellenabfrage von `GET /getSnvTable` jetzt als
+    Base64 von UTF-8 statt als `btoa` von Latin-1. Der Decoder
+    (`decode_table_query`) liest zuerst UTF-8 und fällt auf Latin-1 zurück,
+    aber nur der Latin-1-Fall hat einen Test. Den UTF-8-Fall mit einem Test
+    belegen und bei Fehlschlag korrigieren.
+  - Completion criteria: 1. Ein Test sendet einen Filterwert mit Umlauten (und einem Zeichen
+       außerhalb von Latin-1) als Base64 von UTF-8, mit den Transportformen,
+       die der Decoder akzeptiert, und erhält den Wert unverändert zurück.
+    2. Ein Test zeigt, dass ein Filter auf einen solchen Wert eine Zeile mit
+       genau diesem Text findet.
+    3. Der Modulkommentar von `table_request.rs` und die
+       Schnittstellen-Doku beschreiben beide Kodierungen und die Regel, die
+       zwischen ihnen entscheidet.
+  - Summary: Bestätigt, dass Umlaute in Tabellenfiltern nach der Umstellung der
+    Kodierung in der Oberfläche richtig ankommen; nach dem Lesen des Codes
+    sollte der Decoder es schon können.
 
-- `TASK-044` **Decide on Unicode case-insensitive text comparison**
+- `TASK-044` **Entscheiden: Groß-/Kleinschreibung bei Umlauten im Filter**
   - Uid: a852e7fa-1d23-4d77-8a9e-5d7fb8348e05.
   - Type: Task.
   - Parent: `EPIC-001`.
@@ -551,14 +568,17 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Created: 2026-11-25.
   - Priority: Normal.
   - Dependencies: None.
-  - Goal: Text comparison of filters is case-insensitive for ASCII only
-    (`eq_ignore_ascii_case`), so a filter for `ö` does not find `Ö`. Decide
-    whether to support Unicode case folding or to document the limit.
-  - Completion criteria: 1. The owner has decided: Unicode case folding, or
-       ASCII only with the limit documented.
-    2. The comparators, the table filter, and the custom filter behave the
-       same way, as the decision says.
-    3. Tests cover umlaut text for equality, contains, starts-with, and
-       ends-with; the filter contract states the behaviour.
-  - Summary: Found while checking umlauts: case-insensitive search works for
-    ASCII only. Decide whether that is acceptable for German text.
+  - Goal: Der Textvergleich der Filter ignoriert die Groß-/Kleinschreibung nur für
+    ASCII (`eq_ignore_ascii_case`); ein Filter auf `ö` findet also kein `Ö`.
+    Entscheiden, ob Unicode-Groß-/Kleinschreibung unterstützt oder die Grenze
+    dokumentiert wird.
+  - Completion criteria: 1. Der Projektinhaber hat entschieden: Unicode-Vergleich oder nur ASCII mit
+       dokumentierter Grenze.
+    2. Vergleichsfunktionen, Tabellenfilter und eigener Filter verhalten sich
+       gleich, wie die Entscheidung es sagt.
+    3. Tests decken Umlaut-Text für gleich, enthält, beginnt mit und endet
+       mit ab; der Filtervertrag nennt das Verhalten.
+  - Summary: Beim Prüfen der Umlaute gefunden: Die Suche ohne Beachtung der
+    Groß-/Kleinschreibung gilt nur für ASCII. Entscheiden, ob das für
+    deutschen Text reicht.
+

@@ -1,35 +1,35 @@
-# STORY-009 — Show all loaded variants of all patients without a filter (`source=loaded`)
+# STORY-009 — Geladene Varianten aller Patienten ohne Filter in der Tabelle anzeigen
 
 ## State
 
-- Goal/Status: Prepared from the UI request; code checked, not discussed yet. (2026-11-25)
-- Next step: Discuss `TASK-041`, which decides the shape of everything else. (2026-11-25)
+- Goal/Status: Aus der Anfrage der Oberfläche vorbereitet; Code geprüft, noch nicht besprochen. (2026-11-25)
+- Next step: `TASK-041` besprechen; sie bestimmt die Form von allem Weiteren. (2026-11-25)
 - Open:
-  - Row identity and the patient of a row (see `TASK-041`) (2026-11-25)
-  - Parameter name and values (`source=loaded|filtered` is the UI's proposal) (2026-11-25)
-  - Whether the per-row patient is also delivered for `source=filtered` (recommended: yes, additive) (2026-11-25)
-  - Handling of an unknown `source` value (2026-11-25)
+  - Zeilenidentität und Patient einer Zeile (siehe `TASK-041`) (2026-11-25)
+  - Name und Werte des Parameters (`source=loaded|filtered` ist der Vorschlag der Oberfläche) (2026-11-25)
+  - Ob der Patient je Zeile auch bei `source=filtered` geliefert wird (empfohlen: ja, rein ergänzend) (2026-11-25)
+  - Umgang mit einem unbekannten `source`-Wert (2026-11-25)
 - Decided:
-  - Order: open, not part of the UI's story `STORY-026`; concerns `STORY-025` and the later visualisation (2026-11-25)
-  - `source=filtered` stays the default and keeps today's behaviour (2026-11-25)
+  - Reihenfolge: offen, nicht Teil der UI-Story `STORY-026`; betrifft `STORY-025` und die spätere Visualisierung (2026-11-25)
+  - `source=filtered` bleibt der Standard und behält das heutige Verhalten (2026-11-25)
 - References: Spec STORY-009_spec.md; TASK-041, TASK-042; `TASK-035`
 
-State confirmed after entry 2026-11-25 — Request from the UI and code check (8a4e19a6fd5b)
+State confirmed after entry 2026-11-25 — Anfrage der Oberfläche und Codeprüfung (9065116082a7)
 
-## 2026-11-25 — Request from the UI and code check
+## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
 ### Discussed
 
-- UI request: after loading, see the variants of all loaded patients before a filter ran, with a column for the patient, table filter, sort, and pages as for `/getSnvTable`.
-- Code check: `/getSnvTable` answers 404 `filtered_result_not_found` until `/filterSnvData` ran; the table view is built from the filtered result's ids (`build_table_view`) and cached per session as ordered occurrence ids (R-CACHE-5). A source "all loaded" needs its own id list; no filtered result is involved, so only the owner and generation rules (R-SEC-3, R-CACHE-3) apply.
-- Data model: `VariantMap` maps variant → patient → occurrences, and an analysis can belong to several patients through its sequences. An occurrence id therefore does not always name one patient. The lookups hold, per patient, the first occurrence of every variant (`carried_by`); further occurrences of other callers are ignored there (`STORY-004`).
-- Cache: there is one table view per session. Two tabs that use different sources alternately rebuild it each time; for about 10,000 variants times up to six patients this is acceptable but worth stating.
-- The built-in column name `patient_id` could collide with an annotation of the same name; the column resolution has to decide which wins.
+- Wunsch der Oberfläche: nach dem Laden die Varianten aller geladenen Patienten sehen, bevor ein Filter lief, mit einer Spalte für den Patienten, Tabellenfilter, Sortierung und Seiten wie bei `/getSnvTable`.
+- Codeprüfung: `/getSnvTable` antwortet mit 404 `filtered_result_not_found`, bis `/filterSnvData` lief; die Tabellensicht wird aus den Ids des Filterergebnisses gebaut (`build_table_view`) und je Sitzung als geordnete Vorkommens-Ids im Cache gehalten (R-CACHE-5). Eine Quelle „alles Geladene“ braucht eine eigene Id-Liste; ein Filterergebnis ist nicht beteiligt, also gelten nur die Regeln für Eigentümer und Generation (R-SEC-3, R-CACHE-3).
+- Datenmodell: `VariantMap` bildet Variante → Patient → Vorkommen ab, und eine Analyse kann über ihre Sequenzen mehreren Patienten gehören. Eine Vorkommens-Id nennt also nicht immer genau einen Patienten. Die Lookups halten je Patient das erste Vorkommen jeder Variante (`carried_by`); weitere Vorkommen anderer Caller werden dort ignoriert (`STORY-004`).
+- Cache: Es gibt eine Tabellensicht je Sitzung. Zwei Tabs mit verschiedenen Quellen bauen sie bei jedem Wechsel neu; bei etwa 10.000 Varianten mal bis zu sechs Patienten ist das vertretbar, aber erwähnenswert.
+- Der eingebaute Spaltenname `patient_id` könnte mit einer Annotation gleichen Namens kollidieren; die Spaltenauflösung muss entscheiden, was gewinnt.
 
 ### Decided
 
-- See the head.
+- Siehe Kopf.
 
 ### Open
 
-- See the head.
+- Siehe Kopf.

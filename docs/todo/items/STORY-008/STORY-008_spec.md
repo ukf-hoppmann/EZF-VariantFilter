@@ -1,18 +1,18 @@
 # STORY-008 — Spec
 
-## What and why
+## Was und warum
 
-The UI marks every search hit and chip with "SNV data available" so that nobody selects patients that make `/loadSnvData` abort for the whole selection. The call only reads and changes no cache.
+Die Oberfläche markiert jeden Treffer und jeden Chip mit „SNV-Daten vorhanden“, damit niemand Patienten auswählt, die `/loadSnvData` für die ganze Auswahl abbrechen lassen. Der Aufruf liest nur und ändert keinen Cache.
 
-## Contract requested by the UI
+## Vertrag, den die Oberfläche wünscht
 
-`POST /checkSnvAvailability` (name open):
+`POST /checkSnvAvailability` (Name offen):
 
 ```json
 { "patient_ids": ["…", "…"] }
 ```
 
-Answer `200`:
+Antwort `200`:
 
 ```json
 { "patients": [
@@ -21,25 +21,25 @@ Answer `200`:
 ] }
 ```
 
-- Reads only; fast enough for about 20 patients per call.
-- Unknown patient ids give `has_snv_data: false`.
-- Validation as in `/loadSnvData` (empty list, duplicates).
-- The answer keeps the order of the request.
+- Nur lesend; schnell genug für etwa 20 Patienten je Aufruf.
+- Unbekannte Patienten-IDs ergeben `has_snv_data: false`.
+- Validierung wie bei `/loadSnvData` (leere Liste, Doppelte).
+- Die Antwort behält die Reihenfolge der Anfrage.
 
-## Current code (facts)
+## Heutiger Code (Fakten)
 
-- `Api/mod.rs::load_snv_data` decodes `LoadRequest { patient_ids }`; `Application/load.rs::validate_request` checks empty and duplicates.
-- `Application/load.rs` defines the port `SnvLoadSource`; `Adapters/Reading/Molgen.rs::MolgenSnvSource` runs `sql/snv_loaded.sql` through `execute_database_query` with the ids as one JSON text parameter.
-- The analysis of a patient is found through `samples → sequences → seq_ana_maps → analyses`.
+- `Api/mod.rs::load_snv_data` dekodiert `LoadRequest { patient_ids }`; `Application/load.rs::validate_request` prüft leer und Doppelte.
+- `Application/load.rs` definiert den Port `SnvLoadSource`; `Adapters/Reading/Molgen.rs::MolgenSnvSource` führt `sql/snv_loaded.sql` über `execute_database_query` aus, die IDs als ein JSON-Textparameter.
+- Die Analyse eines Patienten findet man über `samples → sequences → seq_ana_maps → analyses`.
 
-## Constraints
+## Randbedingungen
 
-R-LAYER-1 (port in `Application`, implementation in `Adapters`), R-API-4 (SQL only from `sql/`, bound parameters), R-ERR-1 and R-ERR-4 (shared error enum; reuse `InvalidLoadRequest`, `MissingPatientIds`, `DuplicatePatientIds` for validation), R-SEC-2 (no patient ids in logs or diagnostics beyond database UUIDs where useful), R-CONC-5 (check the cancellation token before the database call).
+R-LAYER-1 (Port in `Application`, Implementierung in `Adapters`), R-API-4 (SQL nur aus `sql/`, gebundene Parameter), R-ERR-1 und R-ERR-4 (gemeinsames Fehler-Enum; für die Validierung `InvalidLoadRequest`, `MissingPatientIds`, `DuplicatePatientIds` wiederverwenden), R-SEC-2 (keine Patienten-IDs in Logs oder Diagnosen, außer Datenbank-UUIDs, wo sie helfen), R-CONC-5 (Abbruch-Token vor dem Datenbankaufruf prüfen).
 
-## Affected files (expected)
+## Betroffene Dateien (erwartet)
 
-`Api/mod.rs`, a new port in `Application/`, `Adapters/Reading/Molgen.rs`, a new asset in `sql/`, `Domain/SnvLoad.rs` (request and response types), `docs/development/interfaces/snv-load.md`, `docs/techdocs/interfaces.md`, tests (fake host as in the load tests).
+`Api/mod.rs`, ein neuer Port in `Application/`, `Adapters/Reading/Molgen.rs`, ein neues Asset in `sql/`, `Domain/SnvLoad.rs` (Anfrage- und Antworttypen), `docs/development/interfaces/snv-load.md`, `docs/techdocs/interfaces.md`, Tests (Fake-Host wie bei den Ladetests).
 
-## Acceptance
+## Abnahme
 
-The completion criteria of `STORY-008`.
+Die Abschlusskriterien von `STORY-008`.
