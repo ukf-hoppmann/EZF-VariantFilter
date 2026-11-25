@@ -96,7 +96,7 @@ pub(crate) fn manifest() -> PluginManifest {
                 "filter=<base64 of the table query JSON {\"tablefilterquery\":{\"properties\":{\"sorting\":...,\"filtering\":...,\"startrow\":...,\"endrow\":...}}}>"
             ),
             false
-        ),
+        ).authenticated_only(),
         post(
             TITLE,
             "filter-snv-data",
@@ -104,6 +104,7 @@ pub(crate) fn manifest() -> PluginManifest {
             "Filters the SNV data cached for the current session",
             None
         )
+            .authenticated_only()
             .request_body_description(
                 "A typed FilterSettings payload (simple, complex, and custom filters) evaluated against the current session's SNV cache"
             )
@@ -115,6 +116,7 @@ pub(crate) fn manifest() -> PluginManifest {
             "Loads SNV data into the session-related plugin cache",
             None
         )
+            .authenticated_only()
             .request_body_description(
                 "One or more unique patient UUIDs whose SNV data should be loaded into the current session cache"
             )

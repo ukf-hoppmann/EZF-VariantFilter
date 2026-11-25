@@ -6,7 +6,12 @@ mod fake_host;
 
 use fake_host::{ call, filter, get_table, load, plugin_with_fake_database, request };
 use PluginContracts::{
-    ApiContract::{ PluginCancellation, PluginHttpMethod, PluginSessionContext },
+    ApiContract::{
+        PluginCancellation,
+        PluginEndpointAuthorization,
+        PluginHttpMethod,
+        PluginSessionContext,
+    },
 };
 use VariantFilter::Domain::SnvFilter::FilterSettings;
 
@@ -18,6 +23,9 @@ fn manifest_exports_only_the_public_snv_routes() {
     assert_eq!(manifest.endpoints.len(), 3);
     assert!(!manifest.endpoints.iter().any(|endpoint| endpoint.path == "/getSnvCache"));
     assert!(manifest.endpoints.iter().any(|endpoint| endpoint.path == "/getSnvTable"));
+    assert!(manifest.endpoints.iter().all(|endpoint|
+        endpoint.authorization == PluginEndpointAuthorization::AuthenticatedOnly
+    ));
     let load_endpoint = manifest.endpoints
         .iter()
         .find(|endpoint| endpoint.path == "/loadSnvData")

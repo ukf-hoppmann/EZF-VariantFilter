@@ -1,6 +1,6 @@
 [package]
 name = "VariantFilter"
-version = "0.12.0"
+version = "0.12.1"
 edition = "2024"
 authors = [
     "Anselm Hoppmann <anselm.hoppmann@uniklinik-freiburg.de>",
@@ -14,7 +14,7 @@ repository = "https://github.com/ukf-kohnke/EZF-VariantFilter.git"
 
 [dependencies.PluginContracts]
 git = "https://github.com/ukf-kohnke/EZF-Plugin-SDK.git"
-rev = "e7053b0e59b3345c006fcff4fa663eee3cc588d5"
+rev = "2d45362f0e627520c386e40f2130d5dd95238f82"
 
 [dependencies.chrono]
 version = "0.4"
