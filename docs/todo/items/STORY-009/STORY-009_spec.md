@@ -5,7 +5,7 @@ Offene Punkte stehen in den Notizen und in `TASK-041`; sie sind hier nicht entsc
 ## Entschieden (2026-11-25)
 
 - Ohne Filtersettings in der Sitzung zeigt `GET /getSnvTable` alle Vorkommen aus der `VariantMap`; mit Settings kommt die Tabelle aus dem Filterergebnis, das bei fehlendem Cache aus den Settings neu gebaut wird. Das Backend gibt die Herkunft der Daten mit. Ob der Request-Parameter `source` dadurch entfällt, ist offen.
-- Die Filtersettings werden Teil des Caches (`TASK-038`). Es gibt genau zwei Quellen: `loaded` (keine Settings) und `filtered` (Settings vorhanden, volle oder reduzierte Liste). Reset: Die UI schickt Filtersettings = none, die Sitzung fällt auf `loaded` zurück. Ein `FilterSettings` ohne wirksame Einträge wird nicht besonders behandelt. Die Form des Reset-Aufrufs ist offen.
+- Die Filtersettings werden Teil des Caches (`TASK-038`). Es gibt genau zwei Quellen: `loaded` (keine Settings) und `filtered` (Settings vorhanden, volle oder reduzierte Liste). Reset: Die Filtersettings können none/null sein, dann fällt die Sitzung auf `loaded` zurück (die UI schickt in der Praxis wohl immer Filter; none ist trotzdem eingeplant). Ein `FilterSettings` ohne wirksame Einträge wird nicht besonders behandelt. Die Form des Reset-Aufrufs ist offen.
 - Zeile = Vorkommen, unter der Annahme „eine Analyse, ein Patient“ (Memo für den Sprint 2026-12-01).
 - Die ungefilterte Liste liegt in keinem eigenen Cache; kein Arbeitscache beim Laden.
 

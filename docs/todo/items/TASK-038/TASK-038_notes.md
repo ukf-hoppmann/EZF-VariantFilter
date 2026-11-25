@@ -10,7 +10,7 @@
   - Ob ein Fehler nach der Veröffentlichung des Filterergebnisses, aber vor dem Bau der Antwort den angewendeten Filter unverändert lassen soll (2026-11-25)
 - Decided:
   - Filtersettings werden Teil des Caches; Voraussetzung für die Tabellenquelle nach Sitzungsstand (`STORY-009`); wo genau (Empfehlung: Filterergebnis-Eintrag) ist noch offen (2026-11-25)
-  - Ein Weg zurück auf ungefiltert wird mitgeplant: aktiver Reset = Filtersettings = none, danach ist die Quelle `loaded`; ein leerer `FilterSettings` wird nicht als Reset behandelt (2026-11-25)
+  - Ein Weg zurück auf ungefiltert wird mitgeplant: aktiver Reset = Filtersettings = none, danach ist die Quelle `loaded` (die UI schickt in der Praxis wohl immer Filter, none ist trotzdem eingeplant); ein leerer `FilterSettings` wird nicht als Reset behandelt (2026-11-25)
 - References: STORY-007 (Notizen, Spec); STORY-009 (Eintrag „Tabellenquelle nach Sitzungsstand“)
 
 State confirmed after entry 2026-11-25 — Reset präzisiert (ac8a747153fe)

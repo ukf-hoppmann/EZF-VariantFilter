@@ -2,6 +2,10 @@
 
 Aktueller Stand der Anforderung. Offene Punkte stehen in den Notizen; sie sind hier nicht entschieden.
 
+## Entschieden (2026-11-25, aus `STORY-009`)
+
+- Die Filtersettings der Sitzung werden Teil des Caches (`TASK-038`). Ohne Filtersettings ist die Quelle der Tabelle `loaded`, mit Settings `filtered`; der Stand der Sitzung sollte das widerspiegeln. Filtersettings = none/null ist der Reset auf `loaded`; ein `FilterSettings` ohne wirksame Einträge ist normales `filtered`.
+
 ## Was und warum
 
 Die Oberfläche hält keinen fachlichen Zustand. Nach dem Neuladen und jedes Mal, wenn ein Tab wieder in den Vordergrund kommt, fragt sie das Backend nach dem Stand der Sitzung und zeigt genau das an. Alle Tabs einer Sitzung zeigen denselben Stand. Die Filtermaske füllt sich aus den zuletzt angewendeten Filtereinstellungen, damit Filter und gefilterte Daten nie auseinanderlaufen.
