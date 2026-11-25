@@ -582,3 +582,33 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     Groß-/Kleinschreibung gilt nur für ASCII. Entscheiden, ob das für
     deutschen Text reicht.
 
+- `NEW-data-handling-annotations` **Datenhaltung: gemeinsame und patientenindividuelle Annotationen sauber getrennt halten**
+  - Type: Story.
+  - Parent: `EPIC-001`.
+  - Required for parent: No.
+  - Status: Open.
+  - Created: 2026-11-25.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: Klären und absichern, wie die geladenen Annotationen im Rohdatenmodell
+    liegen: Gemeinsame Annotationen (OMIM, ICD-10, gnomAD) sind für eine
+    Variante bei allen Patienten gleich und liegen nur einmal vor;
+    patientenindividuelle Annotationen (Zygosität, Lesetiefe) unterscheiden
+    sich je Patient und müssen immer dem richtigen Patienten zugeordnet
+    bleiben, im geladenen Bestand wie in der gefilterten Liste. Eine
+    Vermischung wäre ein gravierender fachlicher Fehler.
+  - Completion criteria: 1. Der heutige Aufbau ist mit dem echten Schema und Beispieldaten der
+       MolgenDB belegt (Annotationen als geteilte Datensätze, Zuordnung über
+       `annotation_maps` zu Vorkommen), nicht nur aus dem Code gefolgert.
+    2. Der Projektinhaber hat entschieden, ob das Rohmodell (`SnvRawData`,
+       `VariantMap`, `SnvLookups`) die Trennung ausreichend trägt oder ob eine
+       eigene Sicht (gemeinsam je Variante, individuell je Patient) nötig ist.
+    3. Tests belegen, dass individuelle Annotationen von Index und Eltern nie
+       vermischt werden, bei der Filterung und in der Antwort.
+    4. Die Annahme „eine Analyse gehört genau einem Patienten“ ist beim Laden
+       geprüft oder bewusst dokumentiert.
+    5. Folgeaufgaben sind angelegt oder die Story ist ohne Änderung
+       abgeschlossen.
+  - Summary: Die Annotationen einer Variante sind teils für alle Patienten gleich und
+    teils je Patient verschieden (Zygosität, Lesetiefe). Hier wird geklärt und
+    abgesichert, dass beides sauber getrennt bleibt.

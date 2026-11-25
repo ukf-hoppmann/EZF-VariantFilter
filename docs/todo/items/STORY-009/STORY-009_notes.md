@@ -2,20 +2,27 @@
 
 ## State
 
-- Goal/Status: Aus der Anfrage der Oberfläche vorbereitet; Code geprüft, noch nicht besprochen. (2026-11-25)
-- Next step: `TASK-041` besprechen; sie bestimmt die Form von allem Weiteren. (2026-11-25)
+- Goal/Status: Richtung der Tabellenquelle entschieden (Sitzungsstand statt Parameter); Zeilenidentität folgt der Annahme „eine Analyse, ein Patient“. (2026-11-25)
+- Next step: `TASK-041` abschließen (Reihenfolge, erstes Vorkommen, Wortlaut R-CACHE-1/5) und `TASK-038` (Filtersettings im Cache) besprechen. (2026-11-25)
 - Open:
-  - Neuer Ansatz des Projektinhabers: Arbeitscache (Filterergebnis und Tabellensicht) schon beim Laden mit leerem Filter aufbauen, damit die Tabelle sofort existiert; Abwägung gegen die Id-Liste im SNV-Eintrag (2026-11-25)
+  - Ob der Request-Parameter `source` entfällt, weil das Backend die Quelle aus dem Sitzungsstand bestimmt und sie in der Antwort mitgibt; Abschlusskriterien 1 und 4 der Story müssten dann angepasst werden (2026-11-25)
+  - Wie ein leerer `FilterSettings` gekennzeichnet wird: wie ein Reset behandelt, aber die Quelle ist laut Projektinhaber `filtered`; genau klären (2026-11-25)
+  - Ein leerer `FilterSettings` setzt voraus, dass der Vererbungsmodus optional ist (`STORY-010`) (2026-11-25)
   - Zeilenidentität und Patient einer Zeile (siehe `TASK-041`) (2026-11-25)
   - Name und Werte des Parameters (`source=loaded|filtered` ist der Vorschlag der Oberfläche) (2026-11-25)
   - Ob der Patient je Zeile auch bei `source=filtered` geliefert wird (empfohlen: ja, rein ergänzend) (2026-11-25)
   - Umgang mit einem unbekannten `source`-Wert (2026-11-25)
 - Decided:
   - Reihenfolge: offen, nicht Teil der UI-Story `STORY-026`; betrifft `STORY-025` und die spätere Visualisierung (2026-11-25)
+  - Arbeitscache beim Laden mit leerem Filter aufbauen: verworfen; stattdessen Tabellenquelle nach Sitzungsstand (siehe Eintrag „Tabellenquelle nach Sitzungsstand“) (2026-11-25)
+  - Filtersettings werden Teil des Caches (`TASK-038`) (2026-11-25)
+  - Ohne Filtersettings zeigt die Tabelle alle Vorkommen aus der `VariantMap`, bei Bedarf gebaut und nur in der Tabellensicht gehalten (kein weiterer Cache); mit Settings, aber ohne Filter-Cache, wird der Filter-Cache aus den Settings neu gebaut; das Backend gibt die Herkunft der Daten mit (2026-11-25)
+  - Es braucht einen Weg zurück auf ungefiltert; das wird von Anfang an mitgeplant (2026-11-25)
+  - Annahme: eine Analyse gehört genau einem Patienten; Frage als Memo für den Sprint 2026-12-01 (2026-11-25)
   - `source=filtered` bleibt der Standard und behält das heutige Verhalten (2026-11-25)
-- References: Spec STORY-009_spec.md; TASK-041, TASK-042; `TASK-035`
+- References: Spec STORY-009_spec.md; TASK-041, TASK-042, TASK-038, STORY-010; `TASK-035`; neue Story NEW-data-handling-annotations; Memo „2026-12-01: Sprint: zu klären“
 
-State confirmed after entry 2026-11-25 — Arbeitscache schon beim Laden aufbauen (e54b07858fe9)
+State confirmed after entry 2026-11-25 — Tabellenquelle nach Sitzungsstand (5b0b0e83f5a1)
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -52,3 +59,21 @@ State confirmed after entry 2026-11-25 — Arbeitscache schon beim Laden aufbaue
 
 - Welcher weitere Punkt nach „Zudem brauchen wir“ gemeint ist.
 - Ob die Arbeitscaches beim Laden gebaut werden (Ansatz des Projektinhabers) oder die Id-Liste im SNV-Eintrag liegt (Empfehlung aus `TASK-041`), und wie das zum Parameter `source` passt.
+
+## 2026-11-25 — Tabellenquelle nach Sitzungsstand
+
+### Discussed
+
+- Ausgangslage: Der Arbeitscache (Filterergebnis, Tabellensicht) entsteht erst nach dem ersten Filtern; die Tabelle ist vorher nicht anzeigbar. Der Projektinhaber wollte ihn deshalb schon beim Laden mit leerem Filter bauen. Die Gegenargumente (Filter-Cache läuft nach 10 gegen 30 Minuten ab, ein Filterergebnis ohne Einstellungen widerspricht `GET /getSnvState`, nach dem ersten Filtern ist die ungefilterte Liste weg) stehen in `TASK-041`.
+- Gewählter Ablauf (Vorschlag des Projektinhabers): Gibt es keine Filtersettings in der Sitzung, kommt die Tabelle aus allen Vorkommen der `VariantMap`. Gibt es Settings und einen Filter-Cache, wird er genutzt; fehlt der Cache, wird er aus den Settings gebaut. Das Backend gibt mit, woher die Daten stammen. Die ungefilterte Liste braucht keinen eigenen Cache, nur die Tabellensicht hält sie.
+- Das setzt voraus, dass die Sitzung ihre Filtersettings kennt (`TASK-038`). Als Nebeneffekt kann ein abgelaufener Filter-Cache automatisch neu gebaut werden.
+- Reset: Es braucht einen Weg, auf ungefiltert zurückzugehen. Ein leerer `FilterSettings` (das Objekt existiert, erzeugt aber keinen Filter) soll wie ein Reset behandelt werden; die Quelle wäre laut Projektinhaber `filtered`. Voraussetzung ist ein optionaler Vererbungsmodus (`STORY-010`). Wie der leere Fall genau gekennzeichnet wird, ist noch zu klären.
+- Zeilenidentität: Der Projektinhaber geht davon aus, dass eine Analyse nur einen Patienten hat. Dann ist ein Vorkommen genau einem Patienten zugeordnet, und die Zeile kann ein Vorkommen sein (`TASK-041`). Die Datenhaltungsfragen (gemeinsame gegen individuelle Annotationen) liegen in der neuen Story `NEW-data-handling-annotations`.
+
+### Decided
+
+- Siehe Kopf.
+
+### Open
+
+- Siehe Kopf.

@@ -2,6 +2,13 @@
 
 Offene Punkte stehen in den Notizen und in `TASK-041`; sie sind hier nicht entschieden.
 
+## Entschieden (2026-11-25)
+
+- Ohne Filtersettings in der Sitzung zeigt `GET /getSnvTable` alle Vorkommen aus der `VariantMap`; mit Settings kommt die Tabelle aus dem Filterergebnis, das bei fehlendem Cache aus den Settings neu gebaut wird. Das Backend gibt die Herkunft der Daten mit. Ob der Request-Parameter `source` dadurch entfällt, ist offen.
+- Die Filtersettings werden Teil des Caches (`TASK-038`). Ein leerer `FilterSettings` wird wie ein Reset auf ungefiltert behandelt.
+- Zeile = Vorkommen, unter der Annahme „eine Analyse, ein Patient“ (Memo für den Sprint 2026-12-01).
+- Die ungefilterte Liste liegt in keinem eigenen Cache; kein Arbeitscache beim Laden.
+
 ## Was und warum
 
 Nach dem Laden sieht man alle geladenen Varianten aller geladenen Patienten ohne Filter in derselben Tabelle (Filter, Sortierung, Seiten) wie das Filterergebnis. Eine Spalte nennt den Patienten jeder Zeile. Der Filterlauf nur mit einfachen Filtern ohne Vererbungsmodus ist eine eigene Story (`STORY-010`).

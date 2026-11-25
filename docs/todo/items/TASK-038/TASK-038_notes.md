@@ -9,10 +9,11 @@
   - Ob der SNV-Eintrag die Fakten der Ladeantwort als ein typisierter Block oder als einzelne Felder speichert (2026-11-25)
   - Ob ein Fehler nach der Veröffentlichung des Filterergebnisses, aber vor dem Bau der Antwort den angewendeten Filter unverändert lassen soll (2026-11-25)
 - Decided:
-  - Noch nichts (2026-11-25)
-- References: STORY-007 (Notizen, Spec)
+  - Filtersettings werden Teil des Caches; Voraussetzung für die Tabellenquelle nach Sitzungsstand (`STORY-009`); wo genau (Empfehlung: Filterergebnis-Eintrag) ist noch offen (2026-11-25)
+  - Ein Weg zurück auf ungefiltert (leerer `FilterSettings` wie Reset) wird mitgeplant (2026-11-25)
+- References: STORY-007 (Notizen, Spec); STORY-009 (Eintrag „Tabellenquelle nach Sitzungsstand“)
 
-State confirmed after entry 2026-11-25 — Vorbereitung (370b656424a3)
+State confirmed after entry 2026-11-25 — Anforderung aus STORY-009 (bf7d04eab073)
 
 ## 2026-11-25 — Vorbereitung
 
@@ -26,6 +27,21 @@ State confirmed after entry 2026-11-25 — Vorbereitung (370b656424a3)
 ### Decided
 
 - Nichts.
+
+### Open
+
+- Siehe Kopf.
+
+## 2026-11-25 — Anforderung aus STORY-009
+
+### Discussed
+
+- Die Tabellenquelle von `STORY-009` hängt von den gemerkten Filtersettings ab: ohne Settings alle Vorkommen, mit Settings der Filter-Cache, bei fehlendem Cache wird er aus den Settings neu gebaut (das fängt auch den Ablauf nach 10 Minuten Leerlauf ab).
+- Der Projektinhaber hat entschieden: Die Filtersettings werden Teil des Caches. Zusätzlich braucht es einen Reset auf ungefiltert; ein leerer `FilterSettings` (existiert, erzeugt keinen Filter) soll wie ein Reset behandelt werden. Der leere Fall setzt einen optionalen Vererbungsmodus voraus (`STORY-010`).
+
+### Decided
+
+- Siehe Kopf.
 
 ### Open
 

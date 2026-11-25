@@ -2,20 +2,19 @@
 
 ## State
 
-- Goal/Status: Entscheidungsaufgabe, vorbereitet, noch nicht besprochen. (2026-11-25)
-- Next step: Mit dem Projektinhaber klären, ob eine von mehreren Patienten geteilte Analyse in der Praxis vorkommt, dann eine Zeilenidentität wählen. (2026-11-25)
+- Goal/Status: Zeilenidentität unter der Annahme „eine Analyse, ein Patient“ entschieden; Reihenfolge, erstes Vorkommen und Wortlaut offen. (2026-11-25)
+- Next step: Reihenfolge und „erstes Vorkommen“ entscheiden, dann den Wortlaut von R-CACHE-1 und R-CACHE-5 prüfen (mit der Annahme bleibt die Sicht bei Vorkommens-Ids). (2026-11-25)
 - Open:
-  - Zeile = Vorkommen oder Zeile = Paar (Patient, Vorkommen) (2026-11-25)
-  - Welchen Patienten eine Zeile nennt, wenn ein Vorkommen mehreren Patienten gehört (2026-11-25)
+  - Ob die Annahme „eine Analyse, ein Patient“ in den Daten stimmt und beim Laden geprüft wird (Memo, Sprint 2026-12-01); bei einem Nein gilt wieder Zeile = Paar (2026-11-25)
   - Standardreihenfolge der Zeilen (Vorschlag: Chromosom, Startposition, Patient, Vorkommens-Id) (2026-11-25)
   - Ob nur das erste Vorkommen je Patient und Variante gelistet wird (wie bei den Lookups) oder alle Vorkommen (2026-11-25)
-  - Änderung des Wortlauts von R-CACHE-1 und R-CACHE-5 (2026-11-25)
-  - Woher die ungefilterte Tabelle ihre Id-Liste bekommt: eigene Quelle `source=loaded`, ein beim Laden veröffentlichtes ungefiltertes Filterergebnis (Idee des Projektinhabers) oder eine Id-Liste im SNV-Eintrag (empfohlen); siehe Eintrag „Wo die ungefilterte Id-Liste liegt“ (2026-11-25)
+  - Änderung des Wortlauts von R-CACHE-1 und R-CACHE-5 (mit Zeile = Vorkommen wohl kleiner, bei `TASK-038` für die Filtersettings weiterhin nötig) (2026-11-25)
 - Decided:
-  - Noch nichts (2026-11-25)
-- References: STORY-009 (Notizen, Spec; Eintrag „Arbeitscache schon beim Laden aufbauen“)
+  - Zeile = Vorkommen; der Patient ergibt sich aus der Analyse des Vorkommens, weil angenommen wird, dass eine Analyse nur einen Patienten hat (2026-11-25)
+  - Woher die ungefilterte Liste kommt: aus der `VariantMap` bei Bedarf, ohne weiteren Cache; kein Arbeitscache beim Laden (siehe `STORY-009`, Eintrag „Tabellenquelle nach Sitzungsstand“) (2026-11-25)
+- References: STORY-009 (Notizen, Spec; Einträge „Arbeitscache schon beim Laden aufbauen“ und „Tabellenquelle nach Sitzungsstand“); Memo „2026-12-01: Sprint: zu klären“; NEW-data-handling-annotations
 
-State confirmed after entry 2026-11-25 — Wo die ungefilterte Id-Liste liegt (d145f0d726ce)
+State confirmed after entry 2026-11-25 — Zeilenidentität und Quelle der Liste entschieden (Teil) (6b7305ada386)
 
 ## 2026-11-25 — Vorbereitung
 
@@ -52,3 +51,20 @@ State confirmed after entry 2026-11-25 — Wo die ungefilterte Id-Liste liegt (d
 ### Open
 
 - Quelle der Liste (eigene Quelle, ungefiltertes Filterergebnis, Liste im SNV-Eintrag) und Parameter gegenüber Rückfall.
+
+## 2026-11-25 — Zeilenidentität und Quelle der Liste entschieden (Teil)
+
+### Discussed
+
+- Datenfrage: Eine Analyse bündelt Sequenzen über `seq_ana_maps` und könnte mehreren Patienten gehören; dann gehörte ein Vorkommen mehreren Patienten und hätte nur eine Zygosität für alle. Das Lade-SQL wählt je Patient eine Analyse. Vollständige Erklärung mit Beispiel in der Besprechung zu `STORY-009`.
+- Projektinhaber: Das sollte nicht passieren; die weitere Planung geht davon aus, dass eine Analyse nur einen Patienten hat. Die Frage liegt als Memo für den Sprint 2026-12-01.
+- Folge: Option A (Zeile = Vorkommen) genügt; der Patient je Zeile ist eindeutig, die Sicht bleibt bei Vorkommens-Ids. Option B (Paar) wäre nur bei einem Nein zur Annahme nötig.
+- Die ungefilterte Liste kommt bei Bedarf aus der `VariantMap` und braucht keinen eigenen Cache; kein Arbeitscache beim Laden (Begründung in `STORY-009`).
+
+### Decided
+
+- Siehe Kopf.
+
+### Open
+
+- Siehe Kopf.
