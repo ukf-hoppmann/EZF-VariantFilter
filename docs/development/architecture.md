@@ -107,18 +107,15 @@ The host may call one plugin instance from several threads at the same time.
   variants (owner decision 2026-11-18); a load logs its variant count and the
   session count and warns above 10,000 variants. A memory crash is the signal
   to introduce a budget.
-- **R-CONC-5 (MUST, provisional until 2026-11-24):** Long operations (SNV
-  load, filtering) check the host's cancellation token at safe points. After
-  a detected cancellation nothing is published; a running load ends with
-  `abort_load` and the previously published session data stays usable; the
-  response is `PluginEndpointError` 499 `plugin_cancelled`. `Application`
-  receives the token through its own port, not as an SDK type.
-  Until 2026-11-24 the check at the start of `handle_endpoint` (as in the
-  sibling plugins) is sufficient; implementation follows in TASK-016 once the
-  owner has clarified the intended use. After 2026-11-24, if that
-  clarification is not recorded in TASK-014 or TASK-016, the AI MUST stop
-  before any change to `Api`, `Application/load*`, or
-  `Application/filter_engine` and ask the project owner to resolve it.
+- **R-CONC-5 (MUST):** The host MAY send a cancellation at any time; the
+  plugin MUST check the token (`is_cancelled()`) at the start and at safe
+  points of long operations (SNV load, filtering) and then stop on its own
+  and in an orderly way. After a detected cancellation nothing is published
+  and no cache is overwritten, so the previous state stays intact; a running
+  load ends with `abort_load`; the response reports the cancellation as
+  `PluginEndpointError` 499 `plugin_cancelled`. `Application` receives the
+  token through its own port, not as an SDK type. Clarified by the project
+  owner on 2026-11-23 (TASK-016).
 
 - **R-CACHE-1 (MUST):** The
   filtered-result cache holds the identity of a filter result only: the ordered

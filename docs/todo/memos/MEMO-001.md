@@ -1,7 +1,7 @@
 # MEMO-001
 Uid: 2d8fa8f0-253e-457f-a911-a1675614c031
 Summary: Offene Klärungspunkte zum Plugin-Core mit dem Backend-Team (ab 24.11.)
-Status: waiting
+Status: done
 Topic:
 Review: 2026-11-24T08:00:00Z
 Mode: any
@@ -39,3 +39,13 @@ Deleted:
 
    Zu klären: Gibt der Host (UserApi) das Diagnosedetail an den Client bzw.
    Browser weiter oder nur ins Server-Log?
+
+## Ergebnis (2026-11-23)
+
+1. **Cancellation-Token:** Der Host kann jederzeit einen Cancel senden. Das
+   Plugin prüft das selbst, bei langen Prozessen an strategischen Stellen, und
+   bricht dann selbstständig und ordentlich ab (z. B. den Cache nicht
+   überschreiben, sodass der alte Stand bleibt). Zurückgegeben wird, dass
+   abgebrochen wurde. Umsetzung: TASK-016, Regel R-CONC-5.
+2. **Diagnosedetails:** Die Meldungen laufen ins Backend-Log und dienen der
+   leichteren Fehlerdiagnose. Die Regel R-SEC-2 bleibt unverändert.
