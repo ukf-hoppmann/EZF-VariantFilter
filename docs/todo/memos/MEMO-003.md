@@ -1,7 +1,7 @@
 # MEMO-003
 Uid: 947bbc3f-b8e6-47d5-9c55-6ea307bb7b77
 Summary: 2026-12-01: Sprint: zu klären – Kann eine Analyse mehreren Patienten gehören?
-Status: waiting
+Status: done
 Topic:
 Review: 2026-12-01T08:00:00Z
 Mode: any
@@ -14,6 +14,7 @@ Links:
 - reference VariantFilter:STORY-011
 - reference VariantFilter:TASK-041
 - reference VariantFilter:TASK-007
+- reference VariantFilter:TASK-046
 
 ## Die Frage
 
@@ -39,3 +40,5 @@ Betroffen: `STORY-009` und `TASK-041` (Zeilenidentität der ungefilterten Tabell
 Geprüft am Code des Upload-Repos und an der lokalen Dev-DB (dort fast keine Daten; der echte Bestand ist nicht abgefragt). Die Upload-API kann keine Analyse mit mehreren Patienten anlegen; die Datenbank erzwingt es nicht. Weil die Daten über die API hereinkommen, gilt die Annahme als gesichert (Entscheidung des Projektinhabers, Details in `TASK-041`).
 
 Noch offen für den Sprint: ob das Laden eine geteilte Analyse trotzdem erkennt (Empfehlung: Ladefehler). Nebenbefund: Die automatische Analyseauswahl ist faktisch zufällig (`TASK-007`).
+
+Erledigt (2026-11-26): Die Ladeprüfung ist entschieden (Ladefehler ohne Daten) und liegt in `TASK-046`.

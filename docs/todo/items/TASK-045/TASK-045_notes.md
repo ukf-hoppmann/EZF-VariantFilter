@@ -3,10 +3,10 @@
 ## State
 
 - Goal/Status: Angelegt aus der Besprechung zu `STORY-009`/`TASK-041`; Grundsätze entschieden (Konfigurationsliste für spezifische Annotationen, Rest allgemein, Rohcache bleibt; zwei Werte gleichen Namens = Datenfehler). (2026-11-26)
-- Next step: Umgang mit abweichenden allgemeinen Werten zwischen Patienten entscheiden (Optionen im Eintrag „Wo die Version einer Annotation steht“); dann Meldung des Datenfehlers. (2026-11-26)
+- Next step: Index in der Quelle `loaded` und den Fall „Index trägt die Variante nicht“ entscheiden; dann Meldung des Datenfehlers an einem Vorkommen und den leeren Konfigurationseintrag. (2026-11-26)
 - Open:
-  - Abweichende allgemeine Werte zwischen Patienten: (a) erster Patient + Warnung, (b) je Patient zeigen, (c) Laden ablehnen; Empfehlung (a) (2026-11-26)
-  - Pipeline- und Tool-Version beim Laden mitlesen und je Patient liefern (empfohlen) (2026-11-26)
+  - Index in `loaded` (keine Filtersettings) und Fall „Index trägt die Variante nicht“; Vorschlag: erster Patient der Ladeanfrage, sonst nächster Träger (2026-11-26)
+  - Pipeline- und Tool-Version beim Laden mitlesen und je Patient liefern (empfohlen, damit Warnungen erklärbar sind) (2026-11-26)
   - Meldung des Datenfehlers „zwei Werte gleichen Namens an einem Vorkommen“; Vorschlag: Ladefehler ohne Daten wie bei der geteilten Analyse (2026-11-26)
   - Verhalten bei fehlendem oder leerem Konfigurationseintrag (2026-11-26)
 - Decided:
@@ -14,13 +14,13 @@
   - Spezifisch sind die in der Konfiguration genannten Annotationsnamen (z. B. Zygosität, Lesetiefe); alles andere ist allgemein, so ändern sich beide Teile ohne Codeänderung (2026-11-26)
   - Je Variante ein Satz allgemeiner Annotationen; spezifische Annotationen bleiben je Patient getrennt (2026-11-26)
   - Der Rohcache (`SnvRawData`, `VariantMap`, `SnvLookups`) bleibt unverändert (2026-11-26)
-  - Allgemeine Annotationen kommen vom ersten Patienten, der die Variante trägt, nicht fest vom Index (2026-11-26)
+  - Allgemeine Annotationen kommen vom Index; Abweichungen anderer Patienten gehen als Warnung an die UI, kein Ladefehler (2026-11-26)
   - Zwei verschiedene Werte gleichen Namens und gleicher Version an einem Vorkommen sind ein Datenfehler, allgemein wie spezifisch (2026-11-26)
   - Verschiedene Stände einer Annotation werden über ihre Version unterschieden; die Version ergibt sich aus Pipeline und Tool des Vorkommens, Annotationen selbst haben keine (2026-11-26)
   - Der Upload verlinkt gemeinsame Werte (`annotations` eindeutig über Name und Wert), kopiert nicht (2026-11-26)
 - References: STORY-004 (mehrere Caller); TASK-047; STORY-011 (Notizen, Spec); STORY-009 (Notizen, Spec); TASK-041 (Einträge 2026-11-26); TASK-033
 
-State confirmed after entry 2026-11-26 — Wo die Version einer Annotation steht (5a87ff792de5)
+State confirmed after entry 2026-11-26 — Allgemeine Annotationen vom Index, Warnung bei Abweichung (fff19ef77b64)
 
 ## 2026-11-26 — Übernahme aus der Besprechung zu STORY-009
 
@@ -86,3 +86,48 @@ State confirmed after entry 2026-11-26 — Wo die Version einer Annotation steht
 
 - Umgang mit abweichenden allgemeinen Werten zwischen Patienten (Optionen a–c, Empfehlung a).
 - Ob Pipeline- und Tool-Version beim Laden mitgelesen und je Patient geliefert werden (empfohlen: ja).
+
+## 2026-11-26 — Allgemeine Annotationen vom Index, Warnung bei Abweichung
+
+### Discussed
+
+- Projektinhaber: Allgemeine Annotationen werden immer vom Index genommen. Die anderen Patienten sind dafür nicht relevant, weil die allgemeinen Annotationen ohnehin gleich sein müssen. Weicht ein Wert ab, geht ein Warnhinweis an die UI; dann kann man den Fall lösen, falls er wirklich auftritt. Das entspricht Option (a), mit dem Index statt des ersten Trägers.
+- Hinweis (Claude): Der Index ist in den Filtersettings festgelegt (`FilterSettings`: genau ein kanonischer Index-Patient). In der Quelle `loaded` gibt es keine Settings und damit keinen Index. Außerdem kann eine Variante nur bei einem Elternteil vorkommen; dann hat der Index keine Annotationen dafür. Vorschlag: In `loaded` gilt der erste Patient der Ladeanfrage als Index (die Reihenfolge der Anfrage bleibt im Lade-SQL erhalten, `ordinal`); trägt der Index die Variante nicht, kommen die allgemeinen Annotationen vom nächsten Patienten, der sie trägt.
+- Prüfabfragen der lokalen AI für den echten Bestand (Dev-DB ohne Daten), hier festgehalten, damit sie nicht verloren gehen:
+
+```sql
+-- Welche Pipeline-/Tool-Versionen gibt es, mit wie vielen Vorkommen?
+SELECT p.pipeline_name, p.pipeline_version, t.tool_name, t.tool_version, COUNT(*) AS occurrences
+FROM analysis_specific_variants asv
+JOIN analyses a  ON a.id = asv.analysis_id
+JOIN pipelines p ON p.id = a.pipeline_id
+JOIN tools t     ON t.id = asv.tool_id
+GROUP BY p.pipeline_name, p.pipeline_version, t.tool_name, t.tool_version;
+
+-- Varianten mit abweichenden variantenbezogenen Annotationen (über alle Versionen)
+SELECT asv.variant_id, ann.annotation_name,
+       COUNT(DISTINCT ann.annotation_value) AS distinct_values,
+       COUNT(DISTINCT p.pipeline_version)   AS pipeline_versions,
+       COUNT(DISTINCT asv.tool_id)          AS tools
+FROM analysis_specific_variants asv
+JOIN annotation_maps am ON am.analysis_specific_variant_id = asv.id
+JOIN annotations ann    ON ann.id = am.annotation_id
+JOIN analyses a         ON a.id = asv.analysis_id
+JOIN pipelines p        ON p.id = a.pipeline_id
+WHERE ann.annotation_name IN ('hugo_symbol','ensembl_id','transcript','hgnc_id','hgvs_c','hgvs_p',
+                              'sequence_ontology','is_hotspot','is_oncogene','is_tumorsuppressor','localization')
+GROUP BY asv.variant_id, ann.annotation_name
+HAVING COUNT(DISTINCT ann.annotation_value) > 1;
+```
+
+  Lesart: `pipeline_versions` > 1 heißt Abweichung durch Versionswechsel; `pipeline_versions` = 1 und `tools` > 1 heißt verschiedene Caller; beides 1 heißt fehlende Versionierung (Pipeline geändert ohne neue Versionsnummer).
+- Mögliche Modelländerungen in der DB (nicht in diesem Repo, nur notiert): Pipeline- bzw. Tool-Bezug an den Annotationen; variantenbezogene Annotationen je (`variant_id`, `pipeline_id`) einmal statt je Vorkommen; Versionen der Annotationsquellen strukturiert statt in freiem JSON.
+
+### Decided
+
+- Allgemeine Annotationen kommen vom Index; die Werte anderer Patienten werden dafür nicht genutzt (Projektinhaber).
+- Weicht ein allgemeiner Wert eines anderen Patienten vom Index ab, geht eine Warnung an die UI; es ist kein Ladefehler (Projektinhaber).
+
+### Open
+
+- Wer in der Quelle `loaded` der Index ist, und woher die allgemeinen Annotationen kommen, wenn der Index die Variante nicht trägt (Vorschlag: erster Patient der Ladeanfrage; sonst der nächste Träger).

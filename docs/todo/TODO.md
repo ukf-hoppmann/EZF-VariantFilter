@@ -436,9 +436,9 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Priority: Important.
   - Dependencies: None.
   - Goal: Nach dem Laden sieht man die geladenen Varianten aller geladenen Patienten
-    als Tabelle, bevor ein Filter lief – mit einer Spalte, die jeder Zeile
-    ihren Patienten zuordnet, sowie Tabellenfilter, Sortierung und Seiten wie
-    bei `GET /getSnvTable`. Angefordert von der Oberfläche für ihre Story
+    als Tabelle, bevor ein Filter lief – je Variante eine Zeile mit den
+    allgemeinen Annotationen und den spezifischen je Patient, sowie
+    Tabellenfilter, Sortierung und Seiten wie bei `GET /getSnvTable`. Angefordert von der Oberfläche für ihre Story
     `STORY-025` und die spätere Visualisierung; die Lösung legt das Backend
     fest.
   - Completion criteria: 1. `GET /getSnvTable` bestimmt die Quelle aus dem Sitzungsstand und nennt
@@ -447,9 +447,9 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
        Patienten, ohne Filter), sonst `filtered`. Es gibt keinen
        Request-Parameter für die Quelle.
     2. Beide Quellen nehmen dieselbe Tabellenabfrage (`filter=<base64>`) und
-       antworten in derselben Seitenform; jede Zeile nennt ihren Patienten,
-       und `patient_id` ist eine eingebaute Spalte für Tabellenfilter und
-       Sortierung.
+       antworten in derselben Seitenform: eine Zeile je Variante mit
+       allgemeinen und patientenspezifischen Annotationen; Tabellenfilter und
+       Sortierung sprechen Spalten über Gruppe, Patient und Namen an.
     3. `loaded` funktioniert direkt nach dem Laden ohne Filterlauf und
        folgt den Regeln für Eigentümer und Generation (R-SEC-3, R-CACHE-3).
     4. Filtersettings = null sind der Rückfall, wenn keine Settings
@@ -485,7 +485,7 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     ein Vorkommen kann mehreren Patienten gehören. Die Antwort bestimmt, wie
     die ungefilterte Tabelle gebaut wird.
 
-- `TASK-042` **Ungefilterte Tabelle mit Patientenspalte umsetzen (`source=loaded`)**
+- `TASK-042` **Ungefilterte Tabelle umsetzen: Quelle aus dem Sitzungsstand, Zeile je Variante**
   - Uid: 6e0a3296-f8ee-410b-803f-e889fb628ec2.
   - Type: Task.
   - Parent: `STORY-009`.
@@ -494,16 +494,20 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Created: 2026-11-25.
   - Priority: Important.
   - Dependencies: `TASK-041`.
-  - Goal: Die Entscheidung umsetzen: den Parameter `source`, die Zeilenliste aller
-    geladenen Patienten, die Spalte `patient_id` und den Patienten je Zeile in
-    der Seite, den Umgang mit dem Cache, Doku und Tests.
+  - Goal: Die Entscheidungen aus `TASK-041` umsetzen (Spec von `STORY-009`): die
+    Quelle aus dem Sitzungsstand mit dem Feld `source` in der bestehenden
+    Seitenantwort, die Zeile je Variante mit allgemeinen und
+    patientenspezifischen Annotationen, die Standardreihenfolge, die
+    Spaltenschlüssel aus Gruppe, Patient und Name, die Tabellensicht nach
+    R-CACHE-5, Doku und Tests.
   - Completion criteria: 1. Die Kriterien 1 bis 5 der Story sind erfüllt.
     2. Ein Test mit zwei Patienten deckt die Seite, einen Tabellenfilter auf
-       `patient_id`, eine Sortierung und die Zeilenzahl je Patient ab.
+       eine spezifische Spalte eines Patienten, eine Sortierung und die
+       Standardreihenfolge ab.
     3. Der Wechsel zwischen beiden Quellen liefert nacheinander richtige
        Seiten (der Cache der Tabellensicht hält eine Sicht je Sitzung).
-  - Summary: Die Umsetzung der ungefilterten Tabelle, sobald ihre Zeilenidentität
-    entschieden ist.
+  - Summary: Die Umsetzung der ungefilterten Tabelle; alle Entscheidungen dafür
+    stehen in der Spec von `STORY-009`.
 
 - `STORY-010` **Filtern ohne Vererbungsmodus**
   - Uid: 3e585735-67b9-47f4-9bc1-e7fe6cac9d00.
@@ -634,10 +638,10 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
        ein fehlender oder leerer Eintrag ist entschieden und dokumentiert.
     2. Das Laden ordnet jede Annotation danach ein; spezifische Annotationen
        bleiben je Patient getrennt, allgemeine stehen je Variante einmal.
-    3. Zwei verschiedene Werte gleichen Namens und gleicher Version (an einem
-       Vorkommen oder zwischen Patienten bei einer allgemeinen Annotation)
-       werden als Datenfehler gemeldet; verschiedene Versionen einer
-       Annotation sind unterscheidbar. Beides ist getestet.
+    3. Zwei verschiedene Werte gleichen Namens an einem Vorkommen werden als
+       Datenfehler gemeldet. Allgemeine Annotationen kommen vom Index; weicht
+       ein anderer Patient ab, geht eine Warnung an die UI. Beides ist
+       getestet.
     4. Der Rohcache bleibt unverändert; Doku und Tests decken die Einordnung
        ab.
   - Summary: Eine Liste in der Konfiguration sagt, welche Annotationen je Patient

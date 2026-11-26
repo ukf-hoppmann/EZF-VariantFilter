@@ -2,10 +2,11 @@
 
 ## State
 
-- Goal/Status: Quelle aus dem Sitzungsstand als Feld der bestehenden Antwort; Reset über Filtersettings = null; Zeile = Variante mit Annotationen je Patient. Spaltenschlüssel = Gruppe + Patient + Name; R-CACHE-5 neu gefasst. (2026-11-26)
-- Next step: Abschluss von `TASK-041` bestätigen, dann `TASK-038` (Filtersettings im Cache) besprechen. (2026-11-26)
+- Goal/Status: Alle Entscheidungen für die Tabelle stehen in der Spec; `TASK-041` wartet auf Bestätigung; Umsetzung in `TASK-042`, Vorarbeiten in `TASK-038` und `TASK-045`, Ladefehler in `TASK-046`. (2026-11-26)
+- Next step: `TASK-041` bestätigen, Abhängigkeiten von `TASK-042` freigeben, dann `TASK-038` besprechen. (2026-11-26)
 - Open:
-  - Datenfehler „zwei Werte gleichen Namens“ und Versionen der Annotationen (siehe `TASK-045`) (2026-11-26)
+  - Abhängigkeiten von `TASK-042` zu `TASK-038` und `TASK-045` (2026-11-26)
+  - Index in der Quelle `loaded` (siehe `TASK-045`) (2026-11-26)
 - Decided:
   - Reihenfolge: offen, nicht Teil der UI-Story `STORY-026`; betrifft `STORY-025` und die spätere Visualisierung (2026-11-25)
   - Arbeitscache beim Laden mit leerem Filter aufbauen: verworfen; stattdessen Tabellenquelle nach Sitzungsstand (siehe Eintrag „Tabellenquelle nach Sitzungsstand“) (2026-11-25)
@@ -20,7 +21,7 @@
   - `source=filtered` bleibt der Standard und behält das heutige Verhalten (2026-11-25)
 - References: Spec STORY-009_spec.md; TASK-041, TASK-042, TASK-038, STORY-010; `TASK-035`; neue Story STORY-011; Memo „2026-12-01: Sprint: zu klären“
 
-State confirmed after entry 2026-11-26 — Antwortform homogen mit dem Rest (e8400350b5c5)
+State confirmed after entry 2026-11-26 — Spec bereinigt, TASK-042 angepasst (b9c75f0401f9)
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -142,3 +143,20 @@ State confirmed after entry 2026-11-26 — Antwortform homogen mit dem Rest (e84
 ### Open
 
 - Keine neuen.
+
+## 2026-11-26 — Spec bereinigt, TASK-042 angepasst
+
+### Discussed
+
+- Vor dem Abschluss von `TASK-041` geprüft, ob alle Entscheidungen in der Spec stehen. Die Spec enthielt noch überholte Teile (Wunschvertrag mit Parameter `source`, „Zeile = Vorkommen“, Spalte `patient_id`, unbekannter `source`-Wert unter den Randbedingungen). Sie ist neu gegliedert und nennt nur den aktuellen Stand.
+- Ziel und Abschlusskriterium 2 der Story nannten eine Patientenspalte; angepasst an „Zeile je Variante“ und die Spaltenschlüssel.
+- `TASK-042` (Umsetzung) nannte noch den Parameter und `patient_id`; Titel, Ziel und Kriterien angepasst. Vorgeschlagene Abhängigkeiten: `TASK-038`, `TASK-045`.
+- Allgemeine Annotationen kommen vom Index, Abweichungen als Warnung (`TASK-045`).
+
+### Decided
+
+- Ziel und Kriterium 2 der Story an die Entscheidungen angepasst (Folge der Entscheidungen des Projektinhabers).
+
+### Open
+
+- Abhängigkeiten von `TASK-042` zu `TASK-038` und `TASK-045`.

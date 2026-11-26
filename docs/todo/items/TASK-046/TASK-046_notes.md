@@ -6,12 +6,13 @@
 - Next step: Fehlerschlüssel und Text festlegen, dann umsetzen; die Prüfung gehört in `Dataset::try_from_raw_data`, wo `patients_by_analysis` schon gebaut wird. (2026-11-26)
 - Open:
   - Name des Fehlerschlüssels und HTTP-Status (Vorschlag: Datenfehler wie die übrigen Modellfehler, etwa neben `AnalysisWithoutPatient`) (2026-11-26)
+  - Prüfabfragen auf Prod ausführen (optional, Projektinhaber) (2026-11-26)
 - Decided:
   - Eine Analyse gehört genau einem Patienten; gilt als gesichert, weil Daten nur über die Upload-API kommen (2026-11-26)
   - Kommt beim Laden trotzdem eine geteilte Analyse vor, ist das ein Fehler an die UI; es werden keine Daten ausgeliefert, nichts wird still hingenommen (2026-11-26)
 - References: TASK-041 (Einträge 2026-11-26); STORY-011 (Kriterium 4); MEMO-003; STORY-009
 
-State confirmed after entry 2026-11-26 — Übernahme aus der Besprechung zu TASK-041 (b154af86dabc)
+State confirmed after entry 2026-11-26 — Prüfabfragen für den echten Bestand (58f54df239c3)
 
 ## 2026-11-26 — Übernahme aus der Besprechung zu TASK-041
 
@@ -30,3 +31,71 @@ State confirmed after entry 2026-11-26 — Übernahme aus der Besprechung zu TAS
 ### Open
 
 - Siehe Kopf.
+
+## 2026-11-26 — Prüfabfragen für den echten Bestand
+
+### Discussed
+
+- Damit die Prüfung auf Prod wiederholt werden kann, die Abfragen aus der Besprechung (T-SQL, nur lesend; auf der Dev-DB ohne Daten):
+
+```sql
+-- 1. Analysen mit mehr als einem Patienten
+SELECT sam.analysis_id, COUNT(DISTINCT s.patient_id) AS patient_count
+FROM seq_ana_maps sam
+JOIN sequences seq ON seq.id = sam.sequence_id
+JOIN samples   s   ON s.id   = seq.sample_id
+GROUP BY sam.analysis_id
+HAVING COUNT(DISTINCT s.patient_id) > 1;
+
+-- 2. Vorkommen an solchen Analysen
+WITH shared AS (
+    SELECT sam.analysis_id
+    FROM seq_ana_maps sam
+    JOIN sequences seq ON seq.id = sam.sequence_id
+    JOIN samples   s   ON s.id   = seq.sample_id
+    GROUP BY sam.analysis_id
+    HAVING COUNT(DISTINCT s.patient_id) > 1
+)
+SELECT asv.analysis_id, COUNT(*) AS occurrences
+FROM analysis_specific_variants asv
+JOIN shared ON shared.analysis_id = asv.analysis_id
+GROUP BY asv.analysis_id;
+
+-- 3. Zygositäts-Einträge je Vorkommen in geteilten Analysen (korrigierte Fassung, findet auch 0)
+WITH shared AS ( /* wie in 2. */
+    SELECT sam.analysis_id
+    FROM seq_ana_maps sam
+    JOIN sequences seq ON seq.id = sam.sequence_id
+    JOIN samples   s   ON s.id   = seq.sample_id
+    GROUP BY sam.analysis_id
+    HAVING COUNT(DISTINCT s.patient_id) > 1
+)
+SELECT asv.id,
+       SUM(CASE WHEN ann.annotation_name = 'zygosity' THEN 1 ELSE 0 END) AS zygosity_entries
+FROM analysis_specific_variants asv
+JOIN shared ON shared.analysis_id = asv.analysis_id
+LEFT JOIN annotation_maps am ON am.analysis_specific_variant_id = asv.id
+LEFT JOIN annotations ann    ON ann.id = am.annotation_id
+GROUP BY asv.id
+HAVING SUM(CASE WHEN ann.annotation_name = 'zygosity' THEN 1 ELSE 0 END) <> 1;
+
+-- 4. Analysen je Patient
+SELECT s.patient_id, COUNT(DISTINCT sam.analysis_id) AS analyses
+FROM samples s
+JOIN sequences seq    ON seq.sample_id = s.id
+JOIN seq_ana_maps sam ON sam.sequence_id = seq.id
+GROUP BY s.patient_id
+ORDER BY analyses DESC;
+
+-- 5. Analysen ohne Patient
+SELECT a.id FROM analyses a
+WHERE NOT EXISTS (SELECT 1 FROM seq_ana_maps sam WHERE sam.analysis_id = a.id);
+```
+
+### Decided
+
+- Keine neuen Entscheidungen.
+
+### Open
+
+- Abfragen auf Prod ausführen (Projektinhaber; optional, die Annahme gilt als gesichert).
