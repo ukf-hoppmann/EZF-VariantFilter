@@ -614,3 +614,29 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Summary: Die Annotationen einer Variante sind teils für alle Patienten gleich und
     teils je Patient verschieden (Zygosität, Lesetiefe). Hier wird geklärt und
     abgesichert, dass beides sauber getrennt bleibt.
+
+- `NEW-specific-annotations` **Beim Laden festlegen, welche Annotationen patientenspezifisch sind**
+  - Type: Task.
+  - Parent: `STORY-011`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Created: 2026-11-26.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: Beim Laden wird jede Annotation als patientenspezifisch (zum Beispiel
+    Zygosität, Lesetiefe) oder allgemein eingeordnet. Welche Namen
+    spezifisch sind, steht in der Konfiguration; alles andere ist allgemein.
+    So lassen sich beide Teile ändern, ohne den Code zu ändern. Damit kann
+    eine Zeile eine Variante mit ihren allgemeinen Annotationen und den
+    spezifischen Annotationen je Patient sein.
+  - Completion criteria: 1. Die Konfiguration nennt die patientenspezifischen Annotationsnamen;
+       ein fehlender oder leerer Eintrag ist entschieden und dokumentiert.
+    2. Das Laden ordnet jede Annotation danach ein; spezifische Annotationen
+       bleiben je Patient getrennt, allgemeine stehen je Variante einmal.
+    3. Was bei abweichenden Werten einer allgemeinen Annotation zwischen
+       Patienten passiert, ist entschieden und getestet.
+    4. Der Rohcache bleibt unverändert; Doku und Tests decken die Einordnung
+       ab.
+  - Summary: Eine Liste in der Konfiguration sagt, welche Annotationen je Patient
+    verschieden sind; der Rest gilt als allgemein und steht je Variante nur
+    einmal.

@@ -2,12 +2,10 @@
 
 ## State
 
-- Goal/Status: Quelle kommt aus dem Sitzungsstand und steht in der Antwort; Reset über Filtersettings = null; beide Quellen antworten gleich. Zeilenstruktur (Variante mit Annotationen je Patient?) offen. (2026-11-26)
-- Next step: Zeilenstruktur in `TASK-041` entscheiden, dann `TASK-038` (Filtersettings im Cache) besprechen. (2026-11-26)
+- Goal/Status: Quelle aus dem Sitzungsstand als Feld der bestehenden Antwort; Reset über Filtersettings = null; Zeile = Variante mit Annotationen je Patient. Spaltenschlüssel offen. (2026-11-26)
+- Next step: Spaltenschlüssel in `TASK-041` entscheiden, dann `TASK-038` (Filtersettings im Cache) besprechen. (2026-11-26)
 - Open:
-  - Ob `source` als Feld in die bestehende Seitenantwort kommt oder ein neuer Umschlag `{data, source, error, info}` für alle Endpunkte (Empfehlung: Feld) (2026-11-26)
-  - Zeilenstruktur, Reihenfolge und erstes Vorkommen (siehe `TASK-041`) (2026-11-26)
-  - Namenskonflikt zwischen einer eingebauten Spalte für den Patienten und einer gleichnamigen Annotation (2026-11-25)
+  - Spaltenschlüssel und erstes Vorkommen (siehe `TASK-041`) (2026-11-26)
 - Decided:
   - Reihenfolge: offen, nicht Teil der UI-Story `STORY-026`; betrifft `STORY-025` und die spätere Visualisierung (2026-11-25)
   - Arbeitscache beim Laden mit leerem Filter aufbauen: verworfen; stattdessen Tabellenquelle nach Sitzungsstand (siehe Eintrag „Tabellenquelle nach Sitzungsstand“) (2026-11-25)
@@ -16,12 +14,13 @@
   - Es braucht einen Weg zurück auf ungefiltert; das wird von Anfang an mitgeplant (2026-11-25)
   - Es gibt genau zwei Quellen: `loaded` (keine Filtersettings in der Sitzung) und `filtered` (Settings vorhanden, die Liste ist voll oder reduziert). Aktiver Reset = die UI schickt Filtersettings = none, die Sitzung fällt auf `loaded` zurück. Ein `FilterSettings` ohne wirksame Einträge bekommt keine Sonderbehandlung und ist `filtered`. Ein leerer Filter als eigener Zustand ist nicht vorgesehen (2026-11-25)
   - Reset: Filtersettings = null sind der Rückfall, wenn keine Settings mitgeliefert werden, und setzen auf `loaded` zurück (2026-11-26)
-  - Kein Request-Parameter `source`; die Antwort nennt die Quelle; beide Quellen antworten in derselben Form mit Patient je Zeile (2026-11-26)
+  - Kein Request-Parameter `source`; `source` ist ein Feld der bestehenden Seitenantwort, Fehler wie bei allen Endpunkten; beide Quellen antworten in derselben Form (2026-11-26)
+  - Zeile = Variante mit allgemeinen Annotationen und spezifischen je Patient; Reihenfolge Chromosom, Position, Alt (siehe `TASK-041`) (2026-11-26)
   - Eine Analyse gehört genau einem Patienten: geprüft und als gesichert entschieden, Details in `TASK-041` (2026-11-26)
   - `source=filtered` bleibt der Standard und behält das heutige Verhalten (2026-11-25)
 - References: Spec STORY-009_spec.md; TASK-041, TASK-042, TASK-038, STORY-010; `TASK-035`; neue Story STORY-011; Memo „2026-12-01: Sprint: zu klären“
 
-State confirmed after entry 2026-11-26 — Quelle in der Antwort, Reset, gleiche Antwort für beide Quellen (78ea11f69a75)
+State confirmed after entry 2026-11-26 — Antwortform homogen mit dem Rest (e8400350b5c5)
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -129,3 +128,17 @@ State confirmed after entry 2026-11-26 — Quelle in der Antwort, Reset, gleiche
 ### Open
 
 - Ob `source` in die bestehende Seitenantwort kommt oder ein neuer Umschlag `{data, source, error, info}` für alle Endpunkte kommt (Empfehlung: Feld in der bestehenden Antwort).
+
+## 2026-11-26 — Antwortform homogen mit dem Rest
+
+### Discussed
+
+- Projektinhaber: Die Rückgabe wird gegenüber den anderen Endpunkten nicht verändert; keine neuen Wege, wo es keine braucht. Sein Beispiel-Umschlag `{data, source, error, info}` entfällt.
+
+### Decided
+
+- `source` kommt als zusätzliches Feld in die bestehende Seitenantwort von `GET /getSnvTable`; Fehler bleiben die bestehende Fehlerantwort (Projektinhaber).
+
+### Open
+
+- Keine neuen.

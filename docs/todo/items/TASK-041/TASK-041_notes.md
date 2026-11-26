@@ -2,24 +2,23 @@
 
 ## State
 
-- Goal/Status: Annahme „eine Analyse, ein Patient“ gesichert, geteilte Analyse beim Laden = Fehler. Offen ist, ob die Zeile eine Variante mit gemeinsamen und patientenindividuellen Annotationen wird (statt eines Vorkommens). (2026-11-26)
-- Next step: Zeilenstruktur entscheiden; mit der lokalen AI prüfen, ob der Upload gemeinsame Annotationen kopiert oder verlinkt. (2026-11-26)
+- Goal/Status: Zeile = Variante mit allgemeinen Annotationen und spezifischen je Patient; Reihenfolge Chromosom, Position, Alt; geteilte Analyse = Ladefehler. Offen: Spaltenschlüssel, erstes Vorkommen, Wortlaut der Cache-Regeln. (2026-11-26)
+- Next step: Spaltenschlüssel entscheiden (Vorschlag: Gruppe + Patient + Name), dann erstes Vorkommen und Wortlaut R-CACHE-1/5. (2026-11-26)
 - Open:
-  - Zeile = Variante mit `{gemeinsam}` und `{je Patient}` (Vorschlag des Projektinhabers) statt Zeile = Vorkommen (2026-11-26)
-  - Wie gemeinsame Annotationen erkannt werden; Empfehlung: Namensliste in der Konfiguration (2026-11-26)
-  - Ob der Upload gemeinsame Annotationen je Analyse kopiert oder verlinkt (entscheidet, ob der Cache spart) (2026-11-26)
-  - Standardreihenfolge, nötig wegen der Seiten (Vorschlag: Chromosom, Startposition) (2026-11-26)
+  - Spaltenschlüssel: Gruppe (`variant`/`general`/`specific`) + Patienten-UUID bei `specific` + Name, statt reinem Namen (2026-11-26)
   - Ob nur das erste Vorkommen je Patient und Variante zählt (2026-11-25)
   - Wo der Ladefehler für geteilte Analysen umgesetzt wird (eigener Task vorgeschlagen) (2026-11-26)
-  - Wortlaut von R-CACHE-1 und R-CACHE-5 (2026-11-25)
+  - Wortlaut von R-CACHE-1 und R-CACHE-5 (die Sicht hielte Varianten-Ids) (2026-11-26)
 - Decided:
-  - Zeile = Vorkommen (2026-11-25); in Frage gestellt durch den Strukturvorschlag vom 2026-11-26
-  - Annahme „eine Analyse, ein Patient“ gilt als gesichert, Daten kommen über die Upload-API (2026-11-26)
-  - Eine geteilte Analyse beim Laden ist ein Fehler an die UI; keine Daten werden ausgeliefert (2026-11-26)
+  - Zeile = Variante mit allgemeinen Annotationen und spezifischen je Patient; ersetzt Zeile = Vorkommen (2026-11-26)
+  - Standardreihenfolge Chromosom, Position, Alt-Allel; Gleichstandsbrecher Ref-Allel, Varianten-Id (2026-11-26)
+  - Spezifische Annotationen aus der Konfiguration, Rest allgemein; eigener Task `NEW-specific-annotations` (2026-11-26)
+  - Rohcache bleibt unverändert (2026-11-26)
+  - Annahme „eine Analyse, ein Patient“ gesichert; geteilte Analyse beim Laden = Fehler an die UI, keine Daten (2026-11-26)
   - Die ungefilterte Liste kommt bei Bedarf aus der `VariantMap`, ohne weiteren Cache (2026-11-25)
-- References: STORY-009 (Notizen, Spec; Einträge „Arbeitscache schon beim Laden aufbauen“ und „Tabellenquelle nach Sitzungsstand“); MEMO-003; TASK-007 (zufällige Analyseauswahl); STORY-011
+- References: STORY-009 (Notizen, Spec; Einträge „Arbeitscache schon beim Laden aufbauen“ und „Tabellenquelle nach Sitzungsstand“); MEMO-003; TASK-007 (zufällige Analyseauswahl); STORY-011; NEW-specific-annotations
 
-State confirmed after entry 2026-11-26 — Reihenfolge, Zeilenstruktur, Fehler bei geteilter Analyse (0ffd71cf9af6)
+State confirmed after entry 2026-11-26 — Reihenfolge, variantenzentrierte Zeile, Spaltenschlüssel (285953e71239)
 
 ## 2026-11-25 — Vorbereitung
 
@@ -117,3 +116,25 @@ State confirmed after entry 2026-11-26 — Reihenfolge, Zeilenstruktur, Fehler b
 - Ob die Zeile eine Variante mit gemeinsamen und patientenindividuellen Annotationen ist (Vorschlag des Projektinhabers); wie gemeinsame Annotationen erkannt werden (Empfehlung: Namensliste in der Konfiguration).
 - Ob der Upload gemeinsame Annotationen je Analyse kopiert oder verlinkt (Prüfung mit der lokalen AI).
 - Wo der Ladefehler für geteilte Analysen umgesetzt wird (eigener Task vorgeschlagen).
+
+## 2026-11-26 — Reihenfolge, variantenzentrierte Zeile, Spaltenschlüssel
+
+### Discussed
+
+- Reihenfolge: nach der Variante, Chromosom, dann Position, dann Alt-Allel (Projektinhaber). Ergänzung (Claude): Für stabile Seiten braucht es am Ende einen eindeutigen Gleichstandsbrecher (Ref-Allel, dann Varianten-Id); das ändert die sichtbare Reihenfolge nicht.
+- Zeilenstruktur: Die `VariantMap` soll die patientenzentrierten DB-Daten variantenzentriert abbilden: aus „Patient hat Variante X mit Annotationen XYZ“ wird „Variante X hat Annotationen XYZ und liegt bei Patient … so vor“. Eine Zeile ist eine Variante mit ihren allgemeinen Annotationen und den spezifischen je Patient.
+- Einordnung: Beim Laden festlegen, was spezifisch ist; die spezifischen Namen stehen in der Konfiguration, alles andere ist allgemein. Eigener Task (`NEW-specific-annotations` unter `STORY-011`).
+- Cache: Der Rohcache bleibt, wie er ist; wenn je Variante nur ein Satz allgemeiner Annotationen gehalten wird, passt das. Wichtig ist nur, dass die spezifischen Annotationen je Patient getrennt bleiben.
+- Hinweis (Claude): Haben zwei Patienten für eine allgemeine Annotation verschiedene Werte (etwa andere gnomAD-Version), verdeckt „ein Satz je Variante“ den Unterschied. Im neuen Task als Kriterium aufgenommen.
+- Spaltenschlüssel: Der Projektinhaber fragt, ob Spalten nicht über UUIDs statt Namen angesprochen werden sollten (Name nur für die Anzeige). Faktenlage (Claude): In der DB gibt es keine Id je Spalte; `annotations.id` ist die Id eines einzelnen Werts (Name + Wert), eine Spalte ist ein `annotation_name`. Der Tabellenfilter spricht Spalten heute per Name an (`pivot`); eingebaute Spalten werden vor Annotationen geprüft, eine gleichnamige Annotation wäre unerreichbar. Mit der variantenzentrierten Zeile braucht ein Spaltenschlüssel ohnehin eine Gruppe und für spezifische Annotationen den Patienten (die Zygosität des Vaters ist eine andere Spalte als die des Index). Vorschlag: Schlüssel aus Gruppe (`variant`, `general`, `specific`), bei `specific` der Patienten-UUID, und dem Namen; der Anzeigename bleibt Sache der UI. Das beseitigt den Namenskonflikt, ohne eine eigene Spalten-UUID zu erfinden.
+
+### Decided
+
+- Standardreihenfolge: Chromosom, Position, Alt-Allel (Projektinhaber); Gleichstandsbrecher Ref-Allel und Varianten-Id.
+- Zeile = Variante mit allgemeinen Annotationen und spezifischen je Patient; ersetzt „Zeile = Vorkommen“ vom 2026-11-25 (Projektinhaber).
+- Spezifische Annotationen stehen in der Konfiguration, der Rest ist allgemein; eigener Task (Projektinhaber).
+- Der Rohcache bleibt unverändert (Projektinhaber).
+
+### Open
+
+- Spaltenschlüssel: Gruppe + Patient + Name (Vorschlag) statt reinem Namen; eigene Spalten-UUIDs nicht empfohlen.

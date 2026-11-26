@@ -10,6 +10,7 @@ Items:
 - VariantFilter:STORY-009
 - VariantFilter:STORY-010
 - VariantFilter:STORY-011
+- VariantFilter:NEW-specific-annotations
 - VariantFilter:TASK-038
 - VariantFilter:TASK-039
 - VariantFilter:TASK-040
