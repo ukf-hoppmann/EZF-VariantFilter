@@ -2,22 +2,25 @@
 
 ## State
 
-- Goal/Status: Angelegt aus der Besprechung zu `STORY-009`/`TASK-041`; Grundsätze entschieden (Konfigurationsliste für spezifische Annotationen, Rest allgemein, Rohcache bleibt). (2026-11-26)
-- Next step: Umgang mit mehreren Werten gleichen Namens an einem Vorkommen und mit abweichenden allgemeinen Werten zwischen Patienten entscheiden. (2026-11-26)
+- Goal/Status: Angelegt aus der Besprechung zu `STORY-009`/`TASK-041`; Grundsätze entschieden (Konfigurationsliste für spezifische Annotationen, Rest allgemein, Rohcache bleibt; zwei Werte gleichen Namens = Datenfehler). (2026-11-26)
+- Next step: Mit der lokalen AI prüfen, wo die DB die Version einer Annotation hält und ob eine Quelle mehrere Einträge gleichen Namens speichert; dann die Meldung des Datenfehlers entscheiden. (2026-11-26)
 - Open:
-  - Mehrere Annotationen gleichen Namens an einem Vorkommen (z. B. zwei OMIM-Einträge): heute gewinnt still der erste nach Annotations-Id, die anderen sind unsichtbar; Empfehlung: alle Werte als Liste, ein Tabellenfilter trifft, wenn ein Wert passt (2026-11-26)
-  - Abweichende Werte einer allgemeinen Annotation zwischen Patienten (z. B. zwei gnomAD-Versionen) (2026-11-26)
+  - Wo die Version einer Annotation in der DB steht und wie das Laden sie liest (heute nur Name und Wert) (2026-11-26)
+  - Meldung des Datenfehlers „zwei Werte gleichen Namens“; Vorschlag: Ladefehler ohne Daten wie bei der geteilten Analyse (2026-11-26)
+  - Ob eine Quelle fachlich mehrere Einträge gleichen Namens speichert (etwa OMIM) (2026-11-26)
   - Verhalten bei fehlendem oder leerem Konfigurationseintrag (2026-11-26)
-  - Ob der Upload allgemeine Annotationen je Analyse kopiert oder verlinkt (Prüfung mit der lokalen AI im Upload-Repo); ändert nichts an der Entscheidung, nur an der Ersparnis (2026-11-26)
+  - Ob der Upload allgemeine Annotationen je Analyse kopiert oder verlinkt (ändert nur die Ersparnis) (2026-11-26)
 - Decided:
   - Die `VariantMap` bildet die patientenzentrierten DB-Daten variantenzentriert ab: Variante X hat Annotationen XYZ und liegt bei Patient … so vor (2026-11-26)
   - Spezifisch sind die in der Konfiguration genannten Annotationsnamen (z. B. Zygosität, Lesetiefe); alles andere ist allgemein, so ändern sich beide Teile ohne Codeänderung (2026-11-26)
   - Je Variante ein Satz allgemeiner Annotationen; spezifische Annotationen bleiben je Patient getrennt (2026-11-26)
   - Der Rohcache (`SnvRawData`, `VariantMap`, `SnvLookups`) bleibt unverändert (2026-11-26)
   - Allgemeine Annotationen kommen vom ersten Patienten, der die Variante trägt, nicht fest vom Index (2026-11-26)
+  - Zwei verschiedene Werte gleichen Namens und gleicher Version an einem Vorkommen sind ein Datenfehler, allgemein wie spezifisch (2026-11-26)
+  - Verschiedene Stände einer Annotation werden über ihre Version unterschieden (2026-11-26)
 - References: STORY-011 (Notizen, Spec); STORY-009 (Notizen, Spec); TASK-041 (Einträge 2026-11-26); TASK-033
 
-State confirmed after entry 2026-11-26 — Übernahme aus der Besprechung zu STORY-009 (bf011a3daa95)
+State confirmed after entry 2026-11-26 — Zwei Werte gleichen Namens sind ein Datenfehler; Versionen (8148129685af)
 
 ## 2026-11-26 — Übernahme aus der Besprechung zu STORY-009
 
@@ -39,3 +42,23 @@ State confirmed after entry 2026-11-26 — Übernahme aus der Besprechung zu STO
 ### Open
 
 - Siehe Kopf.
+
+## 2026-11-26 — Zwei Werte gleichen Namens sind ein Datenfehler; Versionen
+
+### Discussed
+
+- Projektinhaber: Auch bei allgemeinen Annotationen wären zwei verschiedene Werte für eine Annotation an einem Vorkommen ein Datenfehler, nicht nur bei spezifischen. Möglich sind nur verschiedene Annotationsversionen (z. B. Stand 2022 und Stand 2024); dann steht an jeder Annotation ihre Version, zumindest die DB enthält sie.
+- Faktenlage (Claude): Das Lade-SQL liest aus `annotations` nur `id`, `annotation_name`, `annotation_value` und Zeitstempel; eine Version wird nicht gelesen. Wo die Version in der DB steht (eigene Spalte, Teil des Namens, eigene Tabelle), ist zu prüfen (lokale AI). Mit der Version ist eine Annotation durch Name und Version bestimmt; zwei Stände sind dann zwei Spalten, kein Konflikt.
+- Damit entfällt die Empfehlung „alle Werte als Liste“ vom selben Tag.
+- Hinweis (Claude): Manche Quellen liefern fachlich mehrere Einträge, etwa mehrere OMIM-Phänotypen für ein Gen. Ob die DB so etwas als mehrere Datensätze gleichen Namens oder als einen Wert speichert, klärt dieselbe Prüfung; nur im ersten Fall würde die Fehlerregel echte Daten treffen.
+
+### Decided
+
+- Zwei verschiedene Werte gleichen Namens (und gleicher Version) an einem Vorkommen sind ein Datenfehler, für allgemeine wie für spezifische Annotationen (Projektinhaber).
+- Verschiedene Stände einer Annotation werden über ihre Version unterschieden (Projektinhaber).
+
+### Open
+
+- Wo die DB die Version einer Annotation hält und wie das Laden sie liest.
+- Wie der Datenfehler gemeldet wird (Vorschlag: wie bei der geteilten Analyse ein Ladefehler an die UI ohne Daten).
+- Ob eine Quelle fachlich mehrere Einträge gleichen Namens speichert (etwa OMIM).

@@ -2,24 +2,23 @@
 
 ## State
 
-- Goal/Status: Zeile = Variante mit allgemeinen Annotationen und spezifischen je Patient; Reihenfolge Chromosom, Position, Alt; geteilte Analyse = Ladefehler. Spaltenschlüssel entschieden. Offen: erstes Vorkommen, mehrere Werte gleichen Namens, Wortlaut der Cache-Regeln. (2026-11-26)
-- Next step: Erstes Vorkommen entscheiden, dann Wortlaut R-CACHE-1/5. (2026-11-26)
+- Goal/Status: Zeilenidentität, Reihenfolge, Spaltenschlüssel, erstes Vorkommen und geteilte Analyse entschieden. Offen ist nur der Wortlaut von R-CACHE-5. (2026-11-26)
+- Next step: Vorschlag zu R-CACHE-5 (Eintrag 2026-11-26) freigeben lassen, in `docs/development/architecture.md` schreiben, dann Abschluss prüfen. (2026-11-26)
 - Open:
-  - Mehrere Werte gleichen Namens an einem Vorkommen (siehe `NEW-specific-annotations`) (2026-11-26)
-  - Ob nur das erste Vorkommen je Patient und Variante zählt (2026-11-25)
-  - Wortlaut von R-CACHE-1 und R-CACHE-5 (die Sicht hielte Varianten-Ids) (2026-11-26)
+  - Wortlaut von R-CACHE-5: Tabellensicht hält Varianten-Ids der aktuellen Quelle; R-CACHE-1 bleibt (2026-11-26)
 - Decided:
   - Zeile = Variante mit allgemeinen Annotationen und spezifischen je Patient; ersetzt Zeile = Vorkommen (2026-11-26)
   - Standardreihenfolge Chromosom, Position, Alt-Allel; Gleichstandsbrecher Ref-Allel, Varianten-Id (2026-11-26)
   - Spezifische Annotationen aus der Konfiguration, Rest allgemein; eigener Task `NEW-specific-annotations` (2026-11-26)
   - Rohcache bleibt unverändert (2026-11-26)
+  - Je Patient und Variante zählt das erste Vorkommen, bis `STORY-004` (2026-11-26)
   - Spaltenschlüssel = Gruppe + Patienten-UUID bei `specific` + Annotationsname aus der DB; Anzeige durch die UI (2026-11-26)
   - Ladefehler für geteilte Analysen in `NEW-shared-analysis-error` (2026-11-26)
   - Annahme „eine Analyse, ein Patient“ gesichert; geteilte Analyse beim Laden = Fehler an die UI, keine Daten (2026-11-26)
   - Die ungefilterte Liste kommt bei Bedarf aus der `VariantMap`, ohne weiteren Cache (2026-11-25)
-- References: STORY-009 (Notizen, Spec; Einträge „Arbeitscache schon beim Laden aufbauen“ und „Tabellenquelle nach Sitzungsstand“); MEMO-003; TASK-007 (zufällige Analyseauswahl); STORY-011; NEW-specific-annotations; NEW-shared-analysis-error
+- References: STORY-009 (Notizen, Spec; Einträge „Arbeitscache schon beim Laden aufbauen“ und „Tabellenquelle nach Sitzungsstand“); MEMO-003; TASK-007 (zufällige Analyseauswahl); STORY-011; NEW-specific-annotations; NEW-shared-analysis-error; NEW-newest-analysis
 
-State confirmed after entry 2026-11-26 — Spaltenschlüssel und mehrere Werte gleichen Namens (3a99c3b858e5)
+State confirmed after entry 2026-11-26 — Erstes Vorkommen; Vorschlag für die Cache-Regeln (fdcf359311b9)
 
 ## 2026-11-25 — Vorbereitung
 
@@ -156,3 +155,18 @@ State confirmed after entry 2026-11-26 — Spaltenschlüssel und mehrere Werte g
 ### Open
 
 - Mehrere Werte gleichen Namens: siehe `NEW-specific-annotations`.
+
+## 2026-11-26 — Erstes Vorkommen; Vorschlag für die Cache-Regeln
+
+### Discussed
+
+- Erstes Vorkommen: Je Patient und Variante zählt vorerst nur das erste Vorkommen, wie bei Filter und Lookups, bis `STORY-004` (mehrere Caller) kommt. Projektinhaber: einverstanden.
+- Wortlaut der Cache-Regeln (Vorschlag Claude, nicht entschieden): R-CACHE-1 braucht für diese Entscheidung keine Änderung; das Filterergebnis bleibt bei den überlebenden Vorkommens-Ids (die Filtersettings im Cache sind Sache von `TASK-038`). R-CACHE-5 ändert sich: Die Tabellensicht hält die geordneten Zeilen-Ids der aktuellen Quelle (Varianten-Ids; `loaded`: alle geladenen Varianten, `filtered`: die Varianten des Filterergebnisses) nach Tabellenfilter und Sortierung; gültig für Generation, Quelle (bei `filtered` zusätzlich das Filterergebnis) und Tabellenabfrage. Sonst bleibt die Regel gleich (nur Ids, eine Sicht je Sitzung).
+
+### Decided
+
+- Je Patient und Variante zählt das erste Vorkommen, bis `STORY-004` (Projektinhaber).
+
+### Open
+
+- Wortlaut von R-CACHE-5 (Vorschlag oben) freigeben; danach in die Architekturdatei schreiben.

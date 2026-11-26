@@ -633,8 +633,10 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
        ein fehlender oder leerer Eintrag ist entschieden und dokumentiert.
     2. Das Laden ordnet jede Annotation danach ein; spezifische Annotationen
        bleiben je Patient getrennt, allgemeine stehen je Variante einmal.
-    3. Was bei abweichenden Werten einer allgemeinen Annotation zwischen
-       Patienten passiert, ist entschieden und getestet.
+    3. Zwei verschiedene Werte gleichen Namens und gleicher Version (an einem
+       Vorkommen oder zwischen Patienten bei einer allgemeinen Annotation)
+       werden als Datenfehler gemeldet; verschiedene Versionen einer
+       Annotation sind unterscheidbar. Beides ist getestet.
     4. Der Rohcache bleibt unverändert; Doku und Tests decken die Einordnung
        ab.
   - Summary: Eine Liste in der Konfiguration sagt, welche Annotationen je Patient
