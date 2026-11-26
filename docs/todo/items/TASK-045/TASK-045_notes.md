@@ -3,24 +3,26 @@
 ## State
 
 - Goal/Status: Angelegt aus der Besprechung zu `STORY-009`/`TASK-041`; Grundsätze entschieden (Konfigurationsliste für spezifische Annotationen, Rest allgemein, Rohcache bleibt, allgemeine Annotationen über eine eigene Lookup-Map; zwei Werte gleichen Namens an einem Vorkommen = Datenfehler). (2026-11-26)
-- Next step: Entscheiden, was die Zeile bei abweichenden allgemeinen Werten zeigt; dann Meldung des Datenfehlers und leerer Konfigurationseintrag. (2026-11-26)
+- Next step: Meldung des Datenfehlers „zwei Werte gleichen Namens an einem Vorkommen“ und leeren Konfigurationseintrag entscheiden; dann Spec schreiben. (2026-11-26)
 - Open:
-  - Anzeige bei abweichenden allgemeinen Werten zwischen Patienten: (a) alle Werte plus Warnung (empfohlen), (b) erster Patient der Ladeanfrage plus Warnung (2026-11-26)
-  - Pipeline- und Tool-Version beim Laden mitlesen und je Patient liefern (empfohlen, damit Warnungen erklärbar sind) (2026-11-26)
   - Meldung des Datenfehlers „zwei Werte gleichen Namens an einem Vorkommen“; Vorschlag: Ladefehler ohne Daten wie bei der geteilten Analyse (2026-11-26)
   - Verhalten bei fehlendem oder leerem Konfigurationseintrag (2026-11-26)
+  - Pipeline- und Tool-Version beim Laden mitlesen und je Patient liefern (empfohlen, damit Warnungen erklärbar sind) (2026-11-26)
+  - Ob die Filter-Engine von `annotations_of` auf die neuen Maps umgestellt wird (Umsetzungsfrage) (2026-11-26)
 - Decided:
   - Die `VariantMap` bildet die patientenzentrierten DB-Daten variantenzentriert ab: Variante X hat Annotationen XYZ und liegt bei Patient … so vor (2026-11-26)
   - Spezifisch sind die in der Konfiguration genannten Annotationsnamen (z. B. Zygosität, Lesetiefe); alles andere ist allgemein, so ändern sich beide Teile ohne Codeänderung (2026-11-26)
   - Je Variante ein Satz allgemeiner Annotationen; spezifische Annotationen bleiben je Patient getrennt (2026-11-26)
-  - Der Rohcache (`SnvRawData`, `VariantMap`, `SnvLookups`) bleibt unverändert (2026-11-26)
+  - Der Rohcache (`SnvRawData`, `VariantMap`) bleibt unverändert; neu sind nur Lookup-Maps aus Ids (2026-11-26)
+  - Lookups: `general_of: variant_id -> [annotation_id]` und `specific_of: (patient_id, variant_id) -> [annotation_id]`, beim Laden gebaut; Datensätze aus `annotations` (2026-11-26)
+  - Bei abweichenden allgemeinen Werten zeigt die Zeile alle Werte, plus Warnung an die UI (2026-11-26)
   - Allgemeine Annotationen kommen über eine eigene Lookup-Map `general_of: variant_id -> [annotation_id]` (Vereinigung über alle geladenen Patienten), nicht vom Index; Abweichungen zwischen Patienten = Warnung an die UI, kein Ladefehler (2026-11-26)
   - Zwei verschiedene Werte gleichen Namens und gleicher Version an einem Vorkommen sind ein Datenfehler, allgemein wie spezifisch (2026-11-26)
   - Verschiedene Stände einer Annotation werden über ihre Version unterschieden; die Version ergibt sich aus Pipeline und Tool des Vorkommens, Annotationen selbst haben keine (2026-11-26)
   - Der Upload verlinkt gemeinsame Werte (`annotations` eindeutig über Name und Wert), kopiert nicht (2026-11-26)
 - References: STORY-004 (mehrere Caller); TASK-047; STORY-011 (Notizen, Spec); STORY-009 (Notizen, Spec); TASK-041 (Einträge 2026-11-26); TASK-033
 
-State confirmed after entry 2026-11-26 — Allgemeine Annotationen über eine eigene Lookup-Map statt über den Index (bfe1d579705c)
+State confirmed after entry 2026-11-26 — Lookup für spezifische Annotationen je (Patient, Variante); Anzeige bei Abweichung (ec8545afae67)
 
 ## 2026-11-26 — Übernahme aus der Besprechung zu STORY-009
 
@@ -155,3 +157,26 @@ HAVING COUNT(DISTINCT ann.annotation_value) > 1;
 ### Open
 
 - Was die Zeile bei abweichenden allgemeinen Werten zeigt (Empfehlung: alle Werte plus Warnung).
+
+## 2026-11-26 — Lookup für spezifische Annotationen je (Patient, Variante); Anzeige bei Abweichung
+
+### Discussed
+
+- Projektinhaber fragt, ob „spezifische Annotationen bleiben am Vorkommen“ sinnvoll ist. Seine Idee: die Annotationen von den Patienten abkoppeln. Jeder Patient hat `patient -> variant -> [annotationIds]`, die konkrete Annotation steht in der Annotations-Map (`id -> Datensatz`). So liest der Rohcache genauso über Ids wie die anderen Caches. Ziel: Lookups im Rohcache mit möglichst wenigen Iterationen. Seine Sorge: Sonst müsste der Filter über die Patienten gehen (Annotation bei Patient X suchen, wenn nicht vorhanden bei Patient Y).
+- Einschätzung (Claude):
+  - Die Datensätze sind schon abgekoppelt: Jede Annotation liegt einmal in `SnvRawData.annotations` (`id -> Datensatz`). Abzukoppeln ist nur der Lookup-Weg.
+  - Heute: Patient → Variante → erstes Vorkommen (`carried`) → `annotations_of[Vorkommen]` → Ids → Datensatz. Das sind Hash-Zugriffe, keine Iteration, aber ein Umweg über das Vorkommen.
+  - Die Iteration über Patienten, die der Projektinhaber befürchtet, entsteht nicht: Allgemeine Annotationen kommen aus `general_of[Variante]` (kein Patient nötig); spezifische will man immer für einen bestimmten Patienten.
+  - Vorschlag: zwei Lookup-Maps des SNV-Eintrags, beim Laden gebaut (R-CACHE-4, nur Ids): `general_of: variant_id -> [annotation_id]` und `specific_of: (patient_id, variant_id) -> [annotation_id]` (nur die spezifischen Ids des ersten Vorkommens). Eine Zeile liest dann `general_of[v]` und je Patient `specific_of[(p, v)]`, danach `annotations[id]`; zwei Hash-Zugriffe plus der Datensatz, ohne Umweg über das Vorkommen. Das ist die Idee des Projektinhabers mit dem Schlüssel (Patient, Variante).
+  - Grenze: Der Schlüssel (Patient, Variante) setzt „ein Vorkommen je Patient und Variante“ voraus (gilt bis `STORY-004`). Mit mehreren Callern bräuchte `specific_of` später die Aufteilung je Caller.
+  - `annotations_of` (je Vorkommen) bleibt vorerst für die Filter-Engine; ob sie auf die neuen Maps umgestellt wird, ist eine Frage für die Umsetzung.
+- Anzeige bei abweichenden allgemeinen Werten: Projektinhaber wählt Option (a).
+
+### Decided
+
+- Lookup für spezifische Annotationen: `specific_of: (patient_id, variant_id) -> [annotation_id]`, beim Laden gebaut, ohne Umweg über das Vorkommen; zusammen mit `general_of: variant_id -> [annotation_id]`; Datensätze aus `annotations` (Projektinhaber, Ausgestaltung aus dem Vorschlag).
+- Weichen allgemeine Werte zwischen Patienten ab, zeigt die Zeile alle Werte, und eine Warnung geht an die UI (Projektinhaber, Option a).
+
+### Open
+
+- Ob die Filter-Engine von `annotations_of` auf die neuen Maps umgestellt wird (Umsetzungsfrage).
