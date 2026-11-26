@@ -2,21 +2,25 @@
 
 ## State
 
-- Goal/Status: Besprechung läuft; Ablageort entschieden (eigener dritter Cache), Wortlaut der Architekturregel und Form der Fakten noch offen. (2026-11-26)
-- Next step: Form der Lade-Fakten und Reihenfolge beim Veröffentlichen klären, Wortlaut der neuen Regel zur Freigabe vorlegen. (2026-11-26)
+- Goal/Status: Besprechung läuft; Richtung geändert: statt eines dritten Einzelcaches ein gemeinsamer Sitzungs-Cache mit Teilcaches. Umfang und Aufteilung offen. (2026-11-26)
+- Next step: Entscheiden, ob der Sitzungs-Cache zuerst als eigener Task gebaut wird; danach Wortlaut der Architekturregeln zur Freigabe. (2026-11-26)
 - Open:
-  - Wortlaut der Architekturregel für den neuen Cache (R-CACHE-1 und R-CACHE-4 bleiben dann unverändert) (2026-11-26)
-  - Ob der SNV-Eintrag die Fakten der Ladeantwort als ein typisierter Block oder als einzelne Felder speichert; jetzt: Form im neuen Cache (2026-11-26)
-  - Ob ein Fehler nach der Veröffentlichung des Filterergebnisses, aber vor dem Bau der Antwort den angewendeten Filter unverändert lassen soll (2026-11-26)
-  - Lebensdauer des neuen Caches: eigener Wert, Vorschlag 30 Minuten wie der SNV-Cache (2026-11-26)
+  - Umfang: Sitzungs-Cache zuerst als eigener Task (Empfehlung) oder `TASK-038` mit dem dritten Einzelcache und Umbau später (2026-11-26)
+  - Name des dritten Teilcaches (statt „additional“), und ob der Tabellenansicht-Cache ein vierter Teilcache wird (2026-11-26)
+  - Wortlaut der Architekturregeln (R-CACHE-1 bis -5, R-SEC-3 betroffen) (2026-11-26)
 - Decided:
   - Filtersettings werden Teil des Caches; Voraussetzung für die Tabellenquelle nach Sitzungsstand (`STORY-009`) (2026-11-25)
   - Ein Weg zurück auf ungefiltert wird mitgeplant: aktiver Reset = Filtersettings = none, danach ist die Quelle `loaded`; ein leerer `FilterSettings` wird nicht als Reset behandelt (2026-11-25)
-  - Die angewendeten Einstellungen (und weitere Fakten des Stands) liegen in einem eigenen dritten Cache neben SNV- und Filterergebnis-Cache, mit Zeitstempel und Leerlauf-Lebensdauer wie der SNV-Cache; nicht im Filterergebnis-Eintrag, weil dessen kürzere Lebensdauer (10 Minuten) nicht zu Einstellungen passt (2026-11-26)
-  - Die Lebensdauern der Caches sind in der Plugin-Konfiguration einstellbar; der neue Cache bekommt einen eigenen Schlüssel (2026-11-26)
+  - Die angewendeten Einstellungen liegen nicht im Filterergebnis-Eintrag, weil dessen kürzere Lebensdauer nicht zu Einstellungen passt (2026-11-26)
+  - Zielbild des Inhabers: eine Map `Sitzungs-ID → { Rohdaten, gefiltert, weitere Fakten }`; ein gemeinsamer Sitzungs-Timer löscht bei Ablauf den ganzen Eintrag; Teilcaches (z. B. Filter) können eigene, kürzere Timer haben und werden dann einzeln gelöscht. Standard des Sitzungs-Timers: 30 Minuten (2026-11-26)
+  - Lebensdauern sind in der Plugin-Konfiguration einstellbar (2026-11-26)
+  - Lade-Fakten (Patienten, Analyse-IDs, Warnungen) als ein typisierter Block mit denselben Typen wie die Ladeantwort (2026-11-26)
+  - Ein Filterlauf baut zuerst die Antwort und veröffentlicht erst am Ende; ein fehlgeschlagener Lauf ändert nichts (2026-11-26)
+  - Das Lesen des Stands erneuert die Lebensdauer; die Oberfläche fragt nur ab, solange der Datentab aktiv ist (2026-11-26)
 - References: STORY-007 (Notizen, Spec); STORY-009 (Eintrag „Tabellenquelle nach Sitzungsstand“)
 
-State confirmed after entry 2026-11-26 — Ablageort: eigener Cache (020699393e64)
+State confirmed after entry 2026-11-26 — Sitzungs-Cache, Entscheidungen zu Form, Reihenfolge und Lebensdauer (8b340dfd5439)
+
 
 ## 2026-11-25 — Vorbereitung
 
@@ -75,6 +79,23 @@ State confirmed after entry 2026-11-26 — Ablageort: eigener Cache (020699393e6
 ### Decided
 
 - Eigener dritter Cache für den Sitzungsstand; Lebensdauer in der Konfiguration.
+
+### Open
+
+- Siehe Kopf.
+
+## 2026-11-26 — Sitzungs-Cache, Entscheidungen zu Form, Reihenfolge und Lebensdauer
+
+### Discussed
+
+- Form der Lade-Fakten: ein typisierter Block mit den Typen aus `Domain/SnvLoad.rs`; Antwort beim Laden und Sitzungsstand entstehen aus denselben Daten. `variant_count` und `annotation_names` werden aus dem Dataset abgeleitet.
+- Reihenfolge im Filterlauf: erst Antwort bauen, dann veröffentlichen; so ändert ein fehlgeschlagener Lauf nichts.
+- Lesen und Lebensdauer: Der Inhaber will, dass das Lesen des Stands die Lebensdauer erneuert, solange gearbeitet wird; ist der Datentab nicht aktiv, soll nichts erneuert werden. Das Backend kennt den Tab nicht: die Oberfläche fragt nur ab, solange der Datentab aktiv ist.
+- Zielbild des Inhabers: ein Cache je Sitzung mit Teilcaches und gemeinsamem Sitzungs-Timer. Folgen: heute sind SNV-, Filterergebnis- und Tabellenansicht-Cache drei getrennte Caches mit eigenen Lebensdauern, Sitzungsgrenzen und Sperren; ein Sitzungs-Cache würde sie vereinen. Vorteile: Zuordnung zur Sitzung ist klar, ein neues Laden löscht abhängige Teilcaches in einem Schritt, Filterergebnis und Stand lassen sich unter einer Sperre gemeinsam veröffentlichen. Aufwand: berührt R-CACHE-1 bis -5 und R-SEC-3, die Konfiguration und die Tests der drei Caches.
+
+### Decided
+
+- Siehe Kopf.
 
 ### Open
 
