@@ -1,0 +1,59 @@
+# TASK-045 — Spec
+
+Stand 2026-11-26. Der Weg zu den Entscheidungen steht in den Notizen von `TASK-045`.
+
+## Was und warum
+
+Die DB ist patientenzentriert („Patient hat Variante X mit Annotationen XYZ“), Filter und Tabelle brauchen eine variantenzentrierte Sicht („Variante X hat Annotationen XYZ und liegt bei Patient … so vor“). Eine Zeile der Tabelle (`STORY-009`) ist eine Variante mit ihren allgemeinen Annotationen (einmal je Variante) und den patientenspezifischen je Patient. Dafür ordnet das Laden jede Annotation als allgemein oder spezifisch ein. Spezifische Werte dürfen nie zwischen Patienten vermischt werden (`STORY-011`).
+
+## Entscheidungen
+
+### Einordnung
+
+- Spezifisch sind die Annotationsnamen, die in der Konfiguration stehen (zum Beispiel `zygosity`, Lesetiefe, `t_*`/`n_*`-Counts); alles andere ist allgemein. So lassen sich beide Teile ändern, ohne den Code zu ändern.
+- Die Liste ist ein **Pflichteintrag** der Plugin-Konfiguration. Fehlt er oder ist er leer, ist das ein Konfigurationsfehler. Grund: Ohne Liste wäre die Zygosität allgemein, und die Werte der Patienten würden vermischt.
+
+### Konfiguration (wo der Eintrag hinkommt)
+
+- Datei: `VariantFilter.config.json` im Plugin-Verzeichnis, gelesen beim Laden des Plugins durch `Application/settings.rs` (Port `SettingsFileSource`, Adapter `Adapters/Settings.rs`).
+- Vorlage: `docs/techdocs/VariantFilter.config.example.json`; Beschreibung: `docs/techdocs/configuration.md`.
+- Neu dort ein Abschnitt, zum Beispiel `"annotations": { "specific": ["zygosity", …] }` (Name im Plan festlegen). Heute sind alle Schlüssel optional, und eine fehlende Datei ist kein Fehler; das gilt für die übrigen Schlüssel weiter. Für diesen Eintrag ändert sich das: Die Vorlage und `configuration.md` nennen ihn als Pflicht, und das Fehlen wird gemeldet.
+- Im Plan zu entscheiden: wann der Fehler auftritt (beim Laden des Plugins oder beim ersten SNV-Laden), wie er gemeldet wird (R-ERR-1) und ob eine Umgebungsvariable den Eintrag überschreiben kann wie die anderen Werte.
+
+### Lookups (nur Ids, beim Laden gebaut, R-CACHE-4)
+
+- Der Rohcache bleibt unverändert (`SnvRawData`, `VariantMap`). Jede Annotation liegt dort einmal (`annotations: id -> Datensatz`); die DB hält jedes Paar (Name, Wert) genau einmal, der Upload verlinkt statt zu kopieren.
+- Neu: `general_of: variant_id -> [annotation_id]`, die allgemeinen Ids aller ersten Vorkommen der Variante über alle geladenen Patienten (Vereinigung, ohne Doppel).
+- Neu: `specific_of: (patient_id, variant_id) -> [annotation_id]`, die spezifischen Ids des ersten Vorkommens dieses Patienten.
+- Eine Zeile liest `general_of[v]`, je Patient `specific_of[(p, v)]`, danach `annotations[id]`; keine Iteration über Patienten, kein Index nötig.
+- Je Patient und Variante zählt das erste Vorkommen, bis `STORY-004` (mehrere Caller); dann braucht `specific_of` eine Aufteilung je Caller.
+- Ob die Filter-Engine von `annotations_of` (je Vorkommen) auf die neuen Maps umgestellt wird, entscheidet der Plan.
+
+### Abweichungen und Datenfehler
+
+- Zwei verschiedene Werte gleichen Namens am selben Vorkommen sind ein Datenfehler: Ladefehler an die UI, es werden keine Daten ausgeliefert (wie `TASK-046`).
+- Haben Patienten für eine allgemeine Annotation verschiedene Werte (in `general_of` stehen zwei Ids gleichen Namens aus verschiedenen Patienten), zeigt die Zeile alle Werte, und eine Warnung geht an die UI. Ursache sind meist verschiedene Pipeline- oder Tool-Versionen.
+- Annotationen haben in der DB keine eigene Version; sie ergibt sich nur aus Pipeline und Tool des Vorkommens. Pipeline- und Tool-Version werden nicht mitgelesen.
+
+## Heutiger Code (Fakten)
+
+- `Domain/Lookups.rs::SnvLookups`: `carried: patient -> [(variant, erstes Vorkommen)]`, `annotations_of: occurrence -> [annotation_id]`, `annotation_names`.
+- `Application/table_view/columns.rs::annotation` und die Filter („first value“) nehmen bei mehreren Werten gleichen Namens still den ersten nach Id.
+- `Domain/Annotation.rs`: typisiert bekannte Namen, kennt keinen Unterschied allgemein/spezifisch.
+
+## Randbedingungen
+
+R-CACHE-1, R-CACHE-4, R-CACHE-5, R-CONC-1, R-ERR-1, R-ERR-4 (neue Fehler- und Warnungsschlüssel begründen), R-SEC-2.
+
+## Nicht hier
+
+- CNV: `genes` hat legitim mehrere Werte gleichen Namens; die Datenfehler-Regel gilt nur für SNVs (Hinweis in `EPIC-002`).
+- DB-Modelländerungen (Pipeline-Bezug an Annotationen u. a.) gehören zum Upload-Repo.
+
+## Betroffene Dateien (erwartet)
+
+`Application/settings.rs`, `Domain/Lookups.rs`, `Domain/Annotation.rs`, `Domain/Error.rs`, `Application/load.rs`, `docs/techdocs/VariantFilter.config.example.json`, `docs/techdocs/configuration.md`, Tests.
+
+## Abnahme
+
+Die Abschlusskriterien von `TASK-045`.

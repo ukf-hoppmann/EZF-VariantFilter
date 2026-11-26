@@ -1098,3 +1098,28 @@ Format: Claude_Harness backlog format version 2. The rules are defined in
     MOI-Logik, freie Spaltenfilter) ausgewertet werden; das Ergebnis liegt
     kurzlebig in einem eigenen Filter-Cache.
   - Resolution: Vom Projektinhaber am 2026-11-19 bestätigt. Alle Pflicht-Kinder sind abgeschlossen; `POST /filterSnvData` und `GET /getSnvTable` decken Filterung und paginierten Abruf ab.
+
+- `TASK-041` **Entscheiden, wie eine Zeile der ungefilterten Tabelle ihrem Patienten zugeordnet wird**
+  - Uid: 39482151-80cd-4501-8cda-370e820c1538.
+  - Type: Task.
+  - Parent: `STORY-009`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-11-25.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: Entscheiden, was eine Zeile der ungefilterten Tabelle ist (ein Vorkommen
+    oder ein Vorkommen zusammen mit einem Patienten), wie ihr Patient
+    bestimmt wird, wenn eine Analyse mehreren Patienten gehört, und was der
+    Cache der Tabellensicht dafür hält – bevor die Quelle gebaut wird.
+  - Completion criteria: 1. Der Projektinhaber hat die Zeilenidentität, die Standardreihenfolge der
+       Zeilen und das Verhalten bei einem Vorkommen mehrerer Patienten
+       entschieden.
+    2. Die nötigen Änderungen an R-CACHE-1 und R-CACHE-5 sind entschieden und
+       nach der Freigabe des Projektinhabers in die Architekturdatei
+       geschrieben.
+    3. Die Spec von `STORY-009` nennt das Ergebnis.
+  - Summary: Entscheidungsaufgabe: Die Tabellensicht hält heute nur Vorkommens-IDs, aber
+    ein Vorkommen kann mehreren Patienten gehören. Die Antwort bestimmt, wie
+    die ungefilterte Tabelle gebaut wird.
+  - Resolution: Vom Projektinhaber am 2026-11-26 bestätigt. Zeile = Variante mit allgemeinen und patientenspezifischen Annotationen, Reihenfolge, Spaltenschlüssel, erstes Vorkommen und Ladefehler bei geteilter Analyse entschieden; R-CACHE-5 neu gefasst; alles in der Spec von `STORY-009`, Umsetzung in `TASK-042`, `TASK-045`, `TASK-046`.

@@ -461,30 +461,6 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     in dieselbe Tabelle. Offen ist, ob eine Zeile eine Variante mit den
     Annotationen je Patient ist.
 
-- `TASK-041` **Entscheiden, wie eine Zeile der ungefilterten Tabelle ihrem Patienten zugeordnet wird**
-  - Uid: 39482151-80cd-4501-8cda-370e820c1538.
-  - Type: Task.
-  - Parent: `STORY-009`.
-  - Required for parent: Yes.
-  - Status: Awaiting confirmation.
-  - Created: 2026-11-25.
-  - Priority: Important.
-  - Dependencies: None.
-  - Goal: Entscheiden, was eine Zeile der ungefilterten Tabelle ist (ein Vorkommen
-    oder ein Vorkommen zusammen mit einem Patienten), wie ihr Patient
-    bestimmt wird, wenn eine Analyse mehreren Patienten gehört, und was der
-    Cache der Tabellensicht dafür hält – bevor die Quelle gebaut wird.
-  - Completion criteria: 1. Der Projektinhaber hat die Zeilenidentität, die Standardreihenfolge der
-       Zeilen und das Verhalten bei einem Vorkommen mehrerer Patienten
-       entschieden.
-    2. Die nötigen Änderungen an R-CACHE-1 und R-CACHE-5 sind entschieden und
-       nach der Freigabe des Projektinhabers in die Architekturdatei
-       geschrieben.
-    3. Die Spec von `STORY-009` nennt das Ergebnis.
-  - Summary: Entscheidungsaufgabe: Die Tabellensicht hält heute nur Vorkommens-IDs, aber
-    ein Vorkommen kann mehreren Patienten gehören. Die Antwort bestimmt, wie
-    die ungefilterte Tabelle gebaut wird.
-
 - `TASK-042` **Ungefilterte Tabelle umsetzen: Quelle aus dem Sitzungsstand, Zeile je Variante**
   - Uid: 6e0a3296-f8ee-410b-803f-e889fb628ec2.
   - Type: Task.
@@ -634,8 +610,10 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     So lassen sich beide Teile ändern, ohne den Code zu ändern. Damit kann
     eine Zeile eine Variante mit ihren allgemeinen Annotationen und den
     spezifischen Annotationen je Patient sein.
-  - Completion criteria: 1. Die Konfiguration nennt die patientenspezifischen Annotationsnamen;
-       ein fehlender oder leerer Eintrag ist entschieden und dokumentiert.
+  - Completion criteria: 1. Die Konfiguration (`VariantFilter.config.json`) nennt die
+       patientenspezifischen Annotationsnamen als Pflichteintrag; fehlt er
+       oder ist er leer, wird ein Konfigurationsfehler gemeldet. Vorlage und
+       `configuration.md` sind angepasst.
     2. Das Laden ordnet jede Annotation danach ein; spezifische Annotationen
        bleiben je Patient getrennt, allgemeine stehen je Variante einmal.
     3. Zwei verschiedene Werte gleichen Namens an einem Vorkommen werden als

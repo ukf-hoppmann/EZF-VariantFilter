@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Alle Entscheidungen getroffen, R-CACHE-5 geschrieben; wartet auf die Bestätigung des Projektinhabers. (2026-11-26)
-- Next step: Projektinhaber bestätigt den Abschluss; danach `TASK-042` (Umsetzung). (2026-11-26)
+- Goal/Status: Abgeschlossen am 2026-11-26; alle Entscheidungen in der Spec von `STORY-009`. (2026-11-26)
+- Next step: Keiner; Umsetzung in `TASK-042`. (2026-11-26)
 - Open:
   - Keine. (2026-11-26)
 - Decided:
@@ -19,7 +19,7 @@
   - Die ungefilterte Liste kommt bei Bedarf aus der `VariantMap`, ohne weiteren Cache (2026-11-25)
 - References: STORY-009 (Notizen, Spec; Einträge „Arbeitscache schon beim Laden aufbauen“ und „Tabellenquelle nach Sitzungsstand“); MEMO-003; TASK-007 (zufällige Analyseauswahl); STORY-011; TASK-045; TASK-046; TASK-047
 
-State confirmed after entry 2026-11-26 — R-CACHE-5 freigegeben (a782d52bfa24)
+State confirmed after entry 2026-11-26 — Abgeschlossen (1c4bd71a7f85)
 
 ## 2026-11-25 — Vorbereitung
 
@@ -182,6 +182,20 @@ State confirmed after entry 2026-11-26 — R-CACHE-5 freigegeben (a782d52bfa24)
 ### Decided
 
 - R-CACHE-5 neu gefasst, R-CACHE-1 unverändert (Projektinhaber).
+
+### Open
+
+- Keine.
+
+## 2026-11-26 — Abgeschlossen
+
+### Discussed
+
+- Vor dem Abschluss geprüft, dass alle Entscheidungen in der Spec von `STORY-009` stehen und jede offene Arbeit einem Task zugeordnet ist (Tabelle in der Besprechung): Umsetzung `TASK-042`, Einordnung der Annotationen `TASK-045`, Ladefehler `TASK-046`, Analyseauswahl `TASK-047`, Filtersettings `TASK-038`, CNV-Hinweis `EPIC-002`.
+
+### Decided
+
+- Projektinhaber bestätigt den Abschluss.
 
 ### Open
 

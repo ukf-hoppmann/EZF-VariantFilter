@@ -2,10 +2,10 @@
 
 ## State
 
-- Goal/Status: Alle Entscheidungen für die Tabelle stehen in der Spec; `TASK-041` wartet auf Bestätigung; Umsetzung in `TASK-042`, Vorarbeiten in `TASK-038` und `TASK-045`, Ladefehler in `TASK-046`. (2026-11-26)
-- Next step: Offene Punkte in `TASK-045` klären, dann `TASK-038` besprechen; `TASK-041` erst danach abschließen. (2026-11-26)
+- Goal/Status: Alle Entscheidungen in der Spec; `TASK-041` abgeschlossen; Umsetzung in `TASK-042`, Vorarbeiten in `TASK-038` und `TASK-045`, Ladefehler in `TASK-046`. (2026-11-26)
+- Next step: Reihenfolge: `TASK-046` + `TASK-047`, dann `TASK-038` (besprechen, umsetzen), dann `TASK-045`, dann `TASK-042`. (2026-11-26)
 - Open:
-  - Anzeige bei abweichenden allgemeinen Werten (siehe `TASK-045`) (2026-11-26)
+  - Keine. (2026-11-26)
 - Decided:
   - Reihenfolge: offen, nicht Teil der UI-Story `STORY-026`; betrifft `STORY-025` und die spätere Visualisierung (2026-11-25)
   - Arbeitscache beim Laden mit leerem Filter aufbauen: verworfen; stattdessen Tabellenquelle nach Sitzungsstand (siehe Eintrag „Tabellenquelle nach Sitzungsstand“) (2026-11-25)
@@ -20,7 +20,7 @@
   - `source=filtered` bleibt der Standard und behält das heutige Verhalten (2026-11-25)
 - References: Spec STORY-009_spec.md; TASK-041, TASK-042, TASK-038, STORY-010; `TASK-035`; neue Story STORY-011; Memo „2026-12-01: Sprint: zu klären“
 
-State confirmed after entry 2026-11-26 — Spec bereinigt, TASK-042 angepasst (b9c75f0401f9)
+State confirmed after entry 2026-11-26 — TASK-041 abgeschlossen; Umsetzungsreihenfolge (64371472a01c)
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -159,3 +159,18 @@ State confirmed after entry 2026-11-26 — Spec bereinigt, TASK-042 angepasst (b
 ### Open
 
 - Abhängigkeiten von `TASK-042` zu `TASK-038` und `TASK-045`.
+
+## 2026-11-26 — TASK-041 abgeschlossen; Umsetzungsreihenfolge
+
+### Discussed
+
+- `TASK-041` ist abgeschlossen. `TASK-045` ist fertig besprochen, die Spec ist geschrieben.
+- Empfohlene Umsetzungsreihenfolge (Claude, vom Projektinhaber angefordert): 1. `TASK-046` (Ladefehler geteilte Analyse) und `TASK-047` (neueste Analyse), klein und unabhängig; 2. `TASK-038` besprechen und umsetzen (Filtersettings im Sitzungsstand, Voraussetzung für `TASK-042` und `STORY-007`); 3. `TASK-045` umsetzen (Einordnung, `general_of`, `specific_of`, Pflichteintrag); 4. `TASK-042` umsetzen (Tabelle).
+
+### Decided
+
+- `TASK-041` abgeschlossen (Projektinhaber).
+
+### Open
+
+- Keine neuen.

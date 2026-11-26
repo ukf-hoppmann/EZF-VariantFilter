@@ -2,11 +2,11 @@
 
 ## State
 
-- Goal/Status: Angelegt aus der Besprechung zu `STORY-009`/`TASK-041`; Grundsätze entschieden (Konfigurationsliste für spezifische Annotationen, Rest allgemein, Rohcache bleibt, allgemeine Annotationen über eine eigene Lookup-Map; zwei Werte gleichen Namens an einem Vorkommen = Datenfehler). (2026-11-26)
-- Next step: Leeren oder fehlenden Konfigurationseintrag entscheiden, dann die Spec schreiben. (2026-11-26)
+- Goal/Status: Besprechung abgeschlossen, Spec geschrieben (TASK-045_spec.md). Bereit für den Umsetzungsplan. (2026-11-26)
+- Next step: Umsetzungsplan (nach `TASK-038`, siehe Reihenfolge in `STORY-009`). (2026-11-26)
 - Open:
-  - Leerer oder fehlender Konfigurationseintrag; Empfehlung: Pflichteintrag, sonst Konfigurationsfehler (2026-11-26)
-  - Ob die Filter-Engine von `annotations_of` auf die neuen Maps umgestellt wird (Umsetzungsfrage) (2026-11-26)
+  - Für den Plan: Zeitpunkt und Form des Konfigurationsfehlers, Umgebungsvariable für den Eintrag (2026-11-26)
+  - Für den Plan: Umstellung der Filter-Engine von `annotations_of` auf die neuen Maps (2026-11-26)
 - Decided:
   - Die `VariantMap` bildet die patientenzentrierten DB-Daten variantenzentriert ab: Variante X hat Annotationen XYZ und liegt bei Patient … so vor (2026-11-26)
   - Spezifisch sind die in der Konfiguration genannten Annotationsnamen (z. B. Zygosität, Lesetiefe); alles andere ist allgemein, so ändern sich beide Teile ohne Codeänderung (2026-11-26)
@@ -16,13 +16,14 @@
   - Bei abweichenden allgemeinen Werten zeigt die Zeile alle Werte, plus Warnung an die UI (2026-11-26)
   - Zwei Werte gleichen Namens an einem Vorkommen = Ladefehler an die UI, keine Daten (2026-11-26)
   - Pipeline- und Tool-Version werden nicht mitgelesen (2026-11-26)
+  - Die Liste der spezifischen Annotationen ist ein Pflichteintrag in `VariantFilter.config.json`; fehlt er oder ist er leer, Konfigurationsfehler (2026-11-26)
   - Allgemeine Annotationen kommen über eine eigene Lookup-Map `general_of: variant_id -> [annotation_id]` (Vereinigung über alle geladenen Patienten), nicht vom Index; Abweichungen zwischen Patienten = Warnung an die UI, kein Ladefehler (2026-11-26)
   - Zwei verschiedene Werte gleichen Namens und gleicher Version an einem Vorkommen sind ein Datenfehler, allgemein wie spezifisch (2026-11-26)
   - Verschiedene Stände einer Annotation werden über ihre Version unterschieden; die Version ergibt sich aus Pipeline und Tool des Vorkommens, Annotationen selbst haben keine (2026-11-26)
   - Der Upload verlinkt gemeinsame Werte (`annotations` eindeutig über Name und Wert), kopiert nicht (2026-11-26)
-- References: EPIC-002 (CNV-Hinweis); STORY-004 (mehrere Caller); TASK-047; STORY-011 (Notizen, Spec); STORY-009 (Notizen, Spec); TASK-041 (Einträge 2026-11-26); TASK-033
+- References: Spec TASK-045_spec.md; EPIC-002 (CNV-Hinweis); STORY-004 (mehrere Caller); TASK-047; STORY-011 (Notizen, Spec); STORY-009 (Notizen, Spec); TASK-041 (Einträge 2026-11-26); TASK-033
 
-State confirmed after entry 2026-11-26 — Datenfehler als Ladefehler; keine Pipeline- und Tool-Version (9dae1715dae6)
+State confirmed after entry 2026-11-26 — Pflichteintrag in der Konfiguration; Spec geschrieben (3b048aeb9abe)
 
 ## 2026-11-26 — Übernahme aus der Besprechung zu STORY-009
 
@@ -198,3 +199,19 @@ HAVING COUNT(DISTINCT ann.annotation_value) > 1;
 ### Open
 
 - Leerer oder fehlender Konfigurationseintrag (Empfehlung: Pflichteintrag, sonst Konfigurationsfehler).
+
+## 2026-11-26 — Pflichteintrag in der Konfiguration; Spec geschrieben
+
+### Discussed
+
+- Projektinhaber: Die Liste der spezifischen Annotationen wird ein Pflichteintrag; dort eintragen, wo die Konfiguration entsteht.
+- Fakten: Die Konfiguration ist `VariantFilter.config.json` im Plugin-Verzeichnis, gelesen beim Laden des Plugins in `Application/settings.rs` (Port `SettingsFileSource`, Adapter `Adapters/Settings.rs`); Vorlage `docs/techdocs/VariantFilter.config.example.json`, Beschreibung `docs/techdocs/configuration.md`. Heute sind alle Schlüssel optional und eine fehlende Datei ist kein Fehler.
+- Die Besprechung ist abgeschlossen; die Spec ist geschrieben. Zeitpunkt und Form des Konfigurationsfehlers sowie eine Umgebungsvariable dafür entscheidet der Umsetzungsplan.
+
+### Decided
+
+- Pflichteintrag in `VariantFilter.config.json`; fehlt er oder ist er leer, ist das ein Konfigurationsfehler (Projektinhaber).
+
+### Open
+
+- Für den Plan: Zeitpunkt und Form des Konfigurationsfehlers, Umgebungsvariable, Umstellung der Filter-Engine.
