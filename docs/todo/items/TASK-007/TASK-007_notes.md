@@ -9,12 +9,14 @@
   - Form des Load-Requests (`selections` statt `patient_ids`)? (2026-11-18)
   - Fehler statt Fallback `analyses[0]`, wenn keine Analyse gewählt ist? (2026-11-18)
   - Umfang: UI-Teile in diesem Task oder in einem eigenen? (2026-11-18)
+  - Warnungstext jetzt schon anpassen oder erst mit diesem Task; Auswahl bis dahin nach `created_at`/`start_of_analysis` statt nach GUID? (2026-11-26)
 - Decided:
   - Task erst mit der UI angehen (2026-11-18)
+  - Bis zur expliziten Auswahl bleibt die automatische; die Warnung muss sagen, dass eine zufällige Analyse gewählt wurde (die kleinste GUID ist faktisch zufällig) (2026-11-26)
   - Parent ist das Epic `EPIC-004` für Arbeiten nach dem Bau der UI; vorher `EPIC-001`, davor `STORY-001` (2026-11-18)
-- References: `EPIC-004`, `TASK-005`
+- References: `EPIC-004`, `TASK-005`, `TASK-041`
 
-State confirmed after entry 2026-11-18 — Umhängen unter das UI-Epic (d778a99d3b5f)
+State confirmed after entry 2026-11-26 — Die automatische Auswahl ist faktisch zufällig (9b3ea0867cbe)
 
 ## 2026-07-29 — Abgrenzung
 
@@ -76,3 +78,20 @@ Der Owner will ein Epic für alles, was erst nach dem Bau der UI angegangen wird
 
 ### Open
 Die vier Fragen im State-Kopf.
+
+## 2026-11-26 — Die automatische Auswahl ist faktisch zufällig
+
+### Discussed
+
+- Befund aus der Prüfung zu `TASK-041`: Das Lade-SQL wählt je Patient `TOP (1) … ORDER BY a.id`. Die Analyse-IDs sind zufällige GUIDs (`NEWID()`), also ist die gewählte Analyse weder die älteste noch die neueste, sondern faktisch zufällig. Hat ein Patient mehrere Analysen (erneuter Upload mit anderer Analyse-Datei), ist nicht vorhersagbar, welche geladen wird.
+- Die Warnung `TemporaryAnalysisAutoSelection` (`Application/load.rs::selection_warnings`) existiert schon, sagt aber „automatisch analyses[0] … ausgewählt“; das klingt nach „die erste“ und verschweigt, dass die Wahl zufällig ist.
+- Projektinhaber: Das ist in Ordnung, wird ohnehin mit der expliziten Auswahl nachgebessert; es soll aber ein Warnhinweis kommen, dass eine zufällige Analyse genommen wird.
+- Nebenbefund außerhalb dieses Repos: Im Upload-Repo verknüpft `get_latest_analysis_for_patient` Analyse und Patient nicht und liefert die älteste Analyse über alle Patienten; `result[0][0]` würde bei leerem Ergebnis einen Fehler werfen.
+
+### Decided
+
+- Bis zur expliziten Auswahl bleibt die automatische Auswahl; die Warnung muss sagen, dass die Analyse zufällig gewählt wurde (Projektinhaber).
+
+### Open
+
+- Ob der Text der Warnung jetzt schon angepasst wird (kleine Änderung, eigener Schritt) oder erst mit diesem Task; ob die Auswahl bis dahin auf `created_at` oder `start_of_analysis` umgestellt wird, um sie wenigstens vorhersagbar zu machen.

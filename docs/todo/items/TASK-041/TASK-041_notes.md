@@ -2,19 +2,20 @@
 
 ## State
 
-- Goal/Status: Zeilenidentität unter der Annahme „eine Analyse, ein Patient“ entschieden; Reihenfolge, erstes Vorkommen und Wortlaut offen. (2026-11-25)
-- Next step: Reihenfolge und „erstes Vorkommen“ entscheiden, dann den Wortlaut von R-CACHE-1 und R-CACHE-5 prüfen (mit der Annahme bleibt die Sicht bei Vorkommens-Ids). (2026-11-25)
+- Goal/Status: Zeile = Vorkommen entschieden; die Annahme „eine Analyse, ein Patient“ ist geprüft und gilt als gesichert. Reihenfolge, erstes Vorkommen, Ladeprüfung und Wortlaut offen. (2026-11-26)
+- Next step: Ladeprüfung, Reihenfolge und „erstes Vorkommen“ entscheiden, dann den Wortlaut von R-CACHE-1 und R-CACHE-5 prüfen (mit der Annahme bleibt die Sicht bei Vorkommens-Ids). (2026-11-25)
 - Open:
-  - Ob die Annahme „eine Analyse, ein Patient“ in den Daten stimmt und beim Laden geprüft wird (Memo, Sprint 2026-12-01); bei einem Nein gilt wieder Zeile = Paar (2026-11-25)
+  - Ob das Laden eine geteilte Analyse erkennt; Empfehlung: Ladefehler (2026-11-26)
   - Standardreihenfolge der Zeilen (Vorschlag: Chromosom, Startposition, Patient, Vorkommens-Id) (2026-11-25)
   - Ob nur das erste Vorkommen je Patient und Variante gelistet wird (wie bei den Lookups) oder alle Vorkommen (2026-11-25)
   - Änderung des Wortlauts von R-CACHE-1 und R-CACHE-5 (mit Zeile = Vorkommen wohl kleiner, bei `TASK-038` für die Filtersettings weiterhin nötig) (2026-11-25)
 - Decided:
-  - Zeile = Vorkommen; der Patient ergibt sich aus der Analyse des Vorkommens, weil angenommen wird, dass eine Analyse nur einen Patienten hat (2026-11-25)
+  - Zeile = Vorkommen; der Patient ergibt sich aus der Analyse des Vorkommens (2026-11-25)
+  - Annahme „eine Analyse, ein Patient“ gilt als gesichert: Die Upload-API kann keine geteilten Analysen anlegen; die DB erzwingt es nicht, Daten kommen aber nur über die API (2026-11-26)
   - Woher die ungefilterte Liste kommt: aus der `VariantMap` bei Bedarf, ohne weiteren Cache; kein Arbeitscache beim Laden (siehe `STORY-009`, Eintrag „Tabellenquelle nach Sitzungsstand“) (2026-11-25)
-- References: STORY-009 (Notizen, Spec; Einträge „Arbeitscache schon beim Laden aufbauen“ und „Tabellenquelle nach Sitzungsstand“); Memo „2026-12-01: Sprint: zu klären“; STORY-011
+- References: STORY-009 (Notizen, Spec; Einträge „Arbeitscache schon beim Laden aufbauen“ und „Tabellenquelle nach Sitzungsstand“); MEMO-003; TASK-007 (zufällige Analyseauswahl); STORY-011
 
-State confirmed after entry 2026-11-25 — Zeilenidentität und Quelle der Liste entschieden (Teil) (6b7305ada386)
+State confirmed after entry 2026-11-26 — Annahme „eine Analyse, ein Patient“ geprüft (6f8c3a11e284)
 
 ## 2026-11-25 — Vorbereitung
 
@@ -68,3 +69,23 @@ State confirmed after entry 2026-11-25 — Zeilenidentität und Quelle der Liste
 ### Open
 
 - Siehe Kopf.
+
+## 2026-11-26 — Annahme „eine Analyse, ein Patient“ geprüft
+
+### Discussed
+
+- Prüfung mit einer lokalen AI im Upload-Repo (Code) und auf der lokalen Dev-DB (`molgendb`, nur lesend). Die Dev-DB ist bis auf 25 Patienten leer; die Prüfabfragen 1–5 laufen dort ins Leere. Der echte Bestand ist nicht geprüft.
+- Ergebnis Code: Über die Upload-API (`POST /analysis/upload`) entstehen keine geteilten Analysen. Ein Upload enthält genau einen Patienten mit genau einer neuen Analyse; Proben und Sequenzen werden nur unter diesem Patienten gesucht oder angelegt; `samples.sample_id`, `sequences.sequence_name` und `sequences.file_id` sind global eindeutig, fremde Proben oder Sequenzen lassen sich nicht wiederverwenden. Mehrere Proben je Analyse sind für Tumor/Normal desselben Patienten gedacht (`t_*`/`n_*`-Annotationen).
+- Ergebnis Schema: Die DB erzwingt die Annahme nicht (keine Trigger, Checks nur auf Aufzählungswerte; `seq_ana_maps` ist eine freie n:m-Tabelle). Daten, die per SQL oder mit anderen Werkzeugen eingespielt werden, könnten sie verletzen. Ebenso erlaubt `annotation_maps` zwei Zygositäten an einem Vorkommen; der Upload erzeugt genau eine (Name exakt `zygosity`).
+- Analysen ohne Patient sind in der DB möglich (Upload ohne Sequenzen; Patient per SQL gelöscht, `analyses` hängt an keiner Kaskade). Für uns harmlos: Das Lade-SQL wählt Analysen nur über `seq_ana_maps` eines Patienten aus, solche Analysen werden nie geladen.
+- Projektinhaber: Weil die Daten über die API hereinkommen, ist die Annahme sicher.
+- Heute verhält sich `Dataset::try_from_raw_data` bei einer geteilten Analyse still: Das Vorkommen wird jedem Patienten der Analyse zugeordnet. Vorschlag (Claude): diesen Fall beim Laden erkennen, die Zuordnung `patients_by_analysis` liegt dort schon vor. Optionen: (a) nichts tun; (b) Warnung in der Lade-Antwort; (c) Ladefehler. Empfehlung: (c), weil eine geteilte Analyse die Zygosität zwischen Patienten vermischt (laut `STORY-011` ein gravierender fachlicher Fehler) und der Fall über die API nicht vorkommt; der Fehler kostet nichts und macht die Annahme ausdrücklich.
+- Nebenbefund zur Analyseauswahl (kleinste GUID = faktisch zufällig): in `TASK-007` notiert.
+
+### Decided
+
+- Die Annahme „eine Analyse, ein Patient“ gilt als gesichert, weil die Daten über die Upload-API kommen; Zeile = Vorkommen bleibt (Projektinhaber).
+
+### Open
+
+- Ob das Laden eine geteilte Analyse erkennt (Empfehlung: Ladefehler).

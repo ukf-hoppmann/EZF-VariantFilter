@@ -13,6 +13,7 @@ Links:
 - reference VariantFilter:STORY-009
 - reference VariantFilter:STORY-011
 - reference VariantFilter:TASK-041
+- reference VariantFilter:TASK-007
 
 ## Die Frage
 
@@ -32,3 +33,9 @@ Das Datenmodell erlaubt den zweiten Fall (die `VariantMap` ordnet ein Vorkommen 
 Die weitere Planung nimmt an: **eine Analyse hat genau einen Patienten.** Zu klären ist, ob das in den Daten stimmt und ob das Laden es prüfen soll (Fehler, wenn nicht).
 
 Betroffen: `STORY-009` und `TASK-041` (Zeilenidentität der ungefilterten Tabelle), die Story zur Datenhaltung der Annotationen.
+
+## Ergebnis (2026-11-26)
+
+Geprüft am Code des Upload-Repos und an der lokalen Dev-DB (dort fast keine Daten; der echte Bestand ist nicht abgefragt). Die Upload-API kann keine Analyse mit mehreren Patienten anlegen; die Datenbank erzwingt es nicht. Weil die Daten über die API hereinkommen, gilt die Annahme als gesichert (Entscheidung des Projektinhabers, Details in `TASK-041`).
+
+Noch offen für den Sprint: ob das Laden eine geteilte Analyse trotzdem erkennt (Empfehlung: Ladefehler). Nebenbefund: Die automatische Analyseauswahl ist faktisch zufällig (`TASK-007`).

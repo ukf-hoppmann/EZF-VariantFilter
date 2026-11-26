@@ -19,11 +19,11 @@
   - Es braucht einen Weg zurück auf ungefiltert; das wird von Anfang an mitgeplant (2026-11-25)
   - Es gibt genau zwei Quellen: `loaded` (keine Filtersettings in der Sitzung) und `filtered` (Settings vorhanden, die Liste ist voll oder reduziert). Aktiver Reset = die UI schickt Filtersettings = none, die Sitzung fällt auf `loaded` zurück. Ein `FilterSettings` ohne wirksame Einträge bekommt keine Sonderbehandlung und ist `filtered`. Ein leerer Filter als eigener Zustand ist nicht vorgesehen (2026-11-25)
   - Reset: Die UI schickt in der Praxis wohl nie none, sondern immer Filter; das Backend plant trotzdem ein, dass die Filtersettings none/null sein können, und behandelt das als Reset auf `loaded` (2026-11-25)
-  - Annahme: eine Analyse gehört genau einem Patienten; Frage als Memo für den Sprint 2026-12-01 (2026-11-25)
+  - Eine Analyse gehört genau einem Patienten: geprüft und als gesichert entschieden, Details in `TASK-041` (2026-11-26)
   - `source=filtered` bleibt der Standard und behält das heutige Verhalten (2026-11-25)
 - References: Spec STORY-009_spec.md; TASK-041, TASK-042, TASK-038, STORY-010; `TASK-035`; neue Story STORY-011; Memo „2026-12-01: Sprint: zu klären“
 
-State confirmed after entry 2026-11-25 — Reset: none bleibt eingeplant (24b62a0f3df0)
+State confirmed after entry 2026-11-25 — Reset: none bleibt eingeplant (dc285e546b89)
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
