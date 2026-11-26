@@ -2,10 +2,9 @@
 
 ## State
 
-- Goal/Status: Quelle aus dem Sitzungsstand als Feld der bestehenden Antwort; Reset über Filtersettings = null; Zeile = Variante mit Annotationen je Patient. Spaltenschlüssel = Gruppe + Patient + Name. (2026-11-26)
-- Next step: R-CACHE-5 in `TASK-041` freigeben, dann `TASK-038` (Filtersettings im Cache) besprechen. (2026-11-26)
+- Goal/Status: Quelle aus dem Sitzungsstand als Feld der bestehenden Antwort; Reset über Filtersettings = null; Zeile = Variante mit Annotationen je Patient. Spaltenschlüssel = Gruppe + Patient + Name; R-CACHE-5 neu gefasst. (2026-11-26)
+- Next step: Abschluss von `TASK-041` bestätigen, dann `TASK-038` (Filtersettings im Cache) besprechen. (2026-11-26)
 - Open:
-  - Wortlaut von R-CACHE-5 (siehe `TASK-041`) (2026-11-26)
   - Datenfehler „zwei Werte gleichen Namens“ und Versionen der Annotationen (siehe `TASK-045`) (2026-11-26)
 - Decided:
   - Reihenfolge: offen, nicht Teil der UI-Story `STORY-026`; betrifft `STORY-025` und die spätere Visualisierung (2026-11-25)

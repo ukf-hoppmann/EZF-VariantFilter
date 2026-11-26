@@ -150,16 +150,20 @@ The host may call one plugin instance from several threads at the same time.
   (`lookup_data_is_built_only_when_a_dataset_is_loaded`) and
   `tests/implementation/unit/snv_cache_sharing.rs`.
 
-- **R-CACHE-5 (MUST):** The table view cache holds the ordered ids of a
-  filtered result after the table's own filter and sort, and nothing else
-  of the data: no copy of data records, no sort keys, no JSON tree. There is
-  one view per session, the latest; a new table query replaces it, views
-  never stack. A view is valid only for the load generation of the dataset,
-  the filtered result, and the table query (filter and sort, not the rows)
-  it was built from; otherwise it counts as not found and is built again
-  from the filtered result in the request (R-CACHE-3). A page is a slice of
-  the view whose records are read from the SNV cache's dataset by lookup
-  (R-CACHE-1, R-CACHE-4). The owner checks of R-SEC-3 apply.
+- **R-CACHE-5 (MUST):** The table view cache holds the ordered row ids of
+  the table's current source after the table's own filter and sort, and
+  nothing else of the data: no copy of data records, no sort keys, no JSON
+  tree. A row is a variant, so the row ids are variant ids. The source is
+  `loaded` (all loaded variants, when the session has no filter settings) or
+  `filtered` (the variants of the filtered result). There is one view per
+  session, the latest; a new table query or a change of the source replaces
+  it, views never stack. A view is valid only for the load generation of the
+  dataset, the source, for `filtered` also the filtered result, and the
+  table query (filter and sort, not the rows) it was built from; otherwise
+  it counts as not found and is built again in the request (R-CACHE-3). A
+  page is a slice of the view whose records are read from the SNV cache's
+  dataset by lookup (R-CACHE-1, R-CACHE-4). The owner checks of R-SEC-3
+  apply. Approved by the project owner on 2026-11-26 (TASK-041).
   Enforced by: `tests/implementation/unit/architecture_rules.rs`
   (`the_filtered_result_cache_and_the_table_view_cache_hold_no_records`) and
   `tests/implementation/unit/table_view_cache.rs`.

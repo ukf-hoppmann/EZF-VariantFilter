@@ -3,13 +3,12 @@
 ## State
 
 - Goal/Status: Angelegt aus der Besprechung zu `STORY-009`/`TASK-041`; Grundsätze entschieden (Konfigurationsliste für spezifische Annotationen, Rest allgemein, Rohcache bleibt; zwei Werte gleichen Namens = Datenfehler). (2026-11-26)
-- Next step: Mit der lokalen AI prüfen, wo die DB die Version einer Annotation hält und ob eine Quelle mehrere Einträge gleichen Namens speichert; dann die Meldung des Datenfehlers entscheiden. (2026-11-26)
+- Next step: Umgang mit abweichenden allgemeinen Werten zwischen Patienten entscheiden (Optionen im Eintrag „Wo die Version einer Annotation steht“); dann Meldung des Datenfehlers. (2026-11-26)
 - Open:
-  - Wo die Version einer Annotation in der DB steht und wie das Laden sie liest (heute nur Name und Wert) (2026-11-26)
-  - Meldung des Datenfehlers „zwei Werte gleichen Namens“; Vorschlag: Ladefehler ohne Daten wie bei der geteilten Analyse (2026-11-26)
-  - Ob eine Quelle fachlich mehrere Einträge gleichen Namens speichert (etwa OMIM) (2026-11-26)
+  - Abweichende allgemeine Werte zwischen Patienten: (a) erster Patient + Warnung, (b) je Patient zeigen, (c) Laden ablehnen; Empfehlung (a) (2026-11-26)
+  - Pipeline- und Tool-Version beim Laden mitlesen und je Patient liefern (empfohlen) (2026-11-26)
+  - Meldung des Datenfehlers „zwei Werte gleichen Namens an einem Vorkommen“; Vorschlag: Ladefehler ohne Daten wie bei der geteilten Analyse (2026-11-26)
   - Verhalten bei fehlendem oder leerem Konfigurationseintrag (2026-11-26)
-  - Ob der Upload allgemeine Annotationen je Analyse kopiert oder verlinkt (ändert nur die Ersparnis) (2026-11-26)
 - Decided:
   - Die `VariantMap` bildet die patientenzentrierten DB-Daten variantenzentriert ab: Variante X hat Annotationen XYZ und liegt bei Patient … so vor (2026-11-26)
   - Spezifisch sind die in der Konfiguration genannten Annotationsnamen (z. B. Zygosität, Lesetiefe); alles andere ist allgemein, so ändern sich beide Teile ohne Codeänderung (2026-11-26)
@@ -17,10 +16,11 @@
   - Der Rohcache (`SnvRawData`, `VariantMap`, `SnvLookups`) bleibt unverändert (2026-11-26)
   - Allgemeine Annotationen kommen vom ersten Patienten, der die Variante trägt, nicht fest vom Index (2026-11-26)
   - Zwei verschiedene Werte gleichen Namens und gleicher Version an einem Vorkommen sind ein Datenfehler, allgemein wie spezifisch (2026-11-26)
-  - Verschiedene Stände einer Annotation werden über ihre Version unterschieden (2026-11-26)
-- References: STORY-011 (Notizen, Spec); STORY-009 (Notizen, Spec); TASK-041 (Einträge 2026-11-26); TASK-033
+  - Verschiedene Stände einer Annotation werden über ihre Version unterschieden; die Version ergibt sich aus Pipeline und Tool des Vorkommens, Annotationen selbst haben keine (2026-11-26)
+  - Der Upload verlinkt gemeinsame Werte (`annotations` eindeutig über Name und Wert), kopiert nicht (2026-11-26)
+- References: STORY-004 (mehrere Caller); TASK-047; STORY-011 (Notizen, Spec); STORY-009 (Notizen, Spec); TASK-041 (Einträge 2026-11-26); TASK-033
 
-State confirmed after entry 2026-11-26 — Zwei Werte gleichen Namens sind ein Datenfehler; Versionen (8148129685af)
+State confirmed after entry 2026-11-26 — Wo die Version einer Annotation steht (5a87ff792de5)
 
 ## 2026-11-26 — Übernahme aus der Besprechung zu STORY-009
 
@@ -62,3 +62,27 @@ State confirmed after entry 2026-11-26 — Zwei Werte gleichen Namens sind ein D
 - Wo die DB die Version einer Annotation hält und wie das Laden sie liest.
 - Wie der Datenfehler gemeldet wird (Vorschlag: wie bei der geteilten Analyse ein Ladefehler an die UI ohne Daten).
 - Ob eine Quelle fachlich mehrere Einträge gleichen Namens speichert (etwa OMIM).
+
+## 2026-11-26 — Wo die Version einer Annotation steht
+
+### Discussed
+
+- Analyse der lokalen AI (Upload-Repo, Code): Annotationen haben keine eigene Version. `annotations` ist ein gemeinsames Werteverzeichnis, eindeutig über (`annotation_name`, `annotation_value`); ein Eintrag wie `hgvs_p = p.G364S` existiert einmal und wird von allen Vorkommen mitbenutzt. Damit ist auch die frühere Frage „kopiert oder verlinkt der Upload“ beantwortet: verlinkt.
+- Die Version steckt nur am Vorkommen: `analysis_specific_variants.tool_id` → `tools` (`tool_name`, `tool_version`) und `analysis_id` → `analyses.pipeline_id` → `pipelines` (`pipeline_name`, `pipeline_version`). Welche VEP-, Ensembl- oder ClinVar-Version eine Annotation erzeugt hat, steht höchstens im freien JSON `pipeline_metadata`/`tool_metadata`. `pipe_tool_maps` taugt nicht zur Zuordnung; maßgeblich ist `analyses.pipeline_id`.
+- Wie verschiedene Werte entstehen: (1) andere Pipeline- oder Tool-Version (v1 `transcript=NM_A`, v2 `NM_B`); (2) mehrere Caller in einer Analyse, je Caller ein eigenes Vorkommen mit eigenen Annotationen (`STORY-004`); (3) eine Pipeline ändert sich ohne neue Versionsnummer, die Änderung ist unsichtbar; (4) patientenbezogene (`zygosity`, `t_*`/`n_*`) und variantenbezogene Werte (`hugo_symbol`, `transcript`, `hgvs_c`, `hgvs_p`, `is_hotspot` …) liegen gemischt am Vorkommen, die variantenbezogenen also je Vorkommen redundant.
+- `genes` (CNV) wird als mehrere Zeilen gleichen Namens gespeichert; für SNV ohne Belang, für `EPIC-002` zu merken.
+- Prüfabfragen für den echten Bestand (Pipeline-/Tool-Versionen mit Anzahl Vorkommen; Varianten mit abweichenden variantenbezogenen Annotationen, aufgeschlüsselt nach Pipeline-Versionen und Tools) liegen in der Antwort der lokalen AI vom 2026-11-26; auf der Dev-DB ohne Daten.
+- Folgen für diesen Task (Claude):
+  - Die Entscheidung „verschiedene Stände über die Version unterscheiden“ trägt die DB nur über das Vorkommen. Das Laden muss dafür `pipelines` und `tools` mitlesen; heute liest das Lade-SQL weder Pipeline noch Tool-Version.
+  - Innerhalb eines Vorkommens sind zwei Werte gleichen Namens weiterhin ein Datenfehler (Entscheidung von heute bleibt).
+  - Zwischen Patienten ist ein abweichender allgemeiner Wert kein Datenfehler, sobald ihre geladenen Analysen verschiedene Pipeline- oder Tool-Versionen haben; bei gleicher Version wäre er einer. Weil je Patient eine eigene Analyse gewählt wird (`TASK-047`: die neueste), können Index und Eltern verschiedene Pipeline-Versionen haben.
+  - Optionen für „ein Satz allgemeiner Annotationen je Variante“: (a) vom ersten Patienten nehmen und abweichende Werte als Warnung melden; (b) bei abweichender Version die allgemeinen Werte je Patient zeigen statt einmal; (c) Laden ablehnen, wenn die geladenen Patienten verschiedene Pipeline-Versionen haben. Empfehlung: (a) mit Pipeline- und Tool-Version je Patient in der Antwort, damit Abweichungen erklärbar sind; (c) wäre für Trios mit Nachanalyse zu streng.
+
+### Decided
+
+- Annotationen haben in der DB keine eigene Version; die Version eines Werts ergibt sich aus Pipeline und Tool seines Vorkommens (Fakt, Analyse der lokalen AI).
+
+### Open
+
+- Umgang mit abweichenden allgemeinen Werten zwischen Patienten (Optionen a–c, Empfehlung a).
+- Ob Pipeline- und Tool-Version beim Laden mitgelesen und je Patient geliefert werden (empfohlen: ja).

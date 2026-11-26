@@ -2,15 +2,16 @@
 
 ## State
 
-- Goal/Status: Zeilenidentität, Reihenfolge, Spaltenschlüssel, erstes Vorkommen und geteilte Analyse entschieden. Offen ist nur der Wortlaut von R-CACHE-5. (2026-11-26)
-- Next step: Vorschlag zu R-CACHE-5 (Eintrag 2026-11-26) freigeben lassen, in `docs/development/architecture.md` schreiben, dann Abschluss prüfen. (2026-11-26)
+- Goal/Status: Alle Entscheidungen getroffen, R-CACHE-5 geschrieben; wartet auf die Bestätigung des Projektinhabers. (2026-11-26)
+- Next step: Projektinhaber bestätigt den Abschluss; danach `TASK-042` (Umsetzung). (2026-11-26)
 - Open:
-  - Wortlaut von R-CACHE-5: Tabellensicht hält Varianten-Ids der aktuellen Quelle; R-CACHE-1 bleibt (2026-11-26)
+  - Keine. (2026-11-26)
 - Decided:
   - Zeile = Variante mit allgemeinen Annotationen und spezifischen je Patient; ersetzt Zeile = Vorkommen (2026-11-26)
   - Standardreihenfolge Chromosom, Position, Alt-Allel; Gleichstandsbrecher Ref-Allel, Varianten-Id (2026-11-26)
   - Spezifische Annotationen aus der Konfiguration, Rest allgemein; eigener Task `TASK-045` (2026-11-26)
   - Rohcache bleibt unverändert (2026-11-26)
+  - R-CACHE-5: Tabellensicht hält Varianten-Ids der aktuellen Quelle; R-CACHE-1 bleibt (2026-11-26)
   - Je Patient und Variante zählt das erste Vorkommen, bis `STORY-004` (2026-11-26)
   - Spaltenschlüssel = Gruppe + Patienten-UUID bei `specific` + Annotationsname aus der DB; Anzeige durch die UI (2026-11-26)
   - Ladefehler für geteilte Analysen in `TASK-046` (2026-11-26)
@@ -18,7 +19,7 @@
   - Die ungefilterte Liste kommt bei Bedarf aus der `VariantMap`, ohne weiteren Cache (2026-11-25)
 - References: STORY-009 (Notizen, Spec; Einträge „Arbeitscache schon beim Laden aufbauen“ und „Tabellenquelle nach Sitzungsstand“); MEMO-003; TASK-007 (zufällige Analyseauswahl); STORY-011; TASK-045; TASK-046; TASK-047
 
-State confirmed after entry 2026-11-26 — Erstes Vorkommen; Vorschlag für die Cache-Regeln (fdcf359311b9)
+State confirmed after entry 2026-11-26 — R-CACHE-5 freigegeben (a782d52bfa24)
 
 ## 2026-11-25 — Vorbereitung
 
@@ -170,3 +171,18 @@ State confirmed after entry 2026-11-26 — Erstes Vorkommen; Vorschlag für die 
 ### Open
 
 - Wortlaut von R-CACHE-5 (Vorschlag oben) freigeben; danach in die Architekturdatei schreiben.
+
+## 2026-11-26 — R-CACHE-5 freigegeben
+
+### Discussed
+
+- Der Projektinhaber gibt den Vorschlag zu R-CACHE-5 frei. Die Regel ist in `docs/development/architecture.md` geschrieben: Die Tabellensicht hält die geordneten Varianten-Ids der aktuellen Quelle (`loaded` oder `filtered`); gültig für Generation, Quelle, bei `filtered` das Filterergebnis, und Tabellenabfrage. R-CACHE-1 bleibt unverändert.
+- Abschlusskriterien: 1 (Zeilenidentität, Reihenfolge, Verhalten bei mehreren Patienten entschieden), 2 (R-CACHE-1/5 entschieden und geschrieben), 3 (Spec von `STORY-009` nennt das Ergebnis) sind erfüllt.
+
+### Decided
+
+- R-CACHE-5 neu gefasst, R-CACHE-1 unverändert (Projektinhaber).
+
+### Open
+
+- Keine.
