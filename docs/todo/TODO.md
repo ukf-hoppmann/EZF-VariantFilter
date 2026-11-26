@@ -615,7 +615,8 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     teils je Patient verschieden (Zygosität, Lesetiefe). Hier wird geklärt und
     abgesichert, dass beides sauber getrennt bleibt.
 
-- `NEW-specific-annotations` **Beim Laden festlegen, welche Annotationen patientenspezifisch sind**
+- `TASK-045` **Beim Laden festlegen, welche Annotationen patientenspezifisch sind**
+  - Uid: cac48be9-48dc-4a19-9e2c-7926f4932247.
   - Type: Task.
   - Parent: `STORY-011`.
   - Required for parent: Yes.
@@ -643,7 +644,8 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     verschieden sind; der Rest gilt als allgemein und steht je Variante nur
     einmal.
 
-- `NEW-shared-analysis-error` **Ladefehler, wenn eine Analyse mehreren Patienten gehört**
+- `TASK-046` **Ladefehler, wenn eine Analyse mehreren Patienten gehört**
+  - Uid: 3cf7d928-482c-4178-a702-d30e9c4db4b6.
   - Type: Task.
   - Parent: `STORY-011`.
   - Required for parent: Yes.
@@ -664,7 +666,8 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Summary: Die Annahme „eine Analyse, ein Patient“ wird beim Laden geprüft;
     ein Verstoß ist ein Fehler statt einer stillen Vermischung.
 
-- `NEW-newest-analysis` **Automatische Analyseauswahl: die neueste nach `created_at`**
+- `TASK-047` **Automatische Analyseauswahl: die neueste nach `created_at`**
+  - Uid: 93af0004-1102-4187-aa99-b79aa5af4e6b.
   - Type: Task.
   - Parent: `EPIC-001`.
   - Required for parent: No.

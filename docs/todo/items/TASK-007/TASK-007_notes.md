@@ -11,10 +11,10 @@
   - Umfang: UI-Teile in diesem Task oder in einem eigenen? (2026-11-18)
 - Decided:
   - Task erst mit der UI angehen (2026-11-18)
-  - Bis zur expliziten Auswahl bleibt die automatische, nimmt die neueste nach `created_at` (`NEW-newest-analysis`); der Warnungstext bleibt als Erinnerung (2026-11-26)
+  - Bis zur expliziten Auswahl bleibt die automatische, nimmt die neueste nach `created_at` (`TASK-047`); der Warnungstext bleibt als Erinnerung (2026-11-26)
   - Die explizite Auswahl wird vor dem Livegang gebaut (2026-11-26)
   - Parent ist das Epic `EPIC-004` für Arbeiten nach dem Bau der UI; vorher `EPIC-001`, davor `STORY-001` (2026-11-18)
-- References: `EPIC-004`, `TASK-005`, `TASK-041`, `NEW-newest-analysis`
+- References: `EPIC-004`, `TASK-005`, `TASK-041`, `TASK-047`
 
 State confirmed after entry 2026-11-26 — Neueste Analyse, eigener Task (1b3b65514cca)
 
@@ -116,11 +116,11 @@ Die vier Fragen im State-Kopf.
 
 ### Discussed
 
-- Projektinhaber: die neueste Analyse nach `created_at` nehmen. Die Umstellung kommt in einen eigenen kleinen Task (`NEW-newest-analysis`), weil dieser Task auf die UI wartet.
+- Projektinhaber: die neueste Analyse nach `created_at` nehmen. Die Umstellung kommt in einen eigenen kleinen Task (`TASK-047`), weil dieser Task auf die UI wartet.
 
 ### Decided
 
-- Automatische Auswahl = neueste nach `created_at`, Gleichstand nach `id`; umgesetzt in `NEW-newest-analysis` (Projektinhaber).
+- Automatische Auswahl = neueste nach `created_at`, Gleichstand nach `id`; umgesetzt in `TASK-047` (Projektinhaber).
 
 ### Open
 

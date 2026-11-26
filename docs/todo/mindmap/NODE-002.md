@@ -10,9 +10,6 @@ Items:
 - VariantFilter:STORY-009
 - VariantFilter:STORY-010
 - VariantFilter:STORY-011
-- VariantFilter:NEW-specific-annotations
-- VariantFilter:NEW-shared-analysis-error
-- VariantFilter:NEW-newest-analysis
 - VariantFilter:TASK-038
 - VariantFilter:TASK-039
 - VariantFilter:TASK-040
@@ -20,3 +17,6 @@ Items:
 - VariantFilter:TASK-042
 - VariantFilter:TASK-043
 - VariantFilter:TASK-044
+- VariantFilter:TASK-045
+- VariantFilter:TASK-046
+- VariantFilter:TASK-047

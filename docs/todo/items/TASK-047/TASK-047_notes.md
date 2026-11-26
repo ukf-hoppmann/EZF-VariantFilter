@@ -1,4 +1,4 @@
-# NEW-newest-analysis — Automatische Analyseauswahl: die neueste nach `created_at`
+# TASK-047 — Automatische Analyseauswahl: die neueste nach `created_at`
 
 ## State
 
