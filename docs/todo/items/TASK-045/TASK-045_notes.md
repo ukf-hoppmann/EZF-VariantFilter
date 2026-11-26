@@ -3,11 +3,9 @@
 ## State
 
 - Goal/Status: Angelegt aus der Besprechung zu `STORY-009`/`TASK-041`; Grundsätze entschieden (Konfigurationsliste für spezifische Annotationen, Rest allgemein, Rohcache bleibt, allgemeine Annotationen über eine eigene Lookup-Map; zwei Werte gleichen Namens an einem Vorkommen = Datenfehler). (2026-11-26)
-- Next step: Meldung des Datenfehlers „zwei Werte gleichen Namens an einem Vorkommen“ und leeren Konfigurationseintrag entscheiden; dann Spec schreiben. (2026-11-26)
+- Next step: Leeren oder fehlenden Konfigurationseintrag entscheiden, dann die Spec schreiben. (2026-11-26)
 - Open:
-  - Meldung des Datenfehlers „zwei Werte gleichen Namens an einem Vorkommen“; Vorschlag: Ladefehler ohne Daten wie bei der geteilten Analyse (2026-11-26)
-  - Verhalten bei fehlendem oder leerem Konfigurationseintrag (2026-11-26)
-  - Pipeline- und Tool-Version beim Laden mitlesen und je Patient liefern (empfohlen, damit Warnungen erklärbar sind) (2026-11-26)
+  - Leerer oder fehlender Konfigurationseintrag; Empfehlung: Pflichteintrag, sonst Konfigurationsfehler (2026-11-26)
   - Ob die Filter-Engine von `annotations_of` auf die neuen Maps umgestellt wird (Umsetzungsfrage) (2026-11-26)
 - Decided:
   - Die `VariantMap` bildet die patientenzentrierten DB-Daten variantenzentriert ab: Variante X hat Annotationen XYZ und liegt bei Patient … so vor (2026-11-26)
@@ -16,13 +14,15 @@
   - Der Rohcache (`SnvRawData`, `VariantMap`) bleibt unverändert; neu sind nur Lookup-Maps aus Ids (2026-11-26)
   - Lookups: `general_of: variant_id -> [annotation_id]` und `specific_of: (patient_id, variant_id) -> [annotation_id]`, beim Laden gebaut; Datensätze aus `annotations` (2026-11-26)
   - Bei abweichenden allgemeinen Werten zeigt die Zeile alle Werte, plus Warnung an die UI (2026-11-26)
+  - Zwei Werte gleichen Namens an einem Vorkommen = Ladefehler an die UI, keine Daten (2026-11-26)
+  - Pipeline- und Tool-Version werden nicht mitgelesen (2026-11-26)
   - Allgemeine Annotationen kommen über eine eigene Lookup-Map `general_of: variant_id -> [annotation_id]` (Vereinigung über alle geladenen Patienten), nicht vom Index; Abweichungen zwischen Patienten = Warnung an die UI, kein Ladefehler (2026-11-26)
   - Zwei verschiedene Werte gleichen Namens und gleicher Version an einem Vorkommen sind ein Datenfehler, allgemein wie spezifisch (2026-11-26)
   - Verschiedene Stände einer Annotation werden über ihre Version unterschieden; die Version ergibt sich aus Pipeline und Tool des Vorkommens, Annotationen selbst haben keine (2026-11-26)
   - Der Upload verlinkt gemeinsame Werte (`annotations` eindeutig über Name und Wert), kopiert nicht (2026-11-26)
-- References: STORY-004 (mehrere Caller); TASK-047; STORY-011 (Notizen, Spec); STORY-009 (Notizen, Spec); TASK-041 (Einträge 2026-11-26); TASK-033
+- References: EPIC-002 (CNV-Hinweis); STORY-004 (mehrere Caller); TASK-047; STORY-011 (Notizen, Spec); STORY-009 (Notizen, Spec); TASK-041 (Einträge 2026-11-26); TASK-033
 
-State confirmed after entry 2026-11-26 — Lookup für spezifische Annotationen je (Patient, Variante); Anzeige bei Abweichung (ec8545afae67)
+State confirmed after entry 2026-11-26 — Datenfehler als Ladefehler; keine Pipeline- und Tool-Version (9dae1715dae6)
 
 ## 2026-11-26 — Übernahme aus der Besprechung zu STORY-009
 
@@ -180,3 +180,21 @@ HAVING COUNT(DISTINCT ann.annotation_value) > 1;
 ### Open
 
 - Ob die Filter-Engine von `annotations_of` auf die neuen Maps umgestellt wird (Umsetzungsfrage).
+
+## 2026-11-26 — Datenfehler als Ladefehler; keine Pipeline- und Tool-Version
+
+### Discussed
+
+- Meldung des Datenfehlers „zwei Werte gleichen Namens an einem Vorkommen“: Projektinhaber nimmt den Vorschlag an, ein Ladefehler ohne Daten wie bei der geteilten Analyse (`TASK-046`).
+- Pipeline- und Tool-Version beim Laden mitlesen: Projektinhaber lehnt ab.
+- CNV: `genes` hat mehrere Werte gleichen Namens; als Info in `EPIC-002` vermerkt, damit die SNV-Regel dort nicht ungeprüft übernommen wird.
+- Leerer oder fehlender Konfigurationseintrag (Empfehlung Claude): Ein Pflichteintrag; fehlt er oder ist er leer, meldet das Plugin beim Lesen der Konfiguration einen Fehler. Grund: Ohne Liste wäre die Zygosität allgemein, und die Werte der Patienten würden vermischt (laut `STORY-011` ein gravierender fachlicher Fehler). Eine eingebaute Standardliste wäre die Alternative, widerspricht aber „ohne Codeänderung“.
+
+### Decided
+
+- Zwei Werte gleichen Namens an einem Vorkommen = Ladefehler an die UI, keine Daten (Projektinhaber).
+- Pipeline- und Tool-Version werden nicht mitgelesen (Projektinhaber).
+
+### Open
+
+- Leerer oder fehlender Konfigurationseintrag (Empfehlung: Pflichteintrag, sonst Konfigurationsfehler).
