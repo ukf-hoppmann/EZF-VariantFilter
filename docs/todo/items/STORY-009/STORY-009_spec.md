@@ -24,7 +24,7 @@ Nach dem Laden sieht man alle geladenen Varianten aller geladenen Patienten ohne
 ### Zeile
 
 - Eine Zeile ist eine Variante (chr/pos/ref/alt) mit ihren allgemeinen Annotationen (einmal je Variante) und den patientenspezifischen Annotationen je Patient, zum Beispiel `{Variante, {allgemein}, {patient1: {spezifisch}}, {patient2: {spezifisch}}}`. Das ersetzt „Zeile = Vorkommen“ vom 2026-11-25.
-- Spezifisch sind die in der Konfiguration genannten Annotationsnamen, alles andere ist allgemein. Allgemeine Annotationen kommen vom Index; Abweichungen anderer Patienten gehen als Warnung an die UI. Einordnung, Warnung und Datenfehler: `TASK-045`.
+- Spezifisch sind die in der Konfiguration genannten Annotationsnamen, alles andere ist allgemein. Allgemeine Annotationen kommen über eine eigene Lookup-Map je Variante (Vereinigung über alle geladenen Patienten, nur Ids), nicht vom Index; weichen Patienten voneinander ab, geht eine Warnung an die UI. Einordnung, Warnung und Datenfehler: `TASK-045`.
 - Je Patient und Variante zählt das erste Vorkommen, bis `STORY-004` (mehrere Caller).
 - Eine Analyse gehört genau einem Patienten (geprüft 2026-11-26: Die Upload-API kann keine geteilten Analysen anlegen, die DB erzwingt es nicht). Kommt beim Laden doch eine geteilte Analyse vor, ist das ein Fehler an die UI, und es werden keine Daten ausgeliefert (`TASK-046`).
 - Der Rohcache (`SnvRawData`, `VariantMap`, `SnvLookups`) bleibt unverändert.

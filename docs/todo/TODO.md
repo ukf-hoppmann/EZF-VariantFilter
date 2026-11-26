@@ -493,7 +493,7 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Status: Open.
   - Created: 2026-11-25.
   - Priority: Important.
-  - Dependencies: `TASK-041`.
+  - Dependencies: `TASK-041`, `TASK-038`, `TASK-045`.
   - Goal: Die Entscheidungen aus `TASK-041` umsetzen (Spec von `STORY-009`): die
     Quelle aus dem Sitzungsstand mit dem Feld `source` in der bestehenden
     Seitenantwort, die Zeile je Variante mit allgemeinen und
@@ -639,8 +639,9 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     2. Das Laden ordnet jede Annotation danach ein; spezifische Annotationen
        bleiben je Patient getrennt, allgemeine stehen je Variante einmal.
     3. Zwei verschiedene Werte gleichen Namens an einem Vorkommen werden als
-       Datenfehler gemeldet. Allgemeine Annotationen kommen vom Index; weicht
-       ein anderer Patient ab, geht eine Warnung an die UI. Beides ist
+       Datenfehler gemeldet. Allgemeine Annotationen kommen über eine eigene
+       Lookup-Map je Variante (nur Ids, beim Laden gebaut, R-CACHE-4); weichen
+       Patienten voneinander ab, geht eine Warnung an die UI. Beides ist
        getestet.
     4. Der Rohcache bleibt unverändert; Doku und Tests decken die Einordnung
        ab.

@@ -2,10 +2,10 @@
 
 ## State
 
-- Goal/Status: Angelegt aus der Besprechung zu `STORY-009`/`TASK-041`; Grundsätze entschieden (Konfigurationsliste für spezifische Annotationen, Rest allgemein, Rohcache bleibt; zwei Werte gleichen Namens = Datenfehler). (2026-11-26)
-- Next step: Index in der Quelle `loaded` und den Fall „Index trägt die Variante nicht“ entscheiden; dann Meldung des Datenfehlers an einem Vorkommen und den leeren Konfigurationseintrag. (2026-11-26)
+- Goal/Status: Angelegt aus der Besprechung zu `STORY-009`/`TASK-041`; Grundsätze entschieden (Konfigurationsliste für spezifische Annotationen, Rest allgemein, Rohcache bleibt, allgemeine Annotationen über eine eigene Lookup-Map; zwei Werte gleichen Namens an einem Vorkommen = Datenfehler). (2026-11-26)
+- Next step: Entscheiden, was die Zeile bei abweichenden allgemeinen Werten zeigt; dann Meldung des Datenfehlers und leerer Konfigurationseintrag. (2026-11-26)
 - Open:
-  - Index in `loaded` (keine Filtersettings) und Fall „Index trägt die Variante nicht“; Vorschlag: erster Patient der Ladeanfrage, sonst nächster Träger (2026-11-26)
+  - Anzeige bei abweichenden allgemeinen Werten zwischen Patienten: (a) alle Werte plus Warnung (empfohlen), (b) erster Patient der Ladeanfrage plus Warnung (2026-11-26)
   - Pipeline- und Tool-Version beim Laden mitlesen und je Patient liefern (empfohlen, damit Warnungen erklärbar sind) (2026-11-26)
   - Meldung des Datenfehlers „zwei Werte gleichen Namens an einem Vorkommen“; Vorschlag: Ladefehler ohne Daten wie bei der geteilten Analyse (2026-11-26)
   - Verhalten bei fehlendem oder leerem Konfigurationseintrag (2026-11-26)
@@ -14,13 +14,13 @@
   - Spezifisch sind die in der Konfiguration genannten Annotationsnamen (z. B. Zygosität, Lesetiefe); alles andere ist allgemein, so ändern sich beide Teile ohne Codeänderung (2026-11-26)
   - Je Variante ein Satz allgemeiner Annotationen; spezifische Annotationen bleiben je Patient getrennt (2026-11-26)
   - Der Rohcache (`SnvRawData`, `VariantMap`, `SnvLookups`) bleibt unverändert (2026-11-26)
-  - Allgemeine Annotationen kommen vom Index; Abweichungen anderer Patienten gehen als Warnung an die UI, kein Ladefehler (2026-11-26)
+  - Allgemeine Annotationen kommen über eine eigene Lookup-Map `general_of: variant_id -> [annotation_id]` (Vereinigung über alle geladenen Patienten), nicht vom Index; Abweichungen zwischen Patienten = Warnung an die UI, kein Ladefehler (2026-11-26)
   - Zwei verschiedene Werte gleichen Namens und gleicher Version an einem Vorkommen sind ein Datenfehler, allgemein wie spezifisch (2026-11-26)
   - Verschiedene Stände einer Annotation werden über ihre Version unterschieden; die Version ergibt sich aus Pipeline und Tool des Vorkommens, Annotationen selbst haben keine (2026-11-26)
   - Der Upload verlinkt gemeinsame Werte (`annotations` eindeutig über Name und Wert), kopiert nicht (2026-11-26)
 - References: STORY-004 (mehrere Caller); TASK-047; STORY-011 (Notizen, Spec); STORY-009 (Notizen, Spec); TASK-041 (Einträge 2026-11-26); TASK-033
 
-State confirmed after entry 2026-11-26 — Allgemeine Annotationen vom Index, Warnung bei Abweichung (fff19ef77b64)
+State confirmed after entry 2026-11-26 — Allgemeine Annotationen über eine eigene Lookup-Map statt über den Index (bfe1d579705c)
 
 ## 2026-11-26 — Übernahme aus der Besprechung zu STORY-009
 
@@ -131,3 +131,27 @@ HAVING COUNT(DISTINCT ann.annotation_value) > 1;
 ### Open
 
 - Wer in der Quelle `loaded` der Index ist, und woher die allgemeinen Annotationen kommen, wenn der Index die Variante nicht trägt (Vorschlag: erster Patient der Ladeanfrage; sonst der nächste Träger).
+
+## 2026-11-26 — Allgemeine Annotationen über eine eigene Lookup-Map statt über den Index
+
+### Discussed
+
+- Projektinhaber revidiert „allgemeine Annotationen vom Index“: Den Index gibt es erst beim Filtern; geladen wird jeder ausgewählte Patient in den Rohcache.
+- Frage des Projektinhabers: Liegt eine Annotation, die bei drei Patienten vorkommt, im Rohcache nur einmal? Antwort (Claude, aus dem Code): Ja. `SnvRawData.annotations` ist `HashMap<Uuid, AnnotationRecord>`; das Lade-SQL liest `annotations` mit `DISTINCT` je Id, und die DB hält jedes Paar (Name, Wert) genau einmal (Analyse der lokalen AI). Die Patienten unterscheiden sich nur über `annotation_maps` (Vorkommen → Annotations-Id); daraus baut `SnvLookups` heute `annotations_of: occurrence_id -> [annotation_id]`.
+- Vorschlag des Projektinhabers: eine eigene Lookup-Map für die allgemeinen Annotationen, nicht über einen Patienten; etwa „Patient X: [variantIds], {variantId: Annotation}“.
+- Einschätzung (Claude): Das passt und braucht keinen Index.
+  - Der erste Teil existiert schon: `carried: patient_id -> [(variant_id, erstes Vorkommen)]`.
+  - Neu als Lookup-Daten des SNV-Eintrags (R-CACHE-4, beim Laden vor `publish` gebaut, nur Ids): `general_of: variant_id -> [annotation_id]`, die Vereinigung der allgemeinen Annotations-Ids aller ersten Vorkommen dieser Variante über alle geladenen Patienten. Weil (Name, Wert) in der DB eindeutig ist, ergibt eine Annotation, die bei drei Patienten vorkommt, genau eine Id in der Liste.
+  - Spezifische Annotationen bleiben am Vorkommen des jeweiligen Patienten (`annotations_of`, gefiltert auf die spezifischen Namen); daraus wird `{patient: {spezifisch}}`.
+  - Abweichungen erkennt die Map von selbst: Stehen in `general_of` einer Variante zwei Ids mit demselben Namen, haben Patienten verschiedene Werte (gleicher Name, anderer Wert = andere Id). Kommen beide Ids vom selben Vorkommen, ist es der Datenfehler von heute; kommen sie von verschiedenen Patienten, ist es die Warnung an die UI.
+  - Der Rohcache bleibt unverändert; es kommt nur eine Id-Map hinzu, eine Liste je Variante mit wenigen UUIDs.
+- Offen ist, was die Zeile bei einer Abweichung zwischen Patienten zeigt. Optionen: (a) alle Werte (die Zelle hat dann mehrere Werte) plus Warnung; (b) den Wert des ersten Patienten der Ladeanfrage plus Warnung. Empfehlung: (a), weil nichts still gewählt wird und die Warnung zeigt, wo nachzusehen ist.
+
+### Decided
+
+- „Allgemeine Annotationen vom Index“ ist zurückgenommen (Projektinhaber).
+- Allgemeine Annotationen kommen über eine eigene Lookup-Map je Variante (`general_of: variant_id -> [annotation_id]`), unabhängig vom Index; Abweichungen zwischen Patienten gehen weiter als Warnung an die UI (Projektinhaber, Ausgestaltung aus dem Vorschlag).
+
+### Open
+
+- Was die Zeile bei abweichenden allgemeinen Werten zeigt (Empfehlung: alle Werte plus Warnung).

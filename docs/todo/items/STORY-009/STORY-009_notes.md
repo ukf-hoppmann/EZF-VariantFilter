@@ -3,10 +3,9 @@
 ## State
 
 - Goal/Status: Alle Entscheidungen für die Tabelle stehen in der Spec; `TASK-041` wartet auf Bestätigung; Umsetzung in `TASK-042`, Vorarbeiten in `TASK-038` und `TASK-045`, Ladefehler in `TASK-046`. (2026-11-26)
-- Next step: `TASK-041` bestätigen, Abhängigkeiten von `TASK-042` freigeben, dann `TASK-038` besprechen. (2026-11-26)
+- Next step: Offene Punkte in `TASK-045` klären, dann `TASK-038` besprechen; `TASK-041` erst danach abschließen. (2026-11-26)
 - Open:
-  - Abhängigkeiten von `TASK-042` zu `TASK-038` und `TASK-045` (2026-11-26)
-  - Index in der Quelle `loaded` (siehe `TASK-045`) (2026-11-26)
+  - Anzeige bei abweichenden allgemeinen Werten (siehe `TASK-045`) (2026-11-26)
 - Decided:
   - Reihenfolge: offen, nicht Teil der UI-Story `STORY-026`; betrifft `STORY-025` und die spätere Visualisierung (2026-11-25)
   - Arbeitscache beim Laden mit leerem Filter aufbauen: verworfen; stattdessen Tabellenquelle nach Sitzungsstand (siehe Eintrag „Tabellenquelle nach Sitzungsstand“) (2026-11-25)
