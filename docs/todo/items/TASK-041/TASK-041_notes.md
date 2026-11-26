@@ -2,20 +2,24 @@
 
 ## State
 
-- Goal/Status: Zeile = Vorkommen entschieden; die Annahme „eine Analyse, ein Patient“ ist geprüft und gilt als gesichert. Reihenfolge, erstes Vorkommen, Ladeprüfung und Wortlaut offen. (2026-11-26)
-- Next step: Ladeprüfung, Reihenfolge und „erstes Vorkommen“ entscheiden, dann den Wortlaut von R-CACHE-1 und R-CACHE-5 prüfen (mit der Annahme bleibt die Sicht bei Vorkommens-Ids). (2026-11-25)
+- Goal/Status: Annahme „eine Analyse, ein Patient“ gesichert, geteilte Analyse beim Laden = Fehler. Offen ist, ob die Zeile eine Variante mit gemeinsamen und patientenindividuellen Annotationen wird (statt eines Vorkommens). (2026-11-26)
+- Next step: Zeilenstruktur entscheiden; mit der lokalen AI prüfen, ob der Upload gemeinsame Annotationen kopiert oder verlinkt. (2026-11-26)
 - Open:
-  - Ob das Laden eine geteilte Analyse erkennt; Empfehlung: Ladefehler (2026-11-26)
-  - Standardreihenfolge der Zeilen (Vorschlag: Chromosom, Startposition, Patient, Vorkommens-Id) (2026-11-25)
-  - Ob nur das erste Vorkommen je Patient und Variante gelistet wird (wie bei den Lookups) oder alle Vorkommen (2026-11-25)
-  - Änderung des Wortlauts von R-CACHE-1 und R-CACHE-5 (mit Zeile = Vorkommen wohl kleiner, bei `TASK-038` für die Filtersettings weiterhin nötig) (2026-11-25)
+  - Zeile = Variante mit `{gemeinsam}` und `{je Patient}` (Vorschlag des Projektinhabers) statt Zeile = Vorkommen (2026-11-26)
+  - Wie gemeinsame Annotationen erkannt werden; Empfehlung: Namensliste in der Konfiguration (2026-11-26)
+  - Ob der Upload gemeinsame Annotationen je Analyse kopiert oder verlinkt (entscheidet, ob der Cache spart) (2026-11-26)
+  - Standardreihenfolge, nötig wegen der Seiten (Vorschlag: Chromosom, Startposition) (2026-11-26)
+  - Ob nur das erste Vorkommen je Patient und Variante zählt (2026-11-25)
+  - Wo der Ladefehler für geteilte Analysen umgesetzt wird (eigener Task vorgeschlagen) (2026-11-26)
+  - Wortlaut von R-CACHE-1 und R-CACHE-5 (2026-11-25)
 - Decided:
-  - Zeile = Vorkommen; der Patient ergibt sich aus der Analyse des Vorkommens (2026-11-25)
-  - Annahme „eine Analyse, ein Patient“ gilt als gesichert: Die Upload-API kann keine geteilten Analysen anlegen; die DB erzwingt es nicht, Daten kommen aber nur über die API (2026-11-26)
-  - Woher die ungefilterte Liste kommt: aus der `VariantMap` bei Bedarf, ohne weiteren Cache; kein Arbeitscache beim Laden (siehe `STORY-009`, Eintrag „Tabellenquelle nach Sitzungsstand“) (2026-11-25)
+  - Zeile = Vorkommen (2026-11-25); in Frage gestellt durch den Strukturvorschlag vom 2026-11-26
+  - Annahme „eine Analyse, ein Patient“ gilt als gesichert, Daten kommen über die Upload-API (2026-11-26)
+  - Eine geteilte Analyse beim Laden ist ein Fehler an die UI; keine Daten werden ausgeliefert (2026-11-26)
+  - Die ungefilterte Liste kommt bei Bedarf aus der `VariantMap`, ohne weiteren Cache (2026-11-25)
 - References: STORY-009 (Notizen, Spec; Einträge „Arbeitscache schon beim Laden aufbauen“ und „Tabellenquelle nach Sitzungsstand“); MEMO-003; TASK-007 (zufällige Analyseauswahl); STORY-011
 
-State confirmed after entry 2026-11-26 — Annahme „eine Analyse, ein Patient“ geprüft (6f8c3a11e284)
+State confirmed after entry 2026-11-26 — Reihenfolge, Zeilenstruktur, Fehler bei geteilter Analyse (0ffd71cf9af6)
 
 ## 2026-11-25 — Vorbereitung
 
@@ -89,3 +93,27 @@ State confirmed after entry 2026-11-26 — Annahme „eine Analyse, ein Patient�
 ### Open
 
 - Ob das Laden eine geteilte Analyse erkennt (Empfehlung: Ladefehler).
+
+## 2026-11-26 — Reihenfolge, Zeilenstruktur, Fehler bei geteilter Analyse
+
+### Discussed
+
+- Reihenfolge: Der Projektinhaber fragt, ob sie relevant ist, weil die UI selbst entscheidet, wo und wie sie etwas zeigt. Antwort (Claude): Ja, solange das Backend seitenweise liefert. Die UI bekommt nur eine Seite; ohne feste Reihenfolge ist nicht bestimmt, welche Zeilen auf Seite 1 stehen, und Seite 2 könnte Zeilen doppelt liefern oder auslassen. Sortiert die UI selbst, sortiert sie nur die aktuelle Seite. Die Standardreihenfolge gilt nur, wenn die Tabellenabfrage keine Sortierung nennt; sie ist kein Anzeigethema.
+- Vorschlag des Projektinhabers: eine Struktur, die nur die relevanten Daten liefert, je Variante einmal: `{Variante (chr/pos/ref/alt), {gemeinsame Annotationen (OMIM, gnomAD, OncoKB)}, {patient1: {individuelle Annotationen (Lesetiefe, Zygosität)}}, {patient2: {…}}}`. Das spart Duplikate; die gemeinsamen Annotationen könnten vom Index kommen; das vereinfacht den Lookup und hält den Cache klein, gerade bei fünf Patienten.
+- Einschätzung (Claude):
+  - Damit wird die Zeile eine Variante statt eines Vorkommens; das ersetzt die Entscheidung „Zeile = Vorkommen“ vom 2026-11-25. Die Tabellensicht hielte Varianten-Ids und bliebe bei reinen Ids (R-CACHE-5). Ein Tabellenfilter auf den Patienten hieße „Varianten, die Patient X trägt“.
+  - Der Code weiß heute nicht, welche Annotationen gemeinsam sind. Wege: eine feste Liste von Namen in der Konfiguration, oder aus den Daten ableiten (dieselbe Annotations-Id hängt an Vorkommen mehrerer Patienten). Das Ableiten versagt bei einem einzelnen Patienten; eine Liste ist robuster.
+  - „Vom Index“ reicht nicht: Ungefiltert gibt es nicht immer einen Index, und eine Variante kann nur beim Vater vorkommen. Die gemeinsamen Annotationen kämen vom ersten Patienten, der die Variante trägt.
+  - Cache: Die Rohdaten halten jede Annotation schon nur einmal (das Lade-SQL liest `annotations` mit `DISTINCT` je Id). Legt die DB für OMIM und Co. einen Datensatz an und verlinkt ihn (so die Beschreibung in `STORY-011`), spart die Struktur nur in der Antwort, nicht im Cache. Legt der Upload je Analyse Kopien an, spart sie auch im Cache. Das ist mit der lokalen AI im Upload-Repo zu prüfen.
+  - Die Struktur betrifft `STORY-011` (Datenhaltung) und `TASK-033` (Felder der Filterantwort) und wäre die gemeinsame Form beider Quellen.
+- Geteilte Analyse beim Laden: Projektinhaber entscheidet Option (c).
+
+### Decided
+
+- Kommt beim Laden eine Analyse mit mehreren Patienten vor, ist das ein Fehler, der an die UI geht; es werden keine Daten ausgeliefert, nichts wird still hingenommen (Projektinhaber).
+
+### Open
+
+- Ob die Zeile eine Variante mit gemeinsamen und patientenindividuellen Annotationen ist (Vorschlag des Projektinhabers); wie gemeinsame Annotationen erkannt werden (Empfehlung: Namensliste in der Konfiguration).
+- Ob der Upload gemeinsame Annotationen je Analyse kopiert oder verlinkt (Prüfung mit der lokalen AI).
+- Wo der Ladefehler für geteilte Analysen umgesetzt wird (eigener Task vorgeschlagen).

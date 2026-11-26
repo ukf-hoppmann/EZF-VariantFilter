@@ -441,24 +441,25 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     bei `GET /getSnvTable`. Angefordert von der Oberfläche für ihre Story
     `STORY-025` und die spätere Visualisierung; die Lösung legt das Backend
     fest.
-  - Completion criteria: 1. `GET /getSnvTable` hat einen Parameter, der die Quelle wählt: `loaded`
-       (alle Vorkommen aller geladenen Patienten, ohne Filter) oder
-       `filtered` (Standard, heutiges Verhalten, für bestehende Aufrufer
-       unverändert).
+  - Completion criteria: 1. `GET /getSnvTable` bestimmt die Quelle aus dem Sitzungsstand und nennt
+       sie in der Antwort (`source`): `loaded`, wenn die Filtersettings der
+       Sitzung null sind (alle geladenen Varianten aller geladenen
+       Patienten, ohne Filter), sonst `filtered`. Es gibt keinen
+       Request-Parameter für die Quelle.
     2. Beide Quellen nehmen dieselbe Tabellenabfrage (`filter=<base64>`) und
        antworten in derselben Seitenform; jede Zeile nennt ihren Patienten,
        und `patient_id` ist eine eingebaute Spalte für Tabellenfilter und
        Sortierung.
-    3. `source=loaded` funktioniert direkt nach dem Laden ohne Filterlauf und
+    3. `loaded` funktioniert direkt nach dem Laden ohne Filterlauf und
        folgt den Regeln für Eigentümer und Generation (R-SEC-3, R-CACHE-3).
-    4. Ein unbekannter `source`-Wert wird als fehlerhafte Anfrage abgelehnt,
-       ohne neuen Fehlereintrag, außer eine andere Meldung ist begründet
-       (R-ERR-4).
+    4. Filtersettings = null sind der Rückfall, wenn keine Settings
+       mitgeliefert werden, und setzen die Sitzung auf `loaded` zurück.
     5. Die Cache-Regeln (R-CACHE-1, R-CACHE-5) und die Schnittstellen-Doku
        passen zur Lösung; Tests decken beide Quellen ab.
   - Summary: Die Oberfläche kann den ganzen geladenen Datenbestand aller Patienten vor
-    dem Filtern zeigen. Offen ist, wie eine Zeile ihren Patienten nennt, weil
-    eine Analyse mehreren Patienten gehören kann.
+    dem Filtern zeigen; gefiltert und ungefiltert kommen in derselben Form
+    in dieselbe Tabelle. Offen ist, ob eine Zeile eine Variante mit den
+    Annotationen je Patient ist.
 
 - `TASK-041` **Entscheiden, wie eine Zeile der ungefilterten Tabelle ihrem Patienten zugeordnet wird**
   - Uid: 39482151-80cd-4501-8cda-370e820c1538.

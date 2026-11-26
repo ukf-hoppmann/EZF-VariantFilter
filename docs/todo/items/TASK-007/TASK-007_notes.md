@@ -9,14 +9,15 @@
   - Form des Load-Requests (`selections` statt `patient_ids`)? (2026-11-18)
   - Fehler statt Fallback `analyses[0]`, wenn keine Analyse gewählt ist? (2026-11-18)
   - Umfang: UI-Teile in diesem Task oder in einem eigenen? (2026-11-18)
-  - Warnungstext jetzt schon anpassen oder erst mit diesem Task; Auswahl bis dahin nach `created_at`/`start_of_analysis` statt nach GUID? (2026-11-26)
+  - Richtung der Sortierung nach `created_at`: neueste oder älteste Analyse (2026-11-26)
 - Decided:
   - Task erst mit der UI angehen (2026-11-18)
-  - Bis zur expliziten Auswahl bleibt die automatische; die Warnung muss sagen, dass eine zufällige Analyse gewählt wurde (die kleinste GUID ist faktisch zufällig) (2026-11-26)
+  - Bis zur expliziten Auswahl bleibt die automatische, sortiert nach `created_at` statt nach GUID; der Warnungstext bleibt als Erinnerung (2026-11-26)
+  - Die explizite Auswahl wird vor dem Livegang gebaut (2026-11-26)
   - Parent ist das Epic `EPIC-004` für Arbeiten nach dem Bau der UI; vorher `EPIC-001`, davor `STORY-001` (2026-11-18)
 - References: `EPIC-004`, `TASK-005`, `TASK-041`
 
-State confirmed after entry 2026-11-26 — Die automatische Auswahl ist faktisch zufällig (9b3ea0867cbe)
+State confirmed after entry 2026-11-26 — Auswahl nach created_at statt nach GUID (63dbd7638c4e)
 
 ## 2026-07-29 — Abgrenzung
 
@@ -95,3 +96,19 @@ Die vier Fragen im State-Kopf.
 ### Open
 
 - Ob der Text der Warnung jetzt schon angepasst wird (kleine Änderung, eigener Schritt) oder erst mit diesem Task; ob die Auswahl bis dahin auf `created_at` oder `start_of_analysis` umgestellt wird, um sie wenigstens vorhersagbar zu machen.
+
+## 2026-11-26 — Auswahl nach created_at statt nach GUID
+
+### Discussed
+
+- Der Warnungstext bleibt wie er ist; er dient dem Projektinhaber als Erinnerung, die explizite Auswahl vor dem Livegang zu bauen.
+- Statt des Textes wird die automatische Auswahl vorhersagbar gemacht: Das Lade-SQL sortiert nach `analyses.created_at` statt nach `analyses.id`.
+
+### Decided
+
+- Warnungstext bleibt; die automatische Auswahl sortiert nach `created_at` (Projektinhaber).
+- Die explizite Auswahl wird vor dem Livegang gebaut (Projektinhaber).
+
+### Open
+
+- Richtung: neueste oder älteste Analyse; Gleichstand bei gleichem `created_at` über `id` auflösen.
