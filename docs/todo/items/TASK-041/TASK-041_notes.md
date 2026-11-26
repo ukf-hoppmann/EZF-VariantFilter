@@ -2,23 +2,24 @@
 
 ## State
 
-- Goal/Status: Zeile = Variante mit allgemeinen Annotationen und spezifischen je Patient; Reihenfolge Chromosom, Position, Alt; geteilte Analyse = Ladefehler. Offen: Spaltenschlüssel, erstes Vorkommen, Wortlaut der Cache-Regeln. (2026-11-26)
-- Next step: Spaltenschlüssel entscheiden (Vorschlag: Gruppe + Patient + Name), dann erstes Vorkommen und Wortlaut R-CACHE-1/5. (2026-11-26)
+- Goal/Status: Zeile = Variante mit allgemeinen Annotationen und spezifischen je Patient; Reihenfolge Chromosom, Position, Alt; geteilte Analyse = Ladefehler. Spaltenschlüssel entschieden. Offen: erstes Vorkommen, mehrere Werte gleichen Namens, Wortlaut der Cache-Regeln. (2026-11-26)
+- Next step: Erstes Vorkommen entscheiden, dann Wortlaut R-CACHE-1/5. (2026-11-26)
 - Open:
-  - Spaltenschlüssel: Gruppe (`variant`/`general`/`specific`) + Patienten-UUID bei `specific` + Name, statt reinem Namen (2026-11-26)
+  - Mehrere Werte gleichen Namens an einem Vorkommen (siehe `NEW-specific-annotations`) (2026-11-26)
   - Ob nur das erste Vorkommen je Patient und Variante zählt (2026-11-25)
-  - Wo der Ladefehler für geteilte Analysen umgesetzt wird (eigener Task vorgeschlagen) (2026-11-26)
   - Wortlaut von R-CACHE-1 und R-CACHE-5 (die Sicht hielte Varianten-Ids) (2026-11-26)
 - Decided:
   - Zeile = Variante mit allgemeinen Annotationen und spezifischen je Patient; ersetzt Zeile = Vorkommen (2026-11-26)
   - Standardreihenfolge Chromosom, Position, Alt-Allel; Gleichstandsbrecher Ref-Allel, Varianten-Id (2026-11-26)
   - Spezifische Annotationen aus der Konfiguration, Rest allgemein; eigener Task `NEW-specific-annotations` (2026-11-26)
   - Rohcache bleibt unverändert (2026-11-26)
+  - Spaltenschlüssel = Gruppe + Patienten-UUID bei `specific` + Annotationsname aus der DB; Anzeige durch die UI (2026-11-26)
+  - Ladefehler für geteilte Analysen in `NEW-shared-analysis-error` (2026-11-26)
   - Annahme „eine Analyse, ein Patient“ gesichert; geteilte Analyse beim Laden = Fehler an die UI, keine Daten (2026-11-26)
   - Die ungefilterte Liste kommt bei Bedarf aus der `VariantMap`, ohne weiteren Cache (2026-11-25)
-- References: STORY-009 (Notizen, Spec; Einträge „Arbeitscache schon beim Laden aufbauen“ und „Tabellenquelle nach Sitzungsstand“); MEMO-003; TASK-007 (zufällige Analyseauswahl); STORY-011; NEW-specific-annotations
+- References: STORY-009 (Notizen, Spec; Einträge „Arbeitscache schon beim Laden aufbauen“ und „Tabellenquelle nach Sitzungsstand“); MEMO-003; TASK-007 (zufällige Analyseauswahl); STORY-011; NEW-specific-annotations; NEW-shared-analysis-error
 
-State confirmed after entry 2026-11-26 — Reihenfolge, variantenzentrierte Zeile, Spaltenschlüssel (285953e71239)
+State confirmed after entry 2026-11-26 — Spaltenschlüssel und mehrere Werte gleichen Namens (3a99c3b858e5)
 
 ## 2026-11-25 — Vorbereitung
 
@@ -138,3 +139,20 @@ State confirmed after entry 2026-11-26 — Reihenfolge, variantenzentrierte Zeil
 ### Open
 
 - Spaltenschlüssel: Gruppe + Patient + Name (Vorschlag) statt reinem Namen; eigene Spalten-UUIDs nicht empfohlen.
+
+## 2026-11-26 — Spaltenschlüssel und mehrere Werte gleichen Namens
+
+### Discussed
+
+- Projektinhaber: Der Patient im Schlüssel passt; über seine UUID lassen sich Zygosität von Index, Mutter und Vater unterscheiden.
+- Korrektur: Der Name im Schlüssel ist der Annotationsname aus der DB; die UI legt nur fest, was angezeigt wird.
+- Frage des Projektinhabers: Was passiert bei zwei Annotationen „OMIM“, und arbeitet die DB nicht mit UUIDs? Antwort: Jede Annotation ist ein eigener Datensatz mit eigener UUID; zwei OMIM-Werte an einem Vorkommen sind sicher unterscheidbar, gehören aber zur selben Spalte. Heute gewinnt still der erste nach UUID. Weiter besprochen in `NEW-specific-annotations`.
+
+### Decided
+
+- Spaltenschlüssel = Gruppe (`variant`/`general`/`specific`) + Patienten-UUID bei `specific` + Annotationsname aus der DB; Anzeige durch die UI (Projektinhaber, Teil Patient; Rest aus dem Vorschlag, nicht widersprochen).
+- Ladefehler für geteilte Analysen: eigener Task `NEW-shared-analysis-error` unter `STORY-011` (Projektinhaber).
+
+### Open
+
+- Mehrere Werte gleichen Namens: siehe `NEW-specific-annotations`.

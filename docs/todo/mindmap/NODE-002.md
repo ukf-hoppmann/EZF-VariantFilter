@@ -11,6 +11,8 @@ Items:
 - VariantFilter:STORY-010
 - VariantFilter:STORY-011
 - VariantFilter:NEW-specific-annotations
+- VariantFilter:NEW-shared-analysis-error
+- VariantFilter:NEW-newest-analysis
 - VariantFilter:TASK-038
 - VariantFilter:TASK-039
 - VariantFilter:TASK-040

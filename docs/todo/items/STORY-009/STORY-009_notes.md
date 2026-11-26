@@ -2,10 +2,10 @@
 
 ## State
 
-- Goal/Status: Quelle aus dem Sitzungsstand als Feld der bestehenden Antwort; Reset über Filtersettings = null; Zeile = Variante mit Annotationen je Patient. Spaltenschlüssel offen. (2026-11-26)
-- Next step: Spaltenschlüssel in `TASK-041` entscheiden, dann `TASK-038` (Filtersettings im Cache) besprechen. (2026-11-26)
+- Goal/Status: Quelle aus dem Sitzungsstand als Feld der bestehenden Antwort; Reset über Filtersettings = null; Zeile = Variante mit Annotationen je Patient. Spaltenschlüssel = Gruppe + Patient + Name. (2026-11-26)
+- Next step: Erstes Vorkommen in `TASK-041` entscheiden, dann `TASK-038` (Filtersettings im Cache) besprechen. (2026-11-26)
 - Open:
-  - Spaltenschlüssel und erstes Vorkommen (siehe `TASK-041`) (2026-11-26)
+  - Erstes Vorkommen und mehrere Werte gleichen Namens (siehe `TASK-041`, `NEW-specific-annotations`) (2026-11-26)
 - Decided:
   - Reihenfolge: offen, nicht Teil der UI-Story `STORY-026`; betrifft `STORY-025` und die spätere Visualisierung (2026-11-25)
   - Arbeitscache beim Laden mit leerem Filter aufbauen: verworfen; stattdessen Tabellenquelle nach Sitzungsstand (siehe Eintrag „Tabellenquelle nach Sitzungsstand“) (2026-11-25)
