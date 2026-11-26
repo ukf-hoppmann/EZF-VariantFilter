@@ -2,18 +2,21 @@
 
 ## State
 
-- Goal/Status: Vorbereitet, noch nicht besprochen. (2026-11-25)
-- Next step: Entscheiden, wo die angewendeten Einstellungen liegen, und die Änderung des Wortlauts von R-CACHE-1 freigeben. (2026-11-25)
+- Goal/Status: Besprechung läuft; Ablageort entschieden (eigener dritter Cache), Wortlaut der Architekturregel und Form der Fakten noch offen. (2026-11-26)
+- Next step: Form der Lade-Fakten und Reihenfolge beim Veröffentlichen klären, Wortlaut der neuen Regel zur Freigabe vorlegen. (2026-11-26)
 - Open:
-  - Einstellungen im Filterergebnis-Eintrag (empfohlen) und Wortlaut von R-CACHE-1 (2026-11-25)
-  - Ob der SNV-Eintrag die Fakten der Ladeantwort als ein typisierter Block oder als einzelne Felder speichert (2026-11-25)
-  - Ob ein Fehler nach der Veröffentlichung des Filterergebnisses, aber vor dem Bau der Antwort den angewendeten Filter unverändert lassen soll (2026-11-25)
+  - Wortlaut der Architekturregel für den neuen Cache (R-CACHE-1 und R-CACHE-4 bleiben dann unverändert) (2026-11-26)
+  - Ob der SNV-Eintrag die Fakten der Ladeantwort als ein typisierter Block oder als einzelne Felder speichert; jetzt: Form im neuen Cache (2026-11-26)
+  - Ob ein Fehler nach der Veröffentlichung des Filterergebnisses, aber vor dem Bau der Antwort den angewendeten Filter unverändert lassen soll (2026-11-26)
+  - Lebensdauer des neuen Caches: eigener Wert, Vorschlag 30 Minuten wie der SNV-Cache (2026-11-26)
 - Decided:
-  - Filtersettings werden Teil des Caches; Voraussetzung für die Tabellenquelle nach Sitzungsstand (`STORY-009`); wo genau (Empfehlung: Filterergebnis-Eintrag) ist noch offen (2026-11-25)
-  - Ein Weg zurück auf ungefiltert wird mitgeplant: aktiver Reset = Filtersettings = none, danach ist die Quelle `loaded` (die UI schickt in der Praxis wohl immer Filter, none ist trotzdem eingeplant); ein leerer `FilterSettings` wird nicht als Reset behandelt (2026-11-25)
+  - Filtersettings werden Teil des Caches; Voraussetzung für die Tabellenquelle nach Sitzungsstand (`STORY-009`) (2026-11-25)
+  - Ein Weg zurück auf ungefiltert wird mitgeplant: aktiver Reset = Filtersettings = none, danach ist die Quelle `loaded`; ein leerer `FilterSettings` wird nicht als Reset behandelt (2026-11-25)
+  - Die angewendeten Einstellungen (und weitere Fakten des Stands) liegen in einem eigenen dritten Cache neben SNV- und Filterergebnis-Cache, mit Zeitstempel und Leerlauf-Lebensdauer wie der SNV-Cache; nicht im Filterergebnis-Eintrag, weil dessen kürzere Lebensdauer (10 Minuten) nicht zu Einstellungen passt (2026-11-26)
+  - Die Lebensdauern der Caches sind in der Plugin-Konfiguration einstellbar; der neue Cache bekommt einen eigenen Schlüssel (2026-11-26)
 - References: STORY-007 (Notizen, Spec); STORY-009 (Eintrag „Tabellenquelle nach Sitzungsstand“)
 
-State confirmed after entry 2026-11-25 — Reset präzisiert (ac8a747153fe)
+State confirmed after entry 2026-11-26 — Ablageort: eigener Cache (020699393e64)
 
 ## 2026-11-25 — Vorbereitung
 
@@ -56,6 +59,22 @@ State confirmed after entry 2026-11-25 — Reset präzisiert (ac8a747153fe)
 ### Decided
 
 - Siehe Kopf.
+
+### Open
+
+- Siehe Kopf.
+
+## 2026-11-26 — Ablageort: eigener Cache
+
+### Discussed
+
+- Der Projektinhaber lehnt Option (a) (Einstellungen im Filterergebnis-Eintrag) ab: Die kürzere Lebensdauer (10 Minuten) passt nicht zu Einstellungen; der Filter würde nach Leerlauf aus dem Stand verschwinden, obwohl die Daten noch geladen sind. Stattdessen ein weiterer Cache neben den Datencaches, der auch weitere Fakten des Stands aufnehmen kann (Patienten, Analyse-IDs, Warnungen) und einen Zeitstempel wie der SNV-Cache hat.
+- Folge: R-CACHE-1 (Filterergebnis hält nur die Identität) und R-CACHE-4 (SNV-Eintrag unveränderlich) bleiben unberührt; nötig ist eine neue Regel für den dritten Cache.
+- Die TTLs beider Datencaches sind bereits in der Plugin-Konfiguration (`snv_cache.ttl_secs`, `filtered_cache.ttl_secs`, Datei und Umgebungsvariable, `TASK-026`); neu ist nur der Schlüssel für den neuen Cache.
+
+### Decided
+
+- Eigener dritter Cache für den Sitzungsstand; Lebensdauer in der Konfiguration.
 
 ### Open
 
