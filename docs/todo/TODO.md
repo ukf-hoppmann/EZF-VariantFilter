@@ -320,7 +320,7 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Status: Open.
   - Created: 2026-11-25.
   - Priority: Urgent.
-  - Dependencies: None.
+  - Dependencies: `NEW-session-cache`.
   - Goal: Der SNV-Cache-Eintrag behält die Patienten mit ihren Analyse-IDs und die
     Warnungen des Ladevorgangs, der ihn erzeugt hat; der Filterergebnis-Eintrag
     behält die `FilterSettings` des Filterlaufs, der ihn erzeugt hat. Beides
@@ -669,3 +669,46 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
        nennt die Regel.
   - Summary: Die vorübergehende Analyseauswahl nimmt die neueste statt einer
     zufälligen Analyse.
+
+- `NEW-session-cache` **Ein Cache je Sitzung mit Teilcaches und gemeinsamem Timer**
+  - Type: Task.
+  - Parent: `STORY-007`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Created: 2026-11-26.
+  - Priority: Urgent.
+  - Dependencies: None.
+  - Goal: Die drei getrennten Caches (SNV-, Filterergebnis- und Tabellenansicht-Cache)
+    werden zu einem Sitzungs-Cache: eine Map von Sitzungs-ID auf einen Eintrag
+    mit den Teilcaches `raw`, `filtered` und `table_view`, offen für weitere
+    Teilcaches (`TASK-038` ergänzt `state`). Ein gemeinsamer Leerlauf-Timer
+    (Standard 30 Minuten) gilt für die Sitzung; läuft er ab, verschwindet der
+    ganze Eintrag. Die abgeleiteten Teilcaches haben eigene, kürzere Timer
+    (Standard 10 Minuten) und werden bei Ablauf einzeln gelöscht. Alle
+    Lebensdauern sind in der Plugin-Konfiguration einstellbar.
+  - Completion criteria: 1. Der Sitzungs-Cache hält je Sitzungs-ID genau einen Eintrag mit `raw`,
+       `filtered` und `table_view`; Sitzung und Eigentümer werden an einer
+       Stelle geprüft (R-SEC-3).
+    2. Jedes Lesen und erfolgreiche Schreiben in einen Teilcache erneuert den
+       Sitzungs-Timer; bei Ablauf wird der ganze Eintrag gelöscht. Eine
+       Sitzung mit laufendem Ladevorgang läuft nicht ab.
+    3. `filtered` und `table_view` haben je einen eigenen kürzeren
+       Leerlauf-Timer; bei Ablauf wird nur dieser Teilcache gelöscht, `raw`
+       bleibt.
+    4. Ein neues Laden ersetzt `raw` und löscht die abhängigen Teilcaches in
+       einem Schritt; ein Ergebnis einer anderen Ladegeneration gilt weiter
+       als nicht gefunden (R-CACHE-3).
+    5. Der Datensatz wird weiter per `Arc` herausgegeben, es kommen keine
+       Kopien von Datensätzen hinzu, und die Sperre wird nur zum Klonen der
+       Referenz gehalten (R-CACHE-1, R-CACHE-2, R-CONC-1).
+    6. Die Lebensdauern (Sitzung, `filtered`, `table_view`) und die
+       Grenzen sind in der Plugin-Konfiguration einstellbar; der Umgang mit
+       den bisherigen Schlüsseln ist entschieden und dokumentiert.
+    7. Der Projektinhaber hat den Wortlaut der betroffenen Architekturregeln
+       (R-CACHE-1 bis R-CACHE-5, R-SEC-3) freigegeben, die Architekturdatei
+       und die technische Doku sind angepasst, und die Tests der bisherigen
+       drei Caches laufen gegen den Sitzungs-Cache.
+  - Summary: Baut die Caches zu einem Cache je Sitzung um, mit gemeinsamem Timer und
+    kürzeren Timern für abgeleitete Teile. Voraussetzung, damit der Sitzungsstand
+    sauber an der Sitzung hängt (`TASK-038`). Berührt mehrere verbindliche
+    Architekturregeln; der Wortlaut braucht die Freigabe des Projektinhabers.

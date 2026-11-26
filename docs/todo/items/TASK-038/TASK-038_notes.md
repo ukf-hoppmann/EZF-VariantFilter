@@ -2,12 +2,10 @@
 
 ## State
 
-- Goal/Status: Besprechung läuft; Richtung geändert: statt eines dritten Einzelcaches ein gemeinsamer Sitzungs-Cache mit Teilcaches. Umfang und Aufteilung offen. (2026-11-26)
-- Next step: Entscheiden, ob der Sitzungs-Cache zuerst als eigener Task gebaut wird; danach Wortlaut der Architekturregeln zur Freigabe. (2026-11-26)
+- Goal/Status: Wartet auf `NEW-session-cache` (Sitzungs-Cache mit Teilcaches); danach kommt der Teilcache `state` dazu. (2026-11-26)
+- Next step: `NEW-session-cache` besprechen und umsetzen; dann `state` mit Patienten, Analyse-IDs, Warnungen und angewendetem Filter ergänzen. (2026-11-26)
 - Open:
-  - Umfang: Sitzungs-Cache zuerst als eigener Task (Empfehlung) oder `TASK-038` mit dem dritten Einzelcache und Umbau später (2026-11-26)
-  - Name des dritten Teilcaches (statt „additional“), und ob der Tabellenansicht-Cache ein vierter Teilcache wird (2026-11-26)
-  - Wortlaut der Architekturregeln (R-CACHE-1 bis -5, R-SEC-3 betroffen) (2026-11-26)
+  - Wortlaut der Architekturregeln für den Sitzungs-Cache und den Teilcache `state`; die Regeln R-CACHE-1 bis -5 und R-SEC-3 ändert `NEW-session-cache` (2026-11-26)
 - Decided:
   - Filtersettings werden Teil des Caches; Voraussetzung für die Tabellenquelle nach Sitzungsstand (`STORY-009`) (2026-11-25)
   - Ein Weg zurück auf ungefiltert wird mitgeplant: aktiver Reset = Filtersettings = none, danach ist die Quelle `loaded`; ein leerer `FilterSettings` wird nicht als Reset behandelt (2026-11-25)
@@ -17,9 +15,12 @@
   - Lade-Fakten (Patienten, Analyse-IDs, Warnungen) als ein typisierter Block mit denselben Typen wie die Ladeantwort (2026-11-26)
   - Ein Filterlauf baut zuerst die Antwort und veröffentlicht erst am Ende; ein fehlgeschlagener Lauf ändert nichts (2026-11-26)
   - Das Lesen des Stands erneuert die Lebensdauer; die Oberfläche fragt nur ab, solange der Datentab aktiv ist (2026-11-26)
-- References: STORY-007 (Notizen, Spec); STORY-009 (Eintrag „Tabellenquelle nach Sitzungsstand“)
+  - Der Sitzungs-Cache wird zuerst als eigener Task `NEW-session-cache` gebaut; `TASK-038` hängt von ihm ab und ergänzt den Teilcache `state` (2026-11-26)
+  - Teilcaches: `raw`, `filtered`, `table_view`, `state`; `raw` hängt nur am Sitzungs-Timer, `filtered` und `table_view` haben kürzere eigene Timer; eine Sitzung mit laufendem Ladevorgang läuft nicht ab, ein nie geschlossenes Ticket bekommt eine Startzeit (2026-11-26)
+- References: STORY-007 (Notizen, Spec); STORY-009 (Eintrag „Tabellenquelle nach Sitzungsstand“); NEW-session-cache
 
-State confirmed after entry 2026-11-26 — Sitzungs-Cache, Entscheidungen zu Form, Reihenfolge und Lebensdauer (8b340dfd5439)
+State confirmed after entry 2026-11-26 — Umfang entschieden (4dd1054268fb)
+
 
 
 ## 2026-11-25 — Vorbereitung
@@ -96,6 +97,20 @@ State confirmed after entry 2026-11-26 — Sitzungs-Cache, Entscheidungen zu For
 ### Decided
 
 - Siehe Kopf.
+
+### Open
+
+- Siehe Kopf.
+
+## 2026-11-26 — Umfang entschieden
+
+### Discussed
+
+- Fünf Punkte zum Sitzungs-Cache vorgelegt: Reihenfolge, Tabellenansicht-Cache als vierter Teilcache, Rohdaten ohne eigenen Timer, Name `state`, laufendes Laden.
+
+### Decided
+
+- Alle fünf Punkte wie empfohlen angenommen; der Umbau läuft als eigener Task `NEW-session-cache` unter `STORY-007`, `TASK-038` hängt davon ab.
 
 ### Open
 
