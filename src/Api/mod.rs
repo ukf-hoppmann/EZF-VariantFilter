@@ -50,7 +50,7 @@ use crate::{
         table_view_cache::{ TableViewCacheStore, TableViewEntry },
     },
     Domain::{
-        SnvFilter::FilterSettings,
+        SnvFilter::{ AppliedFilter, FilterSettings },
         SnvLoad::LoadSnvDataRequest,
         VariantFilterError,
     },
@@ -315,26 +315,42 @@ fn filter_snv_data(
 
     let result = run_filter_with(&cache_entry.dataset, &cache_entry.lookups, &settings, filter_tuning).map_err(|error| error_response(&error))?;
 
-    let fingerprint = settings_fingerprint(&settings).unwrap_or_default();
+    // The response is built first: a run that fails here changes nothing in the session. It is
+    // written straight from the cached dataset and the surviving ids (R-CACHE-1): no trimmed copy
+    // and no intermediate JSON tree.
+    let response = {
+        let view = FilterResponseView::new(
+            &cache_entry.dataset,
+            &cache_entry.lookups,
+            &result.occurrence_ids
+        ).map_err(|error| error_response(&error))?;
+        PluginEndpointResponse::json(200, &view)?
+    };
+
+    // Result and applied filter are published together, under one lock (R-CACHE-6).
+    let applied_at = crate::Application::filtered_cache::now();
+    let applied = AppliedFilter {
+        kept_variant_count: result.kept_variant_count,
+        applied_at,
+        settings,
+    };
+    let fingerprint = settings_fingerprint(&applied.settings).unwrap_or_default();
     filtered_result_cache
-        .publish(FilteredResultEntry {
-            session_key: request.principal.session_id.clone(),
-            user_id: request.principal.user_id.clone(),
-            raw_load_generation: cache_entry.generation,
-            settings_fingerprint: fingerprint,
-            occurrence_ids: result.occurrence_ids.clone(),
-            kept_variant_count: result.kept_variant_count,
-            created_at: crate::Application::filtered_cache::now(),
-        })
+        .publish_with_applied(
+            FilteredResultEntry {
+                session_key: request.principal.session_id.clone(),
+                user_id: request.principal.user_id.clone(),
+                raw_load_generation: cache_entry.generation,
+                settings_fingerprint: fingerprint,
+                occurrence_ids: result.occurrence_ids,
+                kept_variant_count: result.kept_variant_count,
+                created_at: applied_at,
+            },
+            applied
+        )
         .map_err(|error| error_response(&error))?;
 
-    // The response is written straight from the cached dataset and the surviving ids (R-CACHE-1):
-    // no trimmed copy and no intermediate JSON tree.
-    let response = FilterResponseView::new(&cache_entry.dataset, &cache_entry.lookups, &result.occurrence_ids).map_err(
-        |error| error_response(&error)
-    )?;
-
-    PluginEndpointResponse::json(200, &response)
+    Ok(response)
 }
 
 /// One page of the filtered result for the UI table (`TASK-010`).

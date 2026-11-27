@@ -7,7 +7,7 @@
 use super::{ Budgeted, Core, Slot };
 use crate::{
     Application::filtered_cache::{ FilteredResultCacheStore, FilteredResultEntry },
-    Domain::VariantFilterError,
+    Domain::{ SnvFilter::AppliedFilter, VariantFilterError },
 };
 use std::{ sync::Arc, time::Instant };
 
@@ -51,8 +51,15 @@ fn entry_too_large() -> VariantFilterError {
 
 const OWNER_DETAIL: &str = "filtered result cache session owner does not match authenticated user";
 
-impl FilteredResultCacheStore for FilteredCache {
-    fn publish(&self, entry: FilteredResultEntry) -> Result<(), VariantFilterError> {
+impl FilteredCache {
+    /// The one write of a result, with or without the applied filter of the same filter run.
+    /// Everything that can fail is checked before the first write (R-CONC-1: short bookkeeping
+    /// only).
+    fn write(
+        &self,
+        entry: FilteredResultEntry,
+        applied: Option<AppliedFilter>
+    ) -> Result<(), VariantFilterError> {
         let bytes = entry.estimated_bytes();
         if bytes > self.core.max_bytes(Budgeted::Filtered) {
             return Err(entry_too_large());
@@ -81,10 +88,28 @@ impl FilteredResultCacheStore for FilteredCache {
         }
 
         if let Some(session) = sessions.get_mut(&entry.session_key) {
+            if let (Some(applied), Some(state)) = (applied, session.state.as_mut()) {
+                state.value.filter = Some(applied);
+                state.last_accessed = now;
+            }
             session.filtered = Some(Slot::sized(entry, bytes));
             session.touch(now);
         }
         Ok(())
+    }
+}
+
+impl FilteredResultCacheStore for FilteredCache {
+    fn publish(&self, entry: FilteredResultEntry) -> Result<(), VariantFilterError> {
+        self.write(entry, None)
+    }
+
+    fn publish_with_applied(
+        &self,
+        entry: FilteredResultEntry,
+        applied: AppliedFilter
+    ) -> Result<(), VariantFilterError> {
+        self.write(entry, Some(applied))
     }
 
     fn current(

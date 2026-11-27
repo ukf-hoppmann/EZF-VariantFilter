@@ -7,11 +7,13 @@ use VariantFilter::{
     Application::{
         cache::SnvCacheStore,
         cache_policy::{ CacheTimer, SessionCachePolicy },
-        session_cache::{ RawCache, SessionCache, StateCache },
+        filtered_cache::{ FilteredResultCacheStore, FilteredResultEntry, now },
+        session_cache::{ FilteredCache, RawCache, SessionCache, StateCache },
         state_cache::StateCacheStore,
     },
     Domain::{
         SnvDataset,
+        SnvFilter::{ AppliedFilter, FilterSettings },
         SnvLoad::{ AnalysisSelection, LoadFacts, SnvLoadWarning, SnvLoadWarningCode },
         SnvLookups,
         SnvRawData,
@@ -140,4 +142,156 @@ fn a_read_renews_the_session_timer() {
     );
     thread::sleep(Duration::from_millis(90));
     assert!(state.current("session-a", "user-a").unwrap().is_none());
+}
+
+// --- the applied filter: written together with the filtered result (R-CACHE-6) ---
+
+fn applied(kept: usize) -> AppliedFilter {
+    AppliedFilter {
+        settings: FilterSettings::default(),
+        kept_variant_count: kept,
+        applied_at: now(),
+    }
+}
+
+fn result(session: &str, user: &str, generation: u64, ids: u128) -> FilteredResultEntry {
+    FilteredResultEntry {
+        session_key: session.to_owned(),
+        user_id: user.to_owned(),
+        raw_load_generation: generation,
+        settings_fingerprint: "fingerprint".to_owned(),
+        occurrence_ids: (1..=ids).map(Uuid::from_u128).collect(),
+        kept_variant_count: ids as usize,
+        created_at: now(),
+    }
+}
+
+fn all_caches(policy: SessionCachePolicy) -> (RawCache, FilteredCache, StateCache) {
+    let cache = SessionCache::with_policy(policy);
+    (cache.raw(), cache.filtered(), cache.state())
+}
+
+fn default_policy() -> SessionCachePolicy {
+    SessionCachePolicy::new(Duration::from_secs(60), 16)
+}
+
+#[test]
+fn a_filter_run_writes_the_result_and_the_applied_filter_together() {
+    let (raw, filtered, state) = all_caches(default_policy());
+    load(&raw, "session-a", "user-a", facts(1));
+    let filter = applied(3);
+    filtered.publish_with_applied(result("session-a", "user-a", 1, 3), filter.clone()).unwrap();
+
+    let entry = filtered.current("session-a", "user-a").unwrap().unwrap();
+    assert_eq!(entry.kept_variant_count, 3);
+    let current = state.current("session-a", "user-a").unwrap().unwrap();
+    assert_eq!(current.filter, Some(filter));
+    assert_eq!(current.facts, facts(1), "the facts of the load stay");
+}
+
+#[test]
+fn a_second_filter_run_replaces_the_applied_filter() {
+    let (raw, filtered, state) = all_caches(default_policy());
+    load(&raw, "session-a", "user-a", facts(1));
+    filtered.publish_with_applied(result("session-a", "user-a", 1, 3), applied(3)).unwrap();
+    let second = applied(2);
+    filtered.publish_with_applied(result("session-a", "user-a", 1, 2), second.clone()).unwrap();
+    assert_eq!(state.current("session-a", "user-a").unwrap().unwrap().filter, Some(second));
+}
+
+#[test]
+fn a_write_for_another_generation_is_dropped_and_changes_neither() {
+    let (raw, filtered, state) = all_caches(default_policy());
+    load(&raw, "session-a", "user-a", facts(1));
+    let first = applied(3);
+    filtered.publish_with_applied(result("session-a", "user-a", 1, 3), first.clone()).unwrap();
+    load(&raw, "session-a", "user-a", facts(2));
+    filtered.publish_with_applied(result("session-a", "user-a", 2, 3), first.clone()).unwrap();
+
+    // A slow filter run of the first dataset finishes after the second load.
+    filtered.publish_with_applied(result("session-a", "user-a", 1, 9), applied(9)).unwrap();
+
+    assert!(filtered.current_for_generation("session-a", "user-a", 1).unwrap().is_none());
+    assert_eq!(filtered.current("session-a", "user-a").unwrap().unwrap().kept_variant_count, 3);
+    assert_eq!(state.current("session-a", "user-a").unwrap().unwrap().filter, Some(first));
+}
+
+#[test]
+fn a_write_without_a_session_is_dropped() {
+    let (_raw, filtered, state) = all_caches(default_policy());
+    filtered.publish_with_applied(result("session-a", "user-a", 1, 3), applied(3)).unwrap();
+    assert!(filtered.current("session-a", "user-a").unwrap().is_none());
+    assert!(state.current("session-a", "user-a").unwrap().is_none());
+}
+
+#[test]
+fn an_entry_that_is_too_large_leaves_the_result_and_the_filter_unchanged() {
+    let policy = default_policy().with_filtered(CacheTimer::FollowSession, 4 * 1024);
+    let (raw, filtered, state) = all_caches(policy);
+    load(&raw, "session-a", "user-a", facts(1));
+    let first = applied(1);
+    filtered.publish_with_applied(result("session-a", "user-a", 1, 1), first.clone()).unwrap();
+
+    let error = filtered
+        .publish_with_applied(result("session-a", "user-a", 1, 10_000), applied(10_000))
+        .unwrap_err();
+
+    assert!(matches!(error, VariantFilterError::CacheCapacity { .. }));
+    assert_eq!(filtered.current("session-a", "user-a").unwrap().unwrap().kept_variant_count, 1);
+    assert_eq!(state.current("session-a", "user-a").unwrap().unwrap().filter, Some(first));
+}
+
+#[test]
+fn another_owner_leaves_the_result_and_the_filter_unchanged() {
+    let (raw, filtered, state) = all_caches(default_policy());
+    load(&raw, "session-a", "user-a", facts(1));
+    let first = applied(1);
+    filtered.publish_with_applied(result("session-a", "user-a", 1, 1), first.clone()).unwrap();
+
+    let error = filtered
+        .publish_with_applied(result("session-a", "intruder", 1, 5), applied(5))
+        .unwrap_err();
+
+    assert!(matches!(error, VariantFilterError::OwnerMismatch { .. }));
+    assert_eq!(filtered.current("session-a", "user-a").unwrap().unwrap().kept_variant_count, 1);
+    assert_eq!(state.current("session-a", "user-a").unwrap().unwrap().filter, Some(first));
+}
+
+#[test]
+fn the_reset_sets_the_applied_filter_to_none_and_keeps_the_facts() {
+    let (raw, filtered, state) = all_caches(default_policy());
+    load(&raw, "session-a", "user-a", facts(1));
+    filtered.publish_with_applied(result("session-a", "user-a", 1, 3), applied(3)).unwrap();
+
+    state.clear_applied_filter("session-a", "user-a").unwrap();
+
+    let current = state.current("session-a", "user-a").unwrap().unwrap();
+    assert!(current.filter.is_none());
+    assert_eq!(current.facts, facts(1));
+}
+
+#[test]
+fn the_reset_is_checked_for_its_owner_and_harmless_without_a_session() {
+    let (raw, filtered, state) = all_caches(default_policy());
+    state.clear_applied_filter("nobody", "user-a").unwrap();
+    load(&raw, "session-a", "user-a", facts(1));
+    let filter = applied(3);
+    filtered.publish_with_applied(result("session-a", "user-a", 1, 3), filter.clone()).unwrap();
+
+    let error = state.clear_applied_filter("session-a", "intruder").unwrap_err();
+
+    assert!(matches!(error, VariantFilterError::OwnerMismatch { .. }));
+    assert_eq!(state.current("session-a", "user-a").unwrap().unwrap().filter, Some(filter));
+}
+
+#[test]
+fn a_new_load_resets_the_applied_filter() {
+    let (raw, filtered, state) = all_caches(default_policy());
+    load(&raw, "session-a", "user-a", facts(1));
+    filtered.publish_with_applied(result("session-a", "user-a", 1, 3), applied(3)).unwrap();
+
+    load(&raw, "session-a", "user-a", facts(2));
+
+    assert!(state.current("session-a", "user-a").unwrap().unwrap().filter.is_none());
+    assert!(filtered.current("session-a", "user-a").unwrap().is_none());
 }

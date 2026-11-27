@@ -6,7 +6,7 @@
 /// of another generation counts as not found (R-CACHE-3). This file holds the entry and the store
 /// trait; the implementation is the `filtered` access of `Application::session_cache`.
 use chrono::{ NaiveDateTime, Utc };
-use crate::Domain::VariantFilterError;
+use crate::Domain::{ SnvFilter::AppliedFilter, VariantFilterError };
 use uuid::Uuid;
 
 const ENTRY_OVERHEAD_BYTES: usize = 2 * 1024;
@@ -40,6 +40,17 @@ impl FilteredResultEntry {
 
 pub trait FilteredResultCacheStore: Send + Sync {
     fn publish(&self, entry: FilteredResultEntry) -> Result<(), VariantFilterError>;
+
+    /// Publishes a filter run: the result and the applied filter of the session's `state` are
+    /// written together under one lock. The owner, generation, and budget checks run first and the
+    /// writes last, so an error changes neither. A write for another generation than the current
+    /// dataset, or without a session, is dropped like [`Self::publish`] drops it (`Ok`); so is the
+    /// applied filter when the session has no `state` any more (R-CACHE-6).
+    fn publish_with_applied(
+        &self,
+        entry: FilteredResultEntry,
+        applied: AppliedFilter
+    ) -> Result<(), VariantFilterError>;
     fn current(
         &self,
         session_key: &str,
