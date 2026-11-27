@@ -10,15 +10,15 @@ Die DB ist patientenzentriert („Patient hat Variante X mit Annotationen XYZ“
 
 ### Einordnung
 
-- Spezifisch sind die Annotationsnamen, die in der Konfiguration stehen (zum Beispiel `zygosity`, Lesetiefe, `t_*`/`n_*`-Counts); alles andere ist allgemein. So lassen sich beide Teile ändern, ohne den Code zu ändern. Die Liste nennt nur ausgeschriebene Namen, keine Muster.
+- Spezifisch sind die Annotationsnamen, die in der Konfiguration stehen (zum Beispiel `zygosity`, Lesetiefe, `t_*`/`n_*`-Counts); alles andere ist allgemein. So lassen sich beide Teile ändern, ohne den Code zu ändern. Die Liste nennt Namen oder Muster; `*` ist der einzige Platzhalter, ein Muster trifft immer den ganzen Namen. Die fachliche Wahl liegt beim Nutzer; die Konfiguration erklärt die Anwendung in einem Kommentar (JSON kennt keine Kommentare, Form im Plan, ohne dass der unbekannte Schlüssel eine Warnung auslöst).
 - Die Liste ist ein **Pflichteintrag** der Plugin-Konfiguration. Der Eintrag muss vorhanden sein, darf aber leer sein. Fehlt er, ist das ein Konfigurationsfehler beim initialen Einlesen; ist er leer, gibt es eine Warnung. Grund für den Pflichteintrag: Ohne Liste wäre die Zygosität allgemein, und die Werte der Patienten würden vermischt.
 
 ### Konfiguration (wo der Eintrag hinkommt)
 
 - Datei: `VariantFilter.config.json` im Plugin-Verzeichnis, gelesen beim Laden des Plugins durch `Application/settings.rs` (Port `SettingsFileSource`, Adapter `Adapters/Settings.rs`).
 - Vorlage: `docs/techdocs/VariantFilter.config.example.json`; Beschreibung: `docs/techdocs/configuration.md`.
-- Neu dort ein Abschnitt, zum Beispiel `"annotations": { "specific": ["zygosity", …] }` (Name im Plan festlegen). Heute sind alle Schlüssel optional, und eine fehlende Datei ist kein Fehler; das gilt für die übrigen Schlüssel weiter. Für diesen Eintrag ändert sich das: Die Vorlage und `configuration.md` nennen ihn als Pflicht, und das Fehlen wird als Fehler gemeldet, ein leerer Eintrag als Warnung.
-- Der Fehler tritt beim initialen Einlesen der Konfiguration auf (Entscheidung). Im Plan zu klären: Form der Meldung (R-ERR-1, R-ERR-4 für die Warnung bei leerer Liste) und ob eine Umgebungsvariable den Eintrag überschreiben kann wie die anderen Werte.
+- Neu dort ein Abschnitt, `"annotations": { "patient_specific": ["zygosity", …] }`. Heute sind alle Schlüssel optional, und eine fehlende Datei ist kein Fehler; das gilt für die übrigen Schlüssel weiter. Für diesen Eintrag ändert sich das: Die Vorlage und `configuration.md` nennen ihn als Pflicht, und das Fehlen wird als Fehler gemeldet, ein leerer Eintrag als Warnung.
+- Der Fehler tritt beim initialen Einlesen der Konfiguration auf (Entscheidung). Im Plan zu klären: Form der Meldung (R-ERR-1, R-ERR-4 für die Warnung bei leerer Liste) Eine Umgebungsvariable gibt es nicht; der Eintrag kommt nur aus der Datei.
 
 ### Lookups (nur Ids, beim Laden gebaut, R-CACHE-4)
 

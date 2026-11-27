@@ -5,7 +5,7 @@
 - Goal/Status: Besprechung abgeschlossen, alle Lücken beantwortet, Spec aktuell (TASK-045_spec.md). Noch nicht begonnen; im Code geprüft am 2026-11-27: kein `general_of`, kein `specific_of`, kein Konfigurationsabschnitt. `TASK-038` und `TASK-046` sind erledigt. (2026-11-27)
 - Next step: Umsetzungsplan vorlegen und zur Freigabe stellen; keine Rückwärtskompatibilität nötig. (2026-11-27)
 - Open:
-  - Für den Plan: Umgebungsvariable für den Konfigurationseintrag, Name des Abschnitts, Form der Konfigurationswarnung bei leerer Liste (2026-11-27)
+  - Zu klären: fehlender Eintrag (Plugin lädt nicht oder jedes Laden bricht ab), Warnung bei leerer Liste nur im Log oder auch an die UI, `patient_id` der Ladewarnung optional machen (2026-11-27)
 - Decided:
   - Abhängigkeit: `TASK-046` (2026-11-27)
   - Die `VariantMap` bildet die patientenzentrierten DB-Daten variantenzentriert ab: Variante X hat Annotationen XYZ und liegt bei Patient … so vor (2026-11-26)
@@ -18,13 +18,15 @@
   - Zwei verschiedene Werte gleichen Namens an einem Vorkommen sind ein Datenfehler, allgemein wie spezifisch: Ladefehler an die UI, keine Daten (2026-11-26)
   - Annotationen haben in der DB keine eigene Version; Pipeline- und Tool-Version werden nicht mitgelesen (2026-11-26)
   - Der Upload verlinkt gemeinsame Werte (`annotations` eindeutig über Name und Wert), kopiert nicht (2026-11-26)
-  - Liste der spezifischen Annotationen: nur ausgeschriebene Namen, keine Muster (2026-11-27)
+  - Liste der spezifischen Annotationen: ausgeschriebene Namen oder Muster mit `*` als einzigem Platzhalter; die fachliche Wahl liegt beim Nutzer; die Konfiguration erklärt die Anwendung in einem Kommentar (2026-11-27)
+  - Schlüssel `annotations.patient_specific` (Abschnitt plus snake_case wie die übrigen); keine Umgebungsvariable, nur die Datei (2026-11-27)
   - Der Eintrag muss in `VariantFilter.config.json` vorhanden sein, darf aber leer sein: leer gibt eine Warnung, fehlend ist ein Konfigurationsfehler beim initialen Einlesen (2026-11-27)
   - Abweichende allgemeine Werte zwischen Patienten: eine Sammelwarnung nach dem Laden, nicht je Variante (2026-11-27)
   - Die Filter-Engine wird von `annotations_of` auf die neuen Maps umgestellt; keine Rückwärtskompatibilität (2026-11-27)
 - References: Spec TASK-045_spec.md; EPIC-002 (CNV-Hinweis); STORY-004 (mehrere Caller); TASK-046; TASK-047; STORY-011 (Notizen, Spec); STORY-009 (Notizen, Spec); TASK-041 (Einträge 2026-11-26); TASK-033
 
-State confirmed after entry 2026-11-27 — Antworten zu den vier Lücken (9b9ffba2e99e)
+State confirmed after entry 2026-11-27 — Muster mit Platzhalter, Schlüsselname, keine Umgebungsvariable (5e2dec821691)
+
 
 
 ## 2026-11-26 — Übernahme aus der Besprechung zu STORY-009
@@ -270,3 +272,21 @@ HAVING COUNT(DISTINCT ann.annotation_value) > 1;
 ### Open
 
 - Für den Plan: Umgebungsvariable, Abschnittsname, Form der Konfigurationswarnung (Siehe Kopf).
+
+## 2026-11-27 — Muster mit Platzhalter, Schlüsselname, keine Umgebungsvariable
+
+### Discussed
+
+- Muster: Aufwand gering (kleine Vergleichsfunktion, Prüfung beim Einlesen, Tests). Risiko: ein zu breites Muster macht still eine allgemeine Annotation spezifisch. Projektinhaber: Die fachliche Wahl ist Sache des Nutzers; dafür muss die Konfiguration die Anwendung erklären.
+- Umgebungsvariable: nein, nur die Datei.
+- Schlüssel: passend zu den übrigen (Abschnitt plus snake_case): `annotations.patient_specific`.
+- Fakten zur Meldung (Claude): Konfigurationswarnungen entstehen in `ResolvedSettings::resolve` und gehen heute nur ins Log; das Einlesen kann heute nicht fehlschlagen. Die Sammelwarnung entsteht in `publish_loaded` nach dem Bau der Lookups; `SnvLoadWarning.patient_id` ist heute Pflicht.
+
+### Decided
+
+- Muster erlaubt; `*` ist der einzige Platzhalter; der Nutzer verantwortet die Fachlichkeit; ein Kommentar in der Konfiguration erklärt die Anwendung (Projektinhaber).
+- Schlüssel `annotations.patient_specific`; keine Umgebungsvariable (Projektinhaber).
+
+### Open
+
+- Fehlender Eintrag: Plugin lädt nicht oder jedes Laden bricht ab; leere Liste nur im Log oder auch an die UI; `patient_id` optional (Siehe Kopf).
