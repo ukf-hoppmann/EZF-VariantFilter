@@ -17,5 +17,8 @@
     "table_view": {
         "ttl_minutes": "session",
         "max_bytes": 134217728
+    },
+    "state": {
+        "ttl_minutes": "session"
     }
 }

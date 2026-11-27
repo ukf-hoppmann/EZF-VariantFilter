@@ -3,7 +3,7 @@
 //! Order per value: environment variable, then the settings file, then the default. A value that
 //! is missing, empty (environment), not a positive integer, or `0` is ignored and the next
 //! source applies; an ignored non-empty value is reported as a warning. The timers of the
-//! sub-caches (`raw`, `filtered`, `table_view`) also accept the word `session`: the sub-cache then
+//! sub-caches (`raw`, `filtered`, `table_view`, `state`) also accept the word `session`: the sub-cache then
 //! follows the session timer (R-CACHE-6). The file is read through the [`SettingsFileSource`]
 //! port, so this module does no I/O. Settings are read once when the host loads the plugin; a
 //! change takes effect after a restart.
@@ -108,7 +108,7 @@ struct Descriptor {
 
 const DEFAULT_SESSION_MINUTES: u64 = DEFAULT_SESSION_TTL.as_secs() / 60;
 
-const DESCRIPTORS: [Descriptor; 9] = [
+const DESCRIPTORS: [Descriptor; 10] = [
     Descriptor {
         name: "filter.block_size",
         section: "filter",
@@ -170,6 +170,14 @@ const DESCRIPTORS: [Descriptor; 9] = [
         section: "table_view",
         key: "ttl_minutes",
         variable: "VARIANT_FILTER_TABLE_VIEW_TTL_MINUTES",
+        kind: Kind::NumberOrSession,
+        default: SettingData::Session,
+    },
+    Descriptor {
+        name: "state.ttl_minutes",
+        section: "state",
+        key: "ttl_minutes",
+        variable: "VARIANT_FILTER_STATE_TTL_MINUTES",
         kind: Kind::NumberOrSession,
         default: SettingData::Session,
     },
@@ -237,7 +245,7 @@ impl ResolvedSettings {
             }
         };
         let session_ttl = minutes_to_duration(number("session.ttl_minutes", DEFAULT_SESSION_MINUTES));
-        for name in ["raw.ttl_minutes", "filtered.ttl_minutes", "table_view.ttl_minutes"] {
+        for name in ["raw.ttl_minutes", "filtered.ttl_minutes", "table_view.ttl_minutes", "state.ttl_minutes"] {
             if matches!(timer(name), CacheTimer::Own(own) if own > session_ttl) {
                 warnings.push(
                     format!("\"{name}\" is longer than \"session.ttl_minutes\"; the sub-cache is cleared with its session, so the longer value has no effect")
@@ -256,7 +264,8 @@ impl ResolvedSettings {
             .with_table_view(
                 timer("table_view.ttl_minutes"),
                 to_usize(number("table_view.max_bytes", DEFAULT_MAX_BYTES as u64))
-            );
+            )
+            .with_state(timer("state.ttl_minutes"));
         let filter = FilterTuning {
             block_size: to_usize(number("filter.block_size", DEFAULT_BLOCK_SIZE as u64)),
             threads: to_usize(number("filter.threads", DEFAULT_THREADS as u64)),

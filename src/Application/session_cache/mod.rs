@@ -237,6 +237,10 @@ impl Core {
         Self::own_ttl(self.policy.table_view)
     }
 
+    fn state_ttl(&self) -> Option<Duration> {
+        Self::own_ttl(self.policy.state)
+    }
+
     fn own_ttl(timer: CacheTimer) -> Option<Duration> {
         match timer {
             CacheTimer::FollowSession => None,
@@ -251,6 +255,7 @@ impl Core {
         let raw_ttl = self.raw_ttl();
         let filtered_ttl = self.filtered_ttl();
         let table_view_ttl = self.table_view_ttl();
+        let state_ttl = self.state_ttl();
         sessions.retain(|_, entry| {
             if
                 entry.active_ticket
@@ -276,6 +281,12 @@ impl Core {
                 now.duration_since(slot.last_accessed) > ttl
             {
                 entry.table_view = None;
+            }
+            if
+                let (Some(ttl), Some(slot)) = (state_ttl, entry.state.as_ref()) &&
+                now.duration_since(slot.last_accessed) > ttl
+            {
+                entry.state = None;
             }
             entry.active_ticket.is_some() ||
                 now.duration_since(entry.last_accessed) <= session_ttl

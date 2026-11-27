@@ -33,7 +33,8 @@ All keys are optional. An example with all defaults is
     "session": { "ttl_minutes": 30, "max_sessions": 16 },
     "raw": { "ttl_minutes": "session" },
     "filtered": { "ttl_minutes": "session", "max_bytes": 134217728 },
-    "table_view": { "ttl_minutes": "session", "max_bytes": 134217728 }
+    "table_view": { "ttl_minutes": "session", "max_bytes": 134217728 },
+    "state": { "ttl_minutes": "session" }
 }
 ```
 
@@ -41,17 +42,18 @@ All keys are optional. An example with all defaults is
 
 All session data lives in one cache per plugin instance (instances do not share data): one entry
 per session with the sub-caches `raw` (the loaded SNV dataset with its lookup data), `filtered`
-(the filtered result) and `table_view` (the ordered ids of the UI table).
+(the filtered result), `table_view` (the ordered ids of the UI table) and `state` (small facts about
+the session: the patients and warnings of the load and the applied filter; no data records).
 
 - The **session timer** (`session.ttl_minutes`) is an idle timer for the whole entry: reads and
   successful writes of any sub-cache restart it. When it runs out the whole entry is removed,
   unless a load is in progress.
 - Each sub-cache has its own timer (`raw.ttl_minutes`, `filtered.ttl_minutes`,
-  `table_view.ttl_minutes`). A number is the idle time in minutes after which only that sub-cache
+  `table_view.ttl_minutes`, `state.ttl_minutes`). A number is the idle time in minutes after which only that sub-cache
   is cleared. The word `session` (the default) means: no timer of its own, it lives as long as the
   session. A timer longer than the session timer has no effect and is reported as a warning.
-- A new load replaces `raw` and clears `filtered` and `table_view` in the same step. When `raw`
-  runs out, they are cleared with it: they are only valid for the dataset they were built from.
+- A new load replaces `raw` and `state` and clears `filtered` and `table_view` in the same step;
+  the applied filter is none afterwards. When `raw` runs out, they are cleared with it: they are only valid for the dataset they were built from.
 - A load ticket that is older than the session timer counts as dead: it neither keeps its session
   alive nor counts as a load in progress.
 
@@ -71,6 +73,7 @@ that warning in the log before the crash.
 | `filtered.ttl_minutes` | `VARIANT_FILTER_FILTERED_TTL_MINUTES` | integer, minutes, or `session` | `session` | Idle time after which the filtered result is cleared on its own. |
 | `filtered.max_bytes` | `VARIANT_FILTER_FILTERED_MAX_BYTES` | integer, bytes | `134217728` (128 MiB) | Memory budget of all filtered results. |
 | `table_view.ttl_minutes` | `VARIANT_FILTER_TABLE_VIEW_TTL_MINUTES` | integer, minutes, or `session` | `session` | Idle time after which the table view is cleared on its own. |
+| `state.ttl_minutes` | `VARIANT_FILTER_STATE_TTL_MINUTES` | integer, minutes, or `session` | `session` | Idle time after which the session state (load facts and applied filter) is cleared on its own. |
 | `table_view.max_bytes` | `VARIANT_FILTER_TABLE_VIEW_MAX_BYTES` | integer, bytes | `134217728` (128 MiB) | Memory budget of all table views. |
 
 Eviction never removes a session with a load in progress. A session is also cleared when the

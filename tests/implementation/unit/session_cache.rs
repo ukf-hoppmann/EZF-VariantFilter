@@ -9,6 +9,7 @@ use VariantFilter::{
         cache::SnvCacheStore,
         cache_policy::{ CacheTimer, SessionCachePolicy },
         session_cache::{ RawCache, SessionCache },
+        state_cache::StateCacheStore,
     },
     Domain::{ SnvDataset, SnvLookups, SnvRawData, VariantFilterError },
 };
@@ -122,4 +123,77 @@ fn clearing_a_session_and_clearing_everything_remove_the_entries() {
     cache.clear_all().unwrap();
     assert!(raw.current("session-b").unwrap().is_none());
     assert!(raw.current("session-c").unwrap().is_none());
+}
+
+// --- the timer of `state` ---
+
+fn state_policy(session: Duration, state: CacheTimer) -> SessionCachePolicy {
+    SessionCachePolicy::new(session, 16).with_state(state)
+}
+
+#[test]
+fn the_own_timer_of_state_clears_the_state_alone() {
+    let policy = state_policy(Duration::from_secs(60), CacheTimer::Own(Duration::from_millis(20)));
+    let (cache, raw) = cache_with(policy);
+    load(&raw, "session-a");
+    thread::sleep(Duration::from_millis(40));
+
+    assert!(cache.state().current("session-a", "user-a").unwrap().is_none());
+    assert!(raw.current("session-a").unwrap().is_some(), "raw is not touched by the state timer");
+}
+
+#[test]
+fn a_read_renews_the_own_timer_of_state() {
+    let policy = state_policy(Duration::from_secs(60), CacheTimer::Own(Duration::from_millis(60)));
+    let (cache, raw) = cache_with(policy);
+    load(&raw, "session-a");
+    let state = cache.state();
+    thread::sleep(Duration::from_millis(35));
+    assert!(state.current("session-a", "user-a").unwrap().is_some());
+    thread::sleep(Duration::from_millis(35));
+    assert!(state.current("session-a", "user-a").unwrap().is_some());
+}
+
+#[test]
+fn a_read_of_raw_does_not_renew_the_timer_of_state() {
+    let policy = state_policy(Duration::from_secs(60), CacheTimer::Own(Duration::from_millis(60)));
+    let (cache, raw) = cache_with(policy);
+    load(&raw, "session-a");
+    thread::sleep(Duration::from_millis(35));
+    assert!(raw.current("session-a").unwrap().is_some());
+    thread::sleep(Duration::from_millis(35));
+    assert!(cache.state().current("session-a", "user-a").unwrap().is_none());
+}
+
+#[test]
+fn a_state_that_follows_the_session_lives_as_long_as_the_session() {
+    let policy = state_policy(Duration::from_millis(60), CacheTimer::FollowSession);
+    let (cache, raw) = cache_with(policy);
+    load(&raw, "session-a");
+    let state = cache.state();
+    thread::sleep(Duration::from_millis(40));
+    assert!(state.current("session-a", "user-a").unwrap().is_some());
+    thread::sleep(Duration::from_millis(40));
+    assert!(state.current("session-a", "user-a").unwrap().is_some(), "the read renewed the session");
+    thread::sleep(Duration::from_millis(90));
+    assert!(state.current("session-a", "user-a").unwrap().is_none());
+}
+
+#[test]
+fn an_own_state_timer_longer_than_the_session_timer_has_no_effect() {
+    let policy = state_policy(Duration::from_millis(20), CacheTimer::Own(Duration::from_secs(600)));
+    let (cache, raw) = cache_with(policy);
+    load(&raw, "session-a");
+    thread::sleep(Duration::from_millis(50));
+    assert!(cache.state().current("session-a", "user-a").unwrap().is_none());
+}
+
+#[test]
+fn the_expiry_of_raw_takes_state_along_even_with_a_long_state_timer() {
+    let policy = state_policy(Duration::from_secs(60), CacheTimer::Own(Duration::from_secs(50)))
+        .with_raw(CacheTimer::Own(Duration::from_millis(20)));
+    let (cache, raw) = cache_with(policy);
+    load(&raw, "session-a");
+    thread::sleep(Duration::from_millis(40));
+    assert!(cache.state().current("session-a", "user-a").unwrap().is_none());
 }

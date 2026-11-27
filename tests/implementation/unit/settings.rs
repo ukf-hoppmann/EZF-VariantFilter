@@ -36,10 +36,11 @@ fn without_file_and_environment_the_defaults_apply() {
     assert_eq!(policy.raw, CacheTimer::FollowSession);
     assert_eq!(policy.filtered, CacheTimer::FollowSession);
     assert_eq!(policy.table_view, CacheTimer::FollowSession);
+    assert_eq!(policy.state, CacheTimer::FollowSession);
     assert_eq!(policy.filtered_max_bytes, 128 * 1024 * 1024);
     assert_eq!(policy.table_view_max_bytes, 128 * 1024 * 1024);
     assert!(settings.warnings.is_empty());
-    assert_eq!(settings.values.len(), 9);
+    assert_eq!(settings.values.len(), 10);
     assert!(settings.values.iter().all(|value| value.source == SettingSource::Default));
 }
 
@@ -51,7 +52,8 @@ fn values_from_the_file_are_used() {
             "session": { "ttl_minutes": 60, "max_sessions": 4 },
             "raw": { "ttl_minutes": 50 },
             "filtered": { "ttl_minutes": 10, "max_bytes": 500 },
-            "table_view": { "ttl_minutes": "session", "max_bytes": 600 }
+            "table_view": { "ttl_minutes": "session", "max_bytes": 600 },
+            "state": { "ttl_minutes": 20 }
         }"#
     );
     let settings = resolve(&file, &[]);
@@ -65,6 +67,7 @@ fn values_from_the_file_are_used() {
     assert_eq!(policy.filtered_max_bytes, 500);
     assert_eq!(policy.table_view, CacheTimer::FollowSession);
     assert_eq!(policy.table_view_max_bytes, 600);
+    assert_eq!(policy.state, CacheTimer::Own(Duration::from_secs(20 * 60)));
     assert!(settings.warnings.is_empty());
     assert!(settings.values.iter().all(|value| value.source == SettingSource::File));
 }
@@ -132,6 +135,7 @@ fn every_environment_name_is_read() {
             ("VARIANT_FILTER_FILTERED_MAX_BYTES", "17"),
             ("VARIANT_FILTER_TABLE_VIEW_TTL_MINUTES", "7"),
             ("VARIANT_FILTER_TABLE_VIEW_MAX_BYTES", "19"),
+            ("VARIANT_FILTER_STATE_TTL_MINUTES", "6"),
         ]
     );
     let policy = settings.session_cache;
@@ -144,6 +148,7 @@ fn every_environment_name_is_read() {
     assert_eq!(policy.filtered_max_bytes, 17);
     assert_eq!(policy.table_view, CacheTimer::Own(Duration::from_secs(7 * 60)));
     assert_eq!(policy.table_view_max_bytes, 19);
+    assert_eq!(policy.state, CacheTimer::Own(Duration::from_secs(6 * 60)));
     assert!(settings.values.iter().all(|value| value.source == SettingSource::Environment));
     assert!(settings.warnings.is_empty());
 }
@@ -313,4 +318,24 @@ fn an_invalid_thread_count_falls_back_with_a_warning() {
 fn the_thread_count_appears_in_the_value_lines() {
     let settings = resolve(&SettingsFileState::Missing, &[("VARIANT_FILTER_FILTER_THREADS", "3")]);
     assert!(settings.value_lines().contains(&"filter.threads = 3 (environment)".to_owned()));
+}
+
+#[test]
+fn the_state_timer_accepts_the_word_session_and_is_reported_when_longer_than_the_session() {
+    let file = text(r#"{ "state": { "ttl_minutes": "session" } }"#);
+    assert_eq!(resolve(&file, &[]).session_cache.state, CacheTimer::FollowSession);
+
+    let file = text(r#"{ "session": { "ttl_minutes": 10 }, "state": { "ttl_minutes": 11 } }"#);
+    let settings = resolve(&file, &[]);
+    assert_eq!(settings.warnings.len(), 1, "{:?}", settings.warnings);
+    assert!(settings.warnings[0].contains("state.ttl_minutes"), "{:?}", settings.warnings);
+    assert_eq!(source_of(&settings, "state.ttl_minutes"), SettingSource::File);
+}
+
+#[test]
+fn an_invalid_state_timer_falls_back_to_the_default_and_warns() {
+    let settings = resolve(&SettingsFileState::Missing, &[("VARIANT_FILTER_STATE_TTL_MINUTES", "soon")]);
+    assert_eq!(settings.session_cache.state, CacheTimer::FollowSession);
+    assert_eq!(settings.warnings.len(), 1, "{:?}", settings.warnings);
+    assert!(settings.warnings[0].contains("VARIANT_FILTER_STATE_TTL_MINUTES"));
 }
