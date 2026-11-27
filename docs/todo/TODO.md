@@ -686,9 +686,9 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     Leerlauf-Timer für den ganzen Eintrag (Standard 30 Minuten); läuft er ab,
     verschwindet alles. Jeder Teilcache hat zusätzlich einen eigenen Timer, der
     ihn einzeln löscht. In der Plugin-Konfiguration ist jeder Timer eine ganze
-    Zahl in Minuten oder `"default"`; `"default"` bedeutet, dass der Timer des
+    Zahl in Minuten oder `"session"`; `"session"` bedeutet, dass der Timer des
     Sitzungs-Caches gilt. Ausgeliefert wird nur der Sitzungs-Timer mit 30
-    Minuten; alle Teilcaches stehen auf `"default"`.
+    Minuten; alle Teilcaches stehen auf `"session"`.
   - Completion criteria: 1. Der Sitzungs-Cache hält je Sitzungs-ID genau einen Eintrag mit `raw`,
        `filtered` und `table_view`; Sitzung und Eigentümer werden an einer
        Stelle geprüft (R-SEC-3).
@@ -707,9 +707,9 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
        Kopien von Datensätzen hinzu, und die Sperre wird nur zum Klonen der
        Referenz gehalten (R-CACHE-1, R-CACHE-2, R-CONC-1).
     6. Die Timer sind in der Plugin-Konfiguration (Datei und Umgebungsvariable)
-       einstellbar: je eine ganze Zahl in Minuten oder `"default"`, das den
+       einstellbar: je eine ganze Zahl in Minuten oder `"session"`, das den
        Sitzungs-Timer übernimmt. Der Sitzungs-Timer steht auf 30 Minuten, alle
-       Teilcaches auf `"default"`. Ein Teilcache-Timer länger als der
+       Teilcaches auf `"session"`. Ein Teilcache-Timer länger als der
        Sitzungs-Timer wirkt nicht und wird beim Lesen der Konfiguration
        gemeldet. Der Umgang mit den bisherigen Schlüsseln (Sekunden) ist
        entschieden und dokumentiert.
