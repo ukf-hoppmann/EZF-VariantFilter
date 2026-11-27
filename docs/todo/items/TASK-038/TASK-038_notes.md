@@ -2,11 +2,12 @@
 
 ## State
 
-- Goal/Status: Alle Entscheidungen getroffen, Spec geschrieben, Wortlaut freigegeben; Umsetzungsplan wird vorgelegt. (2026-11-27)
-- Next step: Umsetzungsplan freigeben lassen, dann umsetzen. (2026-11-27)
+- Goal/Status: Implemented and verified (438 tests pass); awaiting the owner's confirmation. (2026-11-27)
+- Next step: The owner confirms `Completed`; `TASK-040` then reads `state`. (2026-11-27)
 - Open:
   - Keine. (2026-11-27)
 - Decided:
+  - Implementation details without visible effect (Claude's choice): a filter write that finds no `state` (own timer expired alone) still writes the result and skips the applied filter; the reset leaves the filtered result alone (2026-11-27)
   - Wortlaut der Ergänzung von R-CACHE-6 für `state` und Schlüssel `state.ttl_minutes` (Standard `session`) freigegeben; geschrieben wird er mit der Umsetzung (Projektinhaber, 2026-11-27)
   - Felder von `state`: Patienten, Warnungen und Filter gespeichert; `load_id`, `generation`, `loaded_at` aus `raw`; `variant_count`, `annotation_names` abgeleitet (Projektinhaber, 2026-11-27)
   - Umsetzungsdetail ohne sichtbare Wirkung (Wahl von Claude, der Inhaber muss nichts entscheiden): `publish` nimmt die Lade-Fakten mit, damit `raw` und `state` unter einer Sperre entstehen; Filterergebnis und Filter schreibt eine Methode am Zugang `filtered` (2026-11-27)
@@ -24,7 +25,7 @@
   - Teilcaches: `raw`, `filtered`, `table_view`, `state`; `raw` hängt nur am Sitzungs-Timer, `filtered` und `table_view` haben kürzere eigene Timer; eine Sitzung mit laufendem Ladevorgang läuft nicht ab, ein nie geschlossenes Ticket bekommt eine Startzeit (2026-11-26)
 - References: Spec TASK-038_spec.md; STORY-007 (Notizen, Spec); STORY-009 (Eintrag „Tabellenquelle nach Sitzungsstand“); TASK-048 (Notizen, Spec)
 
-State confirmed after entry 2026-11-27 — Wortlaut freigegeben (93ec84a361e7)
+State confirmed after entry 2026-11-27 — Implementation (fe067d5dd205)
 
 
 
@@ -166,3 +167,20 @@ State confirmed after entry 2026-11-27 — Wortlaut freigegeben (93ec84a361e7)
 ### Open
 
 - Keine.
+
+
+## 2026-11-27 — Implementation
+
+### Discussed
+
+- Done in four commits (load, filter run, timer, architecture and docs) on `Development`; `state` is created with `raw` in `publish` (new parameter `LoadFacts`), written with the result by `FilteredResultCacheStore::publish_with_applied`, reset by `StateCacheStore::clear_applied_filter`, timed by `state.ttl_minutes`, and cleared with `raw`. R-CACHE-6 got the approved wording.
+- Deviations and small choices: (1) `filter_snv_data` builds the response first and moves the id list into the entry (no clone). (2) The filtered cache's `publish_with_applied` drops the applied filter, not the result, when the session has no `state` any more (possible only with an own state timer that ran out alone). (3) The reset leaves the filtered result in place; it is the table source (STORY-009) that must read `filter = none` as `loaded`. (4) `state` reports a poisoned lock as `SnvCacheFailed`; no new error entry. (5) The notes head is written in English now because `docs.language` is `en`; the older lines stay as they were.
+- Not tested: the failure path of a filter run at the endpoint (a failed response build changes nothing) — the response build cannot be made to fail from outside, so only the cache-level guarantees (owner, generation, budget errors change neither) are tested; the state through the plugin endpoints is not possible before `TASK-040`; the benchmarks marked `ignored` were not run. `cargo clippy --all-targets` reports warnings only in files this task did not touch.
+
+### Decided
+
+- See the head.
+
+### Open
+
+- None.
