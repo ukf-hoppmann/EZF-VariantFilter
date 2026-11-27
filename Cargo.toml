@@ -62,6 +62,10 @@ name = "owner_mismatch_endpoints"
 path = "tests/implementation/integration/owner_mismatch_endpoints.rs"
 
 [[test]]
+name = "state_endpoint"
+path = "tests/implementation/integration/state_endpoint.rs"
+
+[[test]]
 name = "error_translation"
 path = "tests/implementation/integration/error_translation.rs"
 

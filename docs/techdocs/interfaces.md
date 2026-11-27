@@ -17,6 +17,7 @@ translates each entry once to status, code, and message; see
 |---|---|---|
 | `POST /loadSnvData` | REST endpoint | Load SNV data of patients into the session cache |
 | `POST /filterSnvData` | REST endpoint | Filter the cached dataset with `FilterSettings` |
+| `GET /getSnvState` | REST endpoint | Report what the session holds: the loaded patients, the applied filter, and whether a load is running |
 | `GET /getSnvTable` | REST endpoint | Return one page of the filtered result for the UI table, after the table's own filter and sort |
 | `SnvLoadSource` | Rust port (`Application::load`) | Source of the raw SNV payload; implemented by the Molgen adapter |
 | `IPlugin` lifecycle | Plugin contract | `on_load_with_host`, `on_session_closed`, `on_unload` as defined by the SDK |
@@ -61,6 +62,49 @@ translates each entry once to status, code, and message; see
   cached; `503 variant_filter_cache_capacity` when the result cache is full;
   `500 variant_filter_result_cache_failed` or
   `500 variant_filter_response_serialization_failed` for internal failures.
+
+## GET /getSnvState
+
+- Purpose: tell the UI what its session holds, so that a reloaded page and every browser tab
+  show the same state (the UI keeps no copy). Reading renews the timers of the session and of
+  `state` and `raw`; the UI asks only while the data tab is active.
+- Input: none. Session and user come from the principal.
+- Output: `200` in every case except the owner mismatch. `loading` is always sent.
+
+```json
+{ "status": "none", "loading": false }
+```
+
+```json
+{
+  "status": "loaded",
+  "loading": false,
+  "load_id": "…",
+  "generation": 3,
+  "patients": [{ "patient_id": "…", "analysis_id": "…" }],
+  "variant_count": 12345,
+  "annotation_names": ["hugo_symbol", "…"],
+  "loaded_at": "2026-11-25T10:15:00Z",
+  "warnings": [{ "code": "TEMPORARY_ANALYSIS_AUTO_SELECTION", "patient_id": "…", "analysis_id": "…", "message": "…" }],
+  "filter": { "settings": { "…": "FilterSettings as sent to /filterSnvData" }, "kept_variant_count": 321, "applied_at": "2026-11-25T10:20:00Z" }
+}
+```
+
+  - `status: "none"` means nothing is loaded or the data expired; the other fields are absent.
+    A first load that is still running is `status: "none"` with `loading: true`.
+  - `loading: true` means a load of this session is in progress. A load ticket older than the
+    session timer is dead and is not reported. While a reload runs, the previous dataset is still
+    reported as `loaded` with `loading: true`.
+  - `filter` is `null` until a filter ran successfully since the last load. A new load resets it;
+    a failed filter run does not change it. Patients and warnings are those of the load, so the
+    warning about the temporary analysis selection can be shown after a reload.
+  - `loaded_at` and `applied_at` are UTC time stamps.
+- Errors:
+
+| Status | Code | When |
+|---|---|---|
+| 403 | `variant_filter_owner_mismatch` | The session holds data or a load of another user; the details name no patient or variant |
+| 500 | `variant_filter_cache_failed` | Internal failure |
 
 ## GET /getSnvTable
 

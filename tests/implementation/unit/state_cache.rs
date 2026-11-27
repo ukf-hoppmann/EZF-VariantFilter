@@ -295,3 +295,89 @@ fn a_new_load_resets_the_applied_filter() {
     assert!(state.current("session-a", "user-a").unwrap().unwrap().filter.is_none());
     assert!(filtered.current("session-a", "user-a").unwrap().is_none());
 }
+
+// --- the snapshot of the state endpoint (`STORY-007`, `TASK-039`) ---
+
+#[test]
+fn a_session_without_entry_is_not_loading_and_not_loaded() {
+    let (_cache, _raw, state) = default_caches();
+    let snapshot = state.snapshot("unknown", "user-a").unwrap();
+    assert!(!snapshot.loading);
+    assert!(snapshot.loaded.is_none());
+}
+
+#[test]
+fn a_first_load_in_progress_is_loading_without_a_dataset() {
+    let (_cache, raw, state) = default_caches();
+    raw.begin_load("session-a", "user-a", vec![Uuid::from_u128(1)]).unwrap();
+    let snapshot = state.snapshot("session-a", "user-a").unwrap();
+    assert!(snapshot.loading);
+    assert!(snapshot.loaded.is_none());
+}
+
+#[test]
+fn a_finished_load_is_not_loading_and_brings_dataset_and_state_together() {
+    let (_cache, raw, state) = default_caches();
+    load(&raw, "session-a", "user-a", facts(1));
+    let snapshot = state.snapshot("session-a", "user-a").unwrap();
+    assert!(!snapshot.loading);
+    let loaded = snapshot.loaded.expect("loaded");
+    assert_eq!(loaded.state.facts, facts(1));
+    assert_eq!(loaded.raw.generation, 1);
+}
+
+#[test]
+fn a_reload_in_progress_is_loading_and_keeps_the_old_dataset_visible() {
+    let (_cache, raw, state) = default_caches();
+    load(&raw, "session-a", "user-a", facts(1));
+    raw.begin_load("session-a", "user-a", vec![Uuid::from_u128(1)]).unwrap();
+    let snapshot = state.snapshot("session-a", "user-a").unwrap();
+    assert!(snapshot.loading);
+    assert!(snapshot.loaded.is_some());
+}
+
+#[test]
+fn an_aborted_load_is_not_loading() {
+    let (_cache, raw, state) = default_caches();
+    let ticket = raw.begin_load("session-a", "user-a", vec![Uuid::from_u128(1)]).unwrap();
+    raw.abort_load(&ticket).unwrap();
+    assert!(!state.snapshot("session-a", "user-a").unwrap().loading);
+}
+
+#[test]
+fn a_ticket_older_than_the_session_timer_is_dead_and_not_reported_as_loading() {
+    let (_cache, raw, state) = caches(SessionCachePolicy::new(Duration::from_millis(40), 16));
+    raw.begin_load("session-a", "user-a", vec![Uuid::from_u128(1)]).unwrap();
+    assert!(state.snapshot("session-a", "user-a").unwrap().loading);
+    thread::sleep(Duration::from_millis(80));
+    assert!(!state.snapshot("session-a", "user-a").unwrap().loading);
+}
+
+#[test]
+fn the_snapshot_of_a_session_of_another_user_is_an_owner_mismatch_for_both_cases() {
+    let (_cache, raw, state) = default_caches();
+    raw.begin_load("session-a", "user-a", vec![Uuid::from_u128(1)]).unwrap();
+    assert!(matches!(state.snapshot("session-a", "user-b"), Err(VariantFilterError::OwnerMismatch { .. })));
+    load(&raw, "session-b", "user-a", facts(2));
+    assert!(matches!(state.snapshot("session-b", "user-b"), Err(VariantFilterError::OwnerMismatch { .. })));
+}
+
+#[test]
+fn an_expired_session_is_nothing_loaded() {
+    let (_cache, raw, state) = caches(SessionCachePolicy::new(Duration::from_millis(30), 16));
+    load(&raw, "session-a", "user-a", facts(1));
+    thread::sleep(Duration::from_millis(70));
+    let snapshot = state.snapshot("session-a", "user-a").unwrap();
+    assert!(!snapshot.loading);
+    assert!(snapshot.loaded.is_none());
+}
+
+#[test]
+fn reading_the_snapshot_renews_the_session_timer() {
+    let (_cache, raw, state) = caches(SessionCachePolicy::new(Duration::from_millis(120), 16));
+    load(&raw, "session-a", "user-a", facts(1));
+    for _ in 0..4 {
+        thread::sleep(Duration::from_millis(60));
+        assert!(state.snapshot("session-a", "user-a").unwrap().loaded.is_some());
+    }
+}

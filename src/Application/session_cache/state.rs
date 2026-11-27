@@ -6,7 +6,7 @@
 //! clearing `raw` clears it. This access only reads it and resets the applied filter.
 use super::Core;
 use crate::{
-    Application::state_cache::{ StateCacheStore, StateEntry },
+    Application::state_cache::{ LoadedSnapshot, SessionSnapshot, StateCacheStore, StateEntry },
     Domain::VariantFilterError,
 };
 use std::{ sync::Arc, time::Instant };
@@ -44,6 +44,32 @@ impl StateCacheStore for StateCache {
                 slot.value.clone()
             })
         )
+    }
+
+    fn snapshot(
+        &self,
+        session_key: &str,
+        user_id: &str
+    ) -> Result<SessionSnapshot, VariantFilterError> {
+        let mut sessions = self.core.lock()?;
+        let now = Instant::now();
+        self.core.prune(&mut sessions, now);
+        let Some(session) = sessions.get_mut(session_key) else {
+            return Ok(SessionSnapshot { loading: false, loaded: None });
+        };
+        session.check_owner(user_id, OWNER_DETAIL)?;
+        session.touch(now);
+        // Prune has dropped a dead ticket, so a ticket that is left is a load in progress.
+        let loading = session.active_ticket.is_some();
+        let loaded = match (session.raw.as_mut(), session.state.as_mut()) {
+            (Some(raw), Some(state)) => {
+                raw.last_accessed = now;
+                state.last_accessed = now;
+                Some(LoadedSnapshot { raw: raw.value.clone(), state: state.value.clone() })
+            }
+            _ => None,
+        };
+        Ok(SessionSnapshot { loading, loaded })
     }
 
     fn clear_applied_filter(

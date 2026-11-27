@@ -156,3 +156,11 @@ pub fn get_table(plugin: &dyn IPlugin, user_id: &str, session_id: &str, raw_quer
     table_request.raw_query = raw_query.map(str::to_owned);
     call(plugin, table_request)
 }
+
+/// Calls `GET /getSnvState` and returns the parsed JSON body.
+pub fn get_state(plugin: &dyn IPlugin, user_id: &str, session_id: &str) -> Result<serde_json::Value, PluginEndpointError> {
+    let state_request = request("get-snv-state", PluginHttpMethod::Get, "/getSnvState", Vec::new(), user_id, session_id);
+    let response = call(plugin, state_request)?;
+    assert_eq!(response.status, 200);
+    Ok(serde_json::from_slice(&response.body).expect("the state is JSON"))
+}

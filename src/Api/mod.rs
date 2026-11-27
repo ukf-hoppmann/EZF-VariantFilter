@@ -19,6 +19,7 @@
 ///
 /// - `load_snv_data()` - Loads SNV data for specified patients into session cache
 /// - `filter_snv_data()` - Filters cached SNV data based on provided filter settings
+/// - `get_snv_state()` - Returns what the session holds: loaded patients, applied filter, loading
 /// - `get_snv_table()` - Returns one page of the filtered result for the UI table
 /// - `error_response()` - The one translation from the shared error enum to a plugin endpoint error
 ///   (public so that it can be tested from `tests/`)
@@ -45,7 +46,9 @@ use crate::{
             settings_fingerprint,
         },
         load::load_snvs_with,
+        session_state::build_state_response,
         settings::{ SETTINGS_FILE_NAME, SettingsFileSource },
+        state_cache::StateCacheStore,
         table_view::{ TablePageResponse, build_table_view, parse_table_query },
         table_view_cache::{ TableViewCacheStore, TableViewEntry },
     },
@@ -87,6 +90,14 @@ pub(crate) fn manifest() -> PluginManifest {
     );
 
     manifest.endpoints = vec![
+        get(
+            TITLE,
+            "get-snv-state",
+            "/getSnvState",
+            "Returns what the current session holds: the loaded patients and the filter that was applied last",
+            None,
+            false
+        ).authenticated_only(),
         get(
             TITLE,
             "get-snv-table",
@@ -136,15 +147,30 @@ pub(crate) fn handle(
     snv_cache: &dyn SnvCacheStore,
     filtered_result_cache: &dyn FilteredResultCacheStore,
     table_view_cache: &dyn TableViewCacheStore,
+    state_cache: &dyn StateCacheStore,
     filter_tuning: &FilterTuning
 ) -> Result<PluginEndpointResponse, PluginEndpointError> {
     match request.endpoint_id.as_str() {
         "load-snv-data" => load_snv_data(&request, snv_cache),
         "filter-snv-data" => filter_snv_data(&request, snv_cache, filtered_result_cache, filter_tuning),
+        "get-snv-state" => get_snv_state(&request, state_cache),
         "get-snv-table" =>
             get_snv_table(&request, snv_cache, filtered_result_cache, table_view_cache, filter_tuning),
         _ => Err(PluginEndpointError::not_supported(&request.endpoint_id)),
     }
+}
+
+/// What the session holds now (`STORY-007`). Always 200 except for the owner mismatch: nothing
+/// loaded, an expired cache, and a first load in progress are answers, not errors. The body holds
+/// facts only, never patient or variant data in an error detail (R-SEC-2).
+fn get_snv_state(
+    request: &PluginEndpointRequest,
+    state_cache: &dyn StateCacheStore
+) -> Result<PluginEndpointResponse, PluginEndpointError> {
+    let snapshot = state_cache
+        .snapshot(&request.principal.session_id, &request.principal.user_id)
+        .map_err(|error| error_response(&error))?;
+    PluginEndpointResponse::json(200, &build_state_response(snapshot))
 }
 
 fn load_snv_data(

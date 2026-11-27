@@ -88,6 +88,18 @@ analysis are not listed).
 - The cache key is the opaque `session_id` of `PluginPrincipal`; data is
   returned only if `user_id` also matches (R-SEC-3).
 
+### Reading the state: GET /getSnvState
+
+The facts kept at load time are read through `StateCacheStore::snapshot(session, user)`
+(`Application/state_cache.rs`): one lock, one owner check (R-SEC-3), and a `SessionSnapshot` with
+`loading` (a live load ticket; a ticket older than the session timer is dead) and, when `raw` and
+`state` both exist, the dataset entry and its `StateEntry`. `Application::session_state::
+build_state_response` turns it into `SnvStateResponse` (`Domain/SnvLoad.rs`): `status: "none"` with
+`loading` only, or `status: "loaded"` with `load_id`, `generation`, `patients`, `variant_count`,
+`annotation_names`, `loaded_at`, `warnings`, and `filter` (`null` or settings, `kept_variant_count`,
+`applied_at`). The endpoint always answers 200 except `403 variant_filter_owner_mismatch`. The
+user-facing description is in [techdocs/interfaces.md](../../techdocs/interfaces.md).
+
 ### Scope
 
 Only SNVs and their dynamic annotations are loaded. CNVs, fusions, other

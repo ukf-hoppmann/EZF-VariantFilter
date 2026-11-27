@@ -163,6 +163,7 @@ impl IPlugin for VariantFilter {
                 &self.session_cache.raw(),
                 &self.session_cache.filtered(),
                 &self.session_cache.table_view(),
+                &self.session_cache.state(),
                 &self.settings.filter
             )
         )

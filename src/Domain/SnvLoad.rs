@@ -21,9 +21,12 @@
 /// - `AnalysisSelection`: Represents a patient and optional analysis selection.
 /// - `SnvLoadWarning`: Warning information with code, patient ID, and description.
 /// - `LoadFacts`: Patients and warnings of a load, kept by the session (`state` sub-cache).
+/// - `SnvStateResponse`: What the session holds now: nothing, or the loaded patients and the applied filter.
 /// - `SnvLoadTicket`: Ticket tracking SNV load operations with retry attempts.
 /// - `SnvLoadReadResult`: Raw data and analysis selections from a load operation.
 /// - `SnvLoadCommand`: Command combining a ticket with data and selections for execution.
+use super::SnvFilter::FilterSettings;
+use chrono::{ DateTime, Utc };
 use schemars::JsonSchema;
 use serde::{ Deserialize, Serialize };
 use serde_json::Value;
@@ -112,3 +115,34 @@ pub struct SnvLoadResponse {
     pub warnings: Vec<SnvLoadWarning>,
 }
 
+
+/// The filter that was applied since the last load, as the state endpoint reports it.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct AppliedFilterState {
+    pub settings: FilterSettings,
+    pub kept_variant_count: usize,
+    pub applied_at: DateTime<Utc>,
+}
+
+/// The answer to "what does my session hold?" (`GET /getSnvState`). `loading` is always sent; a
+/// session that has nothing loaded yet can be loading for the first time. With `status: "none"`
+/// the other fields are absent.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum SnvStateResponse {
+    None {
+        loading: bool,
+    },
+    Loaded {
+        loading: bool,
+        load_id: Uuid,
+        generation: u64,
+        patients: Vec<AnalysisSelection>,
+        variant_count: usize,
+        annotation_names: Vec<String>,
+        loaded_at: DateTime<Utc>,
+        warnings: Vec<SnvLoadWarning>,
+        /// `None` (JSON `null`) until a filter ran successfully since the last load.
+        filter: Option<AppliedFilterState>,
+    },
+}
