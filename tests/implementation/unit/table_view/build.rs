@@ -46,7 +46,7 @@ fn data() -> Data {
     by_position.sort();
     let ids = by_position.into_iter().map(|(_, _, id)| id).collect();
     let dataset = builder.build();
-    let lookups = SnvLookups::build(&dataset);
+    let lookups = crate::common::build_lookups(&dataset);
     Data { dataset, lookups, ids, counts, names }
 }
 

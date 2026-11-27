@@ -38,7 +38,7 @@ fn data() -> Data {
     let v3 = builder.add_variant(Chromosome::X, 7, "G", "GA");
     let bare = builder.add_occurrence(v3, analysis, "het", &[]);
     let dataset = builder.build();
-    let lookups = SnvLookups::build(&dataset);
+    let lookups = crate::common::build_lookups(&dataset);
     Data { dataset, lookups, first, second, bare }
 }
 

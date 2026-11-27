@@ -50,7 +50,7 @@ impl<'a> AnnotationProjection<'a> {
         if !names.is_empty() {
             for (occurrence_id, row) in &mut rows {
                 for annotation_id in lookups.annotation_ids(occurrence_id) {
-                    let Some(annotation) = raw.annotations.get(annotation_id) else {
+                    let Some(annotation) = raw.annotations.get(&annotation_id) else {
                         continue;
                     };
                     let Some(column) = names.iter().position(|name| *name == annotation.annotation_name) else {

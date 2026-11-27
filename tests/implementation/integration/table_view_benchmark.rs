@@ -14,6 +14,9 @@
 //! The numbers are for choosing a method, not absolute production values.
 
 #[allow(dead_code)]
+#[path = "../../helpers/filter_fixtures.rs"]
+#[allow(dead_code)]
+mod fixtures;
 #[path = "../../helpers/trio_generator.rs"]
 mod trio_generator;
 
@@ -47,8 +50,7 @@ fn raw_value<'a>(
 ) -> Option<&'a str> {
     lookups
         .annotation_ids(occurrence)
-        .iter()
-        .filter_map(|id| raw.annotations.get(id))
+        .filter_map(|id| raw.annotations.get(&id))
         .find(|annotation| annotation.annotation_name == name)
         .map(|annotation| annotation.annotation_value.as_str())
 }
@@ -272,7 +274,7 @@ fn table_view_costs_on_generated_trio_data() {
         parameters.annotations_per_occurrence = annotations();
         let trio = generate_trio(parameters);
         let dataset = SnvDataset::try_from_raw_data(trio.raw).expect("generated data is valid");
-        let lookups = SnvLookups::build(&dataset);
+        let lookups = fixtures::build_lookups(&dataset);
         let raw = &dataset.raw_data;
 
         let mut ids: Vec<Uuid> = lookups.occurrences_of_patient(&trio.index).collect();

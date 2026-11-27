@@ -57,7 +57,7 @@ fn settings(family: &Family, configure: impl Fn(&mut FilterSettings)) -> FilterS
 }
 
 fn written(dataset: &SnvDataset, ids: &[Uuid]) -> Value {
-    let view = SurvivorsView::new(dataset, &VariantFilter::Domain::SnvLookups::build(dataset), ids).expect("the ids belong to the dataset");
+    let view = SurvivorsView::new(dataset, &crate::common::build_lookups(dataset), ids).expect("the ids belong to the dataset");
     serde_json::to_value(&view).expect("the view serializes")
 }
 
@@ -80,7 +80,7 @@ fn the_view_has_the_content_of_the_trimmed_copy() {
         }),
     ];
     for (number, case) in cases.iter().enumerate() {
-        let result = run_filter(&family.dataset, &VariantFilter::Domain::SnvLookups::build(&family.dataset), case).expect("filter should succeed");
+        let result = run_filter(&family.dataset, &crate::common::build_lookups(&family.dataset), case).expect("filter should succeed");
         let kept: BTreeSet<Uuid> = result.occurrence_ids.iter().copied().collect();
         let expected = serde_json::to_value(trim_to_occurrences(&family.dataset.raw_data, &kept))
             .expect("trimmed copy serializes");
@@ -91,7 +91,7 @@ fn the_view_has_the_content_of_the_trimmed_copy() {
 #[test]
 fn the_written_records_are_referentially_valid() {
     let family = family();
-    let result = run_filter(&family.dataset, &VariantFilter::Domain::SnvLookups::build(&family.dataset), &settings(&family, |_| {})).expect("filter");
+    let result = run_filter(&family.dataset, &crate::common::build_lookups(&family.dataset), &settings(&family, |_| {})).expect("filter");
     let json = written(&family.dataset, &result.occurrence_ids);
     let read_back: SnvRawData = serde_json::from_value(json).expect("same shape as SnvRawData");
     read_back.validate().expect("the written subset must stay referentially valid");
@@ -101,7 +101,7 @@ fn the_written_records_are_referentially_valid() {
 #[test]
 fn a_part_of_the_ids_gives_exactly_their_records() {
     let family = family();
-    let result = run_filter(&family.dataset, &VariantFilter::Domain::SnvLookups::build(&family.dataset), &settings(&family, |_| {})).expect("filter");
+    let result = run_filter(&family.dataset, &crate::common::build_lookups(&family.dataset), &settings(&family, |_| {})).expect("filter");
     let page = &result.occurrence_ids[..2];
 
     let read_back: SnvRawData = serde_json::from_value(written(&family.dataset, page)).expect("shape");
@@ -121,7 +121,7 @@ fn a_part_of_the_ids_gives_exactly_their_records() {
 #[test]
 fn records_shared_by_several_occurrences_are_written_once() {
     let family = family();
-    let result = run_filter(&family.dataset, &VariantFilter::Domain::SnvLookups::build(&family.dataset), &settings(&family, |_| {})).expect("filter");
+    let result = run_filter(&family.dataset, &crate::common::build_lookups(&family.dataset), &settings(&family, |_| {})).expect("filter");
     let read_back: SnvRawData =
         serde_json::from_value(written(&family.dataset, &result.occurrence_ids)).expect("shape");
     assert_eq!(read_back.analyses.len(), 1);
@@ -145,7 +145,7 @@ fn no_ids_give_every_table_empty() {
 #[test]
 fn an_id_that_is_not_in_the_dataset_is_an_error() {
     let family = family();
-    let error = SurvivorsView::new(&family.dataset, &VariantFilter::Domain::SnvLookups::build(&family.dataset), &[Uuid::from_u128(u128::MAX)])
+    let error = SurvivorsView::new(&family.dataset, &crate::common::build_lookups(&family.dataset), &[Uuid::from_u128(u128::MAX)])
         .err()
         .expect("unknown occurrence");
     assert!(
@@ -157,8 +157,8 @@ fn an_id_that_is_not_in_the_dataset_is_an_error() {
 #[test]
 fn the_response_has_the_shape_of_the_filter_result_response() {
     let family = family();
-    let result = run_filter(&family.dataset, &VariantFilter::Domain::SnvLookups::build(&family.dataset), &settings(&family, |_| {})).expect("filter");
-    let view = FilterResponseView::new(&family.dataset, &VariantFilter::Domain::SnvLookups::build(&family.dataset), &result.occurrence_ids)
+    let result = run_filter(&family.dataset, &crate::common::build_lookups(&family.dataset), &settings(&family, |_| {})).expect("filter");
+    let view = FilterResponseView::new(&family.dataset, &crate::common::build_lookups(&family.dataset), &result.occurrence_ids)
         .expect("the ids belong to the dataset");
     let bytes = serde_json::to_vec(&view).expect("serializes");
 

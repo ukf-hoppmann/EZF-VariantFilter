@@ -29,7 +29,7 @@ fn kept(annotations: &[(&str, &str)], filters: Vec<CustomFilter>) -> usize {
 
     let mut settings = minimal_settings(index_id);
     settings.custom_filters = filters;
-    run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed").kept_variant_count
+    run_filter(&dataset, &crate::common::build_lookups(&dataset), &settings).expect("filter should succeed").kept_variant_count
 }
 
 use CustomFilterDataType as Type;
@@ -118,7 +118,7 @@ fn a_variant_without_the_column_is_excluded() {
 
     let mut settings = minimal_settings(index_id);
     settings.custom_filters = vec![filter("custom_score", Type::Integer, Op::GreaterOrEqual, vec![Value::Integer(0)])];
-    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed");
+    let result = run_filter(&dataset, &crate::common::build_lookups(&dataset), &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 1);
     assert!(result.occurrence_ids.contains(&kept_occurrence));
 }
@@ -148,7 +148,7 @@ fn custom_columns_are_checked_against_the_names_of_the_lookups_and_not_by_a_scan
         filter("custom_score", Type::Integer, Op::GreaterOrEqual, vec![Value::Integer(1)])
     ];
 
-    let built = VariantFilter::Domain::SnvLookups::build(&dataset);
+    let built = crate::common::build_lookups(&dataset);
     assert_eq!(run_filter(&dataset, &built, &settings).expect("known column").kept_variant_count, 1);
 
     let without_names = VariantFilter::Domain::SnvLookups::default();

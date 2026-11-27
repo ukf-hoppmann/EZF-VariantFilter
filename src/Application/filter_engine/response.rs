@@ -110,7 +110,7 @@ impl<'a> SurvivorsView<'a> {
         for occurrence_id in &unique_occurrences {
             for annotation_id in lookups.annotation_ids(occurrence_id) {
                 let key = AnnotationMapKey {
-                    annotation_id: *annotation_id,
+                    annotation_id,
                     analysis_specific_variant_id: *occurrence_id,
                 };
                 let Some((key, annotation_map)) = raw.annotation_maps.get_key_value(&key) else {

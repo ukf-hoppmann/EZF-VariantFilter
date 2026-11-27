@@ -6,6 +6,9 @@
 //! absolute production values.
 
 #[allow(dead_code)]
+#[path = "../../helpers/filter_fixtures.rs"]
+#[allow(dead_code)]
+mod fixtures;
 #[path = "../../helpers/trio_generator.rs"]
 mod trio_generator;
 
@@ -175,7 +178,7 @@ fn run_size(index_variants: usize, annotations: usize) {
     // Lookups: built once when the dataset is loaded (R-CACHE-4), not by a request.
     let before_lookups = current_bytes();
     let lookups_started = Instant::now();
-    let lookups = SnvLookups::build(&dataset);
+    let lookups = fixtures::build_lookups(&dataset);
     let lookups_time = lookups_started.elapsed();
     let lookups_bytes = current_bytes().saturating_sub(before_lookups);
 
@@ -251,7 +254,7 @@ fn generated_trio_is_a_valid_dataset_with_the_requested_shape() {
 
     let dataset = SnvDataset::try_from_raw_data(generated.raw).expect("valid dataset");
     let settings = typical_settings(generated.index, generated.father, generated.mother);
-    run_filter_with(&dataset, &SnvLookups::build(&dataset), &settings, &FilterTuning::DEFAULT).expect("the typical request runs on generated data");
+    run_filter_with(&dataset, &fixtures::build_lookups(&dataset), &settings, &FilterTuning::DEFAULT).expect("the typical request runs on generated data");
 }
 
 #[test]

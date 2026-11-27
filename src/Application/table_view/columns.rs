@@ -81,8 +81,7 @@ impl<'a> Reader<'a> {
     fn annotation(&self, occurrence: &Uuid, name: &str) -> Option<&'a str> {
         self.lookups
             .annotation_ids(occurrence)
-            .iter()
-            .filter_map(|id| self.raw.annotations.get(id))
+            .filter_map(|id| self.raw.annotations.get(&id))
             .find(|annotation| annotation.annotation_name == name)
             .map(|annotation| annotation.annotation_value.as_str())
     }

@@ -2,11 +2,17 @@
 //!
 //! [`SnvLookups`] holds what every filter request needs and what does not depend on the filter
 //! values: which variant belongs to which simple variant, which variants a patient carries, the
-//! identity of an SNV across patients, the annotations of an occurrence, and the distinct
+//! identity of an SNV across patients, the annotations of a variant (general ones, once per
+//! variant) and of a patient's occurrence of it (patient-specific ones), and the distinct
 //! annotation names. It is built once, when the dataset is loaded, and kept with the dataset in
 //! the cache entry. It holds ids and small numbers only and borrows nothing, so it can live next
 //! to the dataset in the same entry. A request reads it and never builds or changes it.
-use super::{ Dataset::SnvDataset, Moi::SnvKey };
+use super::{
+    Annotation::PatientSpecificNames,
+    Dataset::SnvDataset,
+    Error::SnvModelError,
+    Moi::SnvKey,
+};
 use std::collections::{ BTreeSet, HashMap };
 use uuid::Uuid;
 
@@ -15,6 +21,9 @@ use uuid::Uuid;
 /// so comparing two SNVs does not touch their alleles.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct SnvClass(u32);
+
+/// How many variant ids of the general-annotation mismatch are kept as examples.
+pub const MISMATCH_SAMPLE: usize = 3;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SnvLookups {
@@ -27,17 +36,32 @@ pub struct SnvLookups {
     carried: HashMap<Uuid, Vec<(Uuid, Uuid)>>,
     /// `patient_id -> class -> first occurrence`.
     by_class: HashMap<Uuid, HashMap<SnvClass, Uuid>>,
-    /// `occurrence_id -> annotation ids`, ordered by id. With the occurrence id they form the
-    /// key of the annotation map.
-    annotations_of: HashMap<Uuid, Vec<Uuid>>,
+    /// `variant_id -> general annotation ids`: the union of the general annotations of the first
+    /// occurrences of the variant over all loaded patients, ordered by id and without doubles. An
+    /// annotation is general when its name is not in the configured list of patient-specific
+    /// names. The database holds one record per (name, value), so patients that agree share an id.
+    general_of: HashMap<Uuid, Vec<Uuid>>,
+    /// `(patient_id, variant_id) -> patient-specific annotation ids` of the patient's first
+    /// occurrence of the variant, ordered by id.
+    specific_of: HashMap<(Uuid, Uuid), Vec<Uuid>>,
+    /// `occurrence_id -> (patient_id, variant_id)`, for the first occurrence of every variant of
+    /// every patient.
+    key_of: HashMap<Uuid, (Uuid, Uuid)>,
+    /// How many variants have a general annotation whose set of values is not the same in every
+    /// patient that has it, and the smallest ids of up to [`MISMATCH_SAMPLE`] of them.
+    mismatch_count: usize,
+    mismatch_sample: Vec<Uuid>,
     /// The distinct annotation names of the dataset.
     annotation_names: BTreeSet<String>,
 }
 
 impl SnvLookups {
     /// Builds the lookups of `dataset`: one pass over the simple variants, one over the variant
-    /// map, one over the annotation map, and one over the annotations.
-    pub fn build(dataset: &SnvDataset) -> Self {
+    /// map, one over the annotation map, and one over the annotations. `specific` decides which
+    /// annotations are kept per patient. Two different values of the same annotation name at one
+    /// occurrence are an error (`SnvModelError::AmbiguousAnnotation`): the load fails and nothing
+    /// is published.
+    pub fn build(dataset: &SnvDataset, specific: &PatientSpecificNames) -> Result<Self, SnvModelError> {
         let raw = &dataset.raw_data;
 
         // The simple variant of a variant. If several exist, the one with the smallest id counts,
@@ -89,12 +113,88 @@ impl SnvLookups {
             }
         }
 
-        let mut annotations_of: HashMap<Uuid, Vec<Uuid>> = HashMap::new();
+        // The annotation ids of every occurrence, ordered by id. A patient-specific annotation
+        // has one value per occurrence; a general one may have several (the consequence terms in
+        // `sequence_ontology`).
+        let mut ids_of_occurrence: HashMap<Uuid, Vec<Uuid>> = HashMap::new();
         for key in raw.annotation_maps.keys() {
-            annotations_of.entry(key.analysis_specific_variant_id).or_default().push(key.annotation_id);
+            ids_of_occurrence.entry(key.analysis_specific_variant_id).or_default().push(key.annotation_id);
         }
-        for ids in annotations_of.values_mut() {
+        for (occurrence_id, ids) in &mut ids_of_occurrence {
             ids.sort_unstable();
+            let mut values_by_name: HashMap<&str, &str> = HashMap::new();
+            for id in ids.iter() {
+                let Some(annotation) = raw.annotations.get(id) else {
+                    continue;
+                };
+                if !specific.is_specific(&annotation.annotation_name) {
+                    continue;
+                }
+                let value = values_by_name
+                    .entry(annotation.annotation_name.as_str())
+                    .or_insert(annotation.annotation_value.as_str());
+                if *value != annotation.annotation_value {
+                    return Err(SnvModelError::AmbiguousAnnotation {
+                        occurrence_id: *occurrence_id,
+                        annotation_name: annotation.annotation_name.clone(),
+                    });
+                }
+            }
+        }
+
+        let mut general_of: HashMap<Uuid, Vec<Uuid>> = HashMap::new();
+        let mut specific_of: HashMap<(Uuid, Uuid), Vec<Uuid>> = HashMap::new();
+        let mut key_of: HashMap<Uuid, (Uuid, Uuid)> = HashMap::new();
+        let mut mismatches: Vec<Uuid> = Vec::new();
+        for (variant_id, patients) in &dataset.variant_map.by_variant {
+            // The general annotations of the variant: the union over the patients. A mismatch is
+            // a name whose set of values is not the same in every patient that has the name.
+            let mut union: BTreeSet<Uuid> = BTreeSet::new();
+            let mut reference: HashMap<&str, BTreeSet<&str>> = HashMap::new();
+            let mut differs = false;
+            for (patient_id, occurrences) in patients {
+                let Some(&first) = occurrences.first() else {
+                    continue;
+                };
+                key_of.insert(first, (*patient_id, *variant_id));
+                let Some(ids) = ids_of_occurrence.get(&first) else {
+                    continue;
+                };
+                let mut values_of_patient: HashMap<&str, BTreeSet<&str>> = HashMap::new();
+                for id in ids {
+                    let Some(annotation) = raw.annotations.get(id) else {
+                        continue;
+                    };
+                    if specific.is_specific(&annotation.annotation_name) {
+                        specific_of.entry((*patient_id, *variant_id)).or_default().push(*id);
+                    } else {
+                        union.insert(*id);
+                        values_of_patient
+                            .entry(annotation.annotation_name.as_str())
+                            .or_default()
+                            .insert(annotation.annotation_value.as_str());
+                    }
+                }
+                for (name, values) in values_of_patient {
+                    match reference.get(name) {
+                        Some(known) => differs |= *known != values,
+                        None => {
+                            reference.insert(name, values);
+                        }
+                    }
+                }
+            }
+            if differs {
+                mismatches.push(*variant_id);
+            }
+            if !union.is_empty() {
+                general_of.insert(*variant_id, union.into_iter().collect());
+            }
+        }
+        mismatches.sort_unstable();
+        let mismatch_count = mismatches.len();
+        mismatches.truncate(MISMATCH_SAMPLE);
+        for ids in specific_of.values_mut() {
             ids.shrink_to_fit();
         }
 
@@ -106,7 +206,18 @@ impl SnvLookups {
             .map(str::to_owned)
             .collect();
 
-        Self { simple_variant_of, class_of, carried, by_class, annotations_of, annotation_names }
+        Ok(Self {
+            simple_variant_of,
+            class_of,
+            carried,
+            by_class,
+            general_of,
+            specific_of,
+            key_of,
+            mismatch_count,
+            mismatch_sample: mismatches,
+            annotation_names,
+        })
     }
 
     /// The simple variant of `variant_id`.
@@ -135,10 +246,37 @@ impl SnvLookups {
         self.by_class.get(patient_id).into_iter().flat_map(|classes| classes.values().copied())
     }
 
-    /// The ids of the annotations of an occurrence, ordered. Together with the occurrence id
-    /// they are the keys of the annotation map.
-    pub fn annotation_ids(&self, occurrence_id: &Uuid) -> &[Uuid] {
-        self.annotations_of.get(occurrence_id).map_or(&[], Vec::as_slice)
+    /// The ids of the annotations of an occurrence: the patient-specific ones of its patient,
+    /// then the general ones of its variant, each ordered by id. Only the first occurrence of a
+    /// variant in a patient has annotations here; any other occurrence has none (until several
+    /// callers are told apart, `STORY-004`).
+    pub fn annotation_ids(&self, occurrence_id: &Uuid) -> impl Iterator<Item = Uuid> + '_ {
+        let key = self.key_of.get(occurrence_id).copied();
+        let specific = key.map_or(&[][..], |(patient, variant)| self.specific_ids(&patient, &variant));
+        let general = key.map_or(&[][..], |(_, variant)| self.general_ids(&variant));
+        specific.iter().chain(general).copied()
+    }
+
+    /// The general annotation ids of `variant_id`, ordered by id. The same for every patient.
+    pub fn general_ids(&self, variant_id: &Uuid) -> &[Uuid] {
+        self.general_of.get(variant_id).map_or(&[], Vec::as_slice)
+    }
+
+    /// The patient-specific annotation ids of `patient_id`'s first occurrence of `variant_id`,
+    /// ordered by id.
+    pub fn specific_ids(&self, patient_id: &Uuid, variant_id: &Uuid) -> &[Uuid] {
+        self.specific_of.get(&(*patient_id, *variant_id)).map_or(&[], Vec::as_slice)
+    }
+
+    /// The patient and the variant of a first occurrence.
+    pub fn patient_and_variant_of(&self, occurrence_id: &Uuid) -> Option<(Uuid, Uuid)> {
+        self.key_of.get(occurrence_id).copied()
+    }
+
+    /// How many variants have a general annotation whose set of values is not the same in every
+    /// patient that has it, and the smallest ids of a few of them.
+    pub fn general_mismatches(&self) -> (usize, &[Uuid]) {
+        (self.mismatch_count, &self.mismatch_sample)
     }
 
     /// The distinct annotation names of the dataset.

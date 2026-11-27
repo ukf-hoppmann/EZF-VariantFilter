@@ -26,7 +26,7 @@ fn dataset_with(variants: i64) -> SnvDataset {
 
 fn publish(cache: &RawCache, session: &str, dataset: SnvDataset) {
     let ticket = cache.begin_load(session, "user", vec![Uuid::from_u128(1)]).unwrap();
-    let lookups = SnvLookups::build(&dataset);
+    let lookups = common::build_lookups(&dataset);
     cache.publish(ticket, vec![Uuid::from_u128(1)], dataset, lookups, LoadFacts::default()).unwrap();
 }
 
@@ -45,7 +45,7 @@ fn the_published_entry_and_a_later_read_share_one_dataset() {
     let cache = SessionCache::default().raw();
     let ticket = cache.begin_load("session", "user", vec![Uuid::from_u128(1)]).unwrap();
     let dataset = dataset_with(3);
-    let lookups = SnvLookups::build(&dataset);
+    let lookups = common::build_lookups(&dataset);
     let published = cache.publish(ticket, vec![Uuid::from_u128(1)], dataset, lookups, LoadFacts::default()).unwrap();
 
     let read = cache.current("session").unwrap().unwrap();
@@ -130,7 +130,7 @@ fn a_newer_load_brings_its_own_lookups_and_a_reader_keeps_the_old_ones() {
     assert!(!Arc::ptr_eq(&held.lookups, &newer.lookups));
     let variant_count = |entry: &VariantFilter::Application::cache::SnvCacheEntry| {
         entry.dataset.raw_data.analysis_specific_variants.keys()
-            .filter(|id| !entry.lookups.annotation_ids(id).is_empty())
+            .filter(|id| entry.lookups.annotation_ids(id).next().is_some())
             .count()
     };
     assert_eq!(variant_count(&held), 3);
@@ -162,7 +162,7 @@ fn a_stale_load_is_refused_and_its_lookups_are_not_kept() {
     let old = cache.begin_load("session", "user", vec![Uuid::from_u128(1)]).unwrap();
     let new = cache.begin_load("session", "user", vec![Uuid::from_u128(1)]).unwrap();
     let dataset = dataset_with(3);
-    let lookups = SnvLookups::build(&dataset);
+    let lookups = common::build_lookups(&dataset);
     assert!(cache.publish(old, vec![Uuid::from_u128(1)], dataset.clone(), lookups.clone(), LoadFacts::default()).is_err());
     assert!(cache.current("session").unwrap().is_none());
     assert!(cache.publish(new, vec![Uuid::from_u128(1)], dataset, lookups, LoadFacts::default()).is_ok());

@@ -39,7 +39,7 @@ fn class_at(dataset: &SnvDataset, lookups: &SnvLookups, position: i64) -> SnvCla
 #[test]
 fn a_declared_parent_is_found_by_the_snv_identity() {
     let family = family();
-    let lookups = SnvLookups::build(&family.dataset);
+    let lookups = crate::common::build_lookups(&family.dataset);
     let index = ParentIndex::new(&lookups, [family.father]);
     assert_eq!(index.occurrence(&family.father, class_at(&family.dataset, &lookups, 100)), Some(family.father_occurrence));
     assert!(index.occurrence(&family.father, class_at(&family.dataset, &lookups, 200)).is_some());
@@ -48,7 +48,7 @@ fn a_declared_parent_is_found_by_the_snv_identity() {
 #[test]
 fn a_variant_the_parent_does_not_carry_is_not_found() {
     let family = family();
-    let lookups = SnvLookups::build(&family.dataset);
+    let lookups = crate::common::build_lookups(&family.dataset);
     let index = ParentIndex::new(&lookups, [family.mother]);
     assert!(index.occurrence(&family.mother, class_at(&family.dataset, &lookups, 100)).is_some());
     assert!(index.occurrence(&family.mother, class_at(&family.dataset, &lookups, 200)).is_none());
@@ -57,7 +57,7 @@ fn a_variant_the_parent_does_not_carry_is_not_found() {
 #[test]
 fn only_the_declared_parents_are_indexed() {
     let family = family();
-    let lookups = SnvLookups::build(&family.dataset);
+    let lookups = crate::common::build_lookups(&family.dataset);
     let index = ParentIndex::new(&lookups, [family.father]);
     assert!(index.occurrence(&family.mother, class_at(&family.dataset, &lookups, 100)).is_none());
     assert!(index.occurrence(&Uuid::from_u128(u128::MAX), class_at(&family.dataset, &lookups, 100)).is_none());
@@ -66,7 +66,7 @@ fn only_the_declared_parents_are_indexed() {
 #[test]
 fn no_declared_parent_means_an_empty_index() {
     let family = family();
-    let lookups = SnvLookups::build(&family.dataset);
+    let lookups = crate::common::build_lookups(&family.dataset);
     let index = ParentIndex::new(&lookups, []);
     assert_eq!(index.occurrences().count(), 0);
 }
@@ -74,7 +74,7 @@ fn no_declared_parent_means_an_empty_index() {
 #[test]
 fn all_occurrences_of_the_declared_parents_are_listed_for_the_projection() {
     let family = family();
-    let lookups = SnvLookups::build(&family.dataset);
+    let lookups = crate::common::build_lookups(&family.dataset);
     let index = ParentIndex::new(&lookups, [family.father, family.mother]);
     assert_eq!(index.occurrences().count(), 3);
 }

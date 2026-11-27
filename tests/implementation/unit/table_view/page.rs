@@ -26,7 +26,7 @@ fn data() -> Data {
     }
     ids.reverse();
     let dataset = builder.build();
-    let lookups = SnvLookups::build(&dataset);
+    let lookups = crate::common::build_lookups(&dataset);
     Data { dataset, lookups, view: ids }
 }
 

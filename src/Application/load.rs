@@ -35,7 +35,7 @@
 use crate::{
     Application::cache::SnvCacheStore,
     Application::snvloader::normalize_snv_payload,
-    Domain::{ SnvDataset, SnvLookups, SnvRawData, VariantFilterError },
+    Domain::{ PatientSpecificNames, SnvDataset, SnvLookups, SnvRawData, VariantFilterError },
 };
 use crate::Domain::SnvLoad::{
     LoadFacts,
@@ -106,7 +106,8 @@ pub fn load_snvs_with(
     source: &dyn SnvLoadSource,
     cache: &dyn SnvCacheStore,
     request: &LoadSnvDataRequest,
-    authenticated_user: &str
+    authenticated_user: &str,
+    specific: &PatientSpecificNames
 ) -> Result<SnvLoadResponse, VariantFilterError> {
     validate_request(request, authenticated_user)?;
 
@@ -148,7 +149,7 @@ pub fn load_snvs_with(
     }
 
     let ticket = command.ticket.clone();
-    let mut response = publish_loaded(cache, command)
+    let mut response = publish_loaded(cache, command, specific)
         .map_err(|error| abort_with_error(cache, &ticket, error))?;
     response.duration_ms = elapsed_millis(started);
     Ok(response)
@@ -201,7 +202,8 @@ pub fn build_not_loaded_response(command: &SnvLoadCommand) -> SnvLoadResponse {
 
 pub fn publish_loaded(
     cache: &dyn SnvCacheStore,
-    command: SnvLoadCommand
+    command: SnvLoadCommand,
+    specific: &PatientSpecificNames
 ) -> Result<SnvLoadResponse, VariantFilterError> {
     let raw_value: Value = command.raw_data
         .clone()
@@ -213,7 +215,9 @@ pub fn publish_loaded(
         load_failed(format!("invalid SNV model: {error}"))
     )?;
     // R-CACHE-4: the lookup data of the dataset is built here, before the cache lock is taken.
-    let lookups = SnvLookups::build(&dataset);
+    let lookups = SnvLookups::build(&dataset, specific).map_err(|error|
+        load_failed(format!("invalid SNV model: {error}"))
+    )?;
     let variant_count = dataset.raw_data.variants.len();
     let annotation_names: Vec<String> = lookups.annotation_names().iter().cloned().collect();
     let warnings = selection_warnings(&command);

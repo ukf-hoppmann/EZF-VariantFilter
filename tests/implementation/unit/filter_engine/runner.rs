@@ -17,7 +17,7 @@ fn run(
 ) -> BTreeSet<i64> {
     let (dataset, index_id) = dataset_with_positions(count);
     let main = FilterMain::new(filters, &tuning(block_size));
-    let lookups = VariantFilter::Domain::SnvLookups::build(&dataset);
+    let lookups = crate::common::build_lookups(&dataset);
     let prepared = PreparedDataset::new(&dataset, &lookups, index_id, &main.needs());
     let ctx = prepared.context();
     main.run(&ctx, prepared.index_candidates())
@@ -134,7 +134,7 @@ mod threads {
     impl Fixture {
         fn new(count: i64) -> Self {
             let (dataset, index_id) = dataset_with_positions(count);
-            let lookups = VariantFilter::Domain::SnvLookups::build(&dataset);
+            let lookups = crate::common::build_lookups(&dataset);
             Self { dataset, index_id, lookups }
         }
 
@@ -254,7 +254,7 @@ mod threads {
             Box::new(LowestPositionsFilter { complexity: 50, limit: 5, seen: Arc::clone(&seen) })
         ];
         let main = FilterMain::new(filters, &tuned(10, 4));
-        let lookups = VariantFilter::Domain::SnvLookups::build(&dataset);
+        let lookups = crate::common::build_lookups(&dataset);
         let prepared = PreparedDataset::new(&dataset, &lookups, index_id, &main.needs());
         let ctx = prepared.context();
         let kept = main.run(&ctx, prepared.index_candidates());

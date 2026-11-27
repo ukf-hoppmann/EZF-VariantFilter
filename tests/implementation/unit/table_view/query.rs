@@ -17,7 +17,7 @@ fn lookups() -> SnvLookups {
         "het",
         &[("n_alt_count", "12"), ("sequence_ontology", "missense_variant"), ("is_flag", "true"), ("score", "0.5")]
     );
-    SnvLookups::build(&builder.build())
+    crate::common::build_lookups(&builder.build())
 }
 
 fn invalid(result: Result<impl std::fmt::Debug, VariantFilterError>) -> String {

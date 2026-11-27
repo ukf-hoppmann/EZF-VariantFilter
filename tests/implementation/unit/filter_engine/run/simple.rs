@@ -17,7 +17,7 @@ fn panel_filter_excludes_a_variant_outside_the_selected_genes() {
     settings.simple_filter_parameter.is_panel_filter = true;
     settings.simple_filter_parameter.panel_gene_set = vec!["BRCA1".into()];
 
-    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed");
+    let result = run_filter(&dataset, &crate::common::build_lookups(&dataset), &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 0);
 }
 
@@ -34,7 +34,7 @@ fn read_depth_filter_keeps_a_variant_with_no_derivable_depth() {
     settings.simple_filter_parameter.is_read_depth_filter = true;
     settings.simple_filter_parameter.min_read_depth = Some(20);
 
-    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed");
+    let result = run_filter(&dataset, &crate::common::build_lookups(&dataset), &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 1);
 }
 
@@ -52,7 +52,7 @@ fn impact_filter_keeps_a_variant_matching_the_selected_severity() {
     settings.simple_filter_parameter.is_impact_filter = true;
     settings.simple_filter_parameter.impact_set = vec![ImpactSeverity::High];
 
-    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed");
+    let result = run_filter(&dataset, &crate::common::build_lookups(&dataset), &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 1);
 }
 
@@ -71,7 +71,7 @@ fn impact_filter_uses_the_highest_of_several_consequences() {
     settings.simple_filter_parameter.is_impact_filter = true;
     settings.simple_filter_parameter.impact_set = vec![ImpactSeverity::Med];
 
-    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed");
+    let result = run_filter(&dataset, &crate::common::build_lookups(&dataset), &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 1);
 }
 
@@ -89,7 +89,7 @@ fn impact_filter_excludes_a_variant_with_a_different_severity() {
     settings.simple_filter_parameter.is_impact_filter = true;
     settings.simple_filter_parameter.impact_set = vec![ImpactSeverity::High];
 
-    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed");
+    let result = run_filter(&dataset, &crate::common::build_lookups(&dataset), &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 0);
 }
 
@@ -106,7 +106,7 @@ fn impact_filter_excludes_a_variant_with_no_recognizable_consequence() {
     settings.simple_filter_parameter.is_impact_filter = true;
     settings.simple_filter_parameter.impact_set = vec![ImpactSeverity::High];
 
-    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed");
+    let result = run_filter(&dataset, &crate::common::build_lookups(&dataset), &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 0);
 }
 
@@ -122,7 +122,7 @@ fn panel_filter_keeps_a_selected_gene_ignoring_case() {
     settings.simple_filter_parameter.is_panel_filter = true;
     settings.simple_filter_parameter.panel_gene_set = vec!["brca1".into(), "TP53".into()];
 
-    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed");
+    let result = run_filter(&dataset, &crate::common::build_lookups(&dataset), &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 1);
 }
 
@@ -140,7 +140,7 @@ fn lookup_filter_keeps_only_variants_in_the_lookup_genes() {
     settings.simple_filter_parameter.is_lookup_filter = true;
     settings.simple_filter_parameter.lookup_gene_set = vec!["TP53".into()];
 
-    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed");
+    let result = run_filter(&dataset, &crate::common::build_lookups(&dataset), &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 1);
     assert!(result.occurrence_ids.contains(&kept_occurrence));
 }
@@ -160,10 +160,10 @@ fn read_depth_filter_compares_the_derived_depth_with_the_minimum() {
     settings.simple_filter_parameter.is_read_depth_filter = true;
 
     settings.simple_filter_parameter.min_read_depth = Some(20);
-    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed");
+    let result = run_filter(&dataset, &crate::common::build_lookups(&dataset), &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 1);
 
     settings.simple_filter_parameter.min_read_depth = Some(21);
-    let result = run_filter(&dataset, &VariantFilter::Domain::SnvLookups::build(&dataset), &settings).expect("filter should succeed");
+    let result = run_filter(&dataset, &crate::common::build_lookups(&dataset), &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 0);
 }

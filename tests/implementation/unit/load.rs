@@ -160,7 +160,7 @@ fn source_failure_aborts_the_attempt_and_does_not_publish() {
 
     let cache = SessionCache::default().raw();
     cache.clear(&request.session_key).unwrap();
-    let error = load_snvs_with(&source, &cache, &request, "user-error").unwrap_err();
+    let error = load_snvs_with(&source, &cache, &request, "user-error", &names()).unwrap_err();
 
     assert!(
         matches!(&error, VariantFilterError::LoadFailed { detail } if detail.contains("database unavailable")),
@@ -180,7 +180,7 @@ fn unreadable_payload_is_an_invalid_payload_error_and_does_not_publish() {
     };
 
     let cache = SessionCache::default().raw();
-    let error = load_snvs_with(&source, &cache, &request, "user-invalid-payload").unwrap_err();
+    let error = load_snvs_with(&source, &cache, &request, "user-invalid-payload", &names()).unwrap_err();
 
     assert!(matches!(error, VariantFilterError::LoadFailed { .. }), "unexpected error: {error:?}");
     assert!(cache.current(&request.session_key).unwrap().is_none());
@@ -207,7 +207,7 @@ fn missing_analysis_returns_not_loaded_without_publishing() {
     let cache = SessionCache::default().raw();
     cache.clear(&request.session_key).unwrap();
 
-    let response = load_snvs_with(&source, &cache, &request, &request.user_id).unwrap();
+    let response = load_snvs_with(&source, &cache, &request, &request.user_id, &names()).unwrap();
 
     assert_eq!(response.status, SnvLoadStatus::NotLoaded);
     assert_eq!(response.warnings.len(), 1);
@@ -239,7 +239,7 @@ fn a_load_for_another_user_than_the_authenticated_one_is_an_owner_mismatch() {
     };
     let cache = SessionCache::default().raw();
 
-    let error = load_snvs_with(&source, &cache, &request, "user-b").unwrap_err();
+    let error = load_snvs_with(&source, &cache, &request, "user-b", &names()).unwrap_err();
 
     assert!(
         matches!(error, VariantFilterError::OwnerMismatch { .. }),
@@ -276,7 +276,7 @@ fn missing_analysis_for_one_of_several_patients_keeps_the_previous_cache_unchang
         patient_with_analysis
     );
 
-    let response = load_snvs_with(&source, &cache, &request, &request.user_id).unwrap();
+    let response = load_snvs_with(&source, &cache, &request, &request.user_id, &names()).unwrap();
 
     assert_eq!(response.status, SnvLoadStatus::NotLoaded);
     assert!(response.load_id.is_none());
@@ -306,7 +306,7 @@ fn a_load_keeps_the_patients_and_warnings_of_its_response_in_the_state() {
     };
     let session_cache = SessionCache::default();
 
-    let response = load_snvs_with(&source, &session_cache.raw(), &request, &request.user_id).unwrap();
+    let response = load_snvs_with(&source, &session_cache.raw(), &request, &request.user_id, &names()).unwrap();
 
     assert_eq!(response.status, SnvLoadStatus::Loaded);
     let state = session_cache.state().current(&request.session_key, &request.user_id).unwrap().unwrap();
@@ -336,7 +336,7 @@ fn a_load_that_is_not_executed_leaves_the_state_of_the_previous_load() {
     publish_empty_dataset(&session_cache.raw(), &request.session_key, &request.user_id, with_analysis);
     let before = session_cache.state().current(&request.session_key, &request.user_id).unwrap();
 
-    let response = load_snvs_with(&source, &session_cache.raw(), &request, &request.user_id).unwrap();
+    let response = load_snvs_with(&source, &session_cache.raw(), &request, &request.user_id, &names()).unwrap();
 
     assert_eq!(response.status, SnvLoadStatus::NotLoaded);
     assert_eq!(session_cache.state().current(&request.session_key, &request.user_id).unwrap(), before);
@@ -364,7 +364,7 @@ fn analysis_shared_by_patients_fails_the_load_and_publishes_nothing() {
         ],
     };
 
-    let error = publish_loaded(&cache, command).unwrap_err();
+    let error = publish_loaded(&cache, command, &names()).unwrap_err();
 
     assert!(
         matches!(&error, VariantFilterError::LoadFailed { detail }
@@ -375,4 +375,9 @@ fn analysis_shared_by_patients_fails_the_load_and_publishes_nothing() {
     );
     assert!(cache.current("session-shared").unwrap().is_none());
     cache.abort_load(&ticket).unwrap();
+}
+
+
+fn names() -> VariantFilter::Domain::PatientSpecificNames {
+    VariantFilter::Domain::PatientSpecificNames::new(vec!["zygosity".to_owned()]).expect("valid names")
 }

@@ -111,7 +111,7 @@ fn which_variants_does_my_filter_keep() {
     let settings: FilterSettings = serde_json
         ::from_value(json)
         .expect("Die JSON-Einstellungen passen nicht zum Vertrag (Feldname oder Wert falsch)");
-    let result = run_filter(&family.dataset, &VariantFilter::Domain::SnvLookups::build(&family.dataset), &settings).unwrap_or_else(|error|
+    let result = run_filter(&family.dataset, &crate::common::build_lookups(&family.dataset), &settings).unwrap_or_else(|error|
         panic!("Der Filter lehnt diese Einstellungen ab: {error:?}")
     );
     let kept = positions_of(&family.dataset, &result.occurrence_ids);
@@ -152,7 +152,7 @@ fn which_variants_does_my_filter_keep_through_the_endpoints() {
     let settings: FilterSettings = serde_json::from_value(json).expect("settings");
     let direct = positions_of(
         &family.dataset,
-        &run_filter(&family.dataset, &VariantFilter::Domain::SnvLookups::build(&family.dataset), &settings).expect("direct run").occurrence_ids
+        &run_filter(&family.dataset, &crate::common::build_lookups(&family.dataset), &settings).expect("direct run").occurrence_ids
     );
     assert_eq!(kept, direct, "Endpunkt und direkter Filterlauf liefern verschiedene Varianten");
 }

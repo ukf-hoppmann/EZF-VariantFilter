@@ -13,6 +13,8 @@ use VariantFilter::{
         SeqAnaMapRecord,
         SequenceRecord,
         SimpleVariantRecord,
+        PatientSpecificNames,
+        SnvLookups,
         SnvRawData,
         VariantRecord,
         SnvDataset,
@@ -196,6 +198,24 @@ impl FixtureBuilder {
         });
     }
 
+    /// Like `add_annotation`, but a record with the same name and value is reused, as in the
+    /// database, where (name, value) exists once and every occurrence links to it.
+    pub fn add_shared_annotation(&mut self, occurrence_id: Uuid, name: &str, value: &str) {
+        let existing = self.raw.annotations
+            .values()
+            .find(|annotation| annotation.annotation_name == name && annotation.annotation_value == value)
+            .map(|annotation| annotation.id);
+        let Some(annotation_id) = existing else {
+            self.add_annotation(occurrence_id, name, value);
+            return;
+        };
+        let key = AnnotationMapKey { annotation_id, analysis_specific_variant_id: occurrence_id };
+        self.raw.annotation_maps.insert(key, AnnotationMapRecord {
+            annotation_id,
+            analysis_specific_variant_id: occurrence_id,
+        });
+    }
+
     /// Maps every sequence of `other_analysis` also to `analysis_id`. When the two analyses
     /// belong to different patients, `analysis_id` is then shared by both of them.
     pub fn share_analysis(&mut self, analysis_id: Uuid, other_analysis: Uuid) {
@@ -250,4 +270,18 @@ pub fn minimal_settings(index_uuid: Uuid) -> FilterSettings {
         },
         custom_filters: vec![],
     }
+}
+
+
+/// The annotation names the tests treat as patient-specific (the configuration of a real
+/// installation lists the same kind of names): the zygosity, the read counts, and the
+/// single-valued per-occurrence values the filter tests set (`custom_score`, `score`, `is_flag`, `filler_*`); `custom_label` and `sequence_ontology` stay general and may have several values.
+pub fn test_patient_specific() -> PatientSpecificNames {
+    let entries = ["zygosity", "t_*", "n_*", "custom_score", "custom_flag", "custom_frequency", "score", "is_flag", "filler_*"];
+    PatientSpecificNames::new(entries.iter().map(|entry| (*entry).to_owned()).collect()).expect("valid names")
+}
+
+/// The lookups of `dataset` with `test_patient_specific()`.
+pub fn build_lookups(dataset: &SnvDataset) -> SnvLookups {
+    SnvLookups::build(dataset, &test_patient_specific()).expect("the test dataset has no ambiguous annotation")
 }

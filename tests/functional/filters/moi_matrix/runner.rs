@@ -66,7 +66,7 @@ fn run_one(
     complex.check_for_denovo = flags.denovo;
     complex.paternal_disease_known = flags.paternal_known;
     complex.maternal_disease_known = flags.maternal_known;
-    match run_filter(dataset, &VariantFilter::Domain::SnvLookups::build(dataset), &settings) {
+    match run_filter(dataset, &crate::common::build_lookups(dataset), &settings) {
         Ok(result) if result.kept_variant_count == expected_kept => Outcome::Kept,
         Ok(result) if result.kept_variant_count == 0 => Outcome::Rejected,
         Ok(result) => Outcome::Error(format!("unexpected kept count {}", result.kept_variant_count)),

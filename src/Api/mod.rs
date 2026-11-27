@@ -154,13 +154,16 @@ pub(crate) fn handle(
 ) -> Result<PluginEndpointResponse, PluginEndpointError> {
     // Without a usable list of patient-specific annotations no endpoint can give a correct
     // answer, so every endpoint reports the same configuration error until the file is fixed.
-    if let Err(reason) = patient_specific {
-        return Err(
-            error_response(&(VariantFilterError::ConfigurationInvalid { detail: reason.clone() }))
-        );
-    }
+    let specific = match patient_specific {
+        Ok(specific) => specific,
+        Err(reason) => {
+            return Err(
+                error_response(&(VariantFilterError::ConfigurationInvalid { detail: reason.clone() }))
+            );
+        }
+    };
     match request.endpoint_id.as_str() {
-        "load-snv-data" => load_snv_data(&request, snv_cache),
+        "load-snv-data" => load_snv_data(&request, snv_cache, specific),
         "filter-snv-data" => filter_snv_data(&request, snv_cache, filtered_result_cache, filter_tuning),
         "get-snv-state" => get_snv_state(&request, state_cache),
         "get-snv-table" =>
@@ -184,7 +187,8 @@ fn get_snv_state(
 
 fn load_snv_data(
     request: &PluginEndpointRequest,
-    snv_cache: &dyn SnvCacheStore
+    snv_cache: &dyn SnvCacheStore,
+    specific: &PatientSpecificNames
 ) -> Result<PluginEndpointResponse, PluginEndpointError> {
     let input: LoadRequest = serde_json
         ::from_slice(&request.body)
@@ -201,7 +205,8 @@ fn load_snv_data(
         &MolgenSnvSource,
         snv_cache,
         &load_request,
-        &request.principal.user_id
+        &request.principal.user_id,
+        specific
     ).map_err(|error| error_response(&error))?;
 
     PluginEndpointResponse::json(200, &response)

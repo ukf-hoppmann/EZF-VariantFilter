@@ -282,6 +282,14 @@ pub enum SnvModelError {
         analysis_id: Uuid,
         patient_ids: Vec<Uuid>,
     },
+    /// An occurrence has two different values of the same patient-specific annotation name. Such
+    /// an annotation (for example the zygosity) has one value per occurrence, so the load fails
+    /// instead of picking one (`TASK-045`). General annotations may have several values. The name
+    /// is no patient data (R-SEC-2); the values are not reported.
+    AmbiguousAnnotation {
+        occurrence_id: Uuid,
+        annotation_name: String,
+    },
 }
 
 impl fmt::Display for SnvModelError {
@@ -317,6 +325,11 @@ impl fmt::Display for SnvModelError {
                     "analyses.id {analysis_id} belongs to more than one patient ({patients}); an analysis must belong to exactly one patient"
                 )
             }
+            Self::AmbiguousAnnotation { occurrence_id, annotation_name } =>
+                write!(
+                    formatter,
+                    "analysis_specific_variants.id {occurrence_id} has more than one value of the patient-specific annotation '{annotation_name}'; it has one value per occurrence"
+                ),
         }
     }
 }
