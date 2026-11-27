@@ -3,19 +3,24 @@
 ## State
 
 - Goal/Status: Aus der Anfrage der Oberfläche vorbereitet; Code geprüft, nichts umgesetzt. Wird Punkt für Punkt besprochen. (2026-11-25)
-- Next step: `TASK-038` besprechen (wo die angewendeten Einstellungen liegen, R-CACHE-1), danach Endpunktname und Antwortform. (2026-11-25)
+- Next step: `TASK-048` (Sitzungs-Cache) besprechen und umsetzen, danach `TASK-038` (Teilcache `state`), dann Endpunktname und Antwortform. (2026-11-27)
 - Open:
   - Endgültiger Endpunktname (`/getSnvState` ist der Vorschlag der Oberfläche) (2026-11-25)
   - `status: "none"`: übrige Felder weglassen oder als `null` senden (2026-11-25)
-  - Ob es für die Oberfläche in Ordnung ist, dass der Filter nach 10 Minuten Leerlauf (Lebensdauer des Filter-Caches) verschwindet, während die Daten (30 Minuten) geladen bleiben (2026-11-25)
   - Ob `loading` jetzt oder später gebaut wird, siehe `TASK-039` (2026-11-25)
 - Decided:
   - Das Backend wird nur vorbereitet; der Projektinhaber bespricht jeden Eintrag vor der Umsetzung (2026-11-25)
   - Die Oberfläche baut zuerst gegen ein Mockup; das Backend zieht nach (2026-11-25)
+  - Ein Cache je Sitzung (`TASK-048`) mit Teilcaches `raw`, `filtered`, `table_view`, `state`; Sitzungs-Timer 30 Minuten, jeder Teilcache hat einen eigenen Timer in Minuten oder `"session"` (2026-11-27)
+  - Die angewendeten Filtereinstellungen und die Lade-Fakten liegen im Teilcache `state` (`TASK-038`), nicht im Filterergebnis; der Filter verschwindet so nicht vor den Daten (2026-11-27)
+  - Ein Filterlauf baut zuerst die Antwort und veröffentlicht erst am Ende; ein fehlgeschlagener Lauf ändert den Stand nicht (2026-11-27)
+  - Das Lesen des Stands erneuert die Lebensdauer; die Oberfläche fragt nur ab, solange der Datentab aktiv ist (2026-11-27)
+  - `loading` wird jetzt gebaut (`TASK-039`) (2026-11-27)
   - Kein neuer Eintrag im gemeinsamen Fehler-Enum: ein fremder Eigentümer nutzt `OwnerMismatch` (403 `variant_filter_owner_mismatch`) (2026-11-25)
-- References: Spec STORY-007_spec.md; TASK-038, TASK-039, TASK-040
+- References: Spec STORY-007_spec.md; TASK-038, TASK-039, TASK-040, TASK-048
 
-State confirmed after entry 2026-11-25 — Anfrage der Oberfläche und Codeprüfung (de01608f8ac4)
+State confirmed after entry 2026-11-27 — Entscheidungen zu TASK-038 und TASK-048, die mehrere Kinder betreffen (eeb5e27c7268)
+
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -35,3 +40,18 @@ State confirmed after entry 2026-11-25 — Anfrage der Oberfläche und Codeprüf
 ### Open
 
 - Alle Punkte unter Open im Kopf.
+
+## 2026-11-27 — Entscheidungen zu TASK-038 und TASK-048, die mehrere Kinder betreffen
+
+### Discussed
+
+- Die Frage nach den 10 Minuten des Filters ist erledigt: Die Einstellungen liegen im Teilcache `state` am Sitzungs-Timer, nicht im Filterergebnis. Der Filter verschwindet also nicht mehr vor den Daten.
+- Die Caches werden zu einem Sitzungs-Cache (`TASK-048`). Die Einzelheiten stehen in den Notizen von `TASK-048` und `TASK-038`. Betroffen sind außerdem `TASK-039` (Startzeit des Tickets, Grenze = Sitzungs-Timer) und `STORY-009` (Tabellensicht als Teilcache, Filtersettings im Teilcache `state`).
+
+### Decided
+
+- Siehe Kopf.
+
+### Open
+
+- Siehe Kopf.

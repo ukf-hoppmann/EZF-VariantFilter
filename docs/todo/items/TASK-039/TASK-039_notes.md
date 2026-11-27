@@ -2,17 +2,18 @@
 
 ## State
 
-- Goal/Status: Vorbereitet, optional („wenn ohne großen Aufwand“), noch nicht besprochen. (2026-11-25)
+- Goal/Status: Wird jetzt mit dem Endpunkt gebaut (Entscheidung 2026-11-27); Ticket-Grenze festgelegt, Rest noch nicht besprochen. (2026-11-27)
 - Next step: Entscheiden, wie ein nie beendetes Ticket behandelt wird, dann ob es mit dem Endpunkt oder später gebaut wird. (2026-11-25)
 - Open:
-  - Umgang mit einem nie beendeten Ticket (Begrenzung nach Alter, oder Startzeit melden und die Oberfläche entscheiden lassen) (2026-11-25)
   - Ob `loading: false` gesendet wird, wenn nichts läuft (2026-11-25)
   - Ob ein laufender Ladevorgang ohne geladenen Eintrag `status: "none"` mit `loading: true` meldet (2026-11-25)
 - Decided:
-  - Noch nichts (2026-11-25)
-- References: STORY-007 (Notizen, Spec)
+  - `loading` wird jetzt gebaut, nicht später (2026-11-27)
+  - Ein Ladeticket bekommt eine Startzeit und gilt nach dem Sitzungs-Timer des Sitzungs-Caches (`TASK-048`) als tot; ein totes Ticket hält die Sitzung nicht mehr am Leben und wird nicht als `loading` gemeldet (2026-11-27)
+- References: STORY-007 (Notizen, Spec); TASK-048
 
-State confirmed after entry 2026-11-25 — Vorbereitung (5ca6870de1fb)
+State confirmed after entry 2026-11-27 — Entscheidungen aus TASK-048 (94b695cb3d17)
+
 
 ## 2026-11-25 — Vorbereitung
 
@@ -25,6 +26,20 @@ State confirmed after entry 2026-11-25 — Vorbereitung (5ca6870de1fb)
 ### Decided
 
 - Nichts.
+
+### Open
+
+- Siehe Kopf.
+
+## 2026-11-27 — Entscheidungen aus TASK-048
+
+### Discussed
+
+- Der Inhaber will `loading` jetzt. Eine Sitzung mit laufendem Ladevorgang läuft im Sitzungs-Cache (`TASK-048`) nicht ab; damit ein nie geschlossenes Ticket das nicht für immer erzwingt, bekommt es eine Startzeit und gilt nach dem Sitzungs-Timer als tot (kein neuer Konfigurationswert).
+
+### Decided
+
+- Siehe Kopf.
 
 ### Open
 

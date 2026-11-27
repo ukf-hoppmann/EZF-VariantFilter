@@ -36,6 +36,7 @@ Nach dem Laden sieht man alle geladenen Varianten aller geladenen Patienten ohne
 
 ### Cache
 
+- Sitzungs-Cache (`TASK-048`, entschieden 2026-11-27): Die Tabellensicht ist der Teilcache `table_view`; die Filtersettings liegen im Teilcache `state` (`TASK-038`). Die Wortlaute der Regeln werden dort freigegeben.
 - R-CACHE-5 (neu gefasst 2026-11-26): Die Tabellensicht hält die geordneten Varianten-Ids der aktuellen Quelle nach Tabellenfilter und Sortierung; gültig für Generation, Quelle, bei `filtered` das Filterergebnis, und Tabellenabfrage. R-CACHE-1 bleibt unverändert.
 
 ## Heutiger Code (Fakten, Stand 2026-11-25)

@@ -6,6 +6,13 @@ Aktueller Stand der Anforderung. Offene Punkte stehen in den Notizen; sie sind h
 
 - Die Filtersettings der Sitzung werden Teil des Caches (`TASK-038`). Ohne Filtersettings ist die Quelle der Tabelle `loaded`, mit Settings `filtered`; der Stand der Sitzung sollte das widerspiegeln. Filtersettings = none/null ist der Reset auf `loaded`; ein `FilterSettings` ohne wirksame Einträge ist normales `filtered`.
 
+## Entschieden (2026-11-27)
+
+- Die Sitzung hält einen Sitzungs-Cache (`TASK-048`) mit den Teilcaches `raw`, `filtered`, `table_view` und `state`. Die angewendeten Filtereinstellungen, `kept_variant_count`, `applied_at` sowie Patienten, Analyse-IDs und Warnungen des Ladens liegen im Teilcache `state` (`TASK-038`). Er lebt mit der Sitzung (Standard 30 Minuten), nicht mit dem Filterergebnis; ist `raw` weg, gilt der Stand als „nichts geladen“.
+- Jeder Teilcache hat einen eigenen Timer (Minuten oder `"session"`); Lesen erneuert Teilcache- und Sitzungs-Timer, auch das Lesen des Stands. Die Oberfläche fragt nur ab, solange der Datentab aktiv ist.
+- Ein Filterlauf baut zuerst die Antwort und veröffentlicht Filterergebnis und Stand erst am Ende; ein fehlgeschlagener Lauf ändert den Stand nicht.
+- `loading` wird mit dem Endpunkt gebaut (`TASK-039`); ein laufendes Ticket bekommt eine Startzeit und gilt nach dem Sitzungs-Timer als tot.
+
 ## Was und warum
 
 Die Oberfläche hält keinen fachlichen Zustand. Nach dem Neuladen und jedes Mal, wenn ein Tab wieder in den Vordergrund kommt, fragt sie das Backend nach dem Stand der Sitzung und zeigt genau das an. Alle Tabs einer Sitzung zeigen denselben Stand. Die Filtermaske füllt sich aus den zuletzt angewendeten Filtereinstellungen, damit Filter und gefilterte Daten nie auseinanderlaufen.

@@ -3,13 +3,14 @@
 ## State
 
 - Goal/Status: Alle Entscheidungen in der Spec; `TASK-041` abgeschlossen; Umsetzung in `TASK-042`, Vorarbeiten in `TASK-038` und `TASK-045`, Ladefehler in `TASK-046`. (2026-11-26)
-- Next step: Reihenfolge: `TASK-046` + `TASK-047`, dann `TASK-038` (besprechen, umsetzen), dann `TASK-045`, dann `TASK-042`. (2026-11-26)
+- Next step: Reihenfolge: `TASK-046` + `TASK-047`, dann `TASK-048` (Sitzungs-Cache), dann `TASK-038` (besprechen, umsetzen), dann `TASK-045`, dann `TASK-042`. (2026-11-26)
 - Open:
   - Keine. (2026-11-26)
 - Decided:
   - Reihenfolge: offen, nicht Teil der UI-Story `STORY-026`; betrifft `STORY-025` und die spätere Visualisierung (2026-11-25)
   - Arbeitscache beim Laden mit leerem Filter aufbauen: verworfen; stattdessen Tabellenquelle nach Sitzungsstand (siehe Eintrag „Tabellenquelle nach Sitzungsstand“) (2026-11-25)
   - Filtersettings werden Teil des Caches (`TASK-038`) (2026-11-25)
+  - Die Filtersettings liegen im Teilcache `state` eines Sitzungs-Cache (`TASK-048`, `TASK-038`), mit der Lebensdauer der Sitzung; die Tabellensicht wird Teilcache `table_view` mit eigenem Timer (2026-11-27)
   - Ohne Filtersettings zeigt die Tabelle alle Vorkommen aus der `VariantMap`, bei Bedarf gebaut und nur in der Tabellensicht gehalten (kein weiterer Cache); mit Settings, aber ohne Filter-Cache, wird der Filter-Cache aus den Settings neu gebaut; das Backend gibt die Herkunft der Daten mit (2026-11-25)
   - Es braucht einen Weg zurück auf ungefiltert; das wird von Anfang an mitgeplant (2026-11-25)
   - Es gibt genau zwei Quellen: `loaded` (keine Filtersettings in der Sitzung) und `filtered` (Settings vorhanden, die Liste ist voll oder reduziert). Aktiver Reset = die UI schickt Filtersettings = none, die Sitzung fällt auf `loaded` zurück. Ein `FilterSettings` ohne wirksame Einträge bekommt keine Sonderbehandlung und ist `filtered`. Ein leerer Filter als eigener Zustand ist nicht vorgesehen (2026-11-25)
@@ -18,9 +19,10 @@
   - Zeile = Variante mit allgemeinen Annotationen und spezifischen je Patient; Reihenfolge Chromosom, Position, Alt (siehe `TASK-041`) (2026-11-26)
   - Eine Analyse gehört genau einem Patienten: geprüft und als gesichert entschieden, Details in `TASK-041` (2026-11-26)
   - `source=filtered` bleibt der Standard und behält das heutige Verhalten (2026-11-25)
-- References: Spec STORY-009_spec.md; TASK-041, TASK-042, TASK-038, STORY-010; `TASK-035`; neue Story STORY-011; Memo „2026-12-01: Sprint: zu klären“
+- References: Spec STORY-009_spec.md; TASK-041, TASK-042, TASK-038, TASK-048, STORY-010; `TASK-035`; neue Story STORY-011; Memo „2026-12-01: Sprint: zu klären“
 
-State confirmed after entry 2026-11-26 — TASK-041 abgeschlossen; Umsetzungsreihenfolge (64371472a01c)
+State confirmed after entry 2026-11-27 — Sitzungs-Cache (a7cfc639bedc)
+
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -170,6 +172,20 @@ State confirmed after entry 2026-11-26 — TASK-041 abgeschlossen; Umsetzungsrei
 ### Decided
 
 - `TASK-041` abgeschlossen (Projektinhaber).
+
+### Open
+
+- Keine neuen.
+
+## 2026-11-27 — Sitzungs-Cache
+
+### Discussed
+
+- Aus `TASK-038` und `TASK-048`: Die Caches werden zu einem Sitzungs-Cache mit den Teilcaches `raw`, `filtered`, `table_view` und `state`. Die Filtersettings (Teilcache `state`) leben mit der Sitzung, das Filterergebnis hat einen eigenen Timer. Läuft das Filterergebnis ab, wird es wie geplant aus den Settings neu gebaut; die Quellen `loaded` und `filtered` und der Reset bleiben unverändert.
+
+### Decided
+
+- Siehe Kopf.
 
 ### Open
 
