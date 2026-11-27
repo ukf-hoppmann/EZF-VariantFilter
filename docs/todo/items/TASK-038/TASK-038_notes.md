@@ -2,11 +2,15 @@
 
 ## State
 
-- Goal/Status: Wartet auf `TASK-048` (Sitzungs-Cache mit Teilcaches); danach kommt der Teilcache `state` dazu. (2026-11-26)
-- Next step: `TASK-048` besprechen und umsetzen; dann `state` mit Patienten, Analyse-IDs, Warnungen und angewendetem Filter ergänzen. (2026-11-26)
+- Goal/Status: `TASK-048` ist umgesetzt und wartet auf Bestätigung; Ziel und Abschlusskriterien sind auf den Teilcache `state` angepasst. Details von `state` noch zu entscheiden. (2026-11-27)
+- Next step: Felder von `state`, Veröffentlichen beim Laden, gemeinsamer Aufruf beim Filtern und Wortlaut für `state` zur Entscheidung vorlegen; dann Plan. (2026-11-27)
 - Open:
-  - Wortlaut der Architekturregeln für den Sitzungs-Cache und den Teilcache `state`; die Regeln R-CACHE-1 bis -5 und R-SEC-3 ändert `TASK-048` (2026-11-26)
+  - Felder von `state`: Vorschlag Patienten, Warnungen, Filter in `state`; `load_id`, `generation`, `loaded_at` aus `raw`; `variant_count`, `annotation_names` abgeleitet (2026-11-27)
+  - Wie `state` beim Laden entsteht: Vorschlag `SnvCacheStore::publish` nimmt den Block der Lade-Fakten mit, `raw` und `state` entstehen unter einer Sperre (2026-11-27)
+  - Form des gemeinsamen Aufrufs beim Filtern: Vorschlag eine Methode am Zugang `filtered`, die Filterergebnis und angewendeten Filter zusammen schreibt (2026-11-27)
+  - Wortlaut der Ergänzung von R-CACHE-6 für `state` und Schlüssel `state.ttl_minutes` (2026-11-27)
 - Decided:
+  - Ziel und Abschlusskriterien an den Teilcache `state` angepasst; Wortlaut-Entscheidung zu R-CACHE-1 entfällt, weil `state` ein eigener Teilcache ist (2026-11-27)
   - Filtersettings werden Teil des Caches; Voraussetzung für die Tabellenquelle nach Sitzungsstand (`STORY-009`) (2026-11-25)
   - Ein Weg zurück auf ungefiltert wird mitgeplant: aktiver Reset = Filtersettings = none, danach ist die Quelle `loaded`; ein leerer `FilterSettings` wird nicht als Reset behandelt (2026-11-25)
   - Die angewendeten Einstellungen liegen nicht im Filterergebnis-Eintrag, weil dessen kürzere Lebensdauer nicht zu Einstellungen passt (2026-11-26)
@@ -18,9 +22,10 @@
   - Das Lesen des Stands erneuert die Lebensdauer; die Oberfläche fragt nur ab, solange der Datentab aktiv ist (2026-11-26)
   - Der Sitzungs-Cache wird zuerst als eigener Task `TASK-048` gebaut; `TASK-038` hängt von ihm ab und ergänzt den Teilcache `state` (2026-11-26)
   - Teilcaches: `raw`, `filtered`, `table_view`, `state`; `raw` hängt nur am Sitzungs-Timer, `filtered` und `table_view` haben kürzere eigene Timer; eine Sitzung mit laufendem Ladevorgang läuft nicht ab, ein nie geschlossenes Ticket bekommt eine Startzeit (2026-11-26)
-- References: STORY-007 (Notizen, Spec); STORY-009 (Eintrag „Tabellenquelle nach Sitzungsstand“); TASK-048
+- References: STORY-007 (Notizen, Spec); STORY-009 (Eintrag „Tabellenquelle nach Sitzungsstand“); TASK-048 (Notizen, Spec)
 
-State confirmed after entry 2026-11-26 — Umfang entschieden (b061dd03ac41)
+State confirmed after entry 2026-11-27 — Ziel und Abschlusskriterien angepasst (9d59c32acbc7)
+
 
 
 ## 2026-11-25 — Vorbereitung
@@ -111,6 +116,21 @@ State confirmed after entry 2026-11-26 — Umfang entschieden (b061dd03ac41)
 ### Decided
 
 - Alle fünf Punkte wie empfohlen angenommen; der Umbau läuft als eigener Task `TASK-048` unter `STORY-007`, `TASK-038` hängt davon ab.
+
+### Open
+
+- Siehe Kopf.
+
+## 2026-11-27 — Ziel und Abschlusskriterien angepasst
+
+### Discussed
+
+- Die alten Kriterien nannten die Einstellungen im Filterergebnis und eine Änderung von R-CACHE-1. Beides ist durch die Entscheidungen vom 26.11. überholt (eigener Teilcache `state`). Der Projektinhaber hat die Anpassung beauftragt.
+- Bereits entschieden (Kopf, Spec von `STORY-007`): `state` hält Lade-Fakten und angewendeten Filter und lebt mit der Sitzung; Filterlauf baut erst die Antwort, veröffentlicht am Ende; gemeinsamer Aufruf für Filterergebnis und Stand. Nicht entschieden: der Wortlaut der Ergänzung für `state` in R-CACHE-6 (die freigegebene Fassung nennt nur „weitere Teilcaches dürfen ergänzt werden“) und die Form der Aufrufe.
+
+### Decided
+
+- Siehe Kopf.
 
 ### Open
 

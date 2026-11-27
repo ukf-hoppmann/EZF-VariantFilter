@@ -321,29 +321,34 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Created: 2026-11-25.
   - Priority: Urgent.
   - Dependencies: `TASK-048`.
-  - Goal: Der SNV-Cache-Eintrag behält die Patienten mit ihren Analyse-IDs und die
-    Warnungen des Ladevorgangs, der ihn erzeugt hat; der Filterergebnis-Eintrag
-    behält die `FilterSettings` des Filterlaufs, der ihn erzeugt hat. Beides
-    liest später der Endpunkt für den Sitzungsstand. Die Antwort beim Laden
+  - Goal: Der Sitzungs-Cache (`TASK-048`) bekommt den Teilcache `state`. Er hält die
+    kleinen Fakten, die der Endpunkt für den Sitzungsstand später liest: die
+    Patienten mit ihren Analyse-IDs und die Warnungen des Ladevorgangs, der den
+    Datensatz erzeugt hat, sowie die zuletzt angewendeten `FilterSettings` mit
+    der Zahl der behaltenen Varianten und dem Zeitpunkt. Die Antwort beim Laden
     bleibt unverändert und wird aus denselben Daten gebaut.
-  - Completion criteria: 1. Der Projektinhaber hat entschieden, wo die angewendeten Einstellungen
-       liegen und wie sich der Wortlaut von R-CACHE-1 (und R-CACHE-4, falls
-       der SNV-Eintrag wächst) ändert; die Architekturdatei ist nach seiner
-       Freigabe angepasst.
-    2. Ein veröffentlichter SNV-Eintrag stellt Patienten, Analyse-IDs und
-       Warnungen bereit; ein veröffentlichtes Filterergebnis stellt seine
-       Einstellungen bereit, und ein Ergebnis einer anderen Ladegeneration
-       gilt weiterhin als nicht gefunden (R-CACHE-3).
-    3. Es kommen keine Kopien von Datensätzen hinzu (R-CACHE-1); der
+  - Completion criteria: 1. Der Projektinhaber hat den Wortlaut für `state` freigegeben (Ergänzung
+       von R-CACHE-6, Konfigurationsschlüssel `state.ttl_minutes` mit Standard
+       `session`); die Architekturdatei ist nach seiner Freigabe angepasst.
+    2. Beim Laden wird `state` im selben Schritt wie `raw` veröffentlicht und
+       stellt Patienten, Analyse-IDs und Warnungen bereit. Ein neues Laden
+       setzt den angewendeten Filter zurück; `state` wird mit `raw` gelöscht
+       (R-CACHE-3, R-CACHE-6).
+    3. Ein erfolgreicher Filterlauf veröffentlicht Filterergebnis und
+       angewendeten Filter gemeinsam und erst, nachdem die Antwort gebaut ist;
+       ein fehlgeschlagener Lauf ändert nichts. Der Cache bietet einen Weg
+       zurück auf ungefiltert (Filter = none).
+    4. Es kommen keine Kopien von Datensätzen hinzu (R-CACHE-1): `state` hält
+       nur Zahlen, IDs, Namen, Zeitstempel, Warnungen und Einstellungen; der
        Architekturtest besteht weiter oder wird mit der Regel angepasst.
-    4. Tests decken beide Caches ab, auch das Zurücksetzen des Filters durch
-       ein neues Laden und den unveränderten Filter nach einem
-       fehlgeschlagenen Lauf.
-  - Summary: Bereitet die beiden Caches vor, damit der Endpunkt für den Sitzungsstand
-    lesen kann, was geladen und gefiltert wurde. Berührt eine verbindliche
-    Architekturregel; der Wortlaut braucht deshalb die Freigabe des
+    5. Tests decken ab: Laden, Zurücksetzen durch ein neues Laden, unveränderten
+       Filter nach einem fehlgeschlagenen Lauf, Ablauf mit eigenem Timer und mit
+       `raw`, Eigentümerprüfung.
+    6. Konfigurations- und Architektur-Doku nennen `state`.
+  - Summary: Ergänzt den Sitzungs-Cache um den Teilcache `state`, damit der Endpunkt für den
+    Sitzungsstand lesen kann, was geladen und gefiltert wurde. Erweitert eine
+    verbindliche Architekturregel; der Wortlaut braucht die Freigabe des
     Projektinhabers.
-
 - `TASK-039` **Laufenden Ladevorgang im Sitzungsstand anzeigen**
   - Uid: 695f4bdf-b6c0-4635-b5b9-5b260b6a76aa.
   - Type: Task.
