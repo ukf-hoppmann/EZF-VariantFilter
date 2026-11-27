@@ -489,15 +489,17 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     eine Zeile eine Variante mit ihren allgemeinen Annotationen und den
     spezifischen Annotationen je Patient sein.
   - Completion criteria: 1. Die Konfiguration (`VariantFilter.config.json`) nennt die
-       patientenspezifischen Annotationsnamen als Pflichteintrag; fehlt er
-       oder ist er leer, wird ein Konfigurationsfehler gemeldet. Vorlage und
+       patientenspezifischen Annotationsnamen (nur ausgeschriebene Namen)
+       als Pflichteintrag; fehlt er, wird beim initialen Einlesen ein
+       Konfigurationsfehler gemeldet, ist er leer, eine Warnung. Vorlage und
        `configuration.md` sind angepasst.
     2. Das Laden ordnet jede Annotation danach ein; spezifische Annotationen
        bleiben je Patient getrennt, allgemeine stehen je Variante einmal.
     3. Zwei verschiedene Werte gleichen Namens an einem Vorkommen werden als
        Datenfehler gemeldet. Allgemeine Annotationen kommen über eine eigene
        Lookup-Map je Variante (nur Ids, beim Laden gebaut, R-CACHE-4); weichen
-       Patienten voneinander ab, geht eine Warnung an die UI. Beides ist
+       Patienten voneinander ab, geht eine Sammelwarnung nach dem Laden an die
+       UI. Die Filter-Engine nutzt die neuen Maps. Beides ist
        getestet.
     4. Der Rohcache bleibt unverändert; Doku und Tests decken die Einordnung
        ab.

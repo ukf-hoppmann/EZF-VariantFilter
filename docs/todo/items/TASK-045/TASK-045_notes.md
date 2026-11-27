@@ -2,18 +2,15 @@
 
 ## State
 
-- Goal/Status: Besprechung abgeschlossen, Spec geschrieben (TASK-045_spec.md). Noch nicht begonnen; im Code geprüft am 2026-11-27: kein `general_of`, kein `specific_of`, kein Konfigurationsabschnitt. `TASK-038` ist erledigt. (2026-11-27)
-- Next step: Umsetzungsplan, nach `TASK-046` (Abhängigkeit gesetzt, gleicher Ladefehlerpfad); beim Plan die zwei Lücken unter `Open` mit dem Projektinhaber besprechen. (2026-11-27)
+- Goal/Status: Besprechung abgeschlossen, alle Lücken beantwortet, Spec aktuell (TASK-045_spec.md). Noch nicht begonnen; im Code geprüft am 2026-11-27: kein `general_of`, kein `specific_of`, kein Konfigurationsabschnitt. `TASK-038` und `TASK-046` sind erledigt. (2026-11-27)
+- Next step: Umsetzungsplan vorlegen und zur Freigabe stellen; keine Rückwärtskompatibilität nötig. (2026-11-27)
 - Open:
-  - Für den Plan: Zeitpunkt und Form des Konfigurationsfehlers, Umgebungsvariable für den Eintrag (2026-11-26)
-  - Für den Plan: Umstellung der Filter-Engine von `annotations_of` auf die neuen Maps (2026-11-26)
-  - Zu besprechen beim Umsetzen (Lücke 1): Nennt die Liste ausgeschriebene Namen oder auch Muster (`t_*`/`n_*`)? (2026-11-27)
-  - Zu besprechen beim Umsetzen (Lücke 2): Wie die Warnung bei abweichenden allgemeinen Werten an die UI geht; `SnvLoadWarning` ist heute je Patient (Code und Analyse), die Abweichung entsteht je Variante und kann sehr oft auftreten (Sammelwarnung mit Anzahl, Beispiel-Ids?) (2026-11-27)
+  - Für den Plan: Umgebungsvariable für den Konfigurationseintrag, Name des Abschnitts, Form der Konfigurationswarnung bei leerer Liste (2026-11-27)
 - Decided:
   - Abhängigkeit: `TASK-046` (2026-11-27)
   - Die `VariantMap` bildet die patientenzentrierten DB-Daten variantenzentriert ab: Variante X hat Annotationen XYZ und liegt bei Patient … so vor (2026-11-26)
   - Spezifisch sind die in der Konfiguration genannten Annotationsnamen (z. B. Zygosität, Lesetiefe); alles andere ist allgemein, so ändern sich beide Teile ohne Codeänderung (2026-11-26)
-  - Die Liste der spezifischen Annotationen ist ein Pflichteintrag in `VariantFilter.config.json`; fehlt er oder ist er leer, Konfigurationsfehler (2026-11-26)
+  - Die Liste der spezifischen Annotationen ist ein Pflichteintrag in `VariantFilter.config.json` (Details siehe unten, 2026-11-27) (2026-11-26)
   - Je Variante ein Satz allgemeiner Annotationen; spezifische Annotationen bleiben je Patient getrennt (2026-11-26)
   - Der Rohcache (`SnvRawData`, `VariantMap`) bleibt unverändert; neu sind nur Lookup-Maps aus Ids, beim Laden gebaut (R-CACHE-4) (2026-11-26)
   - Lookups: `general_of: variant_id -> [annotation_id]` (Vereinigung der ersten Vorkommen über alle geladenen Patienten, nicht vom Index) und `specific_of: (patient_id, variant_id) -> [annotation_id]`; Datensätze aus `annotations` (2026-11-26)
@@ -21,9 +18,14 @@
   - Zwei verschiedene Werte gleichen Namens an einem Vorkommen sind ein Datenfehler, allgemein wie spezifisch: Ladefehler an die UI, keine Daten (2026-11-26)
   - Annotationen haben in der DB keine eigene Version; Pipeline- und Tool-Version werden nicht mitgelesen (2026-11-26)
   - Der Upload verlinkt gemeinsame Werte (`annotations` eindeutig über Name und Wert), kopiert nicht (2026-11-26)
+  - Liste der spezifischen Annotationen: nur ausgeschriebene Namen, keine Muster (2026-11-27)
+  - Der Eintrag muss in `VariantFilter.config.json` vorhanden sein, darf aber leer sein: leer gibt eine Warnung, fehlend ist ein Konfigurationsfehler beim initialen Einlesen (2026-11-27)
+  - Abweichende allgemeine Werte zwischen Patienten: eine Sammelwarnung nach dem Laden, nicht je Variante (2026-11-27)
+  - Die Filter-Engine wird von `annotations_of` auf die neuen Maps umgestellt; keine Rückwärtskompatibilität (2026-11-27)
 - References: Spec TASK-045_spec.md; EPIC-002 (CNV-Hinweis); STORY-004 (mehrere Caller); TASK-046; TASK-047; STORY-011 (Notizen, Spec); STORY-009 (Notizen, Spec); TASK-041 (Einträge 2026-11-26); TASK-033
 
-State confirmed after entry 2026-11-27 — Abhängigkeit von TASK-046; zwei Lücken zur Besprechung beim Umsetzen (2b301e1ff027)
+State confirmed after entry 2026-11-27 — Antworten zu den vier Lücken (9b9ffba2e99e)
+
 
 ## 2026-11-26 — Übernahme aus der Besprechung zu STORY-009
 
@@ -248,3 +250,23 @@ HAVING COUNT(DISTINCT ann.annotation_value) > 1;
 ### Open
 
 - Lücke 1 und Lücke 2 beim Umsetzen (siehe Kopf).
+
+## 2026-11-27 — Antworten zu den vier Lücken
+
+### Discussed
+
+- Muster in der Liste: Projektinhaber entscheidet für ausgeschriebene Namen; die Spec nannte `t_*`/`n_*` nur als Beispiel für Gruppen von Namen, jeder Name wird einzeln aufgeführt.
+- Leere Liste: Der Eintrag muss existieren, darf aber leer sein; leer erzeugt eine Warnung, ein fehlender Eintrag ist ein Konfigurationsfehler beim initialen Einlesen. Das ändert die Empfehlung vom 2026-11-26 („leer = Fehler“) und damit Abschlusskriterium 1.
+- Warnung bei abweichenden allgemeinen Werten: eine Sammelwarnung nach dem Laden, damit nicht je Variante eine Warnung entsteht.
+- Filter-Engine: wird auf die neuen Maps umgestellt; Rückwärtskompatibilität ist nicht nötig, `annotations_of` kann also entfallen, wenn nichts anderes es braucht.
+
+### Decided
+
+- Nur ausgeschriebene Namen (Projektinhaber).
+- Eintrag Pflicht, leer erlaubt mit Warnung, fehlend = Konfigurationsfehler beim initialen Einlesen (Projektinhaber).
+- Eine Sammelwarnung nach dem Laden (Projektinhaber).
+- Filter-Engine auf die neuen Maps umstellen, keine Rückwärtskompatibilität (Projektinhaber).
+
+### Open
+
+- Für den Plan: Umgebungsvariable, Abschnittsname, Form der Konfigurationswarnung (Siehe Kopf).

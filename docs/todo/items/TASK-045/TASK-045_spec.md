@@ -10,15 +10,15 @@ Die DB ist patientenzentriert („Patient hat Variante X mit Annotationen XYZ“
 
 ### Einordnung
 
-- Spezifisch sind die Annotationsnamen, die in der Konfiguration stehen (zum Beispiel `zygosity`, Lesetiefe, `t_*`/`n_*`-Counts); alles andere ist allgemein. So lassen sich beide Teile ändern, ohne den Code zu ändern. Im Plan zu klären: ob die Liste auch Muster kennt (`t_*`/`n_*`) oder nur ausgeschriebene Namen.
-- Die Liste ist ein **Pflichteintrag** der Plugin-Konfiguration. Fehlt er oder ist er leer, ist das ein Konfigurationsfehler. Grund: Ohne Liste wäre die Zygosität allgemein, und die Werte der Patienten würden vermischt.
+- Spezifisch sind die Annotationsnamen, die in der Konfiguration stehen (zum Beispiel `zygosity`, Lesetiefe, `t_*`/`n_*`-Counts); alles andere ist allgemein. So lassen sich beide Teile ändern, ohne den Code zu ändern. Die Liste nennt nur ausgeschriebene Namen, keine Muster.
+- Die Liste ist ein **Pflichteintrag** der Plugin-Konfiguration. Der Eintrag muss vorhanden sein, darf aber leer sein. Fehlt er, ist das ein Konfigurationsfehler beim initialen Einlesen; ist er leer, gibt es eine Warnung. Grund für den Pflichteintrag: Ohne Liste wäre die Zygosität allgemein, und die Werte der Patienten würden vermischt.
 
 ### Konfiguration (wo der Eintrag hinkommt)
 
 - Datei: `VariantFilter.config.json` im Plugin-Verzeichnis, gelesen beim Laden des Plugins durch `Application/settings.rs` (Port `SettingsFileSource`, Adapter `Adapters/Settings.rs`).
 - Vorlage: `docs/techdocs/VariantFilter.config.example.json`; Beschreibung: `docs/techdocs/configuration.md`.
-- Neu dort ein Abschnitt, zum Beispiel `"annotations": { "specific": ["zygosity", …] }` (Name im Plan festlegen). Heute sind alle Schlüssel optional, und eine fehlende Datei ist kein Fehler; das gilt für die übrigen Schlüssel weiter. Für diesen Eintrag ändert sich das: Die Vorlage und `configuration.md` nennen ihn als Pflicht, und das Fehlen wird gemeldet.
-- Im Plan zu entscheiden: wann der Fehler auftritt (beim Laden des Plugins oder beim ersten SNV-Laden), wie er gemeldet wird (R-ERR-1) und ob eine Umgebungsvariable den Eintrag überschreiben kann wie die anderen Werte.
+- Neu dort ein Abschnitt, zum Beispiel `"annotations": { "specific": ["zygosity", …] }` (Name im Plan festlegen). Heute sind alle Schlüssel optional, und eine fehlende Datei ist kein Fehler; das gilt für die übrigen Schlüssel weiter. Für diesen Eintrag ändert sich das: Die Vorlage und `configuration.md` nennen ihn als Pflicht, und das Fehlen wird als Fehler gemeldet, ein leerer Eintrag als Warnung.
+- Der Fehler tritt beim initialen Einlesen der Konfiguration auf (Entscheidung). Im Plan zu klären: Form der Meldung (R-ERR-1, R-ERR-4 für die Warnung bei leerer Liste) und ob eine Umgebungsvariable den Eintrag überschreiben kann wie die anderen Werte.
 
 ### Lookups (nur Ids, beim Laden gebaut, R-CACHE-4)
 
@@ -27,12 +27,12 @@ Die DB ist patientenzentriert („Patient hat Variante X mit Annotationen XYZ“
 - Neu: `specific_of: (patient_id, variant_id) -> [annotation_id]`, die spezifischen Ids des ersten Vorkommens dieses Patienten.
 - Eine Zeile liest `general_of[v]`, je Patient `specific_of[(p, v)]`, danach `annotations[id]`; keine Iteration über Patienten, kein Index nötig.
 - Je Patient und Variante zählt das erste Vorkommen, bis `STORY-004` (mehrere Caller); dann braucht `specific_of` eine Aufteilung je Caller.
-- Ob die Filter-Engine von `annotations_of` (je Vorkommen) auf die neuen Maps umgestellt wird, entscheidet der Plan.
+- Die Filter-Engine wird von `annotations_of` (je Vorkommen) auf die neuen Maps umgestellt; Rückwärtskompatibilität ist nicht nötig, `annotations_of` entfällt, wenn es niemand mehr braucht.
 
 ### Abweichungen und Datenfehler
 
 - Zwei verschiedene Werte gleichen Namens am selben Vorkommen sind ein Datenfehler: Ladefehler an die UI, es werden keine Daten ausgeliefert (wie `TASK-046`, derselbe Ladefehlerpfad; `TASK-046` kommt zuerst).
-- Haben Patienten für eine allgemeine Annotation verschiedene Werte (in `general_of` stehen zwei Ids gleichen Namens aus verschiedenen Patienten), zeigt die Zeile alle Werte, und eine Warnung geht an die UI. Ursache sind meist verschiedene Pipeline- oder Tool-Versionen. Im Plan zu klären: die Form der Warnung. `SnvLoadWarning` (`Domain/SnvLoad.rs`) ist heute je Patient, die Abweichung entsteht je Variante und kann sehr oft vorkommen; Ladewarnungen landen seit `TASK-038` auch im Teilcache `state`. Ein neuer Warnungsschlüssel braucht eine Begründung (R-ERR-4).
+- Haben Patienten für eine allgemeine Annotation verschiedene Werte (in `general_of` stehen zwei Ids gleichen Namens aus verschiedenen Patienten), zeigt die Zeile alle Werte. Es geht genau eine Sammelwarnung nach dem Laden an die UI (nicht je Variante). Ursache sind meist verschiedene Pipeline- oder Tool-Versionen. Im Plan zu klären: der genaue Inhalt (Anzahl, Beispiel-Ids). `SnvLoadWarning` (`Domain/SnvLoad.rs`) ist heute je Patient; Ladewarnungen landen seit `TASK-038` auch im Teilcache `state`. Ein neuer Warnungsschlüssel braucht eine Begründung (R-ERR-4).
 - Annotationen haben in der DB keine eigene Version; sie ergibt sich nur aus Pipeline und Tool des Vorkommens. Pipeline- und Tool-Version werden nicht mitgelesen.
 
 ## Heutiger Code (Fakten)
