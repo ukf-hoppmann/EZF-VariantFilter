@@ -2,12 +2,13 @@
 
 ## State
 
-- Goal/Status: Alle Entscheidungen stehen in der Spec. Die Vorarbeiten `TASK-041`, `TASK-048` und `TASK-038` sind erledigt (Sitzungs-Cache mit `state`, Filtersettings und Reset-Funktion im Cache). Umgesetzt ist für diese Story noch nichts: `TASK-046` und `TASK-045` (beide unter `STORY-011`) sowie `TASK-042` sind offen; im Code geprüft am 2026-11-27. (2026-11-27)
-- Next step: Reihenfolge `TASK-046`, `TASK-045`, dann `TASK-042` (Idee zum Zerteilen in dessen Notizen). `TASK-047` ist unabhängig und blockiert nichts. (2026-11-27)
+- Goal/Status: Alle Entscheidungen stehen in der Spec. Alle Vorarbeiten sind umgesetzt und bestätigt: `TASK-041`, `TASK-048`, `TASK-038`, `TASK-046` (Ladefehler geteilte Analyse), `TASK-045` (allgemeine und patientenspezifische Lookups, Konfiguration, Sammelwarnung); `STORY-011` ist abgeschlossen. Offen ist nur noch `TASK-042`; Stand geprüft gegen `origin/Development` (c75a50a, Release 0.13.0) am 2026-11-27. (2026-11-27)
+- Next step: `TASK-042` planen und umsetzen (ungeteilt, Idee zum Zerteilen in dessen Notizen); die offenen Fragen unten vorher besprechen. `TASK-047` ist unabhängig und blockiert nichts. (2026-11-27)
 - Open:
   - Zeilenidentität: `variant_id` oder SNV-Klasse (chr/pos/ref/alt); in den Lookups können mehrere `variant_id` dieselbe Klasse haben (2026-11-27)
   - Bei `filtered`: Reihenfolge der Zeilen (Reihenfolge des Filterergebnisses oder Standardreihenfolge) und Abbildung der Vorkommen auf Varianten (2026-11-27)
   - Antwort des Resets (`null`-Settings an `POST /filterSnvData`) (2026-11-27)
+  - Mehrere Werte in einer allgemeinen Zelle (`general_of` kann mehrere Werte gleichen Namens halten, etwa `sequence_ontology`): Wie Tabellenfilter (trifft, wenn ein Wert passt?) und Sortierung (feste Regel?) damit umgehen (2026-11-27)
 - Decided:
   - `TASK-042` bleibt ungeteilt, die Idee zum Zerteilen steht in dessen Notizen; `TASK-045` hängt von `TASK-046` ab (2026-11-27)
   - Arbeitscache beim Laden mit leerem Filter aufbauen: verworfen; stattdessen Tabellenquelle nach Sitzungsstand (2026-11-25)
@@ -17,10 +18,10 @@
   - Die Filtersettings liegen im Teilcache `state` des Sitzungs-Cache (`TASK-048`, `TASK-038`, beide umgesetzt); die Tabellensicht ist der Teilcache `table_view` mit eigenem Timer (2026-11-27)
   - Ohne Filtersettings kommt die Tabelle aus allen geladenen Varianten der `VariantMap`, nur in der Tabellensicht gehalten (kein weiterer Cache); mit Settings, aber ohne Filterergebnis, wird es aus den Settings neu gebaut (2026-11-25)
   - Zeile = Variante mit allgemeinen Annotationen und spezifischen je Patient; Reihenfolge Chromosom, Position, Alt, dann Ref und Varianten-Id (siehe `TASK-041`) (2026-11-26)
-  - Eine Analyse gehört genau einem Patienten: gesichert; ein Verstoß ist ein Ladefehler (`TASK-046`) (2026-11-26)
+  - Eine Analyse gehört genau einem Patienten: gesichert; ein Verstoß ist ein Ladefehler (`TASK-046`, umgesetzt) (2026-11-26)
 - References: Spec STORY-009_spec.md; TASK-041, TASK-042, TASK-038, TASK-048; TASK-045, TASK-046 (unter `STORY-011`); TASK-047; STORY-010; TASK-035; Memo „2026-12-01: Sprint: zu klären“
 
-State confirmed after entry 2026-11-27 — TASK-042 bleibt ungeteilt; Abhängigkeit TASK-046 (6a59f3884fe4)
+State confirmed after entry 2026-11-27 — Stand nach TASK-045 und TASK-046 aktualisiert (b032d6c725c6)
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -219,3 +220,19 @@ State confirmed after entry 2026-11-27 — TASK-042 bleibt ungeteilt; Abhängigk
 ### Open
 
 - Open from 2026-11-27 (Aufteilung, Abhängigkeit von `TASK-046`) resolved: siehe Kopf.
+
+## 2026-11-27 — Stand nach TASK-045 und TASK-046 aktualisiert
+
+### Discussed
+
+- Seit dem letzten Stand sind `TASK-046` (Release 0.12.3), `TASK-045` (Release 0.13.0) und `STORY-011` umgesetzt und vom Projektinhaber bestätigt. Für diese Story liegt damit die ganze Datengrundlage: `SnvLookups` hat `general_of`, `specific_of` und `key_of`; die Konfiguration nennt die patientenspezifischen Namen (Muster mit `*`); ein Konfigurationsfehler trifft alle Endpunkte; die Sammelwarnung bei abweichenden allgemeinen Werten geht beim Laden an die UI; die Filter-Engine liest über die neuen Maps (`annotations_of` entfällt).
+- Offen ist nur `TASK-042`. Im Code hat sich dort nichts geändert: `get_snv_table` verlangt ein Filterergebnis, kein `source`, Zeilen sind Vorkommen. Die Tabellen-Engine liest Annotationen über `annotation_ids(occurrence)`, das jetzt auf `key_of` gründet.
+- Neuer Punkt aus `TASK-045`: Allgemeine Annotationen dürfen mehrere Werte gleichen Namens haben (`sequence_ontology`). Für die Tabelle ist zu klären, wie eine Zelle mit mehreren Werten filtert und sortiert.
+
+### Decided
+
+- Keine neuen Entscheidungen.
+
+### Open
+
+- Mehrere Werte in einer allgemeinen Zelle (siehe Kopf).

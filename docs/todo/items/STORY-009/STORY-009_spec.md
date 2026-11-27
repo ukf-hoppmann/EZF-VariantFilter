@@ -1,6 +1,6 @@
 # STORY-009 — Spec
 
-Stand 2026-11-27. Der Weg zu den Entscheidungen steht in den Notizen von `STORY-009` und `TASK-041`; offene Punkte stehen dort und in den genannten Tasks.
+Stand 2026-11-27 (nach 0.13.0). Der Weg zu den Entscheidungen steht in den Notizen von `STORY-009` und `TASK-041`; offene Punkte stehen dort und in den genannten Tasks.
 
 ## Was und warum
 
@@ -39,16 +39,16 @@ Nach dem Laden sieht man alle geladenen Varianten aller geladenen Patienten ohne
 - Sitzungs-Cache (`TASK-048`, entschieden 2026-11-27): Die Tabellensicht ist der Teilcache `table_view`; die Filtersettings liegen im Teilcache `state` (`TASK-038`). Die Wortlaute der Regeln werden dort freigegeben.
 - R-CACHE-5 (neu gefasst 2026-11-26): Die Tabellensicht hält die geordneten Varianten-Ids der aktuellen Quelle nach Tabellenfilter und Sortierung; gültig für Generation, Quelle, bei `filtered` das Filterergebnis, und Tabellenabfrage. R-CACHE-1 bleibt unverändert.
 
-## Vorarbeiten und Stand (geprüft 2026-11-27)
+## Vorarbeiten und Stand (geprüft 2026-11-27, `origin/Development` c75a50a)
 
 | Task | Gehört zu | Stand |
 |---|---|---|
 | `TASK-041` Entscheidungen | `STORY-009` | erledigt |
 | `TASK-048` Sitzungs-Cache | `STORY-007` | erledigt |
 | `TASK-038` Filtersettings im `state` | `STORY-007` | erledigt |
-| `TASK-046` Ladefehler bei geteilter Analyse | `STORY-011` | offen; vor `TASK-045` und `TASK-042` |
-| `TASK-045` Einordnung allgemein/spezifisch, `general_of`, `specific_of` | `STORY-011` | offen; Abhängigkeit von `TASK-042` |
-| `TASK-042` Tabelle umsetzen | `STORY-009` | offen; vor dem Plan zu teilen |
+| `TASK-046` Ladefehler bei geteilter Analyse | `STORY-011` | erledigt (0.12.3) |
+| `TASK-045` Einordnung allgemein/spezifisch, `general_of`, `specific_of`, `key_of` | `STORY-011` | erledigt (0.13.0) |
+| `TASK-042` Tabelle umsetzen | `STORY-009` | offen; nicht mehr blockiert |
 | `TASK-047` neueste Analyse | `EPIC-001` | offen; unabhängig, blockiert nichts |
 
 ## Heutiger Code (Fakten, Stand 2026-11-25; Cache-Teil aktualisiert 2026-11-27)
