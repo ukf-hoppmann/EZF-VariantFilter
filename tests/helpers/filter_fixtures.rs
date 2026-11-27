@@ -31,8 +31,8 @@ use uuid::Uuid;
 
 /// Builds a minimal, referentially valid `SnvRawData` fixture, one patient/analysis at a
 /// time. Each patient gets its own sample/sequence/analysis, so per-patient zygosity stays
-/// independent (an analysis shared by several patients would attribute every one of its
-/// occurrences to all of them, per `SnvDataset::try_from_raw_data`).
+/// independent (a shared analysis is a load error,
+/// see `SnvDataset::try_from_raw_data`).
 #[derive(Default)]
 pub struct FixtureBuilder {
     raw: SnvRawData,
@@ -194,6 +194,25 @@ impl FixtureBuilder {
             annotation_id,
             analysis_specific_variant_id: occurrence_id,
         });
+    }
+
+    /// Maps every sequence of `other_analysis` also to `analysis_id`. When the two analyses
+    /// belong to different patients, `analysis_id` is then shared by both of them.
+    pub fn share_analysis(&mut self, analysis_id: Uuid, other_analysis: Uuid) {
+        let sequence_ids: Vec<Uuid> = self.raw.seq_ana_maps
+            .values()
+            .filter(|mapping| mapping.analysis_id == other_analysis)
+            .map(|mapping| mapping.sequence_id)
+            .collect();
+        for sequence_id in sequence_ids {
+            let key = SeqAnaMapKey { analysis_id, sequence_id };
+            self.raw.seq_ana_maps.insert(key, SeqAnaMapRecord { analysis_id, sequence_id });
+        }
+    }
+
+    /// The raw data without validation, for tests that need to see the validation fail.
+    pub fn into_raw(self) -> SnvRawData {
+        self.raw
     }
 
     pub fn build(self) -> SnvDataset {

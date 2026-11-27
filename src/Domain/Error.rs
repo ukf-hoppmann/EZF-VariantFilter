@@ -262,8 +262,16 @@ pub enum SnvModelError {
         variant_id: Uuid,
         count: usize,
     },
+    /// An analysis in the loaded data cannot be resolved to a patient.
     AnalysisWithoutPatient {
         analysis_id: Uuid,
+    },
+    /// An analysis in the loaded data belongs to more than one patient. An occurrence has one
+    /// zygosity and therefore one patient, so the load fails instead of mixing patients. The
+    /// patient ids are sorted. Applies only to the data that is loaded, not to the database.
+    AnalysisSharedByPatients {
+        analysis_id: Uuid,
+        patient_ids: Vec<Uuid>,
     },
 }
 
@@ -289,6 +297,17 @@ impl fmt::Display for SnvModelError {
                     formatter,
                     "analyses.id {analysis_id} cannot be resolved to a patient through seq_ana_maps, sequences, and samples"
                 ),
+            Self::AnalysisSharedByPatients { analysis_id, patient_ids } => {
+                let patients = patient_ids
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                write!(
+                    formatter,
+                    "analyses.id {analysis_id} belongs to more than one patient ({patients}); an analysis must belong to exactly one patient"
+                )
+            }
         }
     }
 }

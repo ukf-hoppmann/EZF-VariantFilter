@@ -41,7 +41,7 @@ translates each entry once to status, code, and message; see
 | 400 | `duplicate_patient_ids` | `patient_ids` contains duplicates |
 | 403 | `variant_filter_owner_mismatch` | The session already holds data of another user (or another user is loading in it) |
 | 503 | `variant_filter_cache_capacity` | The SNV cache is at capacity |
-| 500 | `variant_filter_load_failed` | Database, payload, or other internal load failure |
+| 500 | `variant_filter_load_failed` | Database, payload, or other internal load failure, or an analysis in the loaded data that belongs to more than one patient (the diagnostic detail names the analysis and its patients; nothing is loaded) |
 | 500 | `variant_filter_cache_failed` | The SNV cache failed internally while loading (lock, size estimate) |
 | 499 | `plugin_cancelled` | The host cancelled the call before it started |
 
