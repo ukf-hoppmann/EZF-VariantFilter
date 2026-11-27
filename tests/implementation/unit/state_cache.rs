@@ -32,7 +32,7 @@ fn facts(seed: u128) -> LoadFacts {
         patients: vec![AnalysisSelection { patient_id, analysis_id }],
         warnings: vec![SnvLoadWarning {
             code: SnvLoadWarningCode::TemporaryAnalysisAutoSelection,
-            patient_id,
+            patient_id: Some(patient_id),
             analysis_id,
             message: format!("warning {seed}"),
         }],

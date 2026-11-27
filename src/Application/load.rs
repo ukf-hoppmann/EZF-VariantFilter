@@ -161,7 +161,7 @@ pub fn selection_warnings(command: &SnvLoadCommand) -> Vec<SnvLoadWarning> {
         .filter_map(|selection| {
             selection.analysis_id.map(|analysis_id| SnvLoadWarning {
                 code: SnvLoadWarningCode::TemporaryAnalysisAutoSelection,
-                patient_id: selection.patient_id,
+                patient_id: Some(selection.patient_id),
                 analysis_id: Some(analysis_id),
                 message: format!(
                     "Für Patient {} wurde vorübergehend automatisch analyses[0] mit der Analyse-ID {} ausgewählt, weil die UI noch keine Analyseauswahl übermittelt.",
@@ -173,13 +173,42 @@ pub fn selection_warnings(command: &SnvLoadCommand) -> Vec<SnvLoadWarning> {
         .collect()
 }
 
+/// The warnings that belong to the whole load and to no patient: an empty list of
+/// patient-specific annotations, and general annotations whose values differ between patients
+/// (one warning with the number of variants and a few variant ids, no values: R-SEC-2).
+pub fn load_wide_warnings(lookups: &SnvLookups, specific: &PatientSpecificNames) -> Vec<SnvLoadWarning> {
+    let mut warnings = Vec::new();
+    if specific.is_empty() {
+        log::warn!(target: "VariantFilter", "the list of patient-specific annotations is empty; every annotation is treated as general");
+        warnings.push(SnvLoadWarning {
+            code: SnvLoadWarningCode::PatientSpecificAnnotationsEmpty,
+            patient_id: None,
+            analysis_id: None,
+            message: "Die Liste annotations.patient_specific in der Konfiguration ist leer. Alle Annotationen gelten als allgemein; patientenspezifische Werte wie die Zygosität werden nicht je Patient getrennt.".to_owned(),
+        });
+    }
+    let (count, sample) = lookups.general_mismatches();
+    if count > 0 {
+        let examples = sample.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ");
+        warnings.push(SnvLoadWarning {
+            code: SnvLoadWarningCode::GeneralAnnotationMismatch,
+            patient_id: None,
+            analysis_id: None,
+            message: format!(
+                "Bei {count} Varianten weichen allgemeine Annotationen zwischen den Patienten ab; die Zeile zeigt alle Werte. Beispiele (Varianten-IDs): {examples}."
+            ),
+        });
+    }
+    warnings
+}
+
 pub fn build_not_loaded_response(command: &SnvLoadCommand) -> SnvLoadResponse {
     let warnings = command.selections
         .iter()
         .filter(|selection| selection.analysis_id.is_none())
         .map(|selection| SnvLoadWarning {
             code: SnvLoadWarningCode::NoAnalysisFound,
-            patient_id: selection.patient_id,
+            patient_id: Some(selection.patient_id),
             analysis_id: None,
             message: format!(
                 "Für Patient {} wurde keine Analyse gefunden. Der gesamte Load wurde nicht ausgeführt; der bisherige Cache bleibt unverändert.",
@@ -220,7 +249,8 @@ pub fn publish_loaded(
     )?;
     let variant_count = dataset.raw_data.variants.len();
     let annotation_names: Vec<String> = lookups.annotation_names().iter().cloned().collect();
-    let warnings = selection_warnings(&command);
+    let mut warnings = selection_warnings(&command);
+    warnings.extend(load_wide_warnings(&lookups, specific));
     // The response is built from the same data the session keeps (R-CACHE-6).
     let facts = LoadFacts { patients: command.selections.clone(), warnings: warnings.clone() };
     let entry = cache.publish(

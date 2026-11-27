@@ -5,7 +5,7 @@ use crate::common::FixtureBuilder;
 use uuid::Uuid;
 use VariantFilter::{
     Application::filter_engine::AnnotationProjection,
-    Domain::{ Chromosome, SnvDataset, SnvLookups },
+    Domain::{ Chromosome, SnvDataset },
 };
 
 struct Fixture {
@@ -118,4 +118,38 @@ fn the_raw_text_is_borrowed_from_the_dataset() {
         .find(|record| record.id == value.annotation_id)
         .expect("annotation record");
     assert!(std::ptr::eq(value.raw.as_ptr(), source.annotation_value.as_ptr()));
+}
+
+// `TASK-045` / `STORY-011`: patient-specific values of index and parents are never mixed.
+
+#[test]
+fn the_patient_specific_values_of_two_patients_are_never_mixed() {
+    let mut builder = FixtureBuilder::default();
+    let (_, index_analysis) = builder.add_patient_with_analysis();
+    let (_, father_analysis) = builder.add_patient_with_analysis();
+    let variant = builder.add_variant(Chromosome::Seven, 100, "A", "G");
+    let index = builder.add_occurrence(variant, index_analysis, "het", &[]);
+    let father = builder.add_occurrence(variant, father_analysis, "hom", &[]);
+    for (occurrence, count) in [(index, "11"), (father, "22")] {
+        builder.add_shared_annotation(occurrence, "t_alt_count", count);
+        builder.add_shared_annotation(occurrence, "hugo_symbol", "GENE1");
+    }
+    let dataset = builder.build();
+    let lookups = crate::common::build_lookups(&dataset);
+
+    let projection = AnnotationProjection::build(
+        &dataset.raw_data,
+        &lookups,
+        ["zygosity", "t_alt_count", "hugo_symbol"],
+        [index, father]
+    );
+    let raw = |occurrence: Uuid, name: &str| -> Vec<String> {
+        projection.values(&occurrence, name).iter().map(|value| value.raw.to_owned()).collect()
+    };
+    assert_eq!(raw(index, "zygosity"), ["het"]);
+    assert_eq!(raw(father, "zygosity"), ["hom"]);
+    assert_eq!(raw(index, "t_alt_count"), ["11"]);
+    assert_eq!(raw(father, "t_alt_count"), ["22"]);
+    assert_eq!(raw(index, "hugo_symbol"), ["GENE1"]);
+    assert_eq!(raw(father, "hugo_symbol"), ["GENE1"]);
 }

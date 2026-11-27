@@ -10,7 +10,7 @@ use std::{ sync::{ Arc, mpsc }, thread, time::Duration };
 use uuid::Uuid;
 use VariantFilter::{
     Application::{ cache::SnvCacheStore, session_cache::{ RawCache, SessionCache } },
-    Domain::{ Chromosome, SnvDataset, SnvLookups },
+    Domain::{ Chromosome, SnvDataset },
 };
 
 /// A dataset with `variants` variants, so two datasets can be told apart.

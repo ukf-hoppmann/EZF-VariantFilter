@@ -22,7 +22,6 @@ use VariantFilter::{
     Domain::{
         Annotation::ImpactSeverity,
         SnvDataset,
-        SnvLookups,
         SnvFilter::{
             ComplexFilterParameter,
             FilterSettings,

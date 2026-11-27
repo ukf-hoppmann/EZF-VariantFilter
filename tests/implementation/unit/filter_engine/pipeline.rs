@@ -126,7 +126,7 @@ mod ordered_ids {
 mod threads {
     use super::*;
     use crate::trio_generator::{ TrioParameters, generate_trio };
-    use VariantFilter::Domain::{ SnvDataset, SnvLookups };
+    use VariantFilter::Domain::{ SnvDataset };
 
     #[test]
     fn the_result_does_not_depend_on_the_thread_count_on_trio_data() {

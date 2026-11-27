@@ -1,6 +1,7 @@
 //! Loading of SNV data: the selection of analyses, the not-loaded response, and `load_snvs_with`
 //! with a test double for the data source (what is published, kept, or rejected).
 #[path = "../../helpers/filter_fixtures.rs"]
+#[allow(dead_code)]
 mod filter_fixtures;
 
 use filter_fixtures::FixtureBuilder;
@@ -13,7 +14,7 @@ use VariantFilter::{
         state_cache::StateCacheStore,
         load::{ SnvLoadSource, publish_loaded, build_not_loaded_response, load_snvs_with, selection_warnings },
     },
-    Domain::{ SnvDataset, SnvLookups, SnvRawData, VariantFilterError },
+    Domain::{ PatientSpecificNames, SnvDataset, SnvLookups, SnvRawData, VariantFilterError },
     Domain::SnvLoad::{
         AnalysisSelection,
         LoadFacts,
@@ -96,14 +97,14 @@ fn automatic_analysis_selection_is_visible_for_every_patient() {
         warnings
             .iter()
             .any(|warning| {
-                warning.patient_id == patient_one && warning.analysis_id == Some(analysis_one)
+                warning.patient_id == Some(patient_one) && warning.analysis_id == Some(analysis_one)
             })
     );
     assert!(
         warnings
             .iter()
             .any(|warning| {
-                warning.patient_id == patient_two && warning.analysis_id == Some(analysis_two)
+                warning.patient_id == Some(patient_two) && warning.analysis_id == Some(analysis_two)
             })
     );
 }
@@ -281,7 +282,7 @@ fn missing_analysis_for_one_of_several_patients_keeps_the_previous_cache_unchang
     assert_eq!(response.status, SnvLoadStatus::NotLoaded);
     assert!(response.load_id.is_none());
     assert_eq!(response.warnings.len(), 1);
-    assert_eq!(response.warnings[0].patient_id, patient_without_analysis);
+    assert_eq!(response.warnings[0].patient_id, Some(patient_without_analysis));
     let current = cache.current(&request.session_key).unwrap().expect("previous cache entry stays");
     assert_eq!(current.load_id, previous_load_id);
     assert_eq!(current.patient_ids, vec![patient_with_analysis]);
@@ -380,4 +381,112 @@ fn analysis_shared_by_patients_fails_the_load_and_publishes_nothing() {
 
 fn names() -> VariantFilter::Domain::PatientSpecificNames {
     VariantFilter::Domain::PatientSpecificNames::new(vec!["zygosity".to_owned()]).expect("valid names")
+}
+
+
+// `TASK-045`: the warnings that belong to no patient, and the data error.
+
+/// Two patients with one variant each; `omim` is the general annotation the patients give.
+fn two_patients(omim: [&str; 2], zygosity: [&str; 2]) -> (SnvRawData, Vec<AnalysisSelection>, Uuid, Uuid) {
+    let mut builder = FixtureBuilder::default();
+    let (patient_one, analysis_one) = builder.add_patient_with_analysis();
+    let (patient_two, analysis_two) = builder.add_patient_with_analysis();
+    let variant = builder.add_variant(VariantFilter::Domain::Chromosome::Seven, 100, "A", "G");
+    let one = builder.add_occurrence(variant, analysis_one, zygosity[0], &[]);
+    let two = builder.add_occurrence(variant, analysis_two, zygosity[1], &[]);
+    builder.add_shared_annotation(one, "omim", omim[0]);
+    builder.add_shared_annotation(two, "omim", omim[1]);
+    let selections = vec![
+        AnalysisSelection { patient_id: patient_one, analysis_id: Some(analysis_one) },
+        AnalysisSelection { patient_id: patient_two, analysis_id: Some(analysis_two) },
+    ];
+    (builder.into_raw(), selections, patient_one, variant)
+}
+
+fn publish(
+    session: &str,
+    raw: &SnvRawData,
+    selections: Vec<AnalysisSelection>,
+    specific: &PatientSpecificNames
+) -> (SessionCache, Result<VariantFilter::Domain::SnvLoad::SnvLoadResponse, VariantFilterError>) {
+    let session_cache = SessionCache::default();
+    let cache = session_cache.raw();
+    let patient_ids = selections.iter().map(|selection| selection.patient_id).collect();
+    let ticket = cache.begin_load(session, "user-w", patient_ids).unwrap();
+    let command = SnvLoadCommand {
+        ticket,
+        raw_data: Some(serde_json::to_value(raw).unwrap()),
+        selections,
+    };
+    let result = publish_loaded(&cache, command, specific);
+    (session_cache, result)
+}
+
+fn without_patient(response: &VariantFilter::Domain::SnvLoad::SnvLoadResponse, code: SnvLoadWarningCode) -> Vec<String> {
+    response.warnings
+        .iter()
+        .filter(|warning| warning.code == code)
+        .map(|warning| {
+            assert!(warning.patient_id.is_none(), "the warning belongs to no patient");
+            assert!(warning.analysis_id.is_none());
+            warning.message.clone()
+        })
+        .collect()
+}
+
+#[test]
+fn different_general_values_between_patients_give_one_collective_warning() {
+    let (raw, selections, _, variant) = two_patients(["OMIM:1", "OMIM:2"], ["het", "hom"]);
+    let (session_cache, result) = publish("session-w1", &raw, selections, &names());
+    let response = result.unwrap();
+
+    let messages = without_patient(&response, SnvLoadWarningCode::GeneralAnnotationMismatch);
+    assert_eq!(messages.len(), 1, "one warning after the load, not one per variant");
+    assert!(messages[0].contains('1') && messages[0].contains(&variant.to_string()), "{}", messages[0]);
+    let state = session_cache.state().current("session-w1", "user-w").unwrap().unwrap();
+    assert!(state.facts.warnings.iter().any(|w| w.code == SnvLoadWarningCode::GeneralAnnotationMismatch));
+}
+
+#[test]
+fn equal_general_values_give_no_collective_warning() {
+    let (raw, selections, _, _) = two_patients(["OMIM:1", "OMIM:1"], ["het", "hom"]);
+    let (_, result) = publish("session-w2", &raw, selections, &names());
+    let response = result.unwrap();
+    assert!(without_patient(&response, SnvLoadWarningCode::GeneralAnnotationMismatch).is_empty());
+    assert!(without_patient(&response, SnvLoadWarningCode::PatientSpecificAnnotationsEmpty).is_empty());
+}
+
+#[test]
+fn an_empty_list_of_patient_specific_annotations_is_a_warning_of_the_load() {
+    let (raw, selections, _, _) = two_patients(["OMIM:1", "OMIM:1"], ["het", "hom"]);
+    let empty = PatientSpecificNames::new(Vec::new()).unwrap();
+    let (session_cache, result) = publish("session-w3", &raw, selections, &empty);
+    let response = result.unwrap();
+
+    let messages = without_patient(&response, SnvLoadWarningCode::PatientSpecificAnnotationsEmpty);
+    assert_eq!(messages.len(), 1);
+    assert!(messages[0].contains("annotations.patient_specific"), "{}", messages[0]);
+    let state = session_cache.state().current("session-w3", "user-w").unwrap().unwrap();
+    assert!(state.facts.warnings.iter().any(|w| w.code == SnvLoadWarningCode::PatientSpecificAnnotationsEmpty));
+}
+
+#[test]
+fn two_values_of_a_patient_specific_annotation_fail_the_load_and_publish_nothing() {
+    let mut builder = FixtureBuilder::default();
+    let (patient, analysis) = builder.add_patient_with_analysis();
+    let variant = builder.add_variant(VariantFilter::Domain::Chromosome::Seven, 100, "A", "G");
+    let occurrence = builder.add_occurrence(variant, analysis, "het", &[]);
+    builder.add_annotation(occurrence, "zygosity", "hom");
+    let raw = builder.into_raw();
+    let selections = vec![AnalysisSelection { patient_id: patient, analysis_id: Some(analysis) }];
+
+    let (session_cache, result) = publish("session-w4", &raw, selections, &names());
+    let error = result.unwrap_err();
+
+    assert!(
+        matches!(&error, VariantFilterError::LoadFailed { detail }
+            if detail.contains("zygosity") && detail.contains(&occurrence.to_string())),
+        "unexpected error: {error:?}"
+    );
+    assert!(session_cache.raw().current("session-w4").unwrap().is_none());
 }

@@ -44,6 +44,12 @@ pub enum SnvLoadStatus {
 pub enum SnvLoadWarningCode {
     TemporaryAnalysisAutoSelection,
     NoAnalysisFound,
+    /// Patients give different values for the same general annotation of a variant. One warning
+    /// per load, with the number of variants and a few variant ids; it belongs to no patient.
+    GeneralAnnotationMismatch,
+    /// The configured list of patient-specific annotations is empty, so no annotation is kept
+    /// apart per patient. One warning per load; it belongs to no patient.
+    PatientSpecificAnnotationsEmpty,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -57,8 +63,9 @@ pub struct AnalysisSelection {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct SnvLoadWarning {
     pub code: SnvLoadWarningCode,
-    #[schemars(with = "String")]
-    pub patient_id: Uuid,
+    /// The patient the warning is about; absent for a warning that belongs to the whole load.
+    #[schemars(with = "Option<String>")]
+    pub patient_id: Option<Uuid>,
     #[schemars(with = "Option<String>")]
     pub analysis_id: Option<Uuid>,
     pub message: String,

@@ -165,3 +165,22 @@ fn text_keys_compare_the_stored_text() {
     // "Missense_Variant" (capital M) sorts before "stop_gained" in plain text order.
     assert_eq!(first.compare(&second, SortDirection::Asc), Ordering::Less);
 }
+
+#[test]
+fn a_patient_specific_column_reads_the_value_of_the_occurrence_s_own_patient() {
+    let mut builder = FixtureBuilder::default();
+    let (_, index_analysis) = builder.add_patient_with_analysis();
+    let (_, father_analysis) = builder.add_patient_with_analysis();
+    let variant = builder.add_variant(Chromosome::Seven, 100, "A", "G");
+    let index = builder.add_occurrence(variant, index_analysis, "het", &[("t_alt_count", "11")]);
+    let father = builder.add_occurrence(variant, father_analysis, "hom", &[("t_alt_count", "22")]);
+    let dataset = builder.build();
+    let lookups = crate::common::build_lookups(&dataset);
+    let reader = Reader::new(&dataset.raw_data, &lookups);
+    let column = annotation("t_alt_count", AnnotationKind::Integer);
+    assert!(matches!(reader.value(&column, &index), Value::Text("11")));
+    assert!(matches!(reader.value(&column, &father), Value::Text("22")));
+    let zygosity = annotation("zygosity", AnnotationKind::Zygosity);
+    assert!(matches!(reader.value(&zygosity, &index), Value::Text("het")));
+    assert!(matches!(reader.value(&zygosity, &father), Value::Text("hom")));
+}
