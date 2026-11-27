@@ -7,12 +7,8 @@
 /// trait; the implementation is the `filtered` access of `Application::session_cache`.
 use chrono::{ NaiveDateTime, Utc };
 use crate::Domain::VariantFilterError;
-use std::time::Duration;
 use uuid::Uuid;
 
-pub const DEFAULT_IDLE_TTL: Duration = Duration::from_secs(10 * 60);
-pub const DEFAULT_MAX_SESSIONS: usize = 16;
-pub const DEFAULT_MAX_BYTES: usize = 128 * 1024 * 1024;
 const ENTRY_OVERHEAD_BYTES: usize = 2 * 1024;
 
 #[derive(Debug, Clone, PartialEq)]

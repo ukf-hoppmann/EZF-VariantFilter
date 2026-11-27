@@ -77,12 +77,12 @@ empty page with the total.
 
 ## Behavior
 
-- **One view per session.** `TableViewCache` keeps the latest table view of a session (ids only, no
-  sort keys, no records; R-CACHE-5). A request with another table query, a new filter run, or a new
-  load makes the stored view not match; the view is then built again from the filtered result in
-  the same request and replaces the old one. Views never stack. The idle TTL, the number of
-  sessions, and the budget are those of the filtered-result cache (`filtered_cache` settings),
-  with a budget of its own.
+- **One view per session.** The `table_view` sub-cache of the session cache keeps the latest table
+  view of a session (ids only, no sort keys, no records; R-CACHE-5). A request with another table
+  query, a new filter run, or a new load makes the stored view not match (a new load clears it);
+  the view is then built again from the filtered result in the same request and replaces the old
+  one. Views never stack. Its idle timer (`table_view.ttl_minutes`, default: the session timer)
+  and its memory budget (`table_view.max_bytes`) are its own settings.
 - **Build.** All column filters are evaluated in one pass over the ids (early exit), the survivors
   keep the filtered result's order, then one sort reads the key of every survivor once, sorts the
   (key, id) pairs, and drops the keys. The pass may use `filter.threads` threads over blocks of

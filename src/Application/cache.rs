@@ -7,14 +7,12 @@ use crate::{
     Domain::VariantFilterError,
 };
 use chrono::NaiveDateTime;
-use std::{ sync::Arc, time::Duration };
+use std::sync::Arc;
 use uuid::Uuid;
 
 /// Datasets are agreed to stay at about this many index variants (R-CONC-4); a larger one is
 /// published all the same and only logged with a warning.
 pub const EXPECTED_MAX_VARIANTS: usize = 10_000;
-pub const DEFAULT_IDLE_TTL: Duration = Duration::from_secs(30 * 60);
-pub const DEFAULT_MAX_SESSIONS: usize = 16;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SnvCacheEntry {

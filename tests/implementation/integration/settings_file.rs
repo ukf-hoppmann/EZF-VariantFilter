@@ -47,7 +47,7 @@ fn a_settings_file_in_the_plugin_directory_is_applied_on_load() {
     let directory = PluginDirectory::new();
     fs::write(
         directory.0.join(SETTINGS_FILE_NAME),
-        r#"{ "filter": { "block_size": 77 }, "snv_cache": { "max_sessions": 3 } }"#
+        r#"{ "filter": { "block_size": 77 }, "session": { "max_sessions": 3 } }"#
     ).expect("write settings file");
 
     let mut plugin = VariantFilter::VariantFilter::default();
@@ -55,7 +55,7 @@ fn a_settings_file_in_the_plugin_directory_is_applied_on_load() {
 
     let settings = plugin.effective_settings();
     assert_eq!(settings.filter.block_size, 77);
-    assert_eq!(settings.snv_cache.max_sessions, 3);
+    assert_eq!(settings.session_cache.max_sessions, 3);
     assert_eq!(source_of(&plugin, "filter.block_size"), SettingSource::File);
     assert!(settings.warnings.is_empty());
 }

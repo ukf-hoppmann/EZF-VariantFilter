@@ -26,7 +26,6 @@ pub mod Domain;
 pub mod Application;
 
 use crate::Application::{
-    cache_policy::{ CacheTimer, SessionCachePolicy },
     session_cache::SessionCache,
     settings::{ ResolvedSettings, SettingsFileSource, SettingsFileState },
 };
@@ -38,7 +37,6 @@ use PluginContracts::{
 
 #[repr(C)]
 #[repr(align(1))]
-#[derive(Default)]
 pub struct VariantFilter {
     loaded: bool,
     database_executor: Option<PluginDatabaseCapability>,
@@ -52,6 +50,18 @@ pub struct VariantFilter {
 unsafe impl Send for VariantFilter {}
 unsafe impl Sync for VariantFilter {}
 
+impl Default for VariantFilter {
+    fn default() -> Self {
+        let settings = ResolvedSettings::default();
+        Self {
+            loaded: false,
+            database_executor: None,
+            session_cache: SessionCache::with_policy(settings.session_cache),
+            settings,
+        }
+    }
+}
+
 impl Clone for VariantFilter {
     fn clone(&self) -> Self {
         Self {
@@ -59,7 +69,7 @@ impl Clone for VariantFilter {
             database_executor: self.database_executor,
             // `to_box()` must create an independent plugin instance, not copy session data. The
             // resolved settings (including the settings file) are kept, the caches start empty.
-            session_cache: SessionCache::with_policy(session_policy(&self.settings)),
+            session_cache: SessionCache::with_policy(self.settings.session_cache),
             settings: self.settings.clone(),
         }
     }
@@ -176,7 +186,7 @@ impl VariantFilter {
     fn apply_settings(&mut self, settings_file: Option<&dyn SettingsFileSource>) {
         let file = settings_file.map_or(SettingsFileState::Missing, |source| source.read());
         let settings = ResolvedSettings::resolve(&file, |key| std::env::var(key).ok());
-        self.session_cache = SessionCache::with_policy(session_policy(&settings));
+        self.session_cache = SessionCache::with_policy(settings.session_cache);
         for line in settings.value_lines() {
             log::info!(target: "VariantFilter", "setting {line}");
         }
@@ -185,19 +195,6 @@ impl VariantFilter {
         }
         self.settings = settings;
     }
-}
-
-/// Until the settings carry the session cache keys (`TASK-048` §4) the session policy is built
-/// from the SNV cache settings.
-fn session_policy(settings: &ResolvedSettings) -> SessionCachePolicy {
-    SessionCachePolicy::new(settings.snv_cache.idle_ttl, settings.snv_cache.max_sessions).with_filtered(
-        CacheTimer::Own(settings.filtered_cache.idle_ttl),
-        settings.filtered_cache.max_bytes
-    ).with_table_view(
-        // The table view has the limits of the filtered results.
-        CacheTimer::Own(settings.filtered_cache.idle_ttl),
-        settings.filtered_cache.max_bytes
-    )
 }
 
 #[must_use]

@@ -20,14 +20,9 @@ pub use table_view::TableViewCache;
 
 use crate::{
     Application::{
-        cache::{ DEFAULT_IDLE_TTL, DEFAULT_MAX_SESSIONS, SnvCacheEntry },
-        cache_policy::{ CachePolicy, CacheTimer, SessionCachePolicy, SnvCachePolicy },
-        filtered_cache::{
-            DEFAULT_IDLE_TTL as FILTERED_IDLE_TTL,
-            DEFAULT_MAX_BYTES as FILTERED_MAX_BYTES,
-            DEFAULT_MAX_SESSIONS as FILTERED_MAX_SESSIONS,
-            FilteredResultEntry,
-        },
+        cache::SnvCacheEntry,
+        cache_policy::{ CacheTimer, SessionCachePolicy },
+        filtered_cache::FilteredResultEntry,
         table_view_cache::TableViewEntry,
     },
     Domain::{ SnvLoad::SnvLoadTicket, VariantFilterError },
@@ -155,20 +150,7 @@ pub struct SessionCache {
 
 impl Default for SessionCache {
     fn default() -> Self {
-        let snv = SnvCachePolicy::from_env(
-            "VARIANT_FILTER_SNV_CACHE",
-            SnvCachePolicy::new(DEFAULT_IDLE_TTL, DEFAULT_MAX_SESSIONS)
-        );
-        let filtered = CachePolicy::from_env(
-            "VARIANT_FILTER_FILTERED_CACHE",
-            CachePolicy::new(FILTERED_IDLE_TTL, FILTERED_MAX_SESSIONS, FILTERED_MAX_BYTES)
-        );
-        // The table view had the limits of the filtered results.
-        Self::with_policy(
-            SessionCachePolicy::new(snv.idle_ttl, snv.max_sessions)
-                .with_filtered(CacheTimer::Own(filtered.idle_ttl), filtered.max_bytes)
-                .with_table_view(CacheTimer::Own(filtered.idle_ttl), filtered.max_bytes)
-        )
+        Self::with_policy(SessionCachePolicy::default())
     }
 }
 

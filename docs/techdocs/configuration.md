@@ -30,32 +30,55 @@ All keys are optional. An example with all defaults is
 ```json
 {
     "filter": { "block_size": 4096, "threads": 1 },
-    "snv_cache": { "ttl_secs": 1800, "max_sessions": 16 },
-    "filtered_cache": { "ttl_secs": 600, "max_sessions": 16, "max_bytes": 134217728 }
+    "session": { "ttl_minutes": 30, "max_sessions": 16 },
+    "raw": { "ttl_minutes": "session" },
+    "filtered": { "ttl_minutes": "session", "max_bytes": 134217728 },
+    "table_view": { "ttl_minutes": "session", "max_bytes": 134217728 }
 }
 ```
 
-## Cache limits
+## Session cache
 
-The in-memory caches are bounded per plugin instance; instances do not share data. The table view
-cache (the ordered ids of the UI table) has no keys of its own: it uses the `filtered_cache`
-limits, with a budget of its own. The memory budget of the filtered-result and table view caches
-counts the estimated resident size of the cached data, not the process memory. The SNV cache has no byte budget: datasets are expected to stay at about 10,000
-index variants (about 235 MB each). A load logs the variant count and the number of cached
-sessions and warns above 10,000 variants, but is never refused for its size. If the host runs out
-of memory, look for that warning in the log before the crash. A former `snv_cache.max_bytes` in a
-settings file is ignored with an "unknown key" warning.
+All session data lives in one cache per plugin instance (instances do not share data): one entry
+per session with the sub-caches `raw` (the loaded SNV dataset with its lookup data), `filtered`
+(the filtered result) and `table_view` (the ordered ids of the UI table).
+
+- The **session timer** (`session.ttl_minutes`) is an idle timer for the whole entry: reads and
+  successful writes of any sub-cache restart it. When it runs out the whole entry is removed,
+  unless a load is in progress.
+- Each sub-cache has its own timer (`raw.ttl_minutes`, `filtered.ttl_minutes`,
+  `table_view.ttl_minutes`). A number is the idle time in minutes after which only that sub-cache
+  is cleared. The word `session` (the default) means: no timer of its own, it lives as long as the
+  session. A timer longer than the session timer has no effect and is reported as a warning.
+- A new load replaces `raw` and clears `filtered` and `table_view` in the same step. When `raw`
+  runs out, they are cleared with it: they are only valid for the dataset they were built from.
+- A load ticket that is older than the session timer counts as dead: it neither keeps its session
+  alive nor counts as a load in progress.
+
+The memory budget of the filtered results (`filtered.max_bytes`) and of the table views
+(`table_view.max_bytes`) counts the estimated resident size of the cached data, not the process
+memory; when it is exceeded the value of the least recently used other session is cleared. The
+`raw` sub-cache has no byte budget: datasets are expected to stay at about 10,000 index variants
+(about 235 MB each). A load logs the variant count and the number of cached sessions and warns
+above 10,000 variants, but is never refused for its size. If the host runs out of memory, look for
+that warning in the log before the crash.
 
 | File key | Environment variable | Type | Default | Effect |
 |---|---|---|---|---|
-| `snv_cache.ttl_secs` | `VARIANT_FILTER_SNV_CACHE_TTL_SECS` | integer, seconds | `1800` (30 min) | Idle time after which a session's SNV dataset expires. Reads and successful writes restart the timer. |
-| `snv_cache.max_sessions` | `VARIANT_FILTER_SNV_CACHE_MAX_SESSIONS` | integer | `16` | Maximum number of sessions with an SNV dataset. When full, the least recently used inactive session is evicted; if none can be evicted, a load fails with `503 variant_filter_cache_capacity`. |
-| `filtered_cache.ttl_secs` | `VARIANT_FILTER_FILTERED_CACHE_TTL_SECS` | integer, seconds | `600` (10 min) | Idle time after which a session's filtered result expires. |
-| `filtered_cache.max_sessions` | `VARIANT_FILTER_FILTERED_CACHE_MAX_SESSIONS` | integer | `16` | Maximum number of sessions with a filtered result; eviction as above. |
-| `filtered_cache.max_bytes` | `VARIANT_FILTER_FILTERED_CACHE_MAX_BYTES` | integer, bytes | `134217728` (128 MiB) | Memory budget of all filtered results. |
+| `session.ttl_minutes` | `VARIANT_FILTER_SESSION_TTL_MINUTES` | integer, minutes | `30` | Idle time after which a whole session entry is removed. |
+| `session.max_sessions` | `VARIANT_FILTER_SESSION_MAX_SESSIONS` | integer | `16` | Maximum number of sessions. When full, the least recently used session without a load in progress is evicted; if none can be evicted, a load fails with `503 variant_filter_cache_capacity`. |
+| `raw.ttl_minutes` | `VARIANT_FILTER_RAW_TTL_MINUTES` | integer, minutes, or `session` | `session` | Idle time after which the loaded dataset is cleared on its own, together with the filtered result and the table view. |
+| `filtered.ttl_minutes` | `VARIANT_FILTER_FILTERED_TTL_MINUTES` | integer, minutes, or `session` | `session` | Idle time after which the filtered result is cleared on its own. |
+| `filtered.max_bytes` | `VARIANT_FILTER_FILTERED_MAX_BYTES` | integer, bytes | `134217728` (128 MiB) | Memory budget of all filtered results. |
+| `table_view.ttl_minutes` | `VARIANT_FILTER_TABLE_VIEW_TTL_MINUTES` | integer, minutes, or `session` | `session` | Idle time after which the table view is cleared on its own. |
+| `table_view.max_bytes` | `VARIANT_FILTER_TABLE_VIEW_MAX_BYTES` | integer, bytes | `134217728` (128 MiB) | Memory budget of all table views. |
 
 Eviction never removes a session with a load in progress. A session is also cleared when the
-backend closes it (`on_session_closed`), and all caches are emptied on `on_unload`.
+backend closes it (`on_session_closed`), and the whole cache is emptied on `on_unload`.
+
+The former keys `snv_cache.*` and `filtered_cache.*` (in seconds) and their environment variables
+(`VARIANT_FILTER_SNV_CACHE_*`, `VARIANT_FILTER_FILTERED_CACHE_*`) are no longer read. A settings
+file or an environment that still has one is reported with a warning that names the new key.
 
 ## Filter engine
 

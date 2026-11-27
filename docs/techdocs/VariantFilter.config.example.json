@@ -3,13 +3,19 @@
         "block_size": 4096,
         "threads": 1
     },
-    "snv_cache": {
-        "ttl_secs": 1800,
+    "session": {
+        "ttl_minutes": 30,
         "max_sessions": 16
     },
-    "filtered_cache": {
-        "ttl_secs": 600,
-        "max_sessions": 16,
+    "raw": {
+        "ttl_minutes": "session"
+    },
+    "filtered": {
+        "ttl_minutes": "session",
+        "max_bytes": 134217728
+    },
+    "table_view": {
+        "ttl_minutes": "session",
         "max_bytes": 134217728
     }
 }

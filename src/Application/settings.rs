@@ -2,21 +2,23 @@
 //!
 //! Order per value: environment variable, then the settings file, then the default. A value that
 //! is missing, empty (environment), not a positive integer, or `0` is ignored and the next
-//! source applies; an ignored non-empty value is reported as a warning. The file is read through
-//! the [`SettingsFileSource`] port, so this module does no I/O. Settings are read once when the
-//! host loads the plugin; a change takes effect after a restart.
+//! source applies; an ignored non-empty value is reported as a warning. The timers of the
+//! sub-caches (`raw`, `filtered`, `table_view`) also accept the word `session`: the sub-cache then
+//! follows the session timer (R-CACHE-6). The file is read through the [`SettingsFileSource`]
+//! port, so this module does no I/O. Settings are read once when the host loads the plugin; a
+//! change takes effect after a restart.
 use crate::Application::{
-    cache::{ DEFAULT_IDLE_TTL as SNV_TTL, DEFAULT_MAX_SESSIONS as SNV_SESSIONS },
-    cache_policy::{ CachePolicy, SnvCachePolicy },
-    filter_tuning::{ DEFAULT_BLOCK_SIZE, DEFAULT_THREADS, FilterTuning },
-    filtered_cache::{
-        DEFAULT_IDLE_TTL as FILTERED_TTL,
-        DEFAULT_MAX_BYTES as FILTERED_BYTES,
-        DEFAULT_MAX_SESSIONS as FILTERED_SESSIONS,
+    cache_policy::{
+        CacheTimer,
+        DEFAULT_MAX_BYTES,
+        DEFAULT_MAX_SESSIONS,
+        DEFAULT_SESSION_TTL,
+        SessionCachePolicy,
     },
+    filter_tuning::{ DEFAULT_BLOCK_SIZE, DEFAULT_THREADS, FilterTuning },
 };
 use serde_json::Value;
-use std::{ env, time::Duration };
+use std::{ env, fmt, time::Duration };
 
 /// Name of the settings file in the plugin's directory. Plugin-specific because the plugin root
 /// is shared by several plugins.
@@ -54,22 +56,44 @@ impl SettingSource {
     }
 }
 
+/// What a setting is set to: a number, or the word `session` for a timer that follows the session.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SettingData {
+    Number(u64),
+    Session,
+}
+
+impl fmt::Display for SettingData {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Number(number) => write!(formatter, "{number}"),
+            Self::Session => formatter.write_str("session"),
+        }
+    }
+}
+
 /// One effective value with the key it has in the file (`section.key`) and where it came from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SettingValue {
     pub key: &'static str,
-    pub value: u64,
+    pub value: SettingData,
     pub source: SettingSource,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ResolvedSettings {
-    pub snv_cache: SnvCachePolicy,
-    pub filtered_cache: CachePolicy,
+    pub session_cache: SessionCachePolicy,
     pub filter: FilterTuning,
     /// Every setting with its effective value and source, in a fixed order.
     pub values: Vec<SettingValue>,
     pub warnings: Vec<String>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    Number,
+    /// A number or the word `session`.
+    NumberOrSession,
 }
 
 struct Descriptor {
@@ -78,60 +102,107 @@ struct Descriptor {
     section: &'static str,
     key: &'static str,
     variable: &'static str,
-    default: u64,
+    kind: Kind,
+    default: SettingData,
 }
 
-const DESCRIPTORS: [Descriptor; 7] = [
+const DEFAULT_SESSION_MINUTES: u64 = DEFAULT_SESSION_TTL.as_secs() / 60;
+
+const DESCRIPTORS: [Descriptor; 9] = [
     Descriptor {
         name: "filter.block_size",
         section: "filter",
         key: "block_size",
         variable: "VARIANT_FILTER_FILTER_BLOCK_SIZE",
-        default: DEFAULT_BLOCK_SIZE as u64,
+        kind: Kind::Number,
+        default: SettingData::Number(DEFAULT_BLOCK_SIZE as u64),
     },
     Descriptor {
         name: "filter.threads",
         section: "filter",
         key: "threads",
         variable: "VARIANT_FILTER_FILTER_THREADS",
-        default: DEFAULT_THREADS as u64,
+        kind: Kind::Number,
+        default: SettingData::Number(DEFAULT_THREADS as u64),
     },
     Descriptor {
-        name: "snv_cache.ttl_secs",
-        section: "snv_cache",
-        key: "ttl_secs",
-        variable: "VARIANT_FILTER_SNV_CACHE_TTL_SECS",
-        default: SNV_TTL.as_secs(),
+        name: "session.ttl_minutes",
+        section: "session",
+        key: "ttl_minutes",
+        variable: "VARIANT_FILTER_SESSION_TTL_MINUTES",
+        kind: Kind::Number,
+        default: SettingData::Number(DEFAULT_SESSION_MINUTES),
     },
     Descriptor {
-        name: "snv_cache.max_sessions",
-        section: "snv_cache",
+        name: "session.max_sessions",
+        section: "session",
         key: "max_sessions",
-        variable: "VARIANT_FILTER_SNV_CACHE_MAX_SESSIONS",
-        default: SNV_SESSIONS as u64,
+        variable: "VARIANT_FILTER_SESSION_MAX_SESSIONS",
+        kind: Kind::Number,
+        default: SettingData::Number(DEFAULT_MAX_SESSIONS as u64),
     },
     Descriptor {
-        name: "filtered_cache.ttl_secs",
-        section: "filtered_cache",
-        key: "ttl_secs",
-        variable: "VARIANT_FILTER_FILTERED_CACHE_TTL_SECS",
-        default: FILTERED_TTL.as_secs(),
+        name: "raw.ttl_minutes",
+        section: "raw",
+        key: "ttl_minutes",
+        variable: "VARIANT_FILTER_RAW_TTL_MINUTES",
+        kind: Kind::NumberOrSession,
+        default: SettingData::Session,
     },
     Descriptor {
-        name: "filtered_cache.max_sessions",
-        section: "filtered_cache",
-        key: "max_sessions",
-        variable: "VARIANT_FILTER_FILTERED_CACHE_MAX_SESSIONS",
-        default: FILTERED_SESSIONS as u64,
+        name: "filtered.ttl_minutes",
+        section: "filtered",
+        key: "ttl_minutes",
+        variable: "VARIANT_FILTER_FILTERED_TTL_MINUTES",
+        kind: Kind::NumberOrSession,
+        default: SettingData::Session,
     },
     Descriptor {
-        name: "filtered_cache.max_bytes",
-        section: "filtered_cache",
+        name: "filtered.max_bytes",
+        section: "filtered",
         key: "max_bytes",
-        variable: "VARIANT_FILTER_FILTERED_CACHE_MAX_BYTES",
-        default: FILTERED_BYTES as u64,
+        variable: "VARIANT_FILTER_FILTERED_MAX_BYTES",
+        kind: Kind::Number,
+        default: SettingData::Number(DEFAULT_MAX_BYTES as u64),
+    },
+    Descriptor {
+        name: "table_view.ttl_minutes",
+        section: "table_view",
+        key: "ttl_minutes",
+        variable: "VARIANT_FILTER_TABLE_VIEW_TTL_MINUTES",
+        kind: Kind::NumberOrSession,
+        default: SettingData::Session,
+    },
+    Descriptor {
+        name: "table_view.max_bytes",
+        section: "table_view",
+        key: "max_bytes",
+        variable: "VARIANT_FILTER_TABLE_VIEW_MAX_BYTES",
+        kind: Kind::Number,
+        default: SettingData::Number(DEFAULT_MAX_BYTES as u64),
     },
 ];
+
+/// Settings of the former separate caches. They are not read any more; a file or an environment
+/// that still has one gets a warning that names the new key.
+const FORMER_KEYS: [(&str, &str, &str); 5] = [
+    ("snv_cache", "ttl_secs", "session.ttl_minutes"),
+    ("snv_cache", "max_sessions", "session.max_sessions"),
+    ("filtered_cache", "ttl_secs", "filtered.ttl_minutes"),
+    ("filtered_cache", "max_sessions", "session.max_sessions"),
+    ("filtered_cache", "max_bytes", "filtered.max_bytes"),
+];
+
+const FORMER_VARIABLES: [(&str, &str); 5] = [
+    ("VARIANT_FILTER_SNV_CACHE_TTL_SECS", "VARIANT_FILTER_SESSION_TTL_MINUTES"),
+    ("VARIANT_FILTER_SNV_CACHE_MAX_SESSIONS", "VARIANT_FILTER_SESSION_MAX_SESSIONS"),
+    ("VARIANT_FILTER_FILTERED_CACHE_TTL_SECS", "VARIANT_FILTER_FILTERED_TTL_MINUTES"),
+    ("VARIANT_FILTER_FILTERED_CACHE_MAX_SESSIONS", "VARIANT_FILTER_SESSION_MAX_SESSIONS"),
+    ("VARIANT_FILTER_FILTERED_CACHE_MAX_BYTES", "VARIANT_FILTER_FILTERED_MAX_BYTES"),
+];
+
+/// The sections of the former separate caches.
+const FORMER_SECTIONS: [&str; 2] = ["snv_cache", "filtered_cache"];
 
 impl ResolvedSettings {
     /// Environment and defaults only (no file).
@@ -146,20 +217,51 @@ impl ResolvedSettings {
     ) -> Self {
         let mut warnings = Vec::new();
         let document = parse_document(file, &mut warnings);
+        report_former_variables(&env_lookup, &mut warnings);
 
         let mut values = Vec::with_capacity(DESCRIPTORS.len());
         for descriptor in &DESCRIPTORS {
             values.push(resolve_value(descriptor, &env_lookup, document.as_ref(), &mut warnings));
         }
 
-        let value = |index: usize| values[index].value;
-        let snv_cache = SnvCachePolicy::new(
-            Duration::from_secs(value(2)),
-            to_usize(value(3))
-        );
-        let filtered_cache = cache_policy(value(4), value(5), value(6));
-        let filter = FilterTuning { block_size: to_usize(value(0)), threads: to_usize(value(1)) };
-        Self { snv_cache, filtered_cache, filter, values, warnings }
+        let number = |name: &str, fallback: u64| -> u64 {
+            match values.iter().find(|value| value.key == name).map(|value| value.value) {
+                Some(SettingData::Number(number)) => number,
+                _ => fallback,
+            }
+        };
+        let timer = |name: &str| -> CacheTimer {
+            match values.iter().find(|value| value.key == name).map(|value| value.value) {
+                Some(SettingData::Number(minutes)) => CacheTimer::Own(minutes_to_duration(minutes)),
+                _ => CacheTimer::FollowSession,
+            }
+        };
+        let session_ttl = minutes_to_duration(number("session.ttl_minutes", DEFAULT_SESSION_MINUTES));
+        for name in ["raw.ttl_minutes", "filtered.ttl_minutes", "table_view.ttl_minutes"] {
+            if matches!(timer(name), CacheTimer::Own(own) if own > session_ttl) {
+                warnings.push(
+                    format!("\"{name}\" is longer than \"session.ttl_minutes\"; the sub-cache is cleared with its session, so the longer value has no effect")
+                );
+            }
+        }
+        let session_cache = SessionCachePolicy::new(
+            session_ttl,
+            to_usize(number("session.max_sessions", DEFAULT_MAX_SESSIONS as u64))
+        )
+            .with_raw(timer("raw.ttl_minutes"))
+            .with_filtered(
+                timer("filtered.ttl_minutes"),
+                to_usize(number("filtered.max_bytes", DEFAULT_MAX_BYTES as u64))
+            )
+            .with_table_view(
+                timer("table_view.ttl_minutes"),
+                to_usize(number("table_view.max_bytes", DEFAULT_MAX_BYTES as u64))
+            );
+        let filter = FilterTuning {
+            block_size: to_usize(number("filter.block_size", DEFAULT_BLOCK_SIZE as u64)),
+            threads: to_usize(number("filter.threads", DEFAULT_THREADS as u64)),
+        };
+        Self { session_cache, filter, values, warnings }
     }
 
     /// One line per setting: `section.key = value (source)`; the plugin writes them to its log
@@ -178,12 +280,25 @@ impl Default for ResolvedSettings {
     }
 }
 
-fn cache_policy(ttl_secs: u64, max_sessions: u64, max_bytes: u64) -> CachePolicy {
-    CachePolicy::new(Duration::from_secs(ttl_secs), to_usize(max_sessions), to_usize(max_bytes))
+fn minutes_to_duration(minutes: u64) -> Duration {
+    Duration::from_secs(minutes.saturating_mul(60))
 }
 
 fn to_usize(value: u64) -> usize {
     usize::try_from(value).unwrap_or(usize::MAX)
+}
+
+fn report_former_variables(
+    env_lookup: &impl Fn(&str) -> Option<String>,
+    warnings: &mut Vec<String>
+) {
+    for (former, current) in FORMER_VARIABLES {
+        if env_lookup(former).is_some_and(|value| !value.trim().is_empty()) {
+            warnings.push(
+                format!("the environment variable {former} is no longer read; use {current} (timers are in minutes)")
+            );
+        }
+    }
 }
 
 /// The settings file as a JSON object, or `None` when there is none or it cannot be used.
@@ -225,6 +340,10 @@ fn parse_document(
 
 fn report_unknown_keys(document: &serde_json::Map<String, Value>, warnings: &mut Vec<String>) {
     for (section, content) in document {
+        if FORMER_SECTIONS.contains(&section.as_str()) {
+            report_former_section(section, content, warnings);
+            continue;
+        }
         let known_keys: Vec<&str> = DESCRIPTORS.iter()
             .filter(|descriptor| descriptor.section == section)
             .map(|descriptor| descriptor.key)
@@ -243,6 +362,25 @@ fn report_unknown_keys(document: &serde_json::Map<String, Value>, warnings: &mut
     }
 }
 
+fn report_former_section(section: &str, content: &Value, warnings: &mut Vec<String>) {
+    let Value::Object(entries) = content else {
+        warnings.push(format!("\"{section}\" in the settings file must be an object; it is ignored"));
+        return;
+    };
+    for key in entries.keys() {
+        let current = FORMER_KEYS
+            .iter()
+            .find(|(former_section, former_key, _)| *former_section == section && former_key == key)
+            .map(|(_, _, current)| *current);
+        match current {
+            Some(current) => warnings.push(
+                format!("\"{section}.{key}\" in the settings file is no longer read; use \"{current}\" (timers are in minutes)")
+            ),
+            None => warnings.push(format!("unknown key \"{section}.{key}\" in the settings file is ignored")),
+        }
+    }
+}
+
 fn resolve_value(
     descriptor: &Descriptor,
     env_lookup: &impl Fn(&str) -> Option<String>,
@@ -250,34 +388,55 @@ fn resolve_value(
     warnings: &mut Vec<String>
 ) -> SettingValue {
     let key = descriptor.name;
-    let mut found: Option<(u64, SettingSource)> = None;
+    let mut found: Option<(SettingData, SettingSource)> = None;
 
     if let Some(raw) = env_lookup(descriptor.variable).filter(|raw| !raw.trim().is_empty()) {
-        match raw.trim().parse::<u64>().ok().filter(|number| *number > 0) {
-            Some(number) => {
-                found = Some((number, SettingSource::Environment));
+        match parse_text(raw.trim(), descriptor.kind) {
+            Some(data) => {
+                found = Some((data, SettingSource::Environment));
             }
             None => warnings.push(
-                format!("the environment variable {} is not a positive integer; it is ignored", descriptor.variable)
+                format!("the environment variable {} is not {}; it is ignored", descriptor.variable, expected(descriptor.kind))
             ),
         }
     }
 
     if let Some(entry) = file_entry(document, descriptor) {
-        match entry.as_u64().filter(|number| *number > 0) {
-            Some(number) => {
+        match parse_json(entry, descriptor.kind) {
+            Some(data) => {
                 if found.is_none() {
-                    found = Some((number, SettingSource::File));
+                    found = Some((data, SettingSource::File));
                 }
             }
             None => warnings.push(
-                format!("the value of \"{key}\" in the settings file is not a positive integer; it is ignored")
+                format!("the value of \"{key}\" in the settings file is not {}; it is ignored", expected(descriptor.kind))
             ),
         }
     }
 
     let (value, source) = found.unwrap_or((descriptor.default, SettingSource::Default));
     SettingValue { key, value, source }
+}
+
+fn expected(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Number => "a positive integer",
+        Kind::NumberOrSession => "a positive integer or the word session",
+    }
+}
+
+fn parse_text(text: &str, kind: Kind) -> Option<SettingData> {
+    if kind == Kind::NumberOrSession && text.eq_ignore_ascii_case("session") {
+        return Some(SettingData::Session);
+    }
+    text.parse::<u64>().ok().filter(|number| *number > 0).map(SettingData::Number)
+}
+
+fn parse_json(entry: &Value, kind: Kind) -> Option<SettingData> {
+    match entry {
+        Value::String(text) if kind == Kind::NumberOrSession => parse_text(text.trim(), kind),
+        other => other.as_u64().filter(|number| *number > 0).map(SettingData::Number),
+    }
 }
 
 fn file_entry<'a>(

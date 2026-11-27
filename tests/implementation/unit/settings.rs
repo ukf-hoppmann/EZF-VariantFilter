@@ -1,6 +1,9 @@
 //! `ResolvedSettings::resolve`: the order environment, file, default and the fallback rules.
 use std::{ collections::HashMap, time::Duration };
-use VariantFilter::Application::settings::{ ResolvedSettings, SettingSource, SettingsFileState };
+use VariantFilter::Application::{
+    cache_policy::CacheTimer,
+    settings::{ ResolvedSettings, SettingData, SettingSource, SettingsFileState },
+};
 
 fn resolve(file: &SettingsFileState, env: &[(&str, &str)]) -> ResolvedSettings {
     let values: HashMap<String, String> = env
@@ -25,15 +28,18 @@ fn source_of(settings: &ResolvedSettings, key: &str) -> SettingSource {
 #[test]
 fn without_file_and_environment_the_defaults_apply() {
     let settings = resolve(&SettingsFileState::Missing, &[]);
+    let policy = settings.session_cache;
     assert_eq!(settings.filter.block_size, 4096);
-    assert_eq!(settings.snv_cache.idle_ttl, Duration::from_secs(1800));
-    assert_eq!(settings.snv_cache.max_sessions, 16);
-    assert_eq!(settings.filtered_cache.idle_ttl, Duration::from_secs(600));
-    assert_eq!(settings.filtered_cache.max_sessions, 16);
-    assert_eq!(settings.filtered_cache.max_bytes, 128 * 1024 * 1024);
-    assert!(settings.warnings.is_empty());
-    assert_eq!(settings.values.len(), 7);
     assert_eq!(settings.filter.threads, 1);
+    assert_eq!(policy.session_ttl, Duration::from_secs(30 * 60));
+    assert_eq!(policy.max_sessions, 16);
+    assert_eq!(policy.raw, CacheTimer::FollowSession);
+    assert_eq!(policy.filtered, CacheTimer::FollowSession);
+    assert_eq!(policy.table_view, CacheTimer::FollowSession);
+    assert_eq!(policy.filtered_max_bytes, 128 * 1024 * 1024);
+    assert_eq!(policy.table_view_max_bytes, 128 * 1024 * 1024);
+    assert!(settings.warnings.is_empty());
+    assert_eq!(settings.values.len(), 9);
     assert!(settings.values.iter().all(|value| value.source == SettingSource::Default));
 }
 
@@ -42,29 +48,66 @@ fn values_from_the_file_are_used() {
     let file = text(
         r#"{
             "filter": { "block_size": 128, "threads": 3 },
-            "snv_cache": { "ttl_secs": 60, "max_sessions": 4 },
-            "filtered_cache": { "ttl_secs": 30, "max_sessions": 2, "max_bytes": 500 }
+            "session": { "ttl_minutes": 60, "max_sessions": 4 },
+            "raw": { "ttl_minutes": 50 },
+            "filtered": { "ttl_minutes": 10, "max_bytes": 500 },
+            "table_view": { "ttl_minutes": "session", "max_bytes": 600 }
         }"#
     );
     let settings = resolve(&file, &[]);
+    let policy = settings.session_cache;
     assert_eq!(settings.filter.block_size, 128);
     assert_eq!(settings.filter.threads, 3);
-    assert_eq!(settings.snv_cache.idle_ttl, Duration::from_secs(60));
-    assert_eq!(settings.snv_cache.max_sessions, 4);
-    assert_eq!(settings.filtered_cache.idle_ttl, Duration::from_secs(30));
-    assert_eq!(settings.filtered_cache.max_sessions, 2);
-    assert_eq!(settings.filtered_cache.max_bytes, 500);
+    assert_eq!(policy.session_ttl, Duration::from_secs(60 * 60));
+    assert_eq!(policy.max_sessions, 4);
+    assert_eq!(policy.raw, CacheTimer::Own(Duration::from_secs(50 * 60)));
+    assert_eq!(policy.filtered, CacheTimer::Own(Duration::from_secs(10 * 60)));
+    assert_eq!(policy.filtered_max_bytes, 500);
+    assert_eq!(policy.table_view, CacheTimer::FollowSession);
+    assert_eq!(policy.table_view_max_bytes, 600);
     assert!(settings.warnings.is_empty());
     assert!(settings.values.iter().all(|value| value.source == SettingSource::File));
 }
 
 #[test]
 fn a_partial_file_leaves_the_other_values_at_their_defaults() {
-    let settings = resolve(&text(r#"{ "snv_cache": { "max_sessions": 3 } }"#), &[]);
-    assert_eq!(settings.snv_cache.max_sessions, 3);
-    assert_eq!(source_of(&settings, "snv_cache.max_sessions"), SettingSource::File);
-    assert_eq!(source_of(&settings, "snv_cache.ttl_secs"), SettingSource::Default);
+    let settings = resolve(&text(r#"{ "session": { "max_sessions": 3 } }"#), &[]);
+    assert_eq!(settings.session_cache.max_sessions, 3);
+    assert_eq!(source_of(&settings, "session.max_sessions"), SettingSource::File);
+    assert_eq!(source_of(&settings, "session.ttl_minutes"), SettingSource::Default);
     assert!(settings.warnings.is_empty());
+}
+
+#[test]
+fn the_word_session_is_a_timer_that_follows_the_session_in_file_and_environment() {
+    let file = text(r#"{ "filtered": { "ttl_minutes": 5 } }"#);
+    let from_file = resolve(&file, &[]);
+    assert_eq!(from_file.session_cache.filtered, CacheTimer::Own(Duration::from_secs(300)));
+
+    for word in ["session", " Session "] {
+        let from_env = resolve(&file, &[("VARIANT_FILTER_FILTERED_TTL_MINUTES", word)]);
+        assert_eq!(from_env.session_cache.filtered, CacheTimer::FollowSession, "{word:?}");
+        assert_eq!(source_of(&from_env, "filtered.ttl_minutes"), SettingSource::Environment);
+        assert!(from_env.warnings.is_empty(), "{word:?}");
+    }
+}
+
+#[test]
+fn the_word_session_is_no_value_for_the_session_timer_or_a_budget() {
+    let file = text(r#"{ "session": { "ttl_minutes": "session" }, "filtered": { "max_bytes": "session" } }"#);
+    let settings = resolve(&file, &[("VARIANT_FILTER_SESSION_MAX_SESSIONS", "session")]);
+    assert_eq!(settings.session_cache.session_ttl, Duration::from_secs(30 * 60));
+    assert_eq!(settings.session_cache.filtered_max_bytes, 128 * 1024 * 1024);
+    assert_eq!(settings.session_cache.max_sessions, 16);
+    assert_eq!(settings.warnings.len(), 3, "{:?}", settings.warnings);
+}
+
+#[test]
+fn a_timer_longer_than_the_session_timer_is_reported() {
+    let file = text(r#"{ "session": { "ttl_minutes": 10 }, "raw": { "ttl_minutes": 11 }, "filtered": { "ttl_minutes": 10 } }"#);
+    let settings = resolve(&file, &[]);
+    assert_eq!(settings.warnings.len(), 1, "{:?}", settings.warnings);
+    assert!(settings.warnings[0].contains("raw.ttl_minutes"), "{:?}", settings.warnings);
 }
 
 #[test]
@@ -81,22 +124,28 @@ fn every_environment_name_is_read() {
         &SettingsFileState::Missing,
         &[
             ("VARIANT_FILTER_FILTER_BLOCK_SIZE", "11"),
-            ("VARIANT_FILTER_SNV_CACHE_TTL_SECS", "12"),
-            ("VARIANT_FILTER_SNV_CACHE_MAX_SESSIONS", "13"),
-            ("VARIANT_FILTER_FILTERED_CACHE_TTL_SECS", "15"),
-            ("VARIANT_FILTER_FILTERED_CACHE_MAX_SESSIONS", "16"),
-            ("VARIANT_FILTER_FILTERED_CACHE_MAX_BYTES", "17"),
             ("VARIANT_FILTER_FILTER_THREADS", "18"),
+            ("VARIANT_FILTER_SESSION_TTL_MINUTES", "12"),
+            ("VARIANT_FILTER_SESSION_MAX_SESSIONS", "13"),
+            ("VARIANT_FILTER_RAW_TTL_MINUTES", "9"),
+            ("VARIANT_FILTER_FILTERED_TTL_MINUTES", "8"),
+            ("VARIANT_FILTER_FILTERED_MAX_BYTES", "17"),
+            ("VARIANT_FILTER_TABLE_VIEW_TTL_MINUTES", "7"),
+            ("VARIANT_FILTER_TABLE_VIEW_MAX_BYTES", "19"),
         ]
     );
+    let policy = settings.session_cache;
     assert_eq!(settings.filter.block_size, 11);
     assert_eq!(settings.filter.threads, 18);
-    assert_eq!(settings.snv_cache.idle_ttl, Duration::from_secs(12));
-    assert_eq!(settings.snv_cache.max_sessions, 13);
-    assert_eq!(settings.filtered_cache.idle_ttl, Duration::from_secs(15));
-    assert_eq!(settings.filtered_cache.max_sessions, 16);
-    assert_eq!(settings.filtered_cache.max_bytes, 17);
+    assert_eq!(policy.session_ttl, Duration::from_secs(12 * 60));
+    assert_eq!(policy.max_sessions, 13);
+    assert_eq!(policy.raw, CacheTimer::Own(Duration::from_secs(9 * 60)));
+    assert_eq!(policy.filtered, CacheTimer::Own(Duration::from_secs(8 * 60)));
+    assert_eq!(policy.filtered_max_bytes, 17);
+    assert_eq!(policy.table_view, CacheTimer::Own(Duration::from_secs(7 * 60)));
+    assert_eq!(policy.table_view_max_bytes, 19);
     assert!(settings.values.iter().all(|value| value.source == SettingSource::Environment));
+    assert!(settings.warnings.is_empty());
 }
 
 #[test]
@@ -138,8 +187,8 @@ fn an_invalid_file_value_falls_back_to_the_default_and_warns() {
 #[test]
 fn a_file_that_cannot_be_parsed_is_ignored_as_a_whole() {
     for content in ["", "{", "not json", "[1, 2]", "42"] {
-        let settings = resolve(&text(content), &[("VARIANT_FILTER_SNV_CACHE_MAX_SESSIONS", "9")]);
-        assert_eq!(settings.snv_cache.max_sessions, 9, "{content:?}");
+        let settings = resolve(&text(content), &[("VARIANT_FILTER_SESSION_MAX_SESSIONS", "9")]);
+        assert_eq!(settings.session_cache.max_sessions, 9, "{content:?}");
         assert_eq!(settings.filter.block_size, 4096, "{content:?}");
         assert_eq!(settings.warnings.len(), 1, "{content:?}");
     }
@@ -156,33 +205,76 @@ fn an_unreadable_file_warns_and_the_other_sources_apply() {
 #[test]
 fn unknown_keys_are_reported() {
     let file = text(
-        r#"{ "filter": { "block_size": 128, "blok_size": 5 }, "extra": {}, "snv_cache": 3 }"#
+        r#"{ "filter": { "block_size": 128, "blok_size": 5 }, "extra": {}, "session": 3 }"#
     );
     let settings = resolve(&file, &[]);
     assert_eq!(settings.filter.block_size, 128);
     let warnings = settings.warnings.join("\n");
     assert!(warnings.contains("filter.blok_size"), "{warnings}");
     assert!(warnings.contains("extra"), "{warnings}");
-    assert!(warnings.contains("snv_cache"), "{warnings}");
+    assert!(warnings.contains("session"), "{warnings}");
 }
 
 #[test]
 fn the_value_lines_show_every_value_with_its_source() {
     let file = text(r#"{ "filter": { "block_size": 128 } }"#);
-    let settings = resolve(&file, &[("VARIANT_FILTER_SNV_CACHE_MAX_SESSIONS", "9")]);
+    let settings = resolve(&file, &[("VARIANT_FILTER_SESSION_MAX_SESSIONS", "9")]);
     let lines = settings.value_lines().join("\n");
     assert!(lines.contains("filter.block_size = 128 (file)"), "{lines}");
-    assert!(lines.contains("snv_cache.max_sessions = 9 (environment)"), "{lines}");
-    assert!(lines.contains("filtered_cache.max_bytes = 134217728 (default)"), "{lines}");
+    assert!(lines.contains("session.max_sessions = 9 (environment)"), "{lines}");
+    assert!(lines.contains("session.ttl_minutes = 30 (default)"), "{lines}");
+    assert!(lines.contains("filtered.ttl_minutes = session (default)"), "{lines}");
+    assert!(lines.contains("filtered.max_bytes = 134217728 (default)"), "{lines}");
 }
 
 #[test]
-fn the_former_byte_budget_of_the_snv_cache_is_an_unknown_key() {
-    // The SNV cache has no byte budget any more (R-CONC-4); an old file still loads.
-    let settings = resolve(&text(r#"{ "snv_cache": { "max_bytes": 1000, "max_sessions": 3 } }"#), &[]);
-    assert_eq!(settings.snv_cache.max_sessions, 3);
+fn the_former_keys_are_not_read_and_the_warning_names_the_new_key() {
+    let file = text(
+        r#"{
+            "snv_cache": { "ttl_secs": 60, "max_sessions": 3, "max_bytes": 1000 },
+            "filtered_cache": { "ttl_secs": 30, "max_sessions": 2, "max_bytes": 500 }
+        }"#
+    );
+    let settings = resolve(&file, &[]);
+
+    assert_eq!(settings.session_cache.session_ttl, Duration::from_secs(30 * 60));
+    assert_eq!(settings.session_cache.max_sessions, 16);
+    assert_eq!(settings.session_cache.filtered, CacheTimer::FollowSession);
+    assert_eq!(settings.session_cache.filtered_max_bytes, 128 * 1024 * 1024);
+    assert!(settings.values.iter().all(|value| value.source == SettingSource::Default));
     let warnings = settings.warnings.join("\n");
-    assert!(warnings.contains("snv_cache.max_bytes"), "{warnings}");
+    assert_eq!(settings.warnings.len(), 6, "{warnings}");
+    assert!(warnings.contains("\"snv_cache.ttl_secs\" in the settings file is no longer read; use \"session.ttl_minutes\""), "{warnings}");
+    assert!(warnings.contains("\"snv_cache.max_sessions\"") && warnings.contains("\"session.max_sessions\""), "{warnings}");
+    assert!(warnings.contains("\"filtered_cache.ttl_secs\"") && warnings.contains("\"filtered.ttl_minutes\""), "{warnings}");
+    assert!(warnings.contains("\"filtered_cache.max_bytes\"") && warnings.contains("\"filtered.max_bytes\""), "{warnings}");
+    // The byte budget of the SNV cache was removed earlier (R-CONC-4): it is simply unknown.
+    assert!(warnings.contains("unknown key \"snv_cache.max_bytes\""), "{warnings}");
+}
+
+#[test]
+fn the_former_environment_variables_are_not_read_and_the_warning_names_the_new_one() {
+    let settings = resolve(
+        &SettingsFileState::Missing,
+        &[
+            ("VARIANT_FILTER_SNV_CACHE_TTL_SECS", "12"),
+            ("VARIANT_FILTER_FILTERED_CACHE_MAX_BYTES", "17"),
+            ("VARIANT_FILTER_FILTERED_CACHE_TTL_SECS", "  "),
+        ]
+    );
+
+    assert_eq!(settings.session_cache.session_ttl, Duration::from_secs(30 * 60));
+    assert_eq!(settings.session_cache.filtered_max_bytes, 128 * 1024 * 1024);
+    let warnings = settings.warnings.join("\n");
+    assert_eq!(settings.warnings.len(), 2, "{warnings}");
+    assert!(warnings.contains("VARIANT_FILTER_SNV_CACHE_TTL_SECS") && warnings.contains("VARIANT_FILTER_SESSION_TTL_MINUTES"), "{warnings}");
+    assert!(warnings.contains("VARIANT_FILTER_FILTERED_CACHE_MAX_BYTES") && warnings.contains("VARIANT_FILTER_FILTERED_MAX_BYTES"), "{warnings}");
+}
+
+#[test]
+fn a_setting_value_is_shown_as_number_or_session() {
+    assert_eq!(SettingData::Number(30).to_string(), "30");
+    assert_eq!(SettingData::Session.to_string(), "session");
 }
 
 #[test]

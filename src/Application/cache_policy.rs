@@ -1,58 +1,14 @@
-//! Per-instance cache resource policy for the in-process VariantFilter caches.
+//! Resource policy of the session cache (R-CACHE-6).
 //!
-//! The limits are intentionally configuration-by-environment rather than hard-coded in the
-//! cache implementations so production deployments can tune them without rebuilding the plugin.
-//! TTL is an **idle TTL**: reads and successful writes refresh the last-access timestamp.
+//! The limits are read from the settings (`Application::settings`) and handed to the cache when
+//! the plugin is loaded. Every timer is an **idle timer**: a read or a successful write renews it.
 use std::time::Duration;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct CachePolicy {
-    pub idle_ttl: Duration,
-    pub max_sessions: usize,
-    pub max_bytes: usize,
-}
-
-impl CachePolicy {
-    pub const fn new(idle_ttl: Duration, max_sessions: usize, max_bytes: usize) -> Self {
-        Self { idle_ttl, max_sessions, max_bytes }
-    }
-
-    pub fn from_env(prefix: &str, defaults: Self) -> Self {
-        let idle_ttl = Duration::from_secs(
-            read_u64(prefix, "TTL_SECS", defaults.idle_ttl.as_secs())
-        );
-        let max_sessions = read_usize(prefix, "MAX_SESSIONS", defaults.max_sessions);
-        let max_bytes = read_usize(prefix, "MAX_BYTES", defaults.max_bytes);
-
-        Self {
-            idle_ttl,
-            max_sessions: max_sessions.max(1),
-            max_bytes: max_bytes.max(1),
-        }
-    }
-}
-
-/// Resource policy of the SNV cache: idle TTL and number of sessions. It has no byte budget
-/// (R-CONC-4): datasets are agreed to stay at about 10,000 index variants.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct SnvCachePolicy {
-    pub idle_ttl: Duration,
-    pub max_sessions: usize,
-}
-
-impl SnvCachePolicy {
-    pub const fn new(idle_ttl: Duration, max_sessions: usize) -> Self {
-        Self { idle_ttl, max_sessions }
-    }
-
-    pub fn from_env(prefix: &str, defaults: Self) -> Self {
-        let idle_ttl = Duration::from_secs(
-            read_u64(prefix, "TTL_SECS", defaults.idle_ttl.as_secs())
-        );
-        let max_sessions = read_usize(prefix, "MAX_SESSIONS", defaults.max_sessions);
-        Self { idle_ttl, max_sessions: max_sessions.max(1) }
-    }
-}
+/// The idle time after which a session without a load in progress is removed.
+pub const DEFAULT_SESSION_TTL: Duration = Duration::from_secs(30 * 60);
+pub const DEFAULT_MAX_SESSIONS: usize = 16;
+/// The memory budget of the filtered results and, separately, of the table views.
+pub const DEFAULT_MAX_BYTES: usize = 128 * 1024 * 1024;
 
 /// How long one sub-cache of the session cache lives without being read or written (R-CACHE-6).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -79,22 +35,21 @@ pub struct SessionCachePolicy {
 }
 
 impl SessionCachePolicy {
-    /// Every sub-cache follows the session timer.
+    /// Every sub-cache follows the session timer; the memory budgets are the defaults.
     pub const fn new(session_ttl: Duration, max_sessions: usize) -> Self {
         Self {
             session_ttl,
             max_sessions,
             raw: CacheTimer::FollowSession,
             filtered: CacheTimer::FollowSession,
-            filtered_max_bytes: crate::Application::filtered_cache::DEFAULT_MAX_BYTES,
+            filtered_max_bytes: DEFAULT_MAX_BYTES,
             table_view: CacheTimer::FollowSession,
-            table_view_max_bytes: crate::Application::table_view_cache::DEFAULT_MAX_BYTES,
+            table_view_max_bytes: DEFAULT_MAX_BYTES,
         }
     }
 
-    pub const fn with_table_view(mut self, timer: CacheTimer, max_bytes: usize) -> Self {
-        self.table_view = timer;
-        self.table_view_max_bytes = max_bytes;
+    pub const fn with_raw(mut self, timer: CacheTimer) -> Self {
+        self.raw = timer;
         self
     }
 
@@ -104,29 +59,15 @@ impl SessionCachePolicy {
         self
     }
 
-    pub const fn with_raw(mut self, timer: CacheTimer) -> Self {
-        self.raw = timer;
+    pub const fn with_table_view(mut self, timer: CacheTimer, max_bytes: usize) -> Self {
+        self.table_view = timer;
+        self.table_view_max_bytes = max_bytes;
         self
     }
 }
 
-fn read_u64(prefix: &str, key: &str, default: u64) -> u64 {
-    read_string(prefix, key)
-        .and_then(|value| value.parse::<u64>().ok())
-        .filter(|value| *value > 0)
-        .unwrap_or(default)
-}
-
-fn read_usize(prefix: &str, key: &str, default: usize) -> usize {
-    read_string(prefix, key)
-        .and_then(|value| value.parse::<usize>().ok())
-        .filter(|value| *value > 0)
-        .unwrap_or(default)
-}
-
-fn read_string(prefix: &str, key: &str) -> Option<String> {
-    std::env
-        ::var(format!("{prefix}_{key}"))
-        .ok()
-        .filter(|value| !value.trim().is_empty())
+impl Default for SessionCachePolicy {
+    fn default() -> Self {
+        Self::new(DEFAULT_SESSION_TTL, DEFAULT_MAX_SESSIONS)
+    }
 }
