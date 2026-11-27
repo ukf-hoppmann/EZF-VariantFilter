@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Aus der Anfrage der Oberfläche vorbereitet; Code geprüft, nichts umgesetzt. Wird Punkt für Punkt besprochen. (2026-11-25)
-- Next step: `TASK-048` (Sitzungs-Cache) besprechen und umsetzen, danach `TASK-038` (Teilcache `state`), dann Endpunktname und Antwortform. (2026-11-27)
+- Goal/Status: `TASK-048` und `TASK-038` abgeschlossen; `TASK-040` und `TASK-039` umgesetzt und warten auf die Bestätigung. (2026-11-27)
+- Next step: `TASK-040` und `TASK-039` sind umgesetzt; nach der Bestätigung des Projektinhabers die Abschlusskriterien der Story prüfen. (2026-11-27)
 - Open:
   - Keine. (2026-11-27)
 - Decided:
@@ -18,7 +18,7 @@
   - Kein neuer Eintrag im gemeinsamen Fehler-Enum: ein fremder Eigentümer nutzt `OwnerMismatch` (403 `variant_filter_owner_mismatch`) (2026-11-25)
 - References: Spec STORY-007_spec.md; TASK-038, TASK-039, TASK-040, TASK-048
 
-State confirmed after entry 2026-11-27 — Antwortform und Name des Endpunkts (e19810db6f0e)
+State confirmed after entry 2026-11-27 — Endpunkt umgesetzt (a92c1be714c4)
 
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
@@ -64,6 +64,20 @@ State confirmed after entry 2026-11-27 — Antwortform und Name des Endpunkts (e
 ### Decided
 
 - Name bleibt `/getSnvState`; bei `none` fehlen die übrigen Felder; `loading` wird immer gesendet; erstes Laden: `status: "none"` mit `loading: true` (Projektinhaber).
+
+### Open
+
+- Keine.
+
+## 2026-11-27 — Endpunkt umgesetzt
+
+### Discussed
+
+- `GET /getSnvState` steht mit `loading` (Commit c1f290a). Die Spec ist auf den Stand des Codes gebracht.
+
+### Decided
+
+- Keine neuen Entscheidungen.
 
 ### Open
 

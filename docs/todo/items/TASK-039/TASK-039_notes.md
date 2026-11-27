@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Wird mit dem Endpunkt (`TASK-040`) gebaut; Ticket-Grenze und Antwortform entschieden, Plan steht zur Freigabe aus. (2026-11-27)
-- Next step: Zusammen mit `TASK-040` planen und umsetzen. (2026-11-27)
+- Goal/Status: Umgesetzt und getestet (Commit c1f290a); wartet auf die Bestätigung des Projektinhabers. (2026-11-27)
+- Next step: Der Projektinhaber bestätigt `Completed`. (2026-11-27)
 - Open:
   - Keine. (2026-11-27)
 - Decided:
@@ -12,7 +12,7 @@
   - Ein Ladeticket bekommt eine Startzeit und gilt nach dem Sitzungs-Timer des Sitzungs-Caches (`TASK-048`) als tot; ein totes Ticket hält die Sitzung nicht mehr am Leben und wird nicht als `loading` gemeldet (2026-11-27)
 - References: STORY-007 (Notizen, Spec); TASK-040; TASK-048
 
-State confirmed after entry 2026-11-27 — Antwortform von `loading` (4e0c5a82e29e)
+State confirmed after entry 2026-11-27 — Umsetzung (7546ce59c152)
 
 
 ## 2026-11-25 — Vorbereitung
@@ -54,6 +54,20 @@ State confirmed after entry 2026-11-27 — Antwortform von `loading` (4e0c5a82e2
 ### Decided
 
 - `loading` wird immer gesendet; erstes Laden: `status: "none"` mit `loading: true` (Projektinhaber).
+
+### Open
+
+- Keine.
+
+## 2026-11-27 — Umsetzung
+
+### Discussed
+
+- Das Verwerfen eines Tickets nach dem Sitzungs-Timer war schon mit `TASK-048` in `prune` umgesetzt und getestet. Neu ist `StateCacheStore::snapshot`, das `loading` aus dem lebenden Ticket liefert (Eigentümerprüfung im Kern). Tests: laufendes, beendetes, abgebrochenes, totes Ticket, fremder Nutzer, erstes Laden und Neuladen.
+
+### Decided
+
+- Siehe Kopf.
 
 ### Open
 

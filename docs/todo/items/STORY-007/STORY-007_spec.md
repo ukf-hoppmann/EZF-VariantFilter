@@ -13,6 +13,10 @@ Aktueller Stand der Anforderung. Offene Punkte stehen in den Notizen; sie sind h
 - Ein Filterlauf baut zuerst die Antwort und veröffentlicht Filterergebnis und Stand erst am Ende; ein fehlgeschlagener Lauf ändert den Stand nicht.
 - `loading` wird mit dem Endpunkt gebaut (`TASK-039`); ein laufendes Ticket bekommt eine Startzeit und gilt nach dem Sitzungs-Timer als tot.
 
+## Entschieden (2026-11-27, Antwortform)
+
+- Name `GET /getSnvState`; bei `status: "none"` fehlen die übrigen Felder; `loading` wird immer gesendet; ein laufendes erstes Laden ist `status: "none"` mit `loading: true`. Fehlt `state` bei vorhandenem `raw`, gilt der Stand als `none`. Umgesetzt in `TASK-040` und `TASK-039`.
+
 ## Was und warum
 
 Die Oberfläche hält keinen fachlichen Zustand. Nach dem Neuladen und jedes Mal, wenn ein Tab wieder in den Vordergrund kommt, fragt sie das Backend nach dem Stand der Sitzung und zeigt genau das an. Alle Tabs einer Sitzung zeigen denselben Stand. Die Filtermaske füllt sich aus den zuletzt angewendeten Filtereinstellungen, damit Filter und gefilterte Daten nie auseinanderlaufen.
@@ -49,12 +53,10 @@ Regeln:
 - Fehler: `403 variant_filter_owner_mismatch`, wenn die Sitzung Daten eines anderen Nutzers hält; interne Fehler wie bei den anderen Endpunkten.
 - Läuft gerade ein Ladevorgang: zusätzlich `"loading": true`, wenn das ohne großen Aufwand geht. Offen ist, ob sonst `"loading": false` gesendet wird.
 
-## Heutiger Code (Fakten)
+## Heutiger Code (Fakten, Stand 2026-11-27)
 
-- `Application/cache.rs`: `SnvCacheEntry { session_key, user_id, load_id, generation, patient_ids, dataset, lookups, created_at }`; `SessionState.active_ticket` existiert, ist aber von außen nicht lesbar; `current()` räumt abgelaufene Sitzungen auf.
-- `Application/load.rs::publish_loaded` baut die Antwort beim Laden (Patienten, Warnungen, Annotationsnamen) und speichert weder Patienten noch Warnungen.
-- `Application/filtered_cache.rs`: `FilteredResultEntry` hält den Fingerprint, nicht die Einstellungen; die Lebensdauer beträgt 10 Minuten, beim SNV-Cache 30 Minuten. `current_for_generation` liefert bei anderer Generation `None`.
-- `Api/mod.rs::owned_snv_entry` macht aus einem fehlenden Eintrag `SnvCacheNotFound`; der Zustandsendpunkt braucht eine Variante, die „nichts geladen“ akzeptiert.
+- `Application/session_cache/`: ein Sitzungs-Cache mit den Zugängen `raw`, `filtered`, `table_view`, `state`; `StateCacheStore::snapshot` liest Ladeticket (`loading`), Datensatz-Eintrag und `state` unter einer Sperre und prüft den Eigentümer. Ein Ticket älter als der Sitzungs-Timer ist tot.
+- `Application/session_state.rs::build_state_response` baut `SnvStateResponse` (`Domain/SnvLoad.rs`); `Api/mod.rs::get_snv_state` ist der Handler.
 
 ## Randbedingungen
 
@@ -62,7 +64,7 @@ R-SEC-3 (Sitzung und Nutzer müssen bei beiden Caches passen), R-SEC-2 (keine Pa
 
 ## Betroffene Dateien (erwartet)
 
-`Api/mod.rs`, `Application/cache.rs`, `Application/load.rs`, `Application/filtered_cache.rs`, `Domain/SnvLoad.rs`, `docs/development/interfaces/snv-load.md`, `docs/techdocs/interfaces.md`, Tests unter `tests/implementation/`.
+`Api/mod.rs`, `Application/state_cache.rs`, `Application/session_state.rs`, `Domain/SnvLoad.rs`, `docs/development/interfaces/snv-load.md`, `docs/techdocs/interfaces.md`, Tests unter `tests/implementation/`.
 
 ## Abnahme
 
