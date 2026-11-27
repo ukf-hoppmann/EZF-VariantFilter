@@ -1330,3 +1330,39 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Summary: Die Annahme „eine Analyse, ein Patient“ wird beim Laden geprüft;
     ein Verstoß ist ein Fehler statt einer stillen Vermischung.
   - Resolution: Vom Projektinhaber am 2026-11-27 bestätigt.
+
+- `TASK-045` **Beim Laden festlegen, welche Annotationen patientenspezifisch sind**
+  - Uid: cac48be9-48dc-4a19-9e2c-7926f4932247.
+  - Type: Task.
+  - Parent: `STORY-011`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-11-26.
+  - Priority: Important.
+  - Dependencies: `TASK-046`.
+  - Goal: Beim Laden wird jede Annotation als patientenspezifisch (zum Beispiel
+    Zygosität, Lesetiefe) oder allgemein eingeordnet. Welche Namen
+    spezifisch sind, steht in der Konfiguration; alles andere ist allgemein.
+    So lassen sich beide Teile ändern, ohne den Code zu ändern. Damit kann
+    eine Zeile eine Variante mit ihren allgemeinen Annotationen und den
+    spezifischen Annotationen je Patient sein.
+  - Completion criteria: 1. Die Konfiguration (`VariantFilter.config.json`) nennt die
+       patientenspezifischen Annotationsnamen (nur ausgeschriebene Namen)
+       als Pflichteintrag; fehlt er, wird beim initialen Einlesen ein
+       Konfigurationsfehler gemeldet, ist er leer, eine Warnung. Vorlage und
+       `configuration.md` sind angepasst.
+    2. Das Laden ordnet jede Annotation danach ein; spezifische Annotationen
+       bleiben je Patient getrennt, allgemeine stehen je Variante einmal.
+    3. Zwei verschiedene Werte einer patientenspezifischen Annotation an einem
+       Vorkommen werden als Datenfehler gemeldet (allgemeine Annotationen
+       dürfen mehrere Werte haben). Allgemeine Annotationen kommen über eine eigene
+       Lookup-Map je Variante (nur Ids, beim Laden gebaut, R-CACHE-4); weichen
+       Patienten voneinander ab, geht eine Sammelwarnung nach dem Laden an die
+       UI. Die Filter-Engine nutzt die neuen Maps. Beides ist
+       getestet.
+    4. Der Rohcache bleibt unverändert; Doku und Tests decken die Einordnung
+       ab.
+  - Summary: Eine Liste in der Konfiguration sagt, welche Annotationen je Patient
+    verschieden sind; der Rest gilt als allgemein und steht je Variante nur
+    einmal.
+  - Resolution: Vom Projektinhaber am 2026-11-27 bestätigt.
