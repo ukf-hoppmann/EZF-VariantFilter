@@ -2,11 +2,13 @@
 
 ## State
 
-- Goal/Status: Noch nicht begonnen, aber nicht mehr blockiert: `TASK-038`, `TASK-045` und `TASK-046` sind umgesetzt (geprüft gegen `origin/Development` c75a50a, 2026-11-27). Im Code: `get_snv_table` verlangt weiter ein Filterergebnis, kein `source`, die Engine arbeitet auf Vorkommens-Ids; neu da sind `general_of`, `specific_of`, `key_of` in `SnvLookups`. (2026-11-27)
-- Next step: Umsetzungsplan zur Freigabe vorlegen (Idee zum Zerteilen im Log beachten); Sortierregel für mehrere Werte dabei bestätigen lassen. (2026-11-27)
+- Goal/Status: Umgesetzt und geprüft (`cargo test`, 499 grün); wartet auf die Bestätigung des Projektinhabers. Zeile je Variante, Quelle `loaded`/`filtered` mit `source`, Reset über `null`, Spaltenschlüssel mit Gruppe, Doku und Tests sind fertig. (2026-11-27)
+- Next step: Bestätigung durch den Projektinhaber; danach Versionssprung und Tagesbericht. (2026-11-27)
 - Open:
-  - Sortierregel für Zellen mit mehreren Werten: Vorschlag Werte alphabetisch ordnen, ganze Zelle als Text; noch nicht bestätigt (2026-11-27)
+  - Keine (2026-11-27)
 - Decided:
+  - Sortierregel für mehrere Werte (alphabetisch geordnet, als ein Text) mit der Freigabe des Plans angenommen (2026-11-27)
+  - Zeile = SNV-Klasse, vertreten durch die kleinste `variant_id`; Spalten `variant:`, `general:`, `specific:<patient>:` (2026-11-27)
   - Zeile = eine Variante (Veränderung), nicht je Varianten-Id; mehrere Ids derselben Veränderung ergeben eine Zeile, allgemeine Werte vom ersten Vorkommen (2026-11-27)
   - Bei `filtered` gilt die Standardreihenfolge, solange keine Sortierung gewählt ist (2026-11-27)
   - Reset: `null`-Settings an `POST /filterSnvData` setzen auf `loaded` zurück; Antwort in der Form des normalen Filteraufrufs mit `source: loaded` (2026-11-27)
@@ -16,7 +18,7 @@
   - Umfang: Quelle aus dem Sitzungsstand mit `source` in der bestehenden Seitenantwort, Zeile je Variante, Standardreihenfolge, Spaltenschlüssel aus Gruppe, Patient und Name, Tabellensicht nach R-CACHE-5 (2026-11-26)
 - References: Spec STORY-009_spec.md; TASK-041; TASK-038; TASK-045; TASK-046
 
-State confirmed after entry 2026-11-27 — Offene Fragen entschieden (fac2e693b321)
+State confirmed after entry 2026-11-27 — Umgesetzt, wartet auf Bestätigung (c35511e676e3)
 
 ## 2026-11-26 — An die Entscheidungen aus TASK-041 angepasst
 
@@ -113,3 +115,26 @@ State confirmed after entry 2026-11-27 — Offene Fragen entschieden (fac2e693b3
 ### Open
 
 - Sortierregel für Zellen mit mehreren Werten bestätigen (im Plan vorgeschlagen).
+
+## 2026-11-27 — Umgesetzt, wartet auf Bestätigung
+
+### Discussed
+
+- Der Plan (vier Schritte) wurde freigegeben und in einem Zug umgesetzt: Zeile je Variante und Spaltenschlüssel, Quelle `loaded` mit `source`, Reset, Doku und Tests.
+- Zeilenidentität: Eine Zeile je SNV-Klasse (Chromosom, Position, Ref, Alt); die Zeile ist die Variante mit der kleinsten `variant_id` der Klasse (`SnvLookups::rows`, `row_of`, beim Laden gebaut, R-CACHE-4). Allgemeine Annotationen kommen von dieser Variante, spezifische je Patient aus dessen erstem Vorkommen der Klasse (`row_specific_ids`).
+- Spalten: `variant:<name>`, `general:<name>`, `specific:<patient uuid>:<name>`; die alten Namen ohne Gruppe sind `InvalidTableQuery`.
+- Mehrere Werte in einer allgemeinen Zelle: Ein Test trifft, wenn ein Wert passt (so auch `notEqual`: es genügt ein nicht passender Wert); die Sortierung nimmt die Werte alphabetisch geordnet als einen Text; derselbe Text zweimal zählt einmal. Die Sortregel war im Plan vorgeschlagen und wurde mit der Freigabe angenommen.
+- Quelle und Cache: Die Quelle folgt dem `state`; fehlt bei vorhandenen Settings das Filterergebnis, wird es aus den Settings neu gebaut. Der Schlüssel der Tabellensicht ist `loaded` oder der Fingerprint der Settings. Die Cache-Entry-Id-Liste heißt jetzt `row_ids`.
+- Reset: Body `null` an `POST /filterSnvData` löscht angewendeten Filter und Filterergebnis; die Antwort hat die Form des Filteraufrufs mit `source: loaded` und dem ersten Vorkommen jeder Variante jedes Patienten. Das normale Filterergebnis nennt jetzt `source: filtered`.
+- Seitenantwort: `source`, `total`, `offset`, `variant_ids` (statt `occurrence_ids`), `raw_data` (erstes Vorkommen jeder Zeile in jedem Patienten, der sie trägt).
+- `FilteredResultNotFound` wird von der Tabelle nicht mehr geliefert; die Variante und ihre Übersetzung bleiben.
+- Geprüft: `cargo test` 499 Tests grün. Nicht getestet: das Neubauen eines abgelaufenen Filterergebnisses über den Endpunkt (die Zeit lässt sich dort nicht verschieben), der Benchmark (läuft nur mit `--ignored`).
+- Noch offen für den Abschluss: Versionssprung (Bruch des Spaltenformats und der Seitenantwort) und Tagesbericht beim Zusammenführen.
+
+### Decided
+
+- Siehe Kopf.
+
+### Open
+
+- Keine; wartet auf die Bestätigung des Projektinhabers.

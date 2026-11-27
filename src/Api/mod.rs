@@ -20,7 +20,7 @@
 /// - `load_snv_data()` - Loads SNV data for specified patients into session cache
 /// - `filter_snv_data()` - Filters cached SNV data based on provided filter settings
 /// - `get_snv_state()` - Returns what the session holds: loaded patients, applied filter, loading
-/// - `get_snv_table()` - Returns one page of the filtered result for the UI table
+/// - `get_snv_table()` - Returns one page of the UI table: all loaded variants, or the filtered ones
 /// - `error_response()` - The one translation from the shared error enum to a plugin endpoint error
 ///   (public so that it can be tested from `tests/`)
 use PluginContracts::ApiContract::{
@@ -49,7 +49,14 @@ use crate::{
         session_state::build_state_response,
         settings::{ SETTINGS_FILE_NAME, SettingsFileSource },
         state_cache::StateCacheStore,
-        table_view::{ TablePageResponse, build_table_view, parse_table_query },
+        table_view::{
+            TablePageResponse,
+            TableSource,
+            build_table_view,
+            filtered_rows,
+            loaded_rows,
+            parse_table_query,
+        },
         table_view_cache::{ TableViewCacheStore, TableViewEntry },
     },
     Domain::{
@@ -103,7 +110,7 @@ pub(crate) fn manifest() -> PluginManifest {
             TITLE,
             "get-snv-table",
             "/getSnvTable",
-            "Returns one page of the filtered SNV data for the UI table",
+            "Returns one page of the SNV table (one row per variant): the loaded or the filtered variants",
             Some(
                 "filter=<base64 of the table query JSON {\"tablefilterquery\":{\"properties\":{\"sorting\":...,\"filtering\":...,\"startrow\":...,\"endrow\":...}}}>"
             ),
@@ -118,7 +125,7 @@ pub(crate) fn manifest() -> PluginManifest {
         )
             .authenticated_only()
             .request_body_description(
-                "A typed FilterSettings payload (simple, complex, and custom filters) evaluated against the current session's SNV cache"
+                "A typed FilterSettings payload (simple, complex, and custom filters) evaluated against the current session's SNV cache, or null to reset the session to the loaded variants"
             )
             .request_body_example(filter_snv_data_request_example()),
         post(
@@ -164,10 +171,18 @@ pub(crate) fn handle(
     };
     match request.endpoint_id.as_str() {
         "load-snv-data" => load_snv_data(&request, snv_cache, specific),
-        "filter-snv-data" => filter_snv_data(&request, snv_cache, filtered_result_cache, filter_tuning),
+        "filter-snv-data" =>
+            filter_snv_data(&request, snv_cache, filtered_result_cache, state_cache, filter_tuning),
         "get-snv-state" => get_snv_state(&request, state_cache),
         "get-snv-table" =>
-            get_snv_table(&request, snv_cache, filtered_result_cache, table_view_cache, filter_tuning),
+            get_snv_table(
+                &request,
+                snv_cache,
+                filtered_result_cache,
+                table_view_cache,
+                state_cache,
+                filter_tuning
+            ),
         _ => Err(PluginEndpointError::not_supported(&request.endpoint_id)),
     }
 }
@@ -345,19 +360,46 @@ fn owned_snv_entry(
 /// Filters the current session's cached SNV data. The handler validates the typed request,
 /// resolves the session-owned cache entry, and delegates filter execution to the application
 /// filter engine. No global protocol or user-function enum is involved.
+///
+/// A body of `null` is the reset (`TASK-042`): the applied filter and the filtered result of the
+/// session are dropped, so the table shows the source `loaded` again, and the answer is the one
+/// of a filter run with `source: loaded` and the first occurrences of every loaded variant.
 fn filter_snv_data(
     request: &PluginEndpointRequest,
     snv_cache: &dyn SnvCacheStore,
     filtered_result_cache: &dyn FilteredResultCacheStore,
+    state_cache: &dyn StateCacheStore,
     filter_tuning: &FilterTuning
 ) -> Result<PluginEndpointResponse, PluginEndpointError> {
-    let settings: FilterSettings = serde_json
+    let settings: Option<FilterSettings> = serde_json
         ::from_slice(&request.body)
         .map_err(|error| {
             error_response(&(VariantFilterError::InvalidFilterBody { detail: error.to_string() }))
         })?;
 
     let cache_entry = owned_snv_entry(request, snv_cache, "Load SNV data before filtering it")?;
+    let session = &request.principal.session_id;
+    let user = &request.principal.user_id;
+
+    let Some(settings) = settings else {
+        let occurrences: Vec<Uuid> = cache_entry.lookups
+            .patients()
+            .iter()
+            .flat_map(|patient| cache_entry.lookups.occurrences_of_patient(patient))
+            .collect();
+        let response = {
+            let view = FilterResponseView::new(
+                &cache_entry.dataset,
+                &cache_entry.lookups,
+                TableSource::Loaded,
+                &occurrences
+            ).map_err(|error| error_response(&error))?;
+            PluginEndpointResponse::json(200, &view)?
+        };
+        state_cache.clear_applied_filter(session, user).map_err(|error| error_response(&error))?;
+        filtered_result_cache.clear(session).map_err(|error| error_response(&error))?;
+        return Ok(response);
+    };
 
     let result = run_filter_with(&cache_entry.dataset, &cache_entry.lookups, &settings, filter_tuning).map_err(|error| error_response(&error))?;
 
@@ -368,6 +410,7 @@ fn filter_snv_data(
         let view = FilterResponseView::new(
             &cache_entry.dataset,
             &cache_entry.lookups,
+            TableSource::Filtered,
             &result.occurrence_ids
         ).map_err(|error| error_response(&error))?;
         PluginEndpointResponse::json(200, &view)?
@@ -384,8 +427,8 @@ fn filter_snv_data(
     filtered_result_cache
         .publish_with_applied(
             FilteredResultEntry {
-                session_key: request.principal.session_id.clone(),
-                user_id: request.principal.user_id.clone(),
+                session_key: session.clone(),
+                user_id: user.clone(),
                 raw_load_generation: cache_entry.generation,
                 settings_fingerprint: fingerprint,
                 occurrence_ids: result.occurrence_ids,
@@ -399,12 +442,14 @@ fn filter_snv_data(
     Ok(response)
 }
 
-/// One page of the filtered result for the UI table (`TASK-010`).
+/// One page of the table (`TASK-010`, `TASK-042`). A row is a variant.
 ///
-/// The table query (filter and sort of the table, rows asked for) comes from the `filter` query
-/// parameter. The table view, the ordered ids of the filtered result after the table's own filter
-/// and sort, is read from the `table_view` sub-cache when it was built for the same load, filtered
-/// result, and table query; otherwise it is built from the filtered result in this request and
+/// The source follows the session state, not the request: without applied filter settings it is
+/// `loaded` (every loaded variant), with them `filtered` (the variants of the filtered result,
+/// which is built again from the settings if it has expired). The table query (filter and sort of
+/// the table, rows asked for) comes from the `filter` query parameter. The table view, the ordered
+/// rows after the table's own filter and sort, is read from the `table_view` sub-cache when it was
+/// built for the same load, source, and table query; otherwise it is built in this request and
 /// replaces the view of the session. The page is written from the cached dataset by the ids of
 /// the requested rows (R-CACHE-1).
 fn get_snv_table(
@@ -412,6 +457,7 @@ fn get_snv_table(
     snv_cache: &dyn SnvCacheStore,
     filtered_result_cache: &dyn FilteredResultCacheStore,
     table_view_cache: &dyn TableViewCacheStore,
+    state_cache: &dyn StateCacheStore,
     filter_tuning: &FilterTuning
 ) -> Result<PluginEndpointResponse, PluginEndpointError> {
     let session = &request.principal.session_id;
@@ -423,37 +469,63 @@ fn get_snv_table(
     let cache_entry = owned_snv_entry(request, snv_cache, "Load SNV data before asking for a table page")?;
     let query = parse_table_query(&root, &cache_entry.lookups).map_err(|error| error_response(&error))?;
 
-    // A filtered result of another load generation counts as not found (R-CACHE-3).
-    let filtered = filtered_result_cache
-        .current_for_generation(session, user, cache_entry.generation)
+    let applied = state_cache
+        .current(session, user)
         .map_err(|error| error_response(&error))?
-        .ok_or_else(|| {
-            error_response(
-                &(VariantFilterError::FilteredResultNotFound {
-                    detail: "No filter has been run for the current SNV data".to_owned(),
-                })
-            )
-        })?;
+        .and_then(|state| state.filter);
+    let (source, source_key) = match &applied {
+        None => (TableSource::Loaded, LOADED_SOURCE_KEY.to_owned()),
+        Some(applied) =>
+            (TableSource::Filtered, settings_fingerprint(&applied.settings).unwrap_or_default()),
+    };
 
     let query_fingerprint = query.fingerprint();
     let existing = table_view_cache
-        .current_matching(
-            session,
-            user,
-            cache_entry.generation,
-            &filtered.settings_fingerprint,
-            &query_fingerprint
-        )
+        .current_matching(session, user, cache_entry.generation, &source_key, &query_fingerprint)
         .map_err(|error| error_response(&error))?;
     let view: Arc<Vec<Uuid>> = match existing {
-        Some(entry) => entry.occurrence_ids,
+        Some(entry) => entry.row_ids,
         None => {
-            // No lock is held while the view is built (R-CONC-1).
+            // No lock is held while the rows or the view are built (R-CONC-1).
+            let rows = match &applied {
+                None => loaded_rows(&cache_entry.lookups),
+                Some(applied) => {
+                    // A filtered result of another load generation counts as not found
+                    // (R-CACHE-3); a missing one is built again from the applied settings.
+                    let existing = filtered_result_cache
+                        .current_for_generation(session, user, cache_entry.generation)
+                        .map_err(|error| error_response(&error))?;
+                    let occurrence_ids = match existing {
+                        Some(filtered) if filtered.settings_fingerprint == source_key => filtered.occurrence_ids,
+                        _ => {
+                            let result = run_filter_with(
+                                &cache_entry.dataset,
+                                &cache_entry.lookups,
+                                &applied.settings,
+                                filter_tuning
+                            ).map_err(|error| error_response(&error))?;
+                            filtered_result_cache
+                                .publish(FilteredResultEntry {
+                                    session_key: session.clone(),
+                                    user_id: user.clone(),
+                                    raw_load_generation: cache_entry.generation,
+                                    settings_fingerprint: source_key.clone(),
+                                    occurrence_ids: result.occurrence_ids.clone(),
+                                    kept_variant_count: result.kept_variant_count,
+                                    created_at: crate::Application::filtered_cache::now(),
+                                })
+                                .map_err(|error| error_response(&error))?;
+                            result.occurrence_ids
+                        }
+                    };
+                    filtered_rows(&cache_entry.lookups, &occurrence_ids)
+                }
+            };
             let ids = Arc::new(
                 build_table_view(
                     &cache_entry.dataset,
                     &cache_entry.lookups,
-                    &filtered.occurrence_ids,
+                    &rows,
                     &query,
                     filter_tuning
                 )
@@ -463,9 +535,9 @@ fn get_snv_table(
                     session_key: session.clone(),
                     user_id: user.clone(),
                     raw_load_generation: cache_entry.generation,
-                    filtered_fingerprint: filtered.settings_fingerprint.clone(),
+                    filtered_fingerprint: source_key,
                     query_fingerprint,
-                    occurrence_ids: Arc::clone(&ids),
+                    row_ids: Arc::clone(&ids),
                     created_at: crate::Application::filtered_cache::now(),
                 })
                 .map_err(|error| error_response(&error))?;
@@ -473,8 +545,16 @@ fn get_snv_table(
         }
     };
 
-    let response = TablePageResponse::new(&cache_entry.dataset, &cache_entry.lookups, &view, query.range).map_err(
-        |error| error_response(&error)
-    )?;
+    let response = TablePageResponse::new(
+        &cache_entry.dataset,
+        &cache_entry.lookups,
+        source,
+        &view,
+        query.range
+    ).map_err(|error| error_response(&error))?;
     PluginEndpointResponse::json(200, &response)
 }
+
+/// The source key of a table view that was built from the source `loaded`; a settings
+/// fingerprint is JSON and never equals it.
+const LOADED_SOURCE_KEY: &str = "loaded";

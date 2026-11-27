@@ -1,7 +1,8 @@
 //! The table query: the JSON the UI sends becomes a typed query; unusable input is reported as
 //! `InvalidTableQuery`.
-use crate::{ common::FixtureBuilder, filter_query, parse, sort_query };
+use crate::{ col, common::FixtureBuilder, filter_query, parse, sort_query };
 use serde_json::json;
+use uuid::Uuid;
 use VariantFilter::{
     Application::table_view::{ Column, Join, RowRange, SortDirection, Test },
     Domain::{ Annotation::AnnotationKind, Chromosome, SnvLookups, VariantFilterError },
@@ -35,15 +36,15 @@ fn the_query_of_the_ui_becomes_a_typed_query() {
             "tablefilterquery": {
                 "type": "object",
                 "properties": {
-                    "sorting": { "type": "name", "column": "n_alt_count", "order": "desc" },
+                    "sorting": { "type": "name", "column": col("n_alt_count"), "order": "desc" },
                     "filtering": {
                         "type": "object",
                         "description": "",
                         "conjunctions": ["OR"],
                         "columns": [
-                            { "type": "name", "table": "patients", "pivot": "n_alt_count",
+                            { "type": "name", "table": "patients", "pivot": col("n_alt_count"),
                               "expression": "greaterThanOrEqual+10+AND+lessThanOrEqual+30" },
-                            { "type": "id", "table": "String", "pivot": "sequence_ontology",
+                            { "type": "id", "table": "String", "pivot": col("sequence_ontology"),
                               "expression": "contains+missense" }
                         ]
                     },
@@ -57,7 +58,10 @@ fn the_query_of_the_ui_becomes_a_typed_query() {
     ).expect("a valid query");
 
     let sort = query.sort.expect("a sort");
-    assert_eq!(sort.column, Column::Annotation { name: "n_alt_count".into(), kind: AnnotationKind::Integer });
+    assert_eq!(
+        sort.column,
+        Column::Specific { patient: Uuid::from_u128(1), name: "n_alt_count".into(), kind: AnnotationKind::Integer }
+    );
     assert_eq!(sort.direction, SortDirection::Desc);
     assert_eq!(query.range, RowRange { start: 100, end: 200 });
     assert_eq!(query.filters.len(), 2);
@@ -131,31 +135,50 @@ fn rows_that_do_not_make_a_range_are_rejected() {
 #[test]
 fn sort_order_is_asc_or_desc_in_any_case() {
     let lookups = lookups();
-    assert_eq!(parse(sort_query("n_alt_count", "ASC"), &lookups).unwrap().sort.unwrap().direction, SortDirection::Asc);
-    assert_eq!(parse(sort_query("n_alt_count", "desc"), &lookups).unwrap().sort.unwrap().direction, SortDirection::Desc);
-    invalid(parse(sort_query("n_alt_count", "sideways"), &lookups));
+    assert_eq!(parse(sort_query(&col("n_alt_count"), "ASC"), &lookups).unwrap().sort.unwrap().direction, SortDirection::Asc);
+    assert_eq!(parse(sort_query(&col("n_alt_count"), "desc"), &lookups).unwrap().sort.unwrap().direction, SortDirection::Desc);
+    invalid(parse(sort_query(&col("n_alt_count"), "sideways"), &lookups));
 }
 
 #[test]
 fn built_in_columns_and_annotation_names_are_known_and_other_names_are_not() {
     let lookups = lookups();
-    for name in ["chromosome", "start_position", "end_position", "reference_allele", "alt_allele", "zygosity", "score"] {
-        assert!(parse(sort_query(name, "asc"), &lookups).is_ok(), "{name}");
+    for name in ["chromosome", "start_position", "end_position", "reference_allele", "alt_allele", "zygosity", "score", "sequence_ontology"] {
+        assert!(parse(sort_query(&col(name), "asc"), &lookups).is_ok(), "{name}");
     }
-    let detail = invalid(parse(sort_query("no_such_column", "asc"), &lookups));
+    let detail = invalid(parse(sort_query("general:no_such_column", "asc"), &lookups));
     assert!(detail.contains("no_such_column"), "{detail}");
-    invalid(parse(filter_query("no_such_column", "equals+1"), &lookups));
+    invalid(parse(filter_query("general:no_such_column", "equals+1"), &lookups));
+}
+
+#[test]
+fn a_column_key_needs_a_group_a_known_name_and_for_a_specific_one_a_known_patient() {
+    let lookups = lookups();
+    // No group, an unknown group, and the old bare names.
+    for key in ["chromosome", "n_alt_count", "other:chromosome", ":chromosome"] {
+        invalid(parse(sort_query(key, "asc"), &lookups));
+    }
+    // A built-in name needs the group `variant`, an annotation is not a built-in column.
+    invalid(parse(sort_query("general:chromosome", "asc"), &lookups));
+    invalid(parse(sort_query("variant:score", "asc"), &lookups));
+    // A general name is not a specific column and the other way round.
+    invalid(parse(sort_query("general:score", "asc"), &lookups));
+    invalid(parse(sort_query(&format!("specific:{}:sequence_ontology", Uuid::from_u128(1)), "asc"), &lookups));
+    // A patient that is not loaded, and a patient that is not a UUID.
+    invalid(parse(sort_query(&format!("specific:{}:score", Uuid::from_u128(99)), "asc"), &lookups));
+    invalid(parse(sort_query("specific:not-a-uuid:score", "asc"), &lookups));
+    invalid(parse(sort_query("specific:score", "asc"), &lookups));
 }
 
 #[test]
 fn a_value_with_a_plus_sign_stays_one_value() {
     let lookups = lookups();
-    let query = parse(filter_query("sequence_ontology", "contains+a+b"), &lookups).unwrap();
+    let query = parse(filter_query(&col("sequence_ontology"), "contains+a+b"), &lookups).unwrap();
     assert_eq!(
         query.filters[0].first,
         Test::Text(VariantFilter::Application::table_view::TextCmp::Contains, "a+b".into())
     );
-    let query = parse(filter_query("sequence_ontology", "equals+AND"), &lookups).unwrap();
+    let query = parse(filter_query(&col("sequence_ontology"), "equals+AND"), &lookups).unwrap();
     assert_eq!(
         query.filters[0].first,
         Test::Text(VariantFilter::Application::table_view::TextCmp::Equals, "AND".into())
@@ -165,40 +188,40 @@ fn a_value_with_a_plus_sign_stays_one_value() {
 #[test]
 fn blank_and_not_blank_need_no_value() {
     let lookups = lookups();
-    assert_eq!(parse(filter_query("score", "blank"), &lookups).unwrap().filters[0].first, Test::Blank);
-    assert_eq!(parse(filter_query("score", "notBlank"), &lookups).unwrap().filters[0].first, Test::NotBlank);
+    assert_eq!(parse(filter_query(&col("score"), "blank"), &lookups).unwrap().filters[0].first, Test::Blank);
+    assert_eq!(parse(filter_query(&col("score"), "notBlank"), &lookups).unwrap().filters[0].first, Test::NotBlank);
 }
 
 #[test]
 fn the_operator_and_the_value_must_fit_the_column() {
     let lookups = lookups();
     // Number operators need a number.
-    invalid(parse(filter_query("n_alt_count", "greaterThan+abc"), &lookups));
+    invalid(parse(filter_query(&col("n_alt_count"), "greaterThan+abc"), &lookups));
     // A number operator on a text column parses the stored text as a number, so the value must be one.
-    assert!(parse(filter_query("score", "lessThan+0.7"), &lookups).is_ok());
+    assert!(parse(filter_query(&col("score"), "lessThan+0.7"), &lookups).is_ok());
     // A boolean column takes equals and notEqual with true or false only.
-    assert!(parse(filter_query("is_flag", "equals+true"), &lookups).is_ok());
-    invalid(parse(filter_query("is_flag", "equals+maybe"), &lookups));
-    invalid(parse(filter_query("is_flag", "contains+tr"), &lookups));
+    assert!(parse(filter_query(&col("is_flag"), "equals+true"), &lookups).is_ok());
+    invalid(parse(filter_query(&col("is_flag"), "equals+maybe"), &lookups));
+    invalid(parse(filter_query(&col("is_flag"), "contains+tr"), &lookups));
     // The chromosome is text, positions are numbers.
-    assert!(parse(filter_query("chromosome", "equals+X"), &lookups).is_ok());
-    invalid(parse(filter_query("chromosome", "lessThan+3"), &lookups));
-    assert!(parse(filter_query("start_position", "greaterThan+100"), &lookups).is_ok());
-    invalid(parse(filter_query("start_position", "contains+1"), &lookups));
+    assert!(parse(filter_query(&col("chromosome"), "equals+X"), &lookups).is_ok());
+    invalid(parse(filter_query(&col("chromosome"), "lessThan+3"), &lookups));
+    assert!(parse(filter_query(&col("start_position"), "greaterThan+100"), &lookups).is_ok());
+    invalid(parse(filter_query(&col("start_position"), "contains+1"), &lookups));
     // Unknown operators and empty expressions.
-    invalid(parse(filter_query("n_alt_count", "approximately+3"), &lookups));
-    invalid(parse(filter_query("n_alt_count", ""), &lookups));
-    invalid(parse(filter_query("n_alt_count", "equals"), &lookups));
-    invalid(parse(filter_query("n_alt_count", "equals+1+AND"), &lookups));
+    invalid(parse(filter_query(&col("n_alt_count"), "approximately+3"), &lookups));
+    invalid(parse(filter_query(&col("n_alt_count"), ""), &lookups));
+    invalid(parse(filter_query(&col("n_alt_count"), "equals"), &lookups));
+    invalid(parse(filter_query(&col("n_alt_count"), "equals+1+AND"), &lookups));
 }
 
 #[test]
 fn the_conjunctions_between_columns_default_to_and() {
     let lookups = lookups();
     let columns = json!([
-        { "pivot": "n_alt_count", "expression": "equals+1" },
-        { "pivot": "score", "expression": "equals+1" },
-        { "pivot": "zygosity", "expression": "equals+het" }
+        { "pivot": col("n_alt_count"), "expression": "equals+1" },
+        { "pivot": col("score"), "expression": "equals+1" },
+        { "pivot": col("zygosity"), "expression": "equals+het" }
     ]);
     let with = |conjunctions: serde_json::Value| {
         parse(
@@ -219,9 +242,9 @@ fn the_fingerprint_names_filter_and_sort_but_not_the_rows() {
     let with_rows = |minimum: i64, maximum: i64, expression: &str| {
         parse(
             json!({ "tablefilterquery": { "properties": {
-                "sorting": { "column": "n_alt_count", "order": "asc" },
+                "sorting": { "column": col("n_alt_count"), "order": "asc" },
                 "filtering": { "conjunctions": [], "columns": [
-                    { "pivot": "n_alt_count", "expression": expression }] },
+                    { "pivot": col("n_alt_count"), "expression": expression }] },
                 "startrow": { "minimum": minimum }, "endrow": { "maximum": maximum } } } }),
             &lookups
         ).unwrap()

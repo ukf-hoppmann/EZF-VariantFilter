@@ -12,6 +12,7 @@ mod columns;
 mod page;
 mod query;
 
+use uuid::Uuid;
 use VariantFilter::{
     Application::table_view::{ TableQuery, parse_table_query },
     Domain::{ SnvLookups, VariantFilterError },
@@ -67,4 +68,23 @@ pub fn sort_query(column: &str, order: &str) -> serde_json::Value {
             "required": []
         }
     })
+}
+
+/// The key of the column `name` of the first patient a `FixtureBuilder` adds (its id is 1): a
+/// built-in column is `variant:<name>`, a patient-specific annotation (by the test configuration)
+/// `specific:<patient>:<name>`, any other annotation `general:<name>`.
+pub fn col(name: &str) -> String {
+    column(Uuid::from_u128(1), name)
+}
+
+/// Like [`col`] for the patient `patient`.
+pub fn column(patient: Uuid, name: &str) -> String {
+    const BUILT_IN: [&str; 5] = ["chromosome", "start_position", "end_position", "reference_allele", "alt_allele"];
+    if BUILT_IN.contains(&name) {
+        format!("variant:{name}")
+    } else if common::test_patient_specific().is_specific(name) {
+        format!("specific:{patient}:{name}")
+    } else {
+        format!("general:{name}")
+    }
 }

@@ -28,6 +28,7 @@ use crate::Domain::{
 use serde::{ Serialize, Serializer, ser::{ SerializeMap, SerializeStruct } };
 use std::collections::BTreeMap;
 use uuid::Uuid;
+use crate::Application::table_view::TableSource;
 
 /// The records the surviving occurrences refer to, borrowed from the dataset.
 #[derive(Debug)]
@@ -160,6 +161,8 @@ impl Serialize for SurvivorsView<'_> {
 /// (same fields as `Domain::SnvFilter::FilterResultResponse`).
 #[derive(Debug, Serialize)]
 pub struct FilterResponseView<'a> {
+    /// Where the answer comes from: `filtered` after a filter run, `loaded` after the reset.
+    pub source: TableSource,
     pub kept_variant_count: usize,
     pub raw_data: SurvivorsView<'a>,
 }
@@ -168,9 +171,11 @@ impl<'a> FilterResponseView<'a> {
     pub fn new(
         dataset: &'a SnvDataset,
         lookups: &SnvLookups,
+        source: TableSource,
         occurrence_ids: &[Uuid]
     ) -> Result<Self, VariantFilterError> {
         Ok(Self {
+            source,
             kept_variant_count: occurrence_ids.len(),
             raw_data: SurvivorsView::new(dataset, lookups, occurrence_ids)?,
         })

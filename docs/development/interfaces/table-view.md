@@ -4,26 +4,49 @@
 
 ## Purpose
 
-The UI table (AG Grid, community version, infinite row model, blocks of 100 rows) shows the
-filtered SNVs. It asks for blocks of rows and sends its own filter and sort with every request.
-`GET /getSnvTable` answers one block: a page of the filtered result after the table's own filter
-and sort, with the total row count. Owner: `Application/table_view/` (query, columns, build, page),
-`Application/table_view_cache.rs` (entry and port) with the `table_view` access in `Application/session_cache/`, `Api` (`src/Api/mod.rs` handler and manifest,
+The UI table (AG Grid, community version, infinite row model, blocks of 100 rows) shows the SNVs
+of a session. It asks for blocks of rows and sends its own filter and sort with every request.
+`GET /getSnvTable` answers one block: a page of the table's source after the table's own filter
+and sort, with the total row count. A row is a variant (one per SNV class: chromosome, position,
+reference, and alternate allele); the variant carries its general annotations once and the
+patient-specific annotations of every patient. Owner: `Application/table_view/` (query, columns,
+build, page), `Application/table_view_cache.rs` (entry and port) with the `table_view` access in
+`Application/session_cache/`, `Api` (`src/Api/mod.rs` handler and manifest,
 `src/Api/table_request.rs` decoding), and `Domain/SnvFilter.rs` (the wire types of the table
 query).
+
+## Source
+
+The source of the rows follows the session state; there is no request parameter for it. The page
+reports it in `source`.
+
+| Source | When | Rows |
+|---|---|---|
+| `loaded` | the session holds no filter settings (after a load, or after the reset) | every variant a loaded patient carries |
+| `filtered` | the session holds filter settings (`state`) | the variants of the surviving occurrences of the filtered result |
+
+If the filtered result has expired while the settings are still held, it is built again from the
+settings in the same request. `POST /filterSnvData` with the body `null` is the reset: it drops
+the applied filter and the filtered result, so the table shows `loaded` again; the answer has the
+form of a filter run with `source: "loaded"` and the first occurrence of every variant of every
+loaded patient. A filter settings object without effective entries is not special: its source is
+`filtered`.
 
 Layers:
 
 ```text
 SnvCache (raw data + lookups)
-  -> our filter (FilterSettings)         -> FilteredResultCache: ordered occurrence ids
-  -> table filter and sort (table query) -> TableViewCache: ordered occurrence ids
+  -> loaded:   all rows (one variant per SNV class)
+  -> filtered: our filter (FilterSettings) -> FilteredResultCache: ordered occurrence ids
+                                           -> rows of these occurrences, each once
+  -> table filter and sort (table query)   -> TableViewCache: ordered row ids (variant ids)
   -> page: a slice of the table view, written from the SnvCache dataset
 ```
 
-The table filter and sort are separate from our filter: they reduce and order the result of
-our filter and never change it. Without a table query the order is the filtered result's own
-(chromosome, start position, occurrence id).
+The table filter and sort are separate from our filter: they reduce and order the rows of the
+source and never change it. Without a sort the order is the default order: chromosome, start
+position, alternate allele, reference allele, then the variant id (which also keeps the pages
+stable).
 
 ## Use
 
@@ -35,17 +58,25 @@ means the first page without filter and sort.
 
 ```json
 { "tablefilterquery": { "properties": {
-  "sorting":   { "column": "n_alt_count", "order": "desc" },
+  "sorting":   { "column": "specific:<patient uuid>:n_alt_count", "order": "desc" },
   "filtering": { "conjunctions": ["AND"], "columns": [
-      { "pivot": "n_alt_count", "expression": "greaterThanOrEqual+10+AND+lessThanOrEqual+30" },
-      { "pivot": "sequence_ontology", "expression": "contains+missense" } ] },
+      { "pivot": "specific:<patient uuid>:n_alt_count", "expression": "greaterThanOrEqual+10+AND+lessThanOrEqual+30" },
+      { "pivot": "general:sequence_ontology", "expression": "contains+missense" } ] },
   "startrow":  { "minimum": 101 },
   "endrow":    { "maximum": 200 } } } }
 ```
 
-- **Columns** are named by `pivot` (`type` and `table` are ignored): the built-ins `chromosome`,
-  `start_position`, `end_position`, `reference_allele`, `alt_allele`, or any annotation name of
-  the loaded dataset. Another name is `InvalidTableQuery`.
+- **Columns** are named by `pivot` (`type` and `table` are ignored) with a column key made of a
+  group, for a patient-specific annotation the patient, and the name: `variant:<name>` for the
+  built-ins `chromosome`, `start_position`, `end_position`, `reference_allele`, `alt_allele`;
+  `general:<annotation name>` for an annotation that is the same for every patient (the variant
+  holds it once); `specific:<patient uuid>:<annotation name>` for a patient-specific annotation
+  (the names configured in `annotations.patient_specific`) of that patient. The name is the
+  `annotation_name` of the database; the display name is the UI's concern. So the zygosity of the
+  index, the mother, and the father are different columns, and a built-in column never collides
+  with an annotation of the same name. A key without a group, an unknown group, a name of the
+  other group, an unknown name, or a patient that is not loaded is `InvalidTableQuery`. A patient
+  that does not carry a variant has no value in its specific columns.
 - **Expressions** are `operator`, `operator+value`, or several joined by `+AND+` / `+OR+`,
   evaluated from left to right. A `+` inside a value is kept: a value ends only at `AND` or `OR`
   followed by an operator. Operators: `contains`, `notContains`, `startsWith`, `endsWith`,
@@ -62,37 +93,50 @@ means the first page without filter and sort.
   the cheapest column is evaluated first; with `OR` the order is as sent.
 - **Sorting:** one column. Numbers sort as numbers, text as text (plain byte order), the
   chromosome in genome order (1 to 22, X, Y, MT), the position as a number. A missing value
-  comes last in both directions. Ties are ordered by the occurrence id; a sort by chromosome
+  comes last in both directions. Ties are ordered by the variant id; a sort by chromosome
   orders ties by start position first.
+- **Several values in one cell:** a general annotation can hold several values of one name (the
+  consequence terms in `sequence_ontology`); the same text twice counts once. A column filter
+  passes a row when one of the values passes the condition (so `notEqual` and `notContains` pass
+  when one value does not match); the sort key is the values in alphabetical order read as one
+  text, joined with `, `.
 - **Rows:** `startrow.minimum` is 0 or the 1-based first row, `endrow.maximum` the end row; they
   become the zero-based half-open range `[minimum - 1, maximum)` (start 0 for minimum 0 or 1).
   A missing end row means one default page (100 rows) from the start; a page is at most 1000
   rows; an empty or negative range is `InvalidTableQuery`.
 
-Response: `{ "total", "offset", "occurrence_ids", "raw_data" }`. `total` is the number of rows
-of the table view, `offset` the index of its first row on this page, `occurrence_ids` the page's
-ids in table order, and `raw_data` the records of these occurrences in the shape of the unfiltered
-data (tables keyed by id, so the order is in `occurrence_ids`). A start past the end gives an
-empty page with the total.
+Response: `{ "source", "total", "offset", "variant_ids", "raw_data" }`. `source` is `loaded` or
+`filtered`, `total` the number of rows of the table view, `offset` the index of its first row on
+this page, `variant_ids` the page's rows (variant ids) in table order, and `raw_data` the records
+of the page in the shape of the unfiltered data: the first occurrence of each row's SNV in every
+loaded patient that carries it (tables keyed by id, so the order is in `variant_ids`). A start
+past the end gives an empty page with the total.
 
 ## Behavior
 
 - **One view per session.** The `table_view` sub-cache of the session cache keeps the latest table
-  view of a session (ids only, no sort keys, no records; R-CACHE-5). A request with another table
-  query, a new filter run, or a new load makes the stored view not match (a new load clears it);
-  the view is then built again from the filtered result in the same request and replaces the old
-  one. Views never stack. Its idle timer (`table_view.ttl_minutes`, default: the session timer)
+  view of a session (row ids only, no sort keys, no records; R-CACHE-5). A request with another
+  table query, another source, a new filter run, the reset, or a new load makes the stored view
+  not match (a new load clears it); the view is then built again from the source in the same
+  request and replaces the old one, so switching between the sources builds the view anew.
+  Views never stack. Its idle timer (`table_view.ttl_minutes`, default: the session timer)
   and its memory budget (`table_view.max_bytes`) are its own settings.
-- **Build.** All column filters are evaluated in one pass over the ids (early exit), the survivors
-  keep the filtered result's order, then one sort reads the key of every survivor once, sorts the
+- **Build.** All column filters are evaluated in one pass over the rows (early exit), the survivors
+  keep the order of the source, then one sort (the default order if the query names none) reads the key of every survivor once, sorts the
   (key, id) pairs, and drops the keys. The pass may use `filter.threads` threads over blocks of
   ids; the result does not depend on the thread count. On generated trio data with 50,000 index
   variants (29 annotations each) a build with three column filters and a sort takes about 130 ms
   on one thread and about 40 ms on four; writing a page of 100 rows takes about 5 ms and about
   1.4 MiB of JSON (notes of `TASK-010`; benchmark in `tests/README.md`).
-- **Errors:** `InvalidTableQuery` (400), `FilteredResultNotFound` (404), `SnvCacheNotFound`
-  (404), `OwnerMismatch` (403), `CacheCapacity` (503); see [error-handling.md](error-handling.md).
-  A filtered result of another load generation counts as not found (R-CACHE-3).
+- **Errors:** `InvalidTableQuery` (400), `SnvCacheNotFound` (404), `OwnerMismatch` (403),
+  `CacheCapacity` (503); see [error-handling.md](error-handling.md). A filtered result or a view
+  of another load generation counts as not found and is built again (R-CACHE-3). There is no
+  `FilteredResultNotFound` for this endpoint any more: without applied filter the source is
+  `loaded`.
+- **Row identity.** The row of an SNV class is its variant with the smallest `variant_id` among
+  the variants some loaded patient carries (`SnvLookups::row_of`); a variant id of the same class
+  maps to it. The general annotations come from that variant, the specific ones of a patient from
+  that patient's first occurrence of the SNV (`SnvLookups::row_specific_ids`).
 - **Not handled here:** how a compound-heterozygous pair behaves under a table filter or sort
   (`TASK-035`), the debounce of the UI input (`TASK-036`), the fields shown per row (`TASK-033`).
 
@@ -101,9 +145,11 @@ empty page with the total.
 | Block | Use |
 |---|---|
 | `Application::table_view::parse_table_query` | Table query JSON to a typed `TableQuery`, with all checks |
-| `Application::table_view::Reader` | Value, filter test (`matches`), and sort key (`key`) of a column for an occurrence, read through the lookups |
-| `Application::table_view::build_table_view` | Ids of a filtered result after the table filter and sort |
-| `Application::table_view::TablePageResponse` | A page: slice, total, offset, and the records written by `SurvivorsView` |
+| `Application::table_view::Reader` | Values, filter test (`matches`), and sort key (`key`) of a column for a row, read through the lookups |
+| `Application::table_view::loaded_rows`, `filtered_rows` | The rows of the source `loaded`, and of the surviving occurrences of a filtered result |
+| `Application::table_view::build_table_view` | Rows of a source after the table filter and sort (default order without a sort) |
+| `Application::table_view::TablePageResponse` | A page: source, slice, total, offset, and the records written by `SurvivorsView` |
+| `Domain::SnvLookups::{rows, row_of, patients, row_occurrence, row_specific_ids}` | The rows of the table and their annotations per patient |
 | `Application::table_view_cache::TableViewCacheStore` | The per-session table view cache |
 | `Application::filter_engine::comparators` | Number, text (equals, contains, starts/ends with), and boolean comparisons shared with the filters |
 

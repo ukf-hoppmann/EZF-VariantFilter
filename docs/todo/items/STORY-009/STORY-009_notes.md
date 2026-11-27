@@ -2,10 +2,10 @@
 
 ## State
 
-- Goal/Status: Alle Entscheidungen stehen in der Spec. Alle Vorarbeiten sind umgesetzt und bestätigt: `TASK-041`, `TASK-048`, `TASK-038`, `TASK-046` (Ladefehler geteilte Analyse), `TASK-045` (allgemeine und patientenspezifische Lookups, Konfiguration, Sammelwarnung); `STORY-011` ist abgeschlossen. Offen ist nur noch `TASK-042`; Stand geprüft gegen `origin/Development` (c75a50a, Release 0.13.0) am 2026-11-27. (2026-11-27)
-- Next step: Plan für `TASK-042` zur Freigabe vorlegen; `TASK-047` ist unabhängig und blockiert nichts. (2026-11-27)
+- Goal/Status: Alle Vorarbeiten und `TASK-042` sind umgesetzt; `TASK-042` wartet auf die Bestätigung des Projektinhabers. Danach sind die Abschlusskriterien der Story zu prüfen. (2026-11-27)
+- Next step: Bestätigung von `TASK-042`; danach die Story gegen ihre Kriterien prüfen und auf `Awaiting confirmation` setzen. (2026-11-27)
 - Open:
-  - Sortierregel für Zellen mit mehreren Werten: Vorschlag Werte alphabetisch ordnen, ganze Zelle als Text; noch nicht bestätigt (2026-11-27)
+  - Keine (2026-11-27)
 - Decided:
   - Zeile = eine Variante (Veränderung), nicht je Varianten-Id; mehrere Ids derselben Veränderung ergeben eine Zeile, allgemeine Werte vom ersten Vorkommen (2026-11-27)
   - Bei `filtered` gilt die Standardreihenfolge, solange keine Sortierung gewählt ist (2026-11-27)
@@ -22,7 +22,7 @@
   - Eine Analyse gehört genau einem Patienten: gesichert; ein Verstoß ist ein Ladefehler (`TASK-046`, umgesetzt) (2026-11-26)
 - References: Spec STORY-009_spec.md; TASK-041, TASK-042, TASK-038, TASK-048; TASK-045, TASK-046 (unter `STORY-011`); TASK-047; STORY-010; TASK-035; Memo „2026-12-01: Sprint: zu klären“
 
-State confirmed after entry 2026-11-27 — Offene Fragen entschieden (29bf036de765)
+State confirmed after entry 2026-11-27 — TASK-042 umgesetzt (c6ab462a9506)
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -254,3 +254,18 @@ State confirmed after entry 2026-11-27 — Offene Fragen entschieden (29bf036de7
 ### Open
 
 - Sortierregel für Zellen mit mehreren Werten bestätigen (im Plan vorgeschlagen).
+
+## 2026-11-27 — TASK-042 umgesetzt
+
+### Discussed
+
+- `TASK-042` ist umgesetzt (Zeile je Variante, `source`, Reset über `null`, Spaltenschlüssel, Doku, Tests) und wartet auf die Bestätigung. Einzelheiten stehen in dessen Notizen.
+- Die Sortierregel für mehrere Werte in einer Zelle (alphabetisch, als ein Text) gilt mit der Freigabe des Plans.
+
+### Decided
+
+- Siehe Kopf und die Notizen von `TASK-042`.
+
+### Open
+
+- Keine.

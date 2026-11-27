@@ -1,8 +1,8 @@
-//! Builds the table view: the ids of a filtered result after the table's column filters and sort.
+//! Builds the table view: the rows (variants) of a source after the table's column filters and sort.
 //!
 //! All column filters are evaluated in one pass over the ids (early exit, and with only `AND`
 //! between the columns the cheapest column first), not one pass per column. The survivors keep
-//! the order of the filtered result. A sort then reads the key of every survivor once, sorts the
+//! the order of the rows they came in. A sort then reads the key of every survivor once, sorts the
 //! (key, id) pairs, and drops the keys; the id is the last tie-breaker, so the order is the same
 //! on every run and offset pages are stable. Measured on generated trio data this is much faster
 //! than reading the key again at every comparison (`tests/README.md`, table view benchmark).
@@ -19,19 +19,39 @@ use crate::{
 };
 use uuid::Uuid;
 
-/// Applies `query` (filters and sort, not the rows) to `ids`, the ordered ids of a filtered
-/// result of `dataset`.
+/// The rows of the source `loaded`: every variant the loaded patients carry, one per SNV class.
+pub fn loaded_rows(lookups: &SnvLookups) -> Vec<Uuid> {
+    lookups.rows().to_vec()
+}
+
+/// The rows of the source `filtered`: the variants of the surviving occurrences, each row once.
+pub fn filtered_rows(lookups: &SnvLookups, occurrence_ids: &[Uuid]) -> Vec<Uuid> {
+    let mut rows: Vec<Uuid> = occurrence_ids
+        .iter()
+        .filter_map(|occurrence| lookups.patient_and_variant_of(occurrence))
+        .filter_map(|(_, variant)| lookups.row_of(&variant))
+        .collect();
+    rows.sort_unstable();
+    rows.dedup();
+    rows
+}
+
+/// Applies `query` (filters and sort, not the rows) to `rows`, the rows of a source of `dataset`.
+/// Without a sort in the query the rows are in the default order: chromosome, start position,
+/// alternate allele, reference allele, then the variant id (decided 2026-11-26), which also keeps
+/// the pages stable.
 pub fn build_table_view(
     dataset: &SnvDataset,
     lookups: &SnvLookups,
-    ids: &[Uuid],
+    rows: &[Uuid],
     query: &TableQuery,
     tuning: &FilterTuning
 ) -> Vec<Uuid> {
     let reader = Reader::new(&dataset.raw_data, lookups);
-    let mut survivors = filter_ids(&reader, ids, query, tuning);
-    if let Some(sort) = &query.sort {
-        sort_ids(&reader, &mut survivors, sort);
+    let mut survivors = filter_ids(&reader, rows, query, tuning);
+    match &query.sort {
+        Some(sort) => sort_ids(&reader, &mut survivors, sort),
+        None => default_order(&reader, &mut survivors),
     }
     survivors
 }
@@ -39,8 +59,9 @@ pub fn build_table_view(
 /// What it costs to read a column and evaluate a test, to order conditions cheapest first.
 fn cost(filter: &ColumnFilter) -> (u8, u8) {
     let column = match &filter.column {
-        Column::Annotation { kind: AnnotationKind::Integer | AnnotationKind::Boolean, .. } => 2,
-        Column::Annotation { .. } => 3,
+        Column::General { kind: AnnotationKind::Integer | AnnotationKind::Boolean, .. } |
+        Column::Specific { kind: AnnotationKind::Integer | AnnotationKind::Boolean, .. } => 2,
+        Column::General { .. } | Column::Specific { .. } => 3,
         _ => 1,
     };
     let test = match filter.first {
@@ -127,4 +148,31 @@ fn sort_ids(reader: &Reader<'_>, ids: &mut Vec<Uuid>, sort: &SortSpec) {
     });
     ids.clear();
     ids.extend(triples.into_iter().map(|(_, _, id)| id));
+}
+
+/// The default order of the rows: chromosome, start position, alternate allele, reference allele,
+/// then the id.
+fn default_order(reader: &Reader<'_>, ids: &mut Vec<Uuid>) {
+    let mut rows: Vec<_> = ids
+        .iter()
+        .map(|id| {
+            (
+                reader.key(&Column::Chromosome, id),
+                reader.key(&Column::StartPosition, id),
+                reader.key(&Column::AltAllele, id),
+                reader.key(&Column::ReferenceAllele, id),
+                *id,
+            )
+        })
+        .collect();
+    rows.sort_unstable_by(|a, b| {
+        a.0
+            .compare(&b.0, SortDirection::Asc)
+            .then_with(|| a.1.compare(&b.1, SortDirection::Asc))
+            .then_with(|| a.2.compare(&b.2, SortDirection::Asc))
+            .then_with(|| a.3.compare(&b.3, SortDirection::Asc))
+            .then_with(|| a.4.cmp(&b.4))
+    });
+    ids.clear();
+    ids.extend(rows.into_iter().map(|row| row.4));
 }

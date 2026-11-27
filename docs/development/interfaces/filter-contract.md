@@ -127,10 +127,10 @@ short-lived filtered-result cache:
    the owner. It holds no records. A reader asks with the generation of the
    current dataset (`current_for_generation`); a result of another generation
    counts as not found (R-CACHE-3). The table page endpoint reads it and never changes it.
-3. `TableViewCache` stores one view per session, the latest: the ids of the filtered result
-   after the table's own filter and sort, in table order, again as identity only (R-CACHE-5).
-   It is valid for one generation, one filtered result, and one table query; a request with
-   another table query replaces it. A page is a slice of it; the records are looked up in the
+3. `TableViewCache` stores one view per session, the latest: the ids of the rows (variants) of
+   the table's source after the table's own filter and sort, in table order, again as identity
+   only (R-CACHE-5). It is valid for one generation, one source (`loaded`, or one filtered
+   result), and one table query; a request with another table query or source replaces it. A page is a slice of it; the records are looked up in the
    `SnvCache` dataset, without reevaluating the filters.
 
 `SnvCache` is atomically replaced by a successful new load and cleared when the
@@ -148,7 +148,7 @@ of kept variants, the time it was applied) together under one lock with
 `FilteredResultCacheStore::publish_with_applied`. Owner, generation, and budget checks run before
 the write, so an error changes neither; a write for another generation or without a session is
 dropped. `StateCacheStore::clear_applied_filter` resets the applied filter to none (the reset
-that makes the table source `loaded` again); a new load does the same.
+that makes the table source `loaded` again; `POST /filterSnvData` with the body `null` does it); a new load does the same.
 
 ### Derived simple-filter values
 

@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 use uuid::Uuid;
 use VariantFilter::{
-    Application::filter_engine::{ FilterResponseView, SurvivorsView, run_filter },
+    Application::{ filter_engine::{ FilterResponseView, SurvivorsView, run_filter }, table_view::TableSource },
     Domain::{
         Chromosome,
         SnvDataset,
@@ -158,7 +158,7 @@ fn an_id_that_is_not_in_the_dataset_is_an_error() {
 fn the_response_has_the_shape_of_the_filter_result_response() {
     let family = family();
     let result = run_filter(&family.dataset, &crate::common::build_lookups(&family.dataset), &settings(&family, |_| {})).expect("filter");
-    let view = FilterResponseView::new(&family.dataset, &crate::common::build_lookups(&family.dataset), &result.occurrence_ids)
+    let view = FilterResponseView::new(&family.dataset, &crate::common::build_lookups(&family.dataset), TableSource::Filtered, &result.occurrence_ids)
         .expect("the ids belong to the dataset");
     let bytes = serde_json::to_vec(&view).expect("serializes");
 

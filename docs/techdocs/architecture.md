@@ -69,13 +69,16 @@ flowchart LR
 3. `GET /getSnvState`: reports what the session holds. One snapshot of the session cache
    (running load, dataset entry, and `state`, read under one lock) is turned into the answer by
    `Application::session_state`; no record is copied.
-4. `GET /getSnvTable`: returns one page of the filtered result for the UI table.
-   The table's own filter and sort are applied to the ordered ids of the filtered result in
-   one pass (all column filters together, then one sort); the resulting ordered ids are the
-   table view, kept per session in the `table_view` sub-cache (ids only). A page is a slice of the
-   table view; its records are written from the cached dataset. A new table query replaces
-   the view; the filtered result itself is never changed (see the
-   [table view interface](../development/interfaces/table-view.md)).
+4. `GET /getSnvTable`: returns one page of the UI table. A row is a variant (one per SNV class).
+   The source follows the session state: without applied filter settings every loaded variant
+   (`loaded`), otherwise the variants of the filtered result (`filtered`; built again from the
+   settings if it expired). The table's own filter and sort are applied to the rows in
+   one pass (all column filters together, then one sort; the default order without a sort); the
+   resulting ordered row ids are the table view, kept per session in the `table_view`
+   sub-cache (ids only). A page is a slice of the table view; its records are written from the
+   cached dataset. A new table query or another source replaces the view; the source itself is
+   never changed (see the [table view interface](../development/interfaces/table-view.md)).
+   `POST /filterSnvData` with the body `null` resets the session to the source `loaded`.
 
 ## Data model
 

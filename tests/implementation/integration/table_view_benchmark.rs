@@ -27,7 +27,7 @@ use VariantFilter::{
     Application::{
         filter_engine::AnnotationProjection,
         filter_tuning::FilterTuning,
-        table_view::{ RowRange, TablePageResponse, build_table_view, parse_table_query },
+        table_view::{ RowRange, TablePageResponse, TableSource, build_table_view, loaded_rows, parse_table_query },
     },
     Domain::{ SnvDataset, SnvLookups, SnvRawData, SnvFilter::TableFilterRoot },
 };
@@ -336,14 +336,16 @@ fn table_view_costs_on_generated_trio_data() {
         println!("filter (3 conditions) then sort by n_alt_count, one thread: {:.1} ms", milliseconds(build));
 
         // The production code: the table query of the UI, the build, and one page of 100 rows.
+        let index = trio.index;
+        let rows = loaded_rows(&lookups);
         let root: TableFilterRoot = serde_json
             ::from_value(
                 serde_json::json!({ "tablefilterquery": { "properties": {
-                "sorting": { "column": "n_alt_count", "order": "desc" },
+                "sorting": { "column": format!("specific:{index}:n_alt_count"), "order": "desc" },
                 "filtering": { "conjunctions": [], "columns": [
-                    { "pivot": "n_alt_count", "expression": "greaterThanOrEqual+10" },
-                    { "pivot": "sequence_ontology", "expression": "startsWith+missense" },
-                    { "pivot": "filler_10", "expression": "lessThanOrEqual+0.8" }] } } } })
+                    { "pivot": format!("specific:{index}:n_alt_count"), "expression": "greaterThanOrEqual+10" },
+                    { "pivot": "general:sequence_ontology", "expression": "startsWith+missense" },
+                    { "pivot": format!("specific:{index}:filler_10"), "expression": "lessThanOrEqual+0.8" }] } } } })
             )
             .expect("query shape");
         let query = parse_table_query(&root, &lookups).expect("valid query");
@@ -351,7 +353,7 @@ fn table_view_costs_on_generated_trio_data() {
         let mut reference: Option<Vec<Uuid>> = None;
         for threads in [1usize, 4] {
             let tuning = FilterTuning { block_size: 4096, threads };
-            let (duration, view) = best(|| build_table_view(&dataset, &lookups, &ids, &query, &tuning));
+            let (duration, view) = best(|| build_table_view(&dataset, &lookups, &rows, &query, &tuning));
             println!("{:<28}{:>14.1} ({} rows)", format!("{threads} thread(s)"), milliseconds(duration), view.len());
             match &reference {
                 None => reference = Some(view),
@@ -360,7 +362,7 @@ fn table_view_costs_on_generated_trio_data() {
         }
         let view = reference.expect("a view");
         let (page_time, bytes) = best(|| {
-            let page = TablePageResponse::new(&dataset, &lookups, &view, RowRange { start: 0, end: 100 })
+            let page = TablePageResponse::new(&dataset, &lookups, TableSource::Loaded, &view, RowRange { start: 0, end: 100 })
                 .expect("page");
             serde_json::to_vec(&page).expect("serializes").len()
         });

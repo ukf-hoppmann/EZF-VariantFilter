@@ -53,6 +53,17 @@ pub struct SnvLookups {
     mismatch_sample: Vec<Uuid>,
     /// The distinct annotation names of the dataset.
     annotation_names: BTreeSet<String>,
+    /// The distinct annotation names of the dataset that are general (not patient-specific).
+    general_names: BTreeSet<String>,
+    /// The distinct annotation names of the dataset that are patient-specific.
+    specific_names: BTreeSet<String>,
+    /// `class -> row`: the variant that stands for the SNV class in the table, the smallest
+    /// `variant_id` of the class among the variants some patient carries.
+    row_of_class: HashMap<SnvClass, Uuid>,
+    /// Every row of the table (the values of `row_of_class`), ordered by id.
+    rows: Vec<Uuid>,
+    /// The patients that carry at least one variant, ordered by id.
+    patients: Vec<Uuid>,
 }
 
 impl SnvLookups {
@@ -206,6 +217,36 @@ impl SnvLookups {
             .map(str::to_owned)
             .collect();
 
+        let mut general_names: BTreeSet<String> = BTreeSet::new();
+        let mut specific_names: BTreeSet<String> = BTreeSet::new();
+        for name in &annotation_names {
+            if specific.is_specific(name) {
+                specific_names.insert(name.clone());
+            } else {
+                general_names.insert(name.clone());
+            }
+        }
+
+        // One row per SNV class: the smallest variant id among the carried variants of the class.
+        let mut row_of_class: HashMap<SnvClass, Uuid> = HashMap::new();
+        for variant_id in dataset.variant_map.by_variant.keys() {
+            let Some(&class) = class_of.get(variant_id) else {
+                continue;
+            };
+            row_of_class
+                .entry(class)
+                .and_modify(|current| {
+                    if *variant_id < *current {
+                        *current = *variant_id;
+                    }
+                })
+                .or_insert(*variant_id);
+        }
+        let mut rows: Vec<Uuid> = row_of_class.values().copied().collect();
+        rows.sort_unstable();
+        let mut patients: Vec<Uuid> = by_class.keys().copied().collect();
+        patients.sort_unstable();
+
         Ok(Self {
             simple_variant_of,
             class_of,
@@ -217,6 +258,11 @@ impl SnvLookups {
             mismatch_count,
             mismatch_sample: mismatches,
             annotation_names,
+            general_names,
+            specific_names,
+            row_of_class,
+            rows,
+            patients,
         })
     }
 
@@ -282,5 +328,47 @@ impl SnvLookups {
     /// The distinct annotation names of the dataset.
     pub fn annotation_names(&self) -> &BTreeSet<String> {
         &self.annotation_names
+    }
+
+    /// The distinct general annotation names of the dataset.
+    pub fn general_names(&self) -> &BTreeSet<String> {
+        &self.general_names
+    }
+
+    /// The distinct patient-specific annotation names of the dataset.
+    pub fn specific_names(&self) -> &BTreeSet<String> {
+        &self.specific_names
+    }
+
+    /// Every row of the table (one variant per SNV class), ordered by id.
+    pub fn rows(&self) -> &[Uuid] {
+        &self.rows
+    }
+
+    /// The row that shows `variant_id`: the variant that stands for its SNV class. `None` for a
+    /// variant that has no simple variant or that no patient carries.
+    pub fn row_of(&self, variant_id: &Uuid) -> Option<Uuid> {
+        self.row_of_class.get(self.class_of.get(variant_id)?).copied()
+    }
+
+    /// The patients that carry at least one variant, ordered by id.
+    pub fn patients(&self) -> &[Uuid] {
+        &self.patients
+    }
+
+    /// The first occurrence of the row's SNV in `patient_id`, if the patient carries it.
+    pub fn row_occurrence(&self, patient_id: &Uuid, row: &Uuid) -> Option<Uuid> {
+        self.occurrence_of(patient_id, *self.class_of.get(row)?)
+    }
+
+    /// The patient-specific annotation ids of `patient_id` for the row, from the patient's first
+    /// occurrence of the row's SNV; empty if the patient does not carry it.
+    pub fn row_specific_ids(&self, patient_id: &Uuid, row: &Uuid) -> &[Uuid] {
+        let Some((patient, variant)) = self
+            .row_occurrence(patient_id, row)
+            .and_then(|occurrence| self.key_of.get(&occurrence).copied()) else {
+            return &[];
+        };
+        self.specific_ids(&patient, &variant)
     }
 }

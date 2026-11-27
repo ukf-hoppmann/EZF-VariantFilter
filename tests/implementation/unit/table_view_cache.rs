@@ -57,7 +57,7 @@ fn entry(session_key: &str, user_id: &str, query: &str, count: u128) -> TableVie
         raw_load_generation: GENERATION,
         filtered_fingerprint: "filter".to_owned(),
         query_fingerprint: query.to_owned(),
-        occurrence_ids: Arc::new((1..=count).map(Uuid::from_u128).collect()),
+        row_ids: Arc::new((1..=count).map(Uuid::from_u128).collect()),
         created_at: now(),
     }
 }
@@ -71,7 +71,7 @@ fn a_view_is_found_for_the_same_generation_filter_and_query() {
     let (_cache, _raw, views) = ready(default_policy());
     views.publish(entry("session", "user", "query", 3)).unwrap();
     let found = find(&views, "query").expect("the view is there");
-    assert_eq!(found.occurrence_ids.len(), 3);
+    assert_eq!(found.row_ids.len(), 3);
 }
 
 #[test]
@@ -90,7 +90,7 @@ fn a_new_view_replaces_the_old_one_and_they_never_stack() {
     views.publish(entry("session", "user", "first", 3)).unwrap();
     views.publish(entry("session", "user", "second", 5)).unwrap();
     assert!(find(&views, "first").is_none());
-    assert_eq!(find(&views, "second").expect("the new view").occurrence_ids.len(), 5);
+    assert_eq!(find(&views, "second").expect("the new view").row_ids.len(), 5);
 }
 
 #[test]
@@ -213,5 +213,5 @@ fn reading_a_view_shares_the_ids_instead_of_copying_them() {
     views.publish(entry("session", "user", "query", 1000)).unwrap();
     let first = find(&views, "query").unwrap();
     let second = find(&views, "query").unwrap();
-    assert!(Arc::ptr_eq(&first.occurrence_ids, &second.occurrence_ids));
+    assert!(Arc::ptr_eq(&first.row_ids, &second.row_ids));
 }

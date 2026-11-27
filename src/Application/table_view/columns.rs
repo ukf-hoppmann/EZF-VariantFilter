@@ -1,9 +1,12 @@
-//! The value, the filter test, and the sort key of a column for one occurrence.
+//! The values, the filter test, and the sort key of a column for one row (a variant).
 //!
 //! Everything is read from the cached dataset through the lookups (R-CACHE-4): a built-in column
-//! through the occurrence's variant and its simple variant, an annotation through the
-//! occurrence-to-annotation index. Text is borrowed from the dataset, never copied. A value that
-//! cannot be found is [`Value::Missing`].
+//! through the row's simple variant, a general annotation through the row's general ids, and a
+//! patient-specific annotation through the ids of that patient's first occurrence of the row's
+//! SNV. Text is borrowed from the dataset, never copied. A general annotation may hold several
+//! values of one name (`sequence_ontology`): a filter passes a row when one of the values passes,
+//! and the sort key is the values in alphabetical order, read as one text. A value that cannot be
+//! found is [`Value::Missing`].
 use super::query::{ Column, ColumnFilter, Join, NumberCmp, SortDirection, Test, TextCmp };
 use crate::{
     Application::filter_engine::comparators::{
@@ -14,10 +17,10 @@ use crate::{
     },
     Domain::{ Annotation::AnnotationKind, Chromosome, SnvLookups, SnvRawData },
 };
-use std::cmp::Ordering;
+use std::{ borrow::Cow, cmp::Ordering };
 use uuid::Uuid;
 
-/// The value of a column for an occurrence.
+/// One value of a column for a row.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Value<'a> {
     Missing,
@@ -27,11 +30,11 @@ pub enum Value<'a> {
     Chromosome(Chromosome),
 }
 
-/// The sort key of an occurrence in a column. Missing values come last in both directions.
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// The sort key of a row in a column. Missing values come last in both directions.
+#[derive(Debug, Clone, PartialEq)]
 pub enum Key<'a> {
     Number(f64),
-    Text(&'a str),
+    Text(Cow<'a, str>),
     Chromosome(Chromosome),
     Missing,
 }
@@ -51,7 +54,7 @@ impl Key<'_> {
                 return Ordering::Less;
             }
             (Key::Number(a), Key::Number(b)) => a.total_cmp(b),
-            (Key::Text(a), Key::Text(b)) => a.cmp(b),
+            (Key::Text(a), Key::Text(b)) => a.as_ref().cmp(b.as_ref()),
             (Key::Chromosome(a), Key::Chromosome(b)) => a.cmp(b),
             // A column has one kind of key; mixed keys do not occur.
             _ => Ordering::Equal,
@@ -63,8 +66,26 @@ impl Key<'_> {
     }
 }
 
-/// Reads columns of occurrences from one dataset. It only holds references, so it can be shared
-/// by the threads of a pass.
+/// The values of a column for a row: none, one, or several (general annotations only).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Values<'a> {
+    None,
+    One(Value<'a>),
+    Many(Vec<Value<'a>>),
+}
+
+impl<'a> Values<'a> {
+    pub fn as_slice(&self) -> &[Value<'a>] {
+        match self {
+            Values::None => &[],
+            Values::One(value) => std::slice::from_ref(value),
+            Values::Many(values) => values,
+        }
+    }
+}
+
+/// Reads columns of rows from one dataset. It only holds references, so it can be shared by the
+/// threads of a pass.
 #[derive(Debug, Clone, Copy)]
 pub struct Reader<'a> {
     raw: &'a SnvRawData,
@@ -76,61 +97,109 @@ impl<'a> Reader<'a> {
         Self { raw, lookups }
     }
 
-    /// The first value of the annotation `name` of an occurrence (the annotations of an
-    /// occurrence are ordered by id).
-    fn annotation(&self, occurrence: &Uuid, name: &str) -> Option<&'a str> {
-        self.lookups
-            .annotation_ids(occurrence)
-            .filter_map(|id| self.raw.annotations.get(&id))
-            .find(|annotation| annotation.annotation_name == name)
-            .map(|annotation| annotation.annotation_value.as_str())
+    /// The values of the annotation `name` among `ids` (ordered by id), as texts.
+    fn annotation_values(&self, ids: &[Uuid], name: &str) -> Values<'a> {
+        let mut found: Vec<Value<'a>> = ids
+            .iter()
+            .filter_map(|id| self.raw.annotations.get(id))
+            .filter(|annotation| annotation.annotation_name == name)
+            .map(|annotation| Value::Text(annotation.annotation_value.as_str()))
+            .collect();
+        // The same text twice is one value (the patients' occurrences may not share a record).
+        let mut seen: Vec<&str> = Vec::with_capacity(found.len());
+        found.retain(|value| match value {
+            Value::Text(text) if seen.contains(text) => false,
+            Value::Text(text) => {
+                seen.push(text);
+                true
+            }
+            _ => true,
+        });
+        match found.len() {
+            0 => Values::None,
+            1 => Values::One(found.remove(0)),
+            _ => Values::Many(found),
+        }
     }
 
-    pub fn value(&self, column: &Column, occurrence: &Uuid) -> Value<'a> {
-        if let Column::Annotation { name, .. } = column {
-            return self.annotation(occurrence, name).map_or(Value::Missing, Value::Text);
-        }
-        let simple_variant = self.raw.analysis_specific_variants
-            .get(occurrence)
-            .and_then(|occurrence| self.lookups.simple_variant_id(&occurrence.variant_id))
-            .and_then(|id| self.raw.simple_variants.get(&id));
-        let Some(simple_variant) = simple_variant else {
-            return Value::Missing;
-        };
+    pub fn values(&self, column: &Column, row: &Uuid) -> Values<'a> {
         match column {
-            Column::Chromosome => Value::Chromosome(simple_variant.chromosome),
-            Column::StartPosition => Value::Number(simple_variant.start_position as f64),
-            Column::EndPosition => Value::Number(simple_variant.end_position as f64),
-            Column::ReferenceAllele => Value::Text(&simple_variant.reference_allele),
-            Column::AltAllele => Value::Text(&simple_variant.alt_allele),
-            Column::Annotation { .. } => Value::Missing,
+            Column::General { name, .. } => self.annotation_values(self.lookups.general_ids(row), name),
+            Column::Specific { patient, name, .. } =>
+                self.annotation_values(self.lookups.row_specific_ids(patient, row), name),
+            _ => {
+                let simple_variant = self.lookups
+                    .simple_variant_id(row)
+                    .and_then(|id| self.raw.simple_variants.get(&id));
+                let Some(simple_variant) = simple_variant else {
+                    return Values::None;
+                };
+                Values::One(match column {
+                    Column::Chromosome => Value::Chromosome(simple_variant.chromosome),
+                    Column::StartPosition => Value::Number(simple_variant.start_position as f64),
+                    Column::EndPosition => Value::Number(simple_variant.end_position as f64),
+                    Column::ReferenceAllele => Value::Text(&simple_variant.reference_allele),
+                    Column::AltAllele => Value::Text(&simple_variant.alt_allele),
+                    Column::General { .. } | Column::Specific { .. } => {
+                        return Values::None;
+                    }
+                })
+            }
         }
     }
 
-    pub fn key(&self, column: &Column, occurrence: &Uuid) -> Key<'a> {
-        match self.value(column, occurrence) {
+    pub fn key(&self, column: &Column, row: &Uuid) -> Key<'a> {
+        let values = self.values(column, row);
+        let value = match &values {
+            Values::None => {
+                return Key::Missing;
+            }
+            Values::One(value) => *value,
+            Values::Many(values) => {
+                // Several values: sorted by text, read as one text (decided 2026-11-27).
+                let mut texts: Vec<&'a str> = values
+                    .iter()
+                    .filter_map(|value| match value {
+                        Value::Text(text) => Some(*text),
+                        _ => None,
+                    })
+                    .collect();
+                texts.sort_unstable();
+                return Key::Text(Cow::Owned(texts.join(", ")));
+            }
+        };
+        match value {
             Value::Missing => Key::Missing,
             Value::Chromosome(chromosome) => Key::Chromosome(chromosome),
             Value::Number(number) => Key::Number(number),
             Value::Text(text) =>
-                match column {
+                match column.annotation_kind() {
                     // A number that does not read as one sorts like a missing value.
-                    Column::Annotation { kind: AnnotationKind::Integer, .. } =>
+                    Some(AnnotationKind::Integer) =>
                         text.trim().parse::<f64>().map_or(Key::Missing, Key::Number),
-                    _ => Key::Text(text),
+                    _ => Key::Text(Cow::Borrowed(text)),
                 }
         }
     }
 
-    /// Whether the occurrence passes the conditions of one column, evaluated from left to right
-    /// with early exit. The value is read once.
-    pub fn matches(&self, filter: &ColumnFilter, occurrence: &Uuid) -> bool {
-        let value = self.value(&filter.column, occurrence);
-        let mut result = test_matches(&filter.first, value);
+    /// Whether the row passes the conditions of one column, evaluated from left to right with
+    /// early exit. A test passes when one of the values of the row passes it; a row without a
+    /// value is tested once as a missing value.
+    pub fn matches(&self, filter: &ColumnFilter, row: &Uuid) -> bool {
+        let values = self.values(&filter.column, row);
+        let values = values.as_slice();
+        let passes = |test: &Test| {
+            if values.is_empty() {
+                test_matches(test, Value::Missing)
+            } else {
+                values.iter().any(|value| test_matches(test, *value))
+            }
+        };
+        let mut result = passes(&filter.first);
         for (join, test) in &filter.rest {
             result = match join {
-                Join::And => result && test_matches(test, value),
-                Join::Or => result || test_matches(test, value),
+                Join::And => result && passes(test),
+                Join::Or => result || passes(test),
             };
         }
         result

@@ -25,19 +25,20 @@ pub struct TableViewEntry {
     pub user_id: String,
     /// The load generation of the dataset the ids refer to.
     pub raw_load_generation: u64,
-    /// The settings fingerprint of the filtered result the view was built from.
+    /// The source the view was built from: `loaded`, or the settings fingerprint of the filtered
+    /// result.
     pub filtered_fingerprint: String,
     /// The fingerprint of the table query (filter and sort) the view was built from.
     pub query_fingerprint: String,
-    /// The ids in table order.
-    pub occurrence_ids: Arc<Vec<Uuid>>,
+    /// The row ids (variant ids) in table order.
+    pub row_ids: Arc<Vec<Uuid>>,
     pub created_at: NaiveDateTime,
 }
 
 impl TableViewEntry {
     /// The size of the entry for the memory budget: its ids and its strings.
     pub fn estimated_bytes(&self) -> usize {
-        self.occurrence_ids
+        self.row_ids
             .len()
             .saturating_mul(std::mem::size_of::<Uuid>())
             .saturating_add(self.session_key.len())

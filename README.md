@@ -23,7 +23,7 @@
 | POST | `/loadSnvData` | load SNV data for unique patient UUIDs into the session cache |
 | POST | `/filterSnvData` | evaluate typed `FilterSettings` against the current session cache |
 | GET | `/getSnvState` | report what the session holds: loaded patients, applied filter, running load |
-| GET | `/getSnvTable` | return one page of the filtered result for the UI table, after the table's own filter and sort |
+| GET | `/getSnvTable` | return one page of the UI table (one row per variant): all loaded variants, or the filtered ones, after the table's own filter and sort |
 
 ### Request behavior
 
@@ -33,7 +33,7 @@
 
 `/getSnvState` takes no parameter and always answers 200 (`status` `none` or `loaded`, with `loading`), except 403 for data of another user.
 
-`/getSnvTable` takes the table query of the UI (`ezf-ui` AG Grid table: filter, sort, and rows) as the base64 `filter` parameter and returns one page with the total row count. The table filter and sort never change the filtered result.
+`/getSnvTable` takes the table query of the UI (`ezf-ui` AG Grid table: filter, sort, and rows) as the base64 `filter` parameter and returns one page with the total row count and the `source` of the rows (`loaded` without an applied filter, `filtered` after `/filterSnvData`). A row is a variant; columns are named `variant:<name>`, `general:<annotation>`, or `specific:<patient uuid>:<annotation>`. The table filter and sort never change the source. `/filterSnvData` with the body `null` resets the session to `loaded`.
 
 A cache miss is reported as `404`. The raw browser session cookie is never exposed in the response or sent to the plugin.
 

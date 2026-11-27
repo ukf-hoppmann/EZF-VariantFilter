@@ -22,7 +22,7 @@
 | --- | --- | --- |
 | POST | `/loadSnvData` | SNV-Daten für eindeutige Patienten-UUIDs in den Session-Cache laden |
 | POST | `/filterSnvData` | typisiertes `FilterSettings` gegen den aktuellen Session-Cache auswerten |
-| GET | `/getSnvTable` | eine Seite des Filterergebnisses für die UI-Tabelle liefern, nach Tabellenfilter und -sortierung |
+| GET | `/getSnvTable` | eine Seite der UI-Tabelle (eine Zeile je Variante) liefern: alle geladenen oder die gefilterten Varianten, nach Tabellenfilter und -sortierung |
 
 ### Request-Verhalten
 
@@ -30,7 +30,7 @@
 
 `/filterSnvData` verwendet den Filtervertrag aus `src/Domain/SnvFilter.rs`. Aktive Filter werden mit `AND` kombiniert. Simple Filters arbeiten auf den indizierten Varianten; optionale Parent-IDs wählen die unterstützten MOI-Auswertungsmodi.
 
-`/getSnvTable` nimmt die Tabellenanfrage der UI (AG-Grid-Tabelle in `ezf-ui`: Filter, Sortierung und Zeilen) als Base64-Parameter `filter` und liefert eine Seite mit der Gesamtzahl der Zeilen. Tabellenfilter und -sortierung verändern das Filterergebnis nie.
+`/getSnvTable` nimmt die Tabellenanfrage der UI (AG-Grid-Tabelle in `ezf-ui`: Filter, Sortierung und Zeilen) als Base64-Parameter `filter` und liefert eine Seite mit der Gesamtzahl der Zeilen und der `source` der Zeilen (`loaded` ohne angewendeten Filter, `filtered` nach `/filterSnvData`). Eine Zeile ist eine Variante; Spalten heißen `variant:<Name>`, `general:<Annotation>` oder `specific:<Patienten-UUID>:<Annotation>`. Tabellenfilter und -sortierung verändern die Quelle nie. `/filterSnvData` mit dem Body `null` setzt die Sitzung auf `loaded` zurück.
 
 Ein Cache-Miss wird als `404` gemeldet. Das rohe Browser-Session-Cookie wird weder an das Plugin weitergegeben noch in Responses offengelegt.
 
