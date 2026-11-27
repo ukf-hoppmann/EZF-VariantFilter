@@ -3,9 +3,9 @@
 ## State
 
 - Goal/Status: Besprechung abgeschlossen, alle Lücken beantwortet, Spec aktuell (TASK-045_spec.md). Noch nicht begonnen; im Code geprüft am 2026-11-27: kein `general_of`, kein `specific_of`, kein Konfigurationsabschnitt. `TASK-038` und `TASK-046` sind erledigt. (2026-11-27)
-- Next step: Umsetzungsplan vorlegen und zur Freigabe stellen; keine Rückwärtskompatibilität nötig. (2026-11-27)
+- Next step: Plan vom Projektinhaber freigeben lassen, dann umsetzen; keine Rückwärtskompatibilität nötig. (2026-11-27)
 - Open:
-  - Zu klären: fehlender Eintrag (Plugin lädt nicht oder jedes Laden bricht ab), Warnung bei leerer Liste nur im Log oder auch an die UI, `patient_id` der Ladewarnung optional machen (2026-11-27)
+  - Keine; der Umsetzungsplan wurde am 2026-11-27 vorgelegt, Freigabe des Projektinhabers steht aus (2026-11-27)
 - Decided:
   - Abhängigkeit: `TASK-046` (2026-11-27)
   - Die `VariantMap` bildet die patientenzentrierten DB-Daten variantenzentriert ab: Variante X hat Annotationen XYZ und liegt bei Patient … so vor (2026-11-26)
@@ -23,9 +23,13 @@
   - Der Eintrag muss in `VariantFilter.config.json` vorhanden sein, darf aber leer sein: leer gibt eine Warnung, fehlend ist ein Konfigurationsfehler beim initialen Einlesen (2026-11-27)
   - Abweichende allgemeine Werte zwischen Patienten: eine Sammelwarnung nach dem Laden, nicht je Variante (2026-11-27)
   - Die Filter-Engine wird von `annotations_of` auf die neuen Maps umgestellt; keine Rückwärtskompatibilität (2026-11-27)
+  - Fehlender Eintrag `annotations.patient_specific`: Fehlerlog beim Start; das Plugin lädt, beantwortet aber alle Endpunkte mit einem Konfigurationsfehler (neuer Eintrag im gemeinsamen Fehler-Enum, eigener Code), solange der Eintrag fehlt. Kein neues Antwortfeld `issues`; dauerhaft sichtbar macht es die UI am Code (2026-11-27)
+  - Leere Liste: Warnung ins Log und als Eintrag in `warnings` der Ladeantwort (und damit im Teilcache `state`); bei `state` ohne Daten erscheint sie erst nach dem ersten Laden (2026-11-27)
+  - `SnvLoadWarning.patient_id` wird optional (Sammelwarnung und Konfigurationswarnung gehören keinem Patienten) (2026-11-27)
 - References: Spec TASK-045_spec.md; EPIC-002 (CNV-Hinweis); STORY-004 (mehrere Caller); TASK-046; TASK-047; STORY-011 (Notizen, Spec); STORY-009 (Notizen, Spec); TASK-041 (Einträge 2026-11-26); TASK-033
 
-State confirmed after entry 2026-11-27 — Muster mit Platzhalter, Schlüsselname, keine Umgebungsvariable (5e2dec821691)
+State confirmed after entry 2026-11-27 — Fehler statt neues Feld; Plan vorgelegt (25dc9aa0ea75)
+
 
 
 
@@ -290,3 +294,18 @@ HAVING COUNT(DISTINCT ann.annotation_value) > 1;
 ### Open
 
 - Fehlender Eintrag: Plugin lädt nicht oder jedes Laden bricht ab; leere Liste nur im Log oder auch an die UI; `patient_id` optional (Siehe Kopf).
+
+## 2026-11-27 — Fehler statt neues Feld; Plan vorgelegt
+
+### Discussed
+
+- Ein dauerhafter Hinweis an die UI: Im Plugin gibt es dafür keinen Mechanismus; Endpunkte liefern 200 mit Daten oder einen `PluginEndpointError` (R-API-3). `state` beantwortet „was hält meine Sitzung?“ und hat bei `none` keine Warnungen. Vorschlag `issues` mit `severity` wurde verworfen; der Projektinhaber schlug vor, den Fehler zu nutzen.
+- Der Fehler kommt bei allen Endpunkten, solange der Eintrag fehlt; die Warnung bei leerer Liste erst nach dem ersten Laden. Beides bestätigt.
+
+### Decided
+
+- Siehe Kopf (Fehler statt Feld; Warnung bei leerer Liste; optionale `patient_id`).
+
+### Open
+
+- Freigabe des Umsetzungsplans.
