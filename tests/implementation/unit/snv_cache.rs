@@ -1,8 +1,9 @@
 use std::{ thread, time::Duration };
 use VariantFilter::{
     Application::{
-        cache::{ InMemorySnvCache, SnvCacheStore },
-        cache_policy::SnvCachePolicy,
+        cache::SnvCacheStore,
+        session_cache::{ RawCache, SessionCache },
+        cache_policy::SessionCachePolicy,
     },
     Domain::{ SnvDataset, SnvLoad::SnvLoadTicket, SnvLookups, SnvRawData, VariantFilterError },
 };
@@ -12,13 +13,13 @@ fn empty_dataset() -> SnvDataset {
     SnvDataset::try_from_raw_data(SnvRawData::default()).unwrap()
 }
 
-fn ticket(cache: &InMemorySnvCache, session: &str, user: &str) -> SnvLoadTicket {
+fn ticket(cache: &RawCache, session: &str, user: &str) -> SnvLoadTicket {
     cache.begin_load(session, user, vec![Uuid::from_u128(1)]).unwrap()
 }
 
 #[test]
 fn successful_publications_increment_generation_without_counting_aborted_attempts() {
-    let cache = InMemorySnvCache::default();
+    let cache = SessionCache::default().raw();
     let session = "session-a";
 
     let abandoned = cache.begin_load(session, "user-a", vec![]).unwrap();
@@ -37,7 +38,7 @@ fn successful_publications_increment_generation_without_counting_aborted_attempt
 
 #[test]
 fn older_parallel_load_cannot_replace_a_newer_publication() {
-    let cache = InMemorySnvCache::default();
+    let cache = SessionCache::default().raw();
     let session = "session-a";
     let older = cache.begin_load(session, "user-a", vec![Uuid::from_u128(1)]).unwrap();
     let newer = cache.begin_load(session, "user-a", vec![Uuid::from_u128(2)]).unwrap();
@@ -52,7 +53,7 @@ fn older_parallel_load_cannot_replace_a_newer_publication() {
 
 #[test]
 fn cache_is_session_isolated_and_can_be_cleared_on_session_discard() {
-    let cache = InMemorySnvCache::default();
+    let cache = SessionCache::default().raw();
     let session_a = "session-a";
     let session_b = "session-b";
 
@@ -68,7 +69,7 @@ fn cache_is_session_isolated_and_can_be_cleared_on_session_discard() {
 
 #[test]
 fn a_ticket_of_another_user_cannot_publish_into_the_session() {
-    let cache = InMemorySnvCache::default();
+    let cache = SessionCache::default().raw();
     let session = "session-a";
     let ticket = cache.begin_load(session, "user-a", vec![Uuid::from_u128(1)]).unwrap();
     let mut forged = ticket.clone();
@@ -82,7 +83,7 @@ fn a_ticket_of_another_user_cannot_publish_into_the_session() {
 
 #[test]
 fn a_load_under_the_session_of_another_user_is_refused_and_keeps_the_entry() {
-    let cache = InMemorySnvCache::default();
+    let cache = SessionCache::default().raw();
     let session = "session-a";
     let ticket = cache.begin_load(session, "user-a", vec![Uuid::from_u128(1)]).unwrap();
     cache.publish(ticket, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default()).unwrap();
@@ -97,7 +98,7 @@ fn a_load_under_the_session_of_another_user_is_refused_and_keeps_the_entry() {
 
 #[test]
 fn a_load_while_another_user_is_loading_in_the_session_is_refused() {
-    let cache = InMemorySnvCache::default();
+    let cache = SessionCache::default().raw();
     let session = "session-a";
     let ticket = cache.begin_load(session, "user-a", vec![Uuid::from_u128(1)]).unwrap();
 
@@ -109,7 +110,7 @@ fn a_load_while_another_user_is_loading_in_the_session_is_refused() {
 
 #[test]
 fn the_owner_can_load_again_in_its_session() {
-    let cache = InMemorySnvCache::default();
+    let cache = SessionCache::default().raw();
     let session = "session-a";
     let first = cache.begin_load(session, "user-a", vec![Uuid::from_u128(1)]).unwrap();
     cache.publish(first, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default()).unwrap();
@@ -119,9 +120,7 @@ fn the_owner_can_load_again_in_its_session() {
 
 #[test]
 fn ttl_expires_idle_sessions() {
-    let cache = InMemorySnvCache::with_policy(
-        SnvCachePolicy::new(Duration::from_millis(5), 16)
-    );
+    let cache = SessionCache::with_policy(SessionCachePolicy::new(Duration::from_millis(5), 16)).raw();
     let t = ticket(&cache, "session-a", "user-a");
     cache.publish(t, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default()).unwrap();
     thread::sleep(Duration::from_millis(15));
@@ -130,9 +129,7 @@ fn ttl_expires_idle_sessions() {
 
 #[test]
 fn current_refreshes_idle_ttl() {
-    let cache = InMemorySnvCache::with_policy(
-        SnvCachePolicy::new(Duration::from_millis(20), 16)
-    );
+    let cache = SessionCache::with_policy(SessionCachePolicy::new(Duration::from_millis(20), 16)).raw();
     let t = ticket(&cache, "session-a", "user-a");
     cache.publish(t, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default()).unwrap();
     thread::sleep(Duration::from_millis(10));
@@ -143,9 +140,7 @@ fn current_refreshes_idle_ttl() {
 
 #[test]
 fn max_sessions_evicts_the_least_recently_used_idle_session() {
-    let cache = InMemorySnvCache::with_policy(
-        SnvCachePolicy::new(Duration::from_secs(60), 2)
-    );
+    let cache = SessionCache::with_policy(SessionCachePolicy::new(Duration::from_secs(60), 2)).raw();
     for (session, value) in [
         ("session-a", 1u128),
         ("session-b", 2u128),
@@ -163,9 +158,7 @@ fn max_sessions_evicts_the_least_recently_used_idle_session() {
 
 #[test]
 fn active_sessions_are_not_evicted_when_capacity_is_full() {
-    let cache = InMemorySnvCache::with_policy(
-        SnvCachePolicy::new(Duration::from_secs(60), 1)
-    );
+    let cache = SessionCache::with_policy(SessionCachePolicy::new(Duration::from_secs(60), 1)).raw();
     let _t = ticket(&cache, "session-a", "user");
     assert!(matches!(
         cache.begin_load("session-b", "user", vec![]),

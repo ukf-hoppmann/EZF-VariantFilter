@@ -26,7 +26,9 @@ pub mod Domain;
 pub mod Application;
 
 use crate::Application::{
-    cache::{ InMemorySnvCache, SnvCacheStore },
+    cache::SnvCacheStore,
+    cache_policy::SessionCachePolicy,
+    session_cache::SessionCache,
     filtered_cache::{ FilteredResultCacheStore, InMemoryFilteredResultCache },
     table_view_cache::{ InMemoryTableViewCache, TableViewCacheStore },
     settings::{ ResolvedSettings, SettingsFileSource, SettingsFileState },
@@ -44,7 +46,7 @@ pub struct VariantFilter {
     loaded: bool,
     database_executor: Option<PluginDatabaseCapability>,
     // Cache ownership follows the plugin instance. No process-wide cache is shared between hosts.
-    snv_cache: InMemorySnvCache,
+    session_cache: SessionCache,
     filtered_result_cache: InMemoryFilteredResultCache,
     table_view_cache: InMemoryTableViewCache,
     // Environment and defaults when the instance is created; the settings file is added when the
@@ -62,7 +64,7 @@ impl Clone for VariantFilter {
             database_executor: self.database_executor,
             // `to_box()` must create an independent plugin instance, not copy session data. The
             // resolved settings (including the settings file) are kept, the caches start empty.
-            snv_cache: InMemorySnvCache::with_policy(self.settings.snv_cache),
+            session_cache: SessionCache::with_policy(session_policy(&self.settings)),
             filtered_result_cache: InMemoryFilteredResultCache::with_policy(
                 self.settings.filtered_cache
             ),
@@ -96,8 +98,8 @@ impl IPlugin for VariantFilter {
     fn on_unload(&mut self, _cancellation: &PluginCancellation) -> bool {
         // The host quiesces the plugin before unload, so clearing these stores cannot race with
         // active endpoint calls. Clear both before dropping the database capability.
-        if let Err(error) = self.snv_cache.clear_all() {
-            log::error!(target: "VariantFilter", "failed to clear SNV cache during unload: {}", error);
+        if let Err(error) = self.session_cache.clear_all() {
+            log::error!(target: "VariantFilter", "failed to clear the session cache during unload: {}", error);
             return false;
         }
         if let Err(error) = self.filtered_result_cache.clear_all() {
@@ -133,7 +135,7 @@ impl IPlugin for VariantFilter {
             );
         }
 
-        self.snv_cache.clear(&context.session_id).map_err(|error| {
+        self.session_cache.raw().clear(&context.session_id).map_err(|error| {
             PluginLifecycleError::new(
                 "variant_filter_session_cache_cleanup_failed",
                 error.to_string()
@@ -179,7 +181,7 @@ impl IPlugin for VariantFilter {
         PluginContracts::ApiContract::with_database_executor(self.database_executor, ||
             Api::handle(
                 request,
-                &self.snv_cache,
+                &self.session_cache.raw(),
                 &self.filtered_result_cache,
                 &self.table_view_cache,
                 &self.settings.filter
@@ -205,7 +207,7 @@ impl VariantFilter {
     fn apply_settings(&mut self, settings_file: Option<&dyn SettingsFileSource>) {
         let file = settings_file.map_or(SettingsFileState::Missing, |source| source.read());
         let settings = ResolvedSettings::resolve(&file, |key| std::env::var(key).ok());
-        self.snv_cache = InMemorySnvCache::with_policy(settings.snv_cache);
+        self.session_cache = SessionCache::with_policy(session_policy(&settings));
         self.filtered_result_cache = InMemoryFilteredResultCache::with_policy(settings.filtered_cache);
         // The table view cache has the limits of the filtered-result cache.
         self.table_view_cache = InMemoryTableViewCache::with_policy(settings.filtered_cache);
@@ -217,6 +219,12 @@ impl VariantFilter {
         }
         self.settings = settings;
     }
+}
+
+/// Until the settings carry the session cache keys (`TASK-048` §4) the session policy is built
+/// from the SNV cache settings.
+fn session_policy(settings: &ResolvedSettings) -> SessionCachePolicy {
+    SessionCachePolicy::new(settings.snv_cache.idle_ttl, settings.snv_cache.max_sessions)
 }
 
 #[must_use]

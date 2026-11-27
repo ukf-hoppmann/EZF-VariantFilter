@@ -54,6 +54,38 @@ impl SnvCachePolicy {
     }
 }
 
+/// How long one sub-cache of the session cache lives without being read or written (R-CACHE-6).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CacheTimer {
+    /// The sub-cache has no timer of its own: it lives as long as the session entry (`session`
+    /// in the settings).
+    FollowSession,
+    /// The sub-cache is cleared on its own after this idle time.
+    Own(Duration),
+}
+
+/// Resource policy of the session cache: the session timer, the number of sessions, and a timer
+/// per sub-cache. The byte budgets of the sub-caches that have one are added with the sub-caches.
+/// `raw` has no byte budget (R-CONC-4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SessionCachePolicy {
+    pub session_ttl: Duration,
+    pub max_sessions: usize,
+    pub raw: CacheTimer,
+}
+
+impl SessionCachePolicy {
+    /// Every sub-cache follows the session timer.
+    pub const fn new(session_ttl: Duration, max_sessions: usize) -> Self {
+        Self { session_ttl, max_sessions, raw: CacheTimer::FollowSession }
+    }
+
+    pub const fn with_raw(mut self, timer: CacheTimer) -> Self {
+        self.raw = timer;
+        self
+    }
+}
+
 fn read_u64(prefix: &str, key: &str, default: u64) -> u64 {
     read_string(prefix, key)
         .and_then(|value| value.parse::<u64>().ok())

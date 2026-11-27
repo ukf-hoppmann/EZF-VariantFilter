@@ -1,0 +1,192 @@
+//! The session cache (R-CACHE-6): one entry per session, with the sub-caches of that session.
+//!
+//! The map of entries is private. The application reaches the sub-caches only through the
+//! accesses this module hands out ([`SessionCache::raw`]); each access implements the store
+//! trait of its sub-cache and knows nothing of the others. Everything that touches several
+//! sub-caches (the owner check, the idle timers, the removal of dependent sub-caches) is done
+//! here, in one place, under one lock that is only held for short bookkeeping (R-CONC-1).
+//!
+//! Timers are idle timers: a read or a successful write refreshes the timer of the sub-cache and
+//! the session timer. When the session timer runs out the whole entry is removed, unless a load
+//! is in progress. A sub-cache with its own timer is cleared on its own when that runs out.
+//! A load ticket older than the session timer is dead: it keeps nothing alive.
+mod raw;
+
+pub use raw::RawCache;
+
+use crate::{
+    Application::{
+        cache::{ DEFAULT_IDLE_TTL, DEFAULT_MAX_SESSIONS, SnvCacheEntry },
+        cache_policy::{ CacheTimer, SessionCachePolicy, SnvCachePolicy },
+    },
+    Domain::{ SnvLoad::SnvLoadTicket, VariantFilterError },
+};
+use std::{
+    collections::HashMap,
+    sync::{ Arc, Mutex, MutexGuard },
+    time::{ Duration, Instant },
+};
+
+/// One sub-cache value with the time it was last read or written.
+#[derive(Debug)]
+struct Slot<T> {
+    value: T,
+    last_accessed: Instant,
+}
+
+impl<T> Slot<T> {
+    fn new(value: T) -> Self {
+        Self { value, last_accessed: Instant::now() }
+    }
+}
+
+/// Everything the cache keeps for one session.
+#[derive(Debug)]
+struct SessionEntry {
+    latest_attempt: u64,
+    generation: u64,
+    /// The load in progress and when it started.
+    active_ticket: Option<(SnvLoadTicket, Instant)>,
+    raw: Option<Slot<SnvCacheEntry>>,
+    /// The session timer.
+    last_accessed: Instant,
+}
+
+impl SessionEntry {
+    fn new() -> Self {
+        Self {
+            latest_attempt: 0,
+            generation: 0,
+            active_ticket: None,
+            raw: None,
+            last_accessed: Instant::now(),
+        }
+    }
+
+    /// The owner is the user of the load in progress or of the loaded dataset. An entry that has
+    /// neither (an aborted first load) has no owner yet.
+    fn owner(&self) -> Option<&str> {
+        self.active_ticket
+            .as_ref()
+            .map(|(ticket, _)| ticket.user_id.as_str())
+            .or(self.raw.as_ref().map(|slot| slot.value.user_id.as_str()))
+    }
+
+    fn touch(&mut self, now: Instant) {
+        self.last_accessed = now;
+    }
+}
+
+#[derive(Debug)]
+struct Core {
+    sessions: Mutex<HashMap<String, SessionEntry>>,
+    policy: SessionCachePolicy,
+}
+
+/// The session cache of one plugin instance.
+#[derive(Debug, Clone)]
+pub struct SessionCache {
+    core: Arc<Core>,
+}
+
+impl Default for SessionCache {
+    fn default() -> Self {
+        let snv = SnvCachePolicy::from_env(
+            "VARIANT_FILTER_SNV_CACHE",
+            SnvCachePolicy::new(DEFAULT_IDLE_TTL, DEFAULT_MAX_SESSIONS)
+        );
+        Self::with_policy(SessionCachePolicy::new(snv.idle_ttl, snv.max_sessions))
+    }
+}
+
+impl SessionCache {
+    pub fn with_policy(policy: SessionCachePolicy) -> Self {
+        Self { core: Arc::new(Core { sessions: Mutex::new(HashMap::new()), policy }) }
+    }
+
+    /// The access to the loaded dataset of the sessions.
+    pub fn raw(&self) -> RawCache {
+        RawCache::new(Arc::clone(&self.core))
+    }
+
+    /// Removes the whole entry of a session.
+    pub fn clear(&self, session_key: &str) -> Result<(), VariantFilterError> {
+        self.core.lock()?.remove(session_key);
+        Ok(())
+    }
+
+    /// Removes every entry of this cache instance.
+    pub fn clear_all(&self) -> Result<(), VariantFilterError> {
+        self.core.lock()?.clear();
+        Ok(())
+    }
+}
+
+impl Core {
+    fn lock(&self) -> Result<MutexGuard<'_, HashMap<String, SessionEntry>>, VariantFilterError> {
+        self.sessions
+            .lock()
+            .map_err(|_| VariantFilterError::SnvCacheFailed {
+                detail: "session cache lock is poisoned".to_owned(),
+            })
+    }
+
+    /// The idle time after which `raw` is cleared on its own; `None` while it follows the
+    /// session timer.
+    fn raw_ttl(&self) -> Option<Duration> {
+        match self.policy.raw {
+            CacheTimer::FollowSession => None,
+            CacheTimer::Own(ttl) => Some(ttl),
+        }
+    }
+
+    /// Applies the timers: dead tickets are dropped, an expired sub-cache is cleared, an expired
+    /// session without a live load is removed. Every access starts with this.
+    fn prune(&self, sessions: &mut HashMap<String, SessionEntry>, now: Instant) {
+        let session_ttl = self.policy.session_ttl;
+        let raw_ttl = self.raw_ttl();
+        sessions.retain(|_, entry| {
+            if
+                entry.active_ticket
+                    .as_ref()
+                    .is_some_and(|(_, started)| now.duration_since(*started) > session_ttl)
+            {
+                entry.active_ticket = None;
+            }
+            if
+                let (Some(ttl), Some(slot)) = (raw_ttl, entry.raw.as_ref()) &&
+                now.duration_since(slot.last_accessed) > ttl
+            {
+                entry.raw = None;
+            }
+            entry.active_ticket.is_some() ||
+                now.duration_since(entry.last_accessed) <= session_ttl
+        });
+    }
+
+    /// Makes room for one more session by removing the least recently used session that has no
+    /// load in progress. `false` when every session is loading.
+    fn evict_until_room(
+        &self,
+        sessions: &mut HashMap<String, SessionEntry>,
+        protected_session: Option<&str>
+    ) -> bool {
+        loop {
+            if sessions.len() < self.policy.max_sessions {
+                return true;
+            }
+            let candidate = sessions
+                .iter()
+                .filter(|(key, entry)| {
+                    entry.active_ticket.is_none() &&
+                        protected_session.is_none_or(|protected| key.as_str() != protected)
+                })
+                .min_by_key(|(_, entry)| entry.last_accessed)
+                .map(|(key, _)| key.clone());
+            let Some(candidate) = candidate else {
+                return false;
+            };
+            sessions.remove(&candidate);
+        }
+    }
+}

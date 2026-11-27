@@ -146,6 +146,10 @@ name = "plugin_lifecycle"
 path = "tests/implementation/integration/plugin_lifecycle.rs"
 
 [[test]]
+name = "session_cache"
+path = "tests/implementation/unit/session_cache.rs"
+
+[[test]]
 name = "snv_cache"
 path = "tests/implementation/unit/snv_cache.rs"
 

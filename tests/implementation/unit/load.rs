@@ -4,7 +4,8 @@ use std::sync::atomic::{ AtomicUsize, Ordering };
 use uuid::Uuid;
 use VariantFilter::{
     Application::{
-        cache::{ InMemorySnvCache, SnvCacheStore },
+        cache::SnvCacheStore,
+        session_cache::SessionCache,
         load::{ SnvLoadSource, build_not_loaded_response, load_snvs_with, selection_warnings },
     },
     Domain::{ SnvDataset, SnvLookups, SnvRawData, VariantFilterError },
@@ -150,7 +151,7 @@ fn source_failure_aborts_the_attempt_and_does_not_publish() {
         patient_ids: vec![Uuid::from_u128(3)],
     };
 
-    let cache = InMemorySnvCache::default();
+    let cache = SessionCache::default().raw();
     cache.clear(&request.session_key).unwrap();
     let error = load_snvs_with(&source, &cache, &request, "user-error").unwrap_err();
 
@@ -171,7 +172,7 @@ fn unreadable_payload_is_an_invalid_payload_error_and_does_not_publish() {
         patient_ids: vec![Uuid::from_u128(5)],
     };
 
-    let cache = InMemorySnvCache::default();
+    let cache = SessionCache::default().raw();
     let error = load_snvs_with(&source, &cache, &request, "user-invalid-payload").unwrap_err();
 
     assert!(matches!(error, VariantFilterError::LoadFailed { .. }), "unexpected error: {error:?}");
@@ -196,7 +197,7 @@ fn missing_analysis_returns_not_loaded_without_publishing() {
         user_id: "user-no-analysis".to_owned(),
         patient_ids: vec![patient_id],
     };
-    let cache = InMemorySnvCache::default();
+    let cache = SessionCache::default().raw();
     cache.clear(&request.session_key).unwrap();
 
     let response = load_snvs_with(&source, &cache, &request, &request.user_id).unwrap();
@@ -211,7 +212,7 @@ fn cache_sessions_stay_separate() {
     let session_key = "process-tracker-cache-command".to_owned();
     let other_session_key = "process-tracker-other-cache".to_owned();
     let patient_id = Uuid::from_u128(5);
-    let cache = InMemorySnvCache::default();
+    let cache = SessionCache::default().raw();
     publish_empty_dataset(&cache, &session_key, "user-cache", patient_id);
     publish_empty_dataset(&cache, &other_session_key, "user-cache", patient_id);
 
@@ -229,7 +230,7 @@ fn a_load_for_another_user_than_the_authenticated_one_is_an_owner_mismatch() {
         user_id: "user-a".to_owned(),
         patient_ids: vec![Uuid::from_u128(6)],
     };
-    let cache = InMemorySnvCache::default();
+    let cache = SessionCache::default().raw();
 
     let error = load_snvs_with(&source, &cache, &request, "user-b").unwrap_err();
 
@@ -260,7 +261,7 @@ fn missing_analysis_for_one_of_several_patients_keeps_the_previous_cache_unchang
         user_id: "user-partial-analysis".to_owned(),
         patient_ids: vec![patient_with_analysis, patient_without_analysis],
     };
-    let cache = InMemorySnvCache::default();
+    let cache = SessionCache::default().raw();
     let previous_load_id = publish_empty_dataset(
         &cache,
         &request.session_key,

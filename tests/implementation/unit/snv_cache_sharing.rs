@@ -8,7 +8,7 @@ use common::FixtureBuilder;
 use std::{ sync::{ Arc, mpsc }, thread, time::Duration };
 use uuid::Uuid;
 use VariantFilter::{
-    Application::cache::{ InMemorySnvCache, SnvCacheStore },
+    Application::{ cache::SnvCacheStore, session_cache::{ RawCache, SessionCache } },
     Domain::{ Chromosome, SnvDataset, SnvLookups },
 };
 
@@ -23,7 +23,7 @@ fn dataset_with(variants: i64) -> SnvDataset {
     builder.build()
 }
 
-fn publish(cache: &InMemorySnvCache, session: &str, dataset: SnvDataset) {
+fn publish(cache: &RawCache, session: &str, dataset: SnvDataset) {
     let ticket = cache.begin_load(session, "user", vec![Uuid::from_u128(1)]).unwrap();
     let lookups = SnvLookups::build(&dataset);
     cache.publish(ticket, vec![Uuid::from_u128(1)], dataset, lookups).unwrap();
@@ -31,7 +31,7 @@ fn publish(cache: &InMemorySnvCache, session: &str, dataset: SnvDataset) {
 
 #[test]
 fn two_reads_of_the_same_entry_share_one_dataset() {
-    let cache = InMemorySnvCache::default();
+    let cache = SessionCache::default().raw();
     publish(&cache, "session", dataset_with(3));
 
     let first = cache.current("session").unwrap().unwrap();
@@ -41,7 +41,7 @@ fn two_reads_of_the_same_entry_share_one_dataset() {
 
 #[test]
 fn the_published_entry_and_a_later_read_share_one_dataset() {
-    let cache = InMemorySnvCache::default();
+    let cache = SessionCache::default().raw();
     let ticket = cache.begin_load("session", "user", vec![Uuid::from_u128(1)]).unwrap();
     let dataset = dataset_with(3);
     let lookups = SnvLookups::build(&dataset);
@@ -53,7 +53,7 @@ fn the_published_entry_and_a_later_read_share_one_dataset() {
 
 #[test]
 fn a_reader_keeps_its_data_when_a_newer_load_is_published() {
-    let cache = InMemorySnvCache::default();
+    let cache = SessionCache::default().raw();
     publish(&cache, "session", dataset_with(3));
     let held = cache.current("session").unwrap().unwrap();
 
@@ -67,7 +67,7 @@ fn a_reader_keeps_its_data_when_a_newer_load_is_published() {
 
 #[test]
 fn a_reader_keeps_its_data_after_the_session_is_cleared() {
-    let cache = InMemorySnvCache::default();
+    let cache = SessionCache::default().raw();
     publish(&cache, "session", dataset_with(3));
     let held = cache.current("session").unwrap().unwrap();
 
@@ -79,7 +79,7 @@ fn a_reader_keeps_its_data_after_the_session_is_cleared() {
 
 #[test]
 fn a_reader_that_holds_a_dataset_does_not_block_the_cache() {
-    let cache = Arc::new(InMemorySnvCache::default());
+    let cache = Arc::new(SessionCache::default().raw());
     publish(&cache, "session", dataset_with(3));
     let held = cache.current("session").unwrap().unwrap();
 
@@ -109,7 +109,7 @@ fn a_reader_that_holds_a_dataset_does_not_block_the_cache() {
 
 #[test]
 fn the_lookups_are_shared_like_the_dataset() {
-    let cache = InMemorySnvCache::default();
+    let cache = SessionCache::default().raw();
     publish(&cache, "session", dataset_with(3));
 
     let first = cache.current("session").unwrap().unwrap();
@@ -120,7 +120,7 @@ fn the_lookups_are_shared_like_the_dataset() {
 
 #[test]
 fn a_newer_load_brings_its_own_lookups_and_a_reader_keeps_the_old_ones() {
-    let cache = InMemorySnvCache::default();
+    let cache = SessionCache::default().raw();
     publish(&cache, "session", dataset_with(3));
     let held = cache.current("session").unwrap().unwrap();
     publish(&cache, "session", dataset_with(5));
@@ -138,7 +138,7 @@ fn a_newer_load_brings_its_own_lookups_and_a_reader_keeps_the_old_ones() {
 
 #[test]
 fn the_lookups_are_dropped_with_the_entry() {
-    let cache = InMemorySnvCache::default();
+    let cache = SessionCache::default().raw();
     publish(&cache, "session", dataset_with(3));
     let weak = Arc::downgrade(&cache.current("session").unwrap().unwrap().lookups);
     assert!(weak.upgrade().is_some());
@@ -150,14 +150,14 @@ fn the_lookups_are_dropped_with_the_entry() {
 #[test]
 fn a_dataset_above_the_expected_size_is_still_published() {
     // The cache has no byte budget (R-CONC-4): more than 10,000 variants is logged, not refused.
-    let cache = InMemorySnvCache::default();
+    let cache = SessionCache::default().raw();
     publish(&cache, "session", dataset_with(10_001));
     assert!(cache.current("session").unwrap().is_some());
 }
 
 #[test]
 fn a_stale_load_is_refused_and_its_lookups_are_not_kept() {
-    let cache = InMemorySnvCache::default();
+    let cache = SessionCache::default().raw();
     let old = cache.begin_load("session", "user", vec![Uuid::from_u128(1)]).unwrap();
     let new = cache.begin_load("session", "user", vec![Uuid::from_u128(1)]).unwrap();
     let dataset = dataset_with(3);
