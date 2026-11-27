@@ -8,6 +8,7 @@ use serde_json::json;
 
 fn load_request(body: serde_json::Value) -> PluginEndpointRequest {
     PluginEndpointRequest {
+        request_id: None,
         endpoint_id: "load-snv-data".to_owned(),
         method: PluginHttpMethod::Post,
         raw_path: "/loadSnvData".to_owned(),
