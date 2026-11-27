@@ -320,7 +320,7 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Status: Open.
   - Created: 2026-11-25.
   - Priority: Urgent.
-  - Dependencies: `NEW-session-cache`.
+  - Dependencies: `TASK-048`.
   - Goal: Der SNV-Cache-Eintrag behält die Patienten mit ihren Analyse-IDs und die
     Warnungen des Ladevorgangs, der ihn erzeugt hat; der Filterergebnis-Eintrag
     behält die `FilterSettings` des Filterlaufs, der ihn erzeugt hat. Beides
@@ -670,7 +670,8 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Summary: Die vorübergehende Analyseauswahl nimmt die neueste statt einer
     zufälligen Analyse.
 
-- `NEW-session-cache` **Ein Cache je Sitzung mit Teilcaches und gemeinsamem Timer**
+- `TASK-048` **Ein Cache je Sitzung mit Teilcaches und gemeinsamem Timer**
+  - Uid: c1327f8b-4b19-47ac-859e-d6f4664cd079.
   - Type: Task.
   - Parent: `STORY-007`.
   - Required for parent: Yes.

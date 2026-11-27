@@ -20,4 +20,4 @@ Items:
 - VariantFilter:TASK-045
 - VariantFilter:TASK-046
 - VariantFilter:TASK-047
-- VariantFilter:NEW-session-cache
+- VariantFilter:TASK-048
