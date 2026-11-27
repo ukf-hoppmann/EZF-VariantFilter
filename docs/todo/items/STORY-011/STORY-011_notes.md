@@ -2,18 +2,18 @@
 
 ## State
 
-- Goal/Status: Aus der Besprechung zu `STORY-009` herausgelöst, damit das Datenhandling getrennt geplant werden kann; Ist-Zustand aus dem Code erfasst, nichts entschieden. (2026-11-25)
-- Next step: Schema und ein echtes Trio-Beispiel der MolgenDB besorgen und den Aufbau damit belegen. (2026-11-25)
+- Goal/Status: Abgeschlossen am 2026-11-27 durch den Projektinhaber; die Trennung ist durch `TASK-045` und `TASK-046` umgesetzt und getestet. (2026-11-27)
+- Next step: Keiner. (2026-11-27)
 - Open:
-  - Trägt das Rohmodell die Trennung, oder braucht es eine eigene Sicht „gemeinsam je Variante, individuell je Patient“ (2026-11-25)
-  - Ob die DB gemeinsame Annotationen wirklich als einen verlinkten Datensatz hält (bisher nur Aussage des Projektinhabers und Folgerung aus `annotation_maps`) (2026-11-25)
-  - Ob beim Laden geprüft wird, dass eine Analyse nur einen Patienten hat (2026-11-25)
-  - Ob ein Test ausdrücklich absichert, dass Zygosität von Index und Eltern getrennt bleibt (2026-11-25)
+  - Keine; der echte Bestand der MolgenDB wurde nicht abgefragt (bewusst akzeptiert). (2026-11-27)
 - Decided:
-  - Weitere Planung geht davon aus, dass eine Analyse nur einen Patienten hat; die Frage steht als Memo für den Sprint 2026-12-01 (2026-11-25)
-- References: Spec STORY-011_spec.md; STORY-009, TASK-041, STORY-004, STORY-007
+  - Weitere Planung geht davon aus, dass eine Analyse nur einen Patienten hat; geprüft in `TASK-041`, abgesichert durch den Ladefehler in `TASK-046` (2026-11-27)
+  - Das Rohmodell (`SnvRawData`, `VariantMap`) bleibt unverändert; die Trennung kommt über Lookup-Maps (`general_of`, `specific_of`) aus `TASK-045` (2026-11-27)
+  - Beleg des Aufbaus aus Dev-DB und Upload-Code genügt; kein echtes Trio-Beispiel nötig (2026-11-27)
+- References: Spec STORY-011_spec.md; STORY-009, TASK-041, TASK-045, TASK-046, STORY-004, STORY-007
 
-State confirmed after entry 2026-11-25 — Problem und Ist-Zustand (aus der Besprechung zu STORY-009) (0d8ebf9da8d1)
+State confirmed after entry 2026-11-27 — Abschluss (a87cd942a7ae)
+
 
 ## 2026-11-25 — Problem und Ist-Zustand (aus der Besprechung zu STORY-009)
 
@@ -33,3 +33,17 @@ State confirmed after entry 2026-11-25 — Problem und Ist-Zustand (aus der Besp
 ### Open
 
 - Siehe Kopf.
+
+## 2026-11-27 — Abschluss
+
+### Discussed
+
+- Prüfung der Abschlusskriterien: Kriterium 3 (Tests: `projection.rs`, `lookups.rs`, `columns.rs`), 4 (`TASK-046`) und 5 (`TASK-045`, `TASK-046`) erfüllt. Kriterium 1 nur über Dev-DB (25 Patienten, ohne Daten) und Upload-Code belegt, kein echtes Trio-Beispiel; Kriterium 2 faktisch durch `TASK-045` entschieden (Rohmodell bleibt, Lookup-Maps allgemein/spezifisch).
+
+### Decided
+
+- Der Projektinhaber akzeptiert den Stand für Kriterium 1 und 2 und bestätigt die Story als abgeschlossen (2026-11-27).
+
+### Open
+
+- Keine.

@@ -1366,3 +1366,36 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     verschieden sind; der Rest gilt als allgemein und steht je Variante nur
     einmal.
   - Resolution: Vom Projektinhaber am 2026-11-27 bestätigt.
+
+- `STORY-011` **Datenhaltung: gemeinsame und patientenindividuelle Annotationen sauber getrennt halten**
+  - Uid: 0be7448d-af5d-4e1a-add4-cd663516d564.
+  - Type: Story.
+  - Parent: `EPIC-001`.
+  - Required for parent: No.
+  - Status: Completed.
+  - Created: 2026-11-25.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: Klären und absichern, wie die geladenen Annotationen im Rohdatenmodell
+    liegen: Gemeinsame Annotationen (OMIM, ICD-10, gnomAD) sind für eine
+    Variante bei allen Patienten gleich und liegen nur einmal vor;
+    patientenindividuelle Annotationen (Zygosität, Lesetiefe) unterscheiden
+    sich je Patient und müssen immer dem richtigen Patienten zugeordnet
+    bleiben, im geladenen Bestand wie in der gefilterten Liste. Eine
+    Vermischung wäre ein gravierender fachlicher Fehler.
+  - Completion criteria: 1. Der heutige Aufbau ist mit dem echten Schema und Beispieldaten der
+       MolgenDB belegt (Annotationen als geteilte Datensätze, Zuordnung über
+       `annotation_maps` zu Vorkommen), nicht nur aus dem Code gefolgert.
+    2. Der Projektinhaber hat entschieden, ob das Rohmodell (`SnvRawData`,
+       `VariantMap`, `SnvLookups`) die Trennung ausreichend trägt oder ob eine
+       eigene Sicht (gemeinsam je Variante, individuell je Patient) nötig ist.
+    3. Tests belegen, dass individuelle Annotationen von Index und Eltern nie
+       vermischt werden, bei der Filterung und in der Antwort.
+    4. Die Annahme „eine Analyse gehört genau einem Patienten“ ist beim Laden
+       geprüft oder bewusst dokumentiert.
+    5. Folgeaufgaben sind angelegt oder die Story ist ohne Änderung
+       abgeschlossen.
+  - Summary: Die Annotationen einer Variante sind teils für alle Patienten gleich und
+    teils je Patient verschieden (Zygosität, Lesetiefe). Hier wird geklärt und
+    abgesichert, dass beides sauber getrennt bleibt.
+  - Resolution: Vom Projektinhaber am 2026-11-27 bestätigt.
