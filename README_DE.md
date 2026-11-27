@@ -9,7 +9,7 @@
 | Eigenschaft | Aktueller Wert |
 | --- | --- |
 | Paket | `VariantFilter` |
-| Paketversion | `0.12.3` |
+| Paketversion | `0.13.0` |
 | Plugin-Typ | `Domain` |
 | Bibliothekstyp | Rust `cdylib` |
 | Laufzeitname | `VariantFilter` |
