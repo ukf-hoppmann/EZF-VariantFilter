@@ -76,10 +76,11 @@ impl SnvCacheStore for RawCache {
             return Ok(ticket_for(entry, session_key, user_id, patient_ids, now));
         }
 
-        if sessions.len() >= self.core.policy.max_sessions {
-            if !self.core.evict_until_room(&mut sessions, Some(session_key)) {
-                return Err(capacity_exhausted());
-            }
+        if
+            sessions.len() >= self.core.policy.max_sessions &&
+            !self.core.evict_until_room(&mut sessions, Some(session_key))
+        {
+            return Err(capacity_exhausted());
         }
 
         let mut entry = SessionEntry::new();

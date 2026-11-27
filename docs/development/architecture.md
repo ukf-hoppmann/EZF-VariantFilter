@@ -93,17 +93,17 @@ The host may call one plugin instance from several threads at the same time.
   lock, release it, then work. An exception needs a justification in a code
   comment.
 - **R-CONC-2 (MUST):** State that concurrent requests can write uses the
-  ticket pattern of `Application/cache.rs` (`begin_load` / `publish` /
+  ticket pattern of the `raw` access in `Application/session_cache/` (`begin_load` / `publish` /
   `abort_load`, generation counter, stale-load detection).
 - **R-CONC-3 (MUST):** No process-wide state (`static` with interior
   mutability, `OnceLock`, `thread_local`). State belongs to the plugin
   instance; `clone()` / `to_box()` create an independent instance without
   session data.
   Enforced by: `tests/implementation/unit/architecture_rules.rs`.
-- **R-CONC-4 (MUST):** Session state is bounded by idle TTL and number of
-  sessions (`SnvCachePolicy`, `CachePolicy`) and cleared in `on_session_closed`
-  and `on_unload`; in-flight loads are not evicted. The SNV cache has
-  deliberately no byte budget while datasets stay at about 10,000 index
+- **R-CONC-4 (MUST):** Session state is bounded by the session timer, the
+  sub-cache timers and the number of sessions (`SessionCachePolicy`) and
+  cleared in `on_session_closed` and `on_unload`; in-flight loads are not
+  evicted. The `raw` sub-cache has deliberately no byte budget while datasets stay at about 10,000 index
   variants (owner decision 2026-11-18); a load logs its variant count and the
   session count and warns above 10,000 variants. A memory crash is the signal
   to introduce a budget.
@@ -118,28 +118,30 @@ The host may call one plugin instance from several threads at the same time.
   owner on 2026-11-23 (TASK-016).
 
 - **R-CACHE-1 (MUST):** The
-  filtered-result cache holds the identity of a filter result only: the ordered
+  `filtered` sub-cache holds the identity of a filter result only: the ordered
   ids of the surviving occurrences, their count, the load generation of the
   dataset they refer to, the settings fingerprint, and the owner. It holds no
   copy of data records (no `SnvRawData`, no JSON tree). A response or a page of
-  it is built from the SNV cache's dataset by lookup of these ids. Values the
+  it is built from the dataset of the `raw` sub-cache by lookup of these ids. Values the
   dataset holds (for example the zygosity) are looked up, not copied into the
   result. Facts the filter derives and the dataset does not hold (for example
   the MOI outcome of a survivor) MAY be stored next to the id.
   Enforced by: `tests/implementation/unit/architecture_rules.rs`.
-- **R-CACHE-2 (MUST):** The SNV cache hands out a dataset by shared reference
+- **R-CACHE-2 (MUST):** The `raw` sub-cache hands out a dataset by shared reference
   (`Arc`), never by a deep copy. The lock is held only to clone the reference
   (R-CONC-1).
   Enforced by: `tests/implementation/unit/snv_cache_sharing.rs`.
 - **R-CACHE-3 (MUST):** A filtered result is valid only
-  for the load generation it was built from. If the dataset has another
-  generation or is gone, the result counts as not found; it is never combined
-  with another dataset. The owner checks of R-SEC-3 apply to both caches.
+  for the load generation of the `raw` dataset it was built from. If `raw` has
+  another generation or is gone, the result counts as not found; it is never
+  combined with another dataset. A write that carries another generation than
+  the current `raw` is dropped. The owner check of R-SEC-3 applies to every
+  sub-cache. Changed by the project owner on 2026-11-27 (TASK-048).
   Enforced by: `tests/implementation/unit/filtered_cache.rs`.
-- **R-CACHE-4 (MUST):** The SNV cache is the one place
+- **R-CACHE-4 (MUST):** The `raw` sub-cache is the one place
   that holds the loaded data. Lookup data derived from a dataset (for example
-  the index from an occurrence to its annotations) belongs to the SNV cache
-  entry of that dataset: it is built once per dataset and dropped with the
+  the index from an occurrence to its annotations) belongs to the `raw` entry
+  of that dataset: it is built once per dataset and dropped with the
   entry. A filter request does not rebuild
   it and no other cache keeps a copy of it.
   The data is built when the entry is created, in the load before
@@ -150,7 +152,7 @@ The host may call one plugin instance from several threads at the same time.
   (`lookup_data_is_built_only_when_a_dataset_is_loaded`) and
   `tests/implementation/unit/snv_cache_sharing.rs`.
 
-- **R-CACHE-5 (MUST):** The table view cache holds the ordered row ids of
+- **R-CACHE-5 (MUST):** The `table_view` sub-cache holds the ordered row ids of
   the table's current source after the table's own filter and sort, and
   nothing else of the data: no copy of data records, no sort keys, no JSON
   tree. A row is a variant, so the row ids are variant ids. The source is
@@ -165,8 +167,29 @@ The host may call one plugin instance from several threads at the same time.
   dataset by lookup (R-CACHE-1, R-CACHE-4). The owner checks of R-SEC-3
   apply. Approved by the project owner on 2026-11-26 (TASK-041).
   Enforced by: `tests/implementation/unit/architecture_rules.rs`
-  (`the_filtered_result_cache_and_the_table_view_cache_hold_no_records`) and
+  (`the_filtered_and_the_table_view_sub_caches_hold_no_records`) and
   `tests/implementation/unit/table_view_cache.rs`.
+- **R-CACHE-6 (MUST):** Session data lives in one session cache: one entry per
+  `session_id`, with one owner (`user_id`) and the sub-caches `raw` (the loaded
+  dataset with its lookup data), `filtered` (the filtered result) and
+  `table_view` (the table view). Further sub-caches MAY be added. A sub-cache
+  holds at most one value per session. The entry has one idle timer, the
+  session timer; each sub-cache has its own idle timer, a number of minutes or
+  `session`, which stands for the session timer. A read or a successful write
+  refreshes the timer of its sub-cache and the session timer. When the session
+  timer runs out the whole entry is removed, unless a load is in progress; when
+  a sub-cache timer runs out only that sub-cache is cleared. A new load
+  replaces `raw` and clears every other sub-cache in the same step; so does the
+  expiry of `raw`. A load ticket older than the session timer is dead: it
+  neither keeps the entry alive nor counts as a load in progress. A timer
+  longer than the session timer has no effect and is reported when the
+  settings are read. The map of entries is private to the session cache; the
+  application reaches a sub-cache only through its access
+  (`SessionCache::raw`, `::filtered`, `::table_view`). Approved by the project
+  owner on 2026-11-27 (TASK-048).
+  Enforced by: `tests/implementation/unit/session_cache.rs` and
+  `tests/implementation/unit/architecture_rules.rs`
+  (`session_data_is_kept_only_in_the_session_cache`).
 
 ### 5. Error handling
 
@@ -202,7 +225,9 @@ The host may call one plugin instance from several threads at the same time.
   variant data and no tokens or `session_id`. Database UUIDs MAY appear when
   they make troubleshooting easier.
 - **R-SEC-3 (MUST):** Cached data is returned only when both `session_id` and
-  `user_id` match the entry's owner.
+  `user_id` match the owner of the session entry. The check is made once, in
+  the session cache, for every sub-cache. Changed by the project owner on
+  2026-11-27 (TASK-048).
 
 ## Scopes
 

@@ -7,8 +7,8 @@
 `POST /loadSnvData` loads the SNV data of the given patients from MolgenDB in
 one atomic step and publishes it as the session's cached dataset. Owner: `Api` (`src/Api/mod.rs`,
 endpoints and mapping), `Application` (`src/Application/load.rs`, the load use
-case; `src/Application/cache.rs`, the `SnvCacheStore` port and its in-memory
-store), `Domain` (`src/Domain/SnvLoad.rs`, request, response, and ticket
+case; `src/Application/cache.rs`, the `SnvCacheEntry` and the `SnvCacheStore` port; its
+implementation is the `raw` access of the session cache in `src/Application/session_cache/`), `Domain` (`src/Domain/SnvLoad.rs`, request, response, and ticket
 types). Errors are reported through [error handling](error-handling.md); the
 endpoint error table is in the [technical interface docs](../../techdocs/interfaces.md).
 

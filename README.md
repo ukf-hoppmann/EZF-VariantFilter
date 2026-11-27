@@ -43,13 +43,12 @@ flowchart LR
     Client --> UserApi
     UserApi -->|sanitized principal + opaque session id| VF[VariantFilter]
     VF --> Load[Application load service]
-    Load --> Cache[(SNV session cache)]
+    Load --> Cache[(session cache)]
     Load --> Adapter[Molgen adapter]
     Adapter --> Contracts[DatabaseContracts]
     Contracts --> Host[PluginHost]
     Host --> MDB[MolgenDB]
     MDB --> SQL[(Microsoft SQL Server)]
-    VF --> Filtered[(filtered-result cache)]
 ```
 
 ## Database boundary
@@ -77,11 +76,11 @@ The plugin never receives:
 
 ## Bounded in-memory caches
 
-The SNV cache is bounded per plugin instance by idle TTL and session count (it has no byte budget; a load above 10,000 variants is logged with a warning), the filtered-result cache additionally by a memory budget; limits and their environment variables are listed in [Configuration](docs/techdocs/configuration.md). Eviction is least-recently-used among eligible inactive sessions, and in-flight SNV loads are protected from eviction. Each `VariantFilter` instance owns its own instances of both caches, so PluginHost instances do not share SNV or filtered results. `on_session_closed` removes the session from both caches, and `on_unload` clears both caches completely.
+All session data lives in one in-memory session cache per plugin instance: one entry per session with the sub-caches `raw` (the loaded SNV dataset), `filtered` (the filtered result) and `table_view` (the table view). The entry has a session timer (default 30 minutes of idle time) and each sub-cache can have a timer of its own; `filtered` and `table_view` are also bounded by a memory budget, `raw` has none (a load above 10,000 variants is logged with a warning). The limits and their environment variables are listed in [Configuration](docs/techdocs/configuration.md). Eviction is least-recently-used among sessions without a load in progress; in-flight SNV loads are protected from eviction. Each `VariantFilter` instance owns its own session cache, so PluginHost instances do not share SNV or filtered results. `on_session_closed` removes the session, and `on_unload` clears the whole cache.
 
 ## Lifecycle
 
-`VariantFilter` owns its SNV and filtered-result caches together with the database capability supplied by the host. Session close clears that session in both caches; unload clears both caches, releases the capability, and marks the instance as unloaded.
+`VariantFilter` owns its session cache together with the database capability supplied by the host. Session close clears that session; unload clears the whole cache, releases the capability, and marks the instance as unloaded.
 
 PluginHost guarantees that admitted calls are quiesced before `on_unload` and that the library remains loaded until lifecycle completion is safe.
 
@@ -93,7 +92,7 @@ VariantFilter tests cover:
 - session ownership and cleanup
 - SNV load selection and normalization
 - invalid/malformed SNV relationships and hashes
-- cache TTL, session limits and (filtered-result cache) memory budget behavior
+- session and sub-cache timers, session limits and (filtered and table view sub-caches) memory budget behavior
 - concurrent load publication ordering
 - filtered-result caching
 - per-plugin-instance cache isolation, clone isolation, and unload cleanup

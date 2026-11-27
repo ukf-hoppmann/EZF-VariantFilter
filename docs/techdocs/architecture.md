@@ -22,7 +22,7 @@ plugin specification of the backend team is kept as an unchanged copy in
 |---|---|---|
 | Plugin entry | `IPlugin` implementation, owns caches and the database capability, lifecycle callbacks | `src/lib.rs` |
 | Api | Manifest, endpoint dispatch, request validation, mapping of results and errors to SDK responses | `src/Api/` |
-| Application | Load use case with ticket-based publication, SNV, filtered-result, and table view caches, filter engine, table view, filter settings, plugin settings (environment, settings file, defaults) | `src/Application/` |
+| Application | Load use case with ticket-based publication, the session cache (`raw`, `filtered`, `table_view` sub-caches), filter engine, table view, filter settings, plugin settings (environment, settings file, defaults) | `src/Application/` |
 | Adapters | Molgen database adapter implementing the `SnvLoadSource` port; reader of the settings file implementing the `SettingsFileSource` port | `src/Adapters/` |
 | Domain | SNV data model and validation, MOI rules, derived-value resolvers, request/response and filter contract types, the shared error enum `VariantFilterError` | `src/Domain/` |
 | Support | Technical helpers (embedded SQL assets) | `src/Support/` |
@@ -43,20 +43,20 @@ flowchart LR
     Load -->|SnvLoadSource port| Adapter[Molgen adapter]
     Adapter -->|DatabaseContracts| Host
     Host --> MDB[MolgenDB DataSource] --> SQL[(SQL Server)]
-    Load --> Cache[(SNV session cache)]
+    Load --> Cache[(session cache: raw)]
     Api --> Filter[Application filter engine]
     Filter --> Cache
-    Filter --> Filtered[(filtered-result cache)]
+    Filter --> Filtered[(session cache: filtered)]
     Api --> Table[Application table view]
     Table --> Filtered
     Table --> Cache
-    Table --> View[(table view cache)]
+    Table --> View[(session cache: table_view)]
 ```
 
 1. `POST /loadSnvData`: Api validates the patient IDs, Application opens a
    load ticket, the adapter queries MolgenDB through the host's database
    capability, Application normalizes and validates the payload and publishes
-   it to the SNV cache. A failed load leaves the previous dataset untouched.
+   it to the `raw` sub-cache of the session cache. A failed load leaves the previous dataset untouched.
 2. `POST /filterSnvData`: evaluates `FilterSettings` against the cached
    dataset. The result is the ordered list of surviving occurrence ids; it is
    cached per session and settings (ids only, no records) and the response is
@@ -69,7 +69,7 @@ flowchart LR
 3. `GET /getSnvTable`: returns one page of the filtered result for the UI table.
    The table's own filter and sort are applied to the ordered ids of the filtered result in
    one pass (all column filters together, then one sort); the resulting ordered ids are the
-   table view, kept per session in the table view cache (ids only). A page is a slice of the
+   table view, kept per session in the `table_view` sub-cache (ids only). A page is a slice of the
    table view; its records are written from the cached dataset. A new table query replaces
    the view; the filtered result itself is never changed (see the
    [table view interface](../development/interfaces/table-view.md)).
@@ -96,12 +96,25 @@ MolgenDB.
 ## State and storage
 
 All state is in memory and belongs to the plugin instance; there is no
-process-wide state. Both caches are keyed by the opaque `session_id` from
-`PluginPrincipal`, check the owning `user_id`, and are bounded by idle TTL,
-session count (the filtered-result cache also by a memory budget; the SNV cache has none,
-see [configuration](configuration.md)).
-The SNV cache hands out a dataset by shared reference (`Arc`), so reading an entry copies no data; a request keeps the data it started with even if a newer load replaces the entry or the entry is evicted meanwhile, and the data is freed when the last request lets go. The plugin resolves its settings (environment, settings file in the plugin directory, defaults) when the host loads it and rebuilds the caches with the resulting limits. `on_session_closed` clears a session, `on_unload` clears everything. Writes
-to the SNV cache use load tickets with a generation counter, so concurrent or
+process-wide state. It lives in one session cache: one entry per opaque
+`session_id` from `PluginPrincipal`, with one owning `user_id` that is checked
+for every access, and the sub-caches `raw` (the loaded dataset with its lookup
+data), `filtered` (the filtered result, ids only) and `table_view` (the table
+view, ids only). The map of entries is private to the cache; the application
+reaches each sub-cache only through its own access, and everything that spans
+several sub-caches is done inside the cache: a new load replaces `raw` and
+clears the other sub-caches in the same step, and a result written for another
+dataset than the current one is dropped.
+
+The entry has an idle timer, the session timer (default 30 minutes); when it
+runs out the whole entry is removed unless a load is in progress. Each sub-cache
+has its own idle timer, a number of minutes or `session` (no timer of its own,
+the default), and is cleared alone when it runs out. A load ticket older than
+the session timer counts as dead. The number of sessions is bounded, and the
+`filtered` and `table_view` sub-caches also by a memory budget each; the `raw`
+sub-cache has none (see [configuration](configuration.md)).
+`raw` hands out a dataset by shared reference (`Arc`), so reading an entry copies no data; a request keeps the data it started with even if a newer load replaces the entry or the entry is evicted meanwhile, and the data is freed when the last request lets go. The plugin resolves its settings (environment, settings file in the plugin directory, defaults) when the host loads it and rebuilds the cache with the resulting limits. `on_session_closed` clears a session, `on_unload` clears everything. Writes
+to `raw` use load tickets with a generation counter, so concurrent or
 stale loads cannot overwrite newer data.
 
 ## Key decisions

@@ -8,7 +8,7 @@ The UI table (AG Grid, community version, infinite row model, blocks of 100 rows
 filtered SNVs. It asks for blocks of rows and sends its own filter and sort with every request.
 `GET /getSnvTable` answers one block: a page of the filtered result after the table's own filter
 and sort, with the total row count. Owner: `Application/table_view/` (query, columns, build, page),
-`Application/table_view_cache.rs` (the cache), `Api` (`src/Api/mod.rs` handler and manifest,
+`Application/table_view_cache.rs` (entry and port) with the `table_view` access in `Application/session_cache/`, `Api` (`src/Api/mod.rs` handler and manifest,
 `src/Api/table_request.rs` decoding), and `Domain/SnvFilter.rs` (the wire types of the table
 query).
 

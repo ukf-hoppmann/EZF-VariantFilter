@@ -1,6 +1,6 @@
 //! Checks the mechanically checkable rules of `docs/development/architecture.md`:
 //! R-LAYER-1/2 (import direction), R-LAYER-3 (model files do not use contract types), R-ERR-1 (one place for error enums, no catch-all arm in the translation),
-//! R-ERR-3 (no panics in production code), R-CONC-3 (no process-wide state) and R-LAYER-4
+//! R-CACHE-1/5/6 (what the sub-caches hold, one place for session data), R-ERR-3 (no panics in production code), R-CONC-3 (no process-wide state) and R-LAYER-4
 //! (no tests under `src/`).
 //!
 //! The checks read the source files under `src/`. Comment lines are ignored.
@@ -182,11 +182,16 @@ fn error_translation_has_no_catch_all_arm() {
 }
 
 #[test]
-fn the_filtered_result_cache_and_the_table_view_cache_hold_no_records() {
-    // R-CACHE-1 and R-CACHE-5: only ids and identity data; records are read from the SNV cache's
-    // dataset.
+fn the_filtered_and_the_table_view_sub_caches_hold_no_records() {
+    // R-CACHE-1 and R-CACHE-5: only ids and identity data; records are read from the dataset of
+    // `raw`. The files of the two sub-caches are their entries and their accesses.
     const FORBIDDEN: [&str; 4] = ["SnvRawData", "SnvDataset", "serde_json::Value", "to_value"];
-    const CACHES: [&str; 2] = ["Application/filtered_cache.rs", "Application/table_view_cache.rs"];
+    const CACHES: [&str; 4] = [
+        "Application/filtered_cache.rs",
+        "Application/table_view_cache.rs",
+        "Application/session_cache/filtered.rs",
+        "Application/session_cache/table_view.rs",
+    ];
     let mut violations = Vec::new();
     let mut found = Vec::new();
     for file in source_files() {
@@ -206,6 +211,28 @@ fn the_filtered_result_cache_and_the_table_view_cache_hold_no_records() {
         assert!(found.contains(&cache), "{cache} must exist");
     }
     report(&violations, "R-CACHE-1 / R-CACHE-5");
+}
+
+#[test]
+fn session_data_is_kept_only_in_the_session_cache() {
+    // R-CACHE-6: the map of session entries exists once, inside the session cache module. No
+    // other file keeps a map keyed by session or an own lock around one, and the entry type does
+    // not leave the module.
+    let mut violations = Vec::new();
+    for file in source_files() {
+        let inside = file.path.components().any(|part| part.as_os_str() == "session_cache");
+        for (number, line) in &file.lines {
+            let keeps_map = line.contains("Mutex<") && line.contains("HashMap<String");
+            let uses_entry = line.contains("SessionEntry") || line.contains("Slot<");
+            if !inside && (keeps_map || uses_entry) {
+                violations.push(format!("{}:{number}: {}", file.path.display(), line.trim()));
+            }
+            if inside && line.contains("pub ") && line.contains("SessionEntry") {
+                violations.push(format!("{}:{number}: SessionEntry must stay private", file.path.display()));
+            }
+        }
+    }
+    report(&violations, "R-CACHE-6");
 }
 
 #[test]
