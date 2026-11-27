@@ -478,7 +478,7 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Type: Task.
   - Parent: `STORY-011`.
   - Required for parent: Yes.
-  - Status: In progress.
+  - Status: Awaiting confirmation.
   - Created: 2026-11-26.
   - Priority: Important.
   - Dependencies: `TASK-046`.
@@ -495,8 +495,9 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
        `configuration.md` sind angepasst.
     2. Das Laden ordnet jede Annotation danach ein; spezifische Annotationen
        bleiben je Patient getrennt, allgemeine stehen je Variante einmal.
-    3. Zwei verschiedene Werte gleichen Namens an einem Vorkommen werden als
-       Datenfehler gemeldet. Allgemeine Annotationen kommen über eine eigene
+    3. Zwei verschiedene Werte einer patientenspezifischen Annotation an einem
+       Vorkommen werden als Datenfehler gemeldet (allgemeine Annotationen
+       dürfen mehrere Werte haben). Allgemeine Annotationen kommen über eine eigene
        Lookup-Map je Variante (nur Ids, beim Laden gebaut, R-CACHE-4); weichen
        Patienten voneinander ab, geht eine Sammelwarnung nach dem Laden an die
        UI. Die Filter-Engine nutzt die neuen Maps. Beides ist

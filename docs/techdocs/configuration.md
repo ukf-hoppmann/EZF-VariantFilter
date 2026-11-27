@@ -11,11 +11,11 @@ usable value wins:
 3. the **default** in the tables below.
 
 The settings are read once when the host loads the plugin, so a change takes effect after the
-backend is restarted. Without a settings file the plugin behaves as before (environment variables
-and defaults). A value that is missing, empty, not a positive integer, or `0` is ignored and the
-next source applies; an ignored value that is not empty, an unknown key, or a file that cannot be
-read or parsed is written to the log as a warning. The plugin never fails to load because of its
-settings.
+backend is restarted. A value that is missing, empty, not a positive integer, or `0` is ignored and
+the next source applies; an ignored value that is not empty, an unknown key, or a file that cannot
+be read or parsed is written to the log as a warning. One entry is required and has no default:
+`annotations.patient_specific` (see below). The plugin loads even if it is missing, but then every
+endpoint answers with a configuration error until the file is fixed and the backend is restarted.
 
 When the plugin loads it writes one log line per setting, for example
 `setting filter.block_size = 128 (file)`, so you can see which value is in effect and where it
@@ -23,12 +23,14 @@ came from (`default`, `file`, or `environment`).
 
 ## Settings file
 
-All keys are optional. An example with all defaults is
+All keys are optional except `annotations.patient_specific`. An example with all defaults is
 [VariantFilter.config.example.json](VariantFilter.config.example.json); copy it to
-`VariantFilter.config.json` next to the plugin library and keep only the keys you want to change.
+`VariantFilter.config.json` next to the plugin library, adapt the list of patient-specific
+annotations to your database, and keep only the other keys you want to change.
 
 ```json
 {
+    "annotations": { "patient_specific": ["zygosity", "t_*", "n_*"] },
     "filter": { "block_size": 4096, "threads": 1 },
     "session": { "ttl_minutes": 30, "max_sessions": 16 },
     "raw": { "ttl_minutes": "session" },
@@ -37,6 +39,39 @@ All keys are optional. An example with all defaults is
     "state": { "ttl_minutes": "session" }
 }
 ```
+
+## Patient-specific annotations (required)
+
+| File key | Environment variable | Type | Default | Effect |
+|---|---|---|---|---|
+| `annotations.patient_specific` | none (file only) | list of texts | none, required | The annotation names whose value differs per patient. |
+
+The loaded annotations are split into two kinds. **Patient-specific** annotations (for example the
+zygosity or the read counts) differ per patient and are kept apart for every patient. **General**
+annotations (for example gene symbol, OMIM, gnomAD) belong to the variant and are kept once per
+variant for all loaded patients. The entry in this list decides: a name that is listed is
+patient-specific, every other name is general. This way both kinds can be changed without
+changing the code.
+
+- An entry is a written-out name (`zygosity`) or a pattern in which `*` is the only wildcard and
+  stands for any run of characters, including none (`t_*`, `*_count`, `a*b`). A pattern matches the
+  whole name; case matters. An empty entry is invalid.
+- The entry must be present. If it is missing, is not a list of texts, or contains an empty entry,
+  the plugin writes an error to the log when it loads, and every endpoint answers with
+  `500 variant_filter_configuration_invalid` until the file is corrected and the backend is
+  restarted. The entry cannot be set by an environment variable.
+- An empty list is allowed. The plugin then logs a warning and every load carries the warning
+  `PATIENT_SPECIFIC_ANNOTATIONS_EMPTY`: no annotation is kept per patient, so the values of the
+  patients are mixed. Use it only for data without patient-specific annotations.
+- A listed name must have one value per occurrence. Two different values of a listed name at one
+  occurrence fail the load (`500 variant_filter_load_failed`, the detail names the occurrence and
+  the annotation). General annotations may have several values at one occurrence (for example the
+  consequence terms in `sequence_ontology`).
+- If patients have different values for the same general annotation of a variant, the load
+  succeeds, the row shows all values, and one warning `GENERAL_ANNOTATION_MISMATCH` per load names
+  the number of variants and a few variant ids.
+- The settings file is JSON and has no comments. The key `annotations._comment` is ignored and
+  holds the explanation in the template.
 
 ## Session cache
 

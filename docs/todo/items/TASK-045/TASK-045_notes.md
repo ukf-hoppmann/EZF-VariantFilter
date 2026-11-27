@@ -2,10 +2,10 @@
 
 ## State
 
-- Goal/Status: Besprechung abgeschlossen, alle Lücken beantwortet, Spec aktuell (TASK-045_spec.md). Noch nicht begonnen; im Code geprüft am 2026-11-27: kein `general_of`, kein `specific_of`, kein Konfigurationsabschnitt. `TASK-038` und `TASK-046` sind erledigt. (2026-11-27)
-- Next step: Plan vom Projektinhaber freigeben lassen, dann umsetzen; keine Rückwärtskompatibilität nötig. (2026-11-27)
+- Goal/Status: Umgesetzt und getestet (Branch `Development`), wartet auf Bestätigung des Projektinhabers. Alle Abschlusskriterien erfüllt; Datenfehler nur für patientenspezifische Namen. (2026-11-27)
+- Next step: Projektinhaber bestätigt oder verlangt Änderungen; danach Version bei der Zusammenführung (SemVer, voraussichtlich 0.13.0). (2026-11-27)
 - Open:
-  - Keine; der Umsetzungsplan wurde am 2026-11-27 vorgelegt, Freigabe des Projektinhabers steht aus (2026-11-27)
+  - Keine (2026-11-27)
 - Decided:
   - Abhängigkeit: `TASK-046` (2026-11-27)
   - Die `VariantMap` bildet die patientenzentrierten DB-Daten variantenzentriert ab: Variante X hat Annotationen XYZ und liegt bei Patient … so vor (2026-11-26)
@@ -15,7 +15,7 @@
   - Der Rohcache (`SnvRawData`, `VariantMap`) bleibt unverändert; neu sind nur Lookup-Maps aus Ids, beim Laden gebaut (R-CACHE-4) (2026-11-26)
   - Lookups: `general_of: variant_id -> [annotation_id]` (Vereinigung der ersten Vorkommen über alle geladenen Patienten, nicht vom Index) und `specific_of: (patient_id, variant_id) -> [annotation_id]`; Datensätze aus `annotations` (2026-11-26)
   - Bei abweichenden allgemeinen Werten verschiedener Patienten zeigt die Zeile alle Werte, plus Warnung an die UI; kein Ladefehler (2026-11-26)
-  - Zwei verschiedene Werte gleichen Namens an einem Vorkommen sind ein Datenfehler, allgemein wie spezifisch: Ladefehler an die UI, keine Daten (2026-11-26)
+  - Zwei verschiedene Werte gleichen Namens an einem Vorkommen sind ein Datenfehler nur bei patientenspezifischen Namen: Ladefehler an die UI, keine Daten; allgemeine Namen dürfen mehrere Werte haben (2026-11-27, ersetzt die Entscheidung vom 2026-11-26)
   - Annotationen haben in der DB keine eigene Version; Pipeline- und Tool-Version werden nicht mitgelesen (2026-11-26)
   - Der Upload verlinkt gemeinsame Werte (`annotations` eindeutig über Name und Wert), kopiert nicht (2026-11-26)
   - Liste der spezifischen Annotationen: ausgeschriebene Namen oder Muster mit `*` als einzigem Platzhalter; die fachliche Wahl liegt beim Nutzer; die Konfiguration erklärt die Anwendung in einem Kommentar (2026-11-27)
@@ -26,9 +26,11 @@
   - Fehlender Eintrag `annotations.patient_specific`: Fehlerlog beim Start; das Plugin lädt, beantwortet aber alle Endpunkte mit einem Konfigurationsfehler (neuer Eintrag im gemeinsamen Fehler-Enum, eigener Code), solange der Eintrag fehlt. Kein neues Antwortfeld `issues`; dauerhaft sichtbar macht es die UI am Code (2026-11-27)
   - Leere Liste: Warnung ins Log und als Eintrag in `warnings` der Ladeantwort (und damit im Teilcache `state`); bei `state` ohne Daten erscheint sie erst nach dem ersten Laden (2026-11-27)
   - `SnvLoadWarning.patient_id` wird optional (Sammelwarnung und Konfigurationswarnung gehören keinem Patienten) (2026-11-27)
+  - Abweichung allgemeiner Werte zwischen Patienten: verglichen werden je Patient die Wertemengen eines Namens; ein Patient ohne die Annotation zählt nicht (2026-11-27)
 - References: Spec TASK-045_spec.md; EPIC-002 (CNV-Hinweis); STORY-004 (mehrere Caller); TASK-046; TASK-047; STORY-011 (Notizen, Spec); STORY-009 (Notizen, Spec); TASK-041 (Einträge 2026-11-26); TASK-033
 
-State confirmed after entry 2026-11-27 — Fehler statt neues Feld; Plan vorgelegt (25dc9aa0ea75)
+State confirmed after entry 2026-11-27 — Umsetzung; Datenfehler nur für spezifische Namen (6a17c873ac26)
+
 
 
 
@@ -309,3 +311,21 @@ HAVING COUNT(DISTINCT ann.annotation_value) > 1;
 ### Open
 
 - Freigabe des Umsetzungsplans.
+
+## 2026-11-27 — Umsetzung; Datenfehler nur für spezifische Namen
+
+### Discussed
+
+- Beim Umsetzen (§3) brach die Regel „zwei Werte gleichen Namens an einem Vorkommen = Datenfehler“ bestehende Daten: `sequence_ontology` trägt mehrere Konsequenz-Terme je Vorkommen, die Filter-Engine nutzt das (schwerster Impact), Tests belegen es. Optionen: (a) Regel nur für spezifische Namen; (b) zweite Konfigurationsliste mehrwertiger Namen; (c) feste Ausnahme im Code. Empfehlung (a); der Projektinhaber wählte (a).
+- Folge für die Warnung: Verglichen werden je Patient die Wertemengen eines Namens, nicht einzelne Werte; sonst würde `sequence_ontology` mit zwei Termen als Abweichung gelten.
+- Umgesetzt: `PatientSpecificNames` (Muster mit `*`), Pflichteintrag `annotations.patient_specific` mit Fehler `ConfigurationInvalid` (500, `variant_filter_configuration_invalid`) an allen Endpunkten, `general_of`/`specific_of`/`key_of` in `SnvLookups` statt `annotations_of`, `SnvModelError::AmbiguousAnnotation`, `patient_id` der Ladewarnung optional, neue Warnungscodes `GENERAL_ANNOTATION_MISMATCH` und `PATIENT_SPECIFIC_ANNOTATIONS_EMPTY`, Vorlage mit `_comment`, Doku.
+- Die Tests, die die Zygosität prüfen, nutzen `zygosity`, `t_*`, `n_*` und einige einwertige Testnamen als spezifisch; `custom_label` und `sequence_ontology` bleiben allgemein.
+
+### Decided
+
+- Datenfehler nur für spezifische Namen (Projektinhaber, Option a).
+- Warnung vergleicht Wertemengen je Patient.
+
+### Open
+
+- Bestätigung durch den Projektinhaber.

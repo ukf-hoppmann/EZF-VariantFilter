@@ -1,4 +1,8 @@
 {
+    "annotations": {
+        "_comment": "REQUIRED. patient_specific lists the annotation names whose value differs per patient, for example the zygosity or the read counts. Write each name out (zygosity) or use * as the only wildcard for any run of characters (t_* matches t_alt_count and t_ref_count); a pattern must match the whole name, and case matters. Everything NOT listed is treated as general: one value set per variant, the same for every patient. A name that is missing from the list although it differs per patient would mix the values of the patients, so check the annotation names of your database. The entry must exist; an empty list is allowed but gives a warning, and without the entry every endpoint answers with a configuration error. The key _comment is ignored.",
+        "patient_specific": ["zygosity", "t_*", "n_*"]
+    },
     "filter": {
         "block_size": 4096,
         "threads": 1

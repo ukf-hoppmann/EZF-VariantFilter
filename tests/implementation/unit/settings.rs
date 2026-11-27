@@ -413,3 +413,11 @@ fn the_comment_key_of_the_section_is_not_reported_as_unknown() {
     let other = resolve(&text(r#"{"annotations": {"other": 1, "patient_specific": ["a"]}}"#), &[]);
     assert!(other.warnings.join("\n").contains("unknown key \"annotations.other\""));
 }
+
+#[test]
+fn the_template_in_the_documentation_is_a_valid_settings_file() {
+    let template = include_str!("../../../docs/techdocs/VariantFilter.config.example.json");
+    let settings = resolve(&text(template), &[]);
+    assert!(settings.warnings.is_empty(), "{:?}", settings.warnings);
+    assert_eq!(entries(&settings), ["zygosity", "t_*", "n_*"]);
+}

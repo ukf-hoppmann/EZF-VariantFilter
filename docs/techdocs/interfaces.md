@@ -2,7 +2,9 @@
 
 <!-- Public interfaces only: API, CLI, file formats, hooks, events. -->
 
-The error handling, the load, and the filter contract have interface docs in
+Every endpoint answers `500 variant_filter_configuration_invalid` while the required
+`annotations.patient_specific` entry of the settings file is missing or unusable; it is not listed
+again below. The error handling, the load, and the filter contract have interface docs in
 `docs/development/interfaces/`; the other interfaces are described here in full. Endpoints are declared in the plugin manifest
 (`src/Api/mod.rs`) and published by the backend below its base path; the
 backend adds authentication. All errors are `PluginEndpointError` values with
@@ -41,7 +43,8 @@ translates each entry once to status, code, and message; see
 | 400 | `duplicate_patient_ids` | `patient_ids` contains duplicates |
 | 403 | `variant_filter_owner_mismatch` | The session already holds data of another user (or another user is loading in it) |
 | 503 | `variant_filter_cache_capacity` | The SNV cache is at capacity |
-| 500 | `variant_filter_load_failed` | Database, payload, or other internal load failure, or an analysis in the loaded data that belongs to more than one patient (the diagnostic detail names the analysis and its patients; nothing is loaded) |
+| 500 | `variant_filter_load_failed` | Database, payload, or other internal load failure, an analysis in the loaded data that belongs to more than one patient (the diagnostic detail names the analysis and its patients), or two different values of a patient-specific annotation at one occurrence (the detail names the occurrence and the annotation); nothing is loaded |
+| 500 | `variant_filter_configuration_invalid` | The required entry `annotations.patient_specific` of the settings file is missing or unusable ([configuration](configuration.md)); every endpoint of the plugin answers this way until the file is fixed and the backend restarted |
 | 500 | `variant_filter_cache_failed` | The SNV cache failed internally while loading (lock, size estimate) |
 | 499 | `plugin_cancelled` | The host cancelled the call before it started |
 
@@ -85,7 +88,7 @@ translates each entry once to status, code, and message; see
   "variant_count": 12345,
   "annotation_names": ["hugo_symbol", "…"],
   "loaded_at": "2026-11-25T10:15:00Z",
-  "warnings": [{ "code": "TEMPORARY_ANALYSIS_AUTO_SELECTION", "patient_id": "…", "analysis_id": "…", "message": "…" }],
+  "warnings": [{ "code": "TEMPORARY_ANALYSIS_AUTO_SELECTION", "patient_id": "…", "analysis_id": "…", "message": "…" }, { "code": "GENERAL_ANNOTATION_MISMATCH", "patient_id": null, "analysis_id": null, "message": "…" }],
   "filter": { "settings": { "…": "FilterSettings as sent to /filterSnvData" }, "kept_variant_count": 321, "applied_at": "2026-11-25T10:20:00Z" }
 }
 ```

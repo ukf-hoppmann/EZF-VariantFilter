@@ -1,6 +1,6 @@
 # TASK-045 — Spec
 
-Stand 2026-11-27. Der Weg zu den Entscheidungen steht in den Notizen von `TASK-045`.
+Stand 2026-11-27 (umgesetzt). Der Weg zu den Entscheidungen steht in den Notizen von `TASK-045`.
 
 ## Was und warum
 
@@ -31,13 +31,13 @@ Die DB ist patientenzentriert („Patient hat Variante X mit Annotationen XYZ“
 
 ### Abweichungen und Datenfehler
 
-- Zwei verschiedene Werte gleichen Namens am selben Vorkommen sind ein Datenfehler: Ladefehler an die UI, es werden keine Daten ausgeliefert (wie `TASK-046`, derselbe Ladefehlerpfad; `TASK-046` kommt zuerst).
-- Haben Patienten für eine allgemeine Annotation verschiedene Werte (in `general_of` stehen zwei Ids gleichen Namens aus verschiedenen Patienten), zeigt die Zeile alle Werte. Es geht genau eine Sammelwarnung nach dem Laden an die UI (nicht je Variante). Ursache sind meist verschiedene Pipeline- oder Tool-Versionen. Im Plan zu klären: der genaue Inhalt (Anzahl, Beispiel-Ids). `SnvLoadWarning` (`Domain/SnvLoad.rs`) ist heute je Patient; Ladewarnungen landen seit `TASK-038` auch im Teilcache `state`. Ein neuer Warnungsschlüssel braucht eine Begründung (R-ERR-4).
+- Zwei verschiedene Werte desselben **patientenspezifischen** Namens am selben Vorkommen sind ein Datenfehler: Ladefehler an die UI, es werden keine Daten ausgeliefert. Allgemeine Annotationen dürfen an einem Vorkommen mehrere Werte haben (Entscheidung 2026-11-27: `sequence_ontology` trägt mehrere Konsequenz-Terme, die Filter-Engine nutzt das) (wie `TASK-046`, derselbe Ladefehlerpfad; `TASK-046` kommt zuerst).
+- Haben Patienten für eine allgemeine Annotation verschiedene Wertemengen (je Patient die Menge der Werte eines Namens; ein Patient ohne die Annotation zählt nicht), zeigt die Zeile alle Werte. Es geht genau eine Sammelwarnung nach dem Laden an die UI (nicht je Variante). Ursache sind meist verschiedene Pipeline- oder Tool-Versionen. Im Plan zu klären: der genaue Inhalt (Anzahl, Beispiel-Ids). `SnvLoadWarning` (`Domain/SnvLoad.rs`) ist heute je Patient; Ladewarnungen landen seit `TASK-038` auch im Teilcache `state`. Ein neuer Warnungsschlüssel braucht eine Begründung (R-ERR-4).
 - Annotationen haben in der DB keine eigene Version; sie ergibt sich nur aus Pipeline und Tool des Vorkommens. Pipeline- und Tool-Version werden nicht mitgelesen.
 
 ## Heutiger Code (Fakten)
 
-- `Domain/Lookups.rs::SnvLookups`: `carried: patient -> [(variant, erstes Vorkommen)]`, `annotations_of: occurrence -> [annotation_id]`, `annotation_names`.
+- `Domain/Lookups.rs::SnvLookups`: `carried: patient -> [(variant, erstes Vorkommen)]`, `annotations_of: occurrence -> [annotation_id]`, `annotation_names` (Stand vor der Umsetzung; `annotations_of` ist durch `general_of`/`specific_of`/`key_of` ersetzt).
 - `Application/table_view/columns.rs::annotation` und die Filter („first value“) nehmen bei mehreren Werten gleichen Namens still den ersten nach Id.
 - `Domain/Annotation.rs`: typisiert bekannte Namen, kennt keinen Unterschied allgemein/spezifisch.
 

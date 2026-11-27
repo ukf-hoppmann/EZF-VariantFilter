@@ -25,9 +25,34 @@ fn every_endpoint_reports_a_missing_entry() {
     }
 }
 
+fn warning_codes(warnings: &serde_json::Value) -> Vec<String> {
+    warnings
+        .as_array()
+        .expect("warnings")
+        .iter()
+        .map(|warning| warning["code"].as_str().expect("code").to_owned())
+        .collect()
+}
+
 #[test]
-fn an_empty_list_is_no_error() {
+fn an_empty_list_loads_with_a_warning_that_the_state_keeps() {
     let plugin = plugin_with_fake_database_and_config(Some(r#"{"annotations": {"patient_specific": []}}"#));
-    load(plugin.as_ref(), "user", "session").expect("loads");
-    get_state(plugin.as_ref(), "user", "session").expect("state");
+    let response = load(plugin.as_ref(), "user", "session").expect("loads");
+    let body: serde_json::Value = serde_json::from_slice(&response.body).expect("json");
+    let codes = warning_codes(&body["warnings"]);
+    assert!(codes.contains(&"PATIENT_SPECIFIC_ANNOTATIONS_EMPTY".to_owned()), "{codes:?}");
+    let warning = body["warnings"].as_array().unwrap().iter()
+        .find(|warning| warning["code"] == "PATIENT_SPECIFIC_ANNOTATIONS_EMPTY").unwrap();
+    assert!(warning["patient_id"].is_null() && warning["analysis_id"].is_null());
+
+    let state = get_state(plugin.as_ref(), "user", "session").expect("state");
+    assert!(warning_codes(&state["warnings"]).contains(&"PATIENT_SPECIFIC_ANNOTATIONS_EMPTY".to_owned()));
+}
+
+#[test]
+fn a_filled_list_loads_without_the_empty_list_warning() {
+    let plugin = plugin_with_fake_database_and_config(Some(fake_host::TEST_CONFIG));
+    let response = load(plugin.as_ref(), "user", "session").expect("loads");
+    let body: serde_json::Value = serde_json::from_slice(&response.body).expect("json");
+    assert!(!warning_codes(&body["warnings"]).contains(&"PATIENT_SPECIFIC_ANNOTATIONS_EMPTY".to_owned()));
 }

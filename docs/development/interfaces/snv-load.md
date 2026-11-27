@@ -41,7 +41,17 @@ Successful response (`SnvLoadResponse`, `200`):
 | `warnings` | `SnvLoadWarning` list, see below |
 
 Warnings have `code`, `patient_id`, `analysis_id`, and `message`. The message
-text is German and for display only; callers use `code`.
+text is German and for display only; callers use `code`. `patient_id` and
+`analysis_id` are `null` for a warning that belongs to the whole load:
+
+| Code | Patient | When |
+|---|---|---|
+| `TEMPORARY_ANALYSIS_AUTO_SELECTION` | yes | Every successful load, per patient (see below) |
+| `NO_ANALYSIS_FOUND` | yes | Not-loaded result, per patient without analysis |
+| `GENERAL_ANNOTATION_MISMATCH` | no | Patients have different value sets for the same general annotation of a variant. At most one per load; the message names the number of variants and up to three variant ids, never a value |
+| `PATIENT_SPECIFIC_ANNOTATIONS_EMPTY` | no | The configured list `annotations.patient_specific` is empty. One per load |
+
+A warning of the load is part of the `state` facts (`warnings`), so it is shown again after a reload.
 
 ## Behavior
 
@@ -67,6 +77,22 @@ if an analysis resolves to more than one patient through
 ids (smallest analysis id first if several), and nothing is published. The SQL
 loads only the requested patients, so a shared analysis is found only when its
 patients are in the same request.
+
+### General and patient-specific annotations
+
+`SnvLookups::build` (`src/Domain/Lookups.rs`) splits the annotations of the loaded dataset with
+the configured `PatientSpecificNames` (`src/Domain/Annotation.rs`): the written-out names and the
+`*` patterns of `annotations.patient_specific`. It builds, once per load and from ids only
+(R-CACHE-4), `general_of: variant_id -> [annotation_id]` (the union of the general annotations of
+the first occurrences of all loaded patients) and `specific_of: (patient_id, variant_id) ->
+[annotation_id]` (the specific ones of the patient's first occurrence). The raw data is unchanged.
+`annotation_ids(occurrence)` gives the specific ids of the occurrence's patient followed by the
+general ids of its variant; the filter engine and the table read annotations only through it.
+Two different values of a patient-specific name at one occurrence fail the build
+(`SnvModelError::AmbiguousAnnotation`, answered as `500 variant_filter_load_failed`, nothing is
+published); a general name may have several values at an occurrence. If the set of values of a
+general name differs between the patients that have it, the variant counts for the collective
+warning `GENERAL_ANNOTATION_MISMATCH`.
 
 ### Missing analysis: a non-load result
 
