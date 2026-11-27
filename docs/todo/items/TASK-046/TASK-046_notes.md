@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Umgesetzt und getestet (2026-11-27): `SnvModelError::AnalysisSharedByPatients`, Prüfung in `Dataset::try_from_raw_data`, Tests und Doku angepasst; wartet auf Bestätigung des Projektinhabers. (2026-11-27)
-- Next step: Bestätigung durch den Projektinhaber. (2026-11-27)
+- Goal/Status: Abgeschlossen; vom Projektinhaber am 2026-11-27 bestätigt. (2026-11-27)
+- Next step: Keiner; `TASK-045` kann beginnen. (2026-11-27)
 - Open: Nichts offen. (2026-11-27)
 - Decided:
   - Option (b): Geprüft werden nur die Daten, die tatsächlich geladen werden (der Satz für den Cache); `sql/snv_loaded.sql` bleibt unverändert, es werden keine zusätzlichen Patienten geladen (Projektinhaber) (2026-11-27)
@@ -14,7 +14,7 @@
   - Kommt beim Laden trotzdem eine geteilte Analyse vor, ist das ein Fehler an die UI; es werden keine Daten ausgeliefert, nichts wird still hingenommen (2026-11-26)
 - References: TASK-041 (Einträge 2026-11-26); STORY-011 (Kriterium 4); MEMO-003; STORY-009; TASK-045 (gleicher Ladefehlerpfad)
 
-State confirmed after entry 2026-11-27 — Umsetzung (a9ffc852ae6d)
+State confirmed after entry 2026-11-27 — Bestätigung (e267315d8070)
 
 ## 2026-11-26 — Übernahme aus der Besprechung zu TASK-041
 
@@ -186,6 +186,20 @@ WHERE NOT EXISTS (SELECT 1 FROM seq_ana_maps sam WHERE sam.analysis_id = a.id);
 ### Decided
 
 - Keine neuen Entscheidungen.
+
+### Open
+
+- Nichts offen.
+
+## 2026-11-27 — Bestätigung
+
+### Discussed
+
+- Der Projektinhaber bestätigt den Task als abgeschlossen.
+
+### Decided
+
+- Task `Completed` und nach `archive.md` verschoben (Projektinhaber).
 
 ### Open
 

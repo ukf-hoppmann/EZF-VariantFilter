@@ -505,28 +505,6 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     verschieden sind; der Rest gilt als allgemein und steht je Variante nur
     einmal.
 
-- `TASK-046` **Ladefehler, wenn eine Analyse mehreren Patienten gehört**
-  - Uid: 3cf7d928-482c-4178-a702-d30e9c4db4b6.
-  - Type: Task.
-  - Parent: `STORY-011`.
-  - Required for parent: Yes.
-  - Status: Awaiting confirmation.
-  - Created: 2026-11-26.
-  - Priority: Important.
-  - Dependencies: None.
-  - Goal: Gehört eine geladene Analyse über `seq_ana_maps → sequences → samples`
-    mehr als einem Patienten, bricht das Laden mit einem Fehler an die UI ab
-    und liefert keine Daten aus. Heute ordnet `Dataset::try_from_raw_data`
-    das Vorkommen still allen Patienten der Analyse zu.
-  - Completion criteria: 1. Eine geteilte Analyse führt zu einem Ladefehler mit eigenem Schlüssel im
-       gemeinsamen Fehler-Enum (R-ERR), der die Analyse und ihre Patienten
-       nennt; es wird kein Cache-Eintrag veröffentlicht.
-    2. Ein Test mit zwei Patienten an einer Analyse belegt den Fehler; die
-       bestehenden Ladetests bleiben grün.
-    3. Fehler-Doku und Schnittstellen-Doku nennen den Fall.
-  - Summary: Die Annahme „eine Analyse, ein Patient“ wird beim Laden geprüft;
-    ein Verstoß ist ein Fehler statt einer stillen Vermischung.
-
 - `TASK-047` **Automatische Analyseauswahl: die neueste nach `created_at`**
   - Uid: 93af0004-1102-4187-aa99-b79aa5af4e6b.
   - Type: Task.

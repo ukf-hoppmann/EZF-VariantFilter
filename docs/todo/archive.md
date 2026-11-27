@@ -1307,3 +1307,26 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     Dafür muss sich das Backend merken, was geladen und welcher Filter
     angewendet wurde; das tut es heute nicht.
   - Resolution: Confirmed by the project owner on 2026-11-27.
+
+- `TASK-046` **Ladefehler, wenn eine Analyse mehreren Patienten gehört**
+  - Uid: 3cf7d928-482c-4178-a702-d30e9c4db4b6.
+  - Type: Task.
+  - Parent: `STORY-011`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-11-26.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: Gehört eine geladene Analyse über `seq_ana_maps → sequences → samples`
+    mehr als einem Patienten, bricht das Laden mit einem Fehler an die UI ab
+    und liefert keine Daten aus. Heute ordnet `Dataset::try_from_raw_data`
+    das Vorkommen still allen Patienten der Analyse zu.
+  - Completion criteria: 1. Eine geteilte Analyse führt zu einem Ladefehler mit eigenem Schlüssel im
+       gemeinsamen Fehler-Enum (R-ERR), der die Analyse und ihre Patienten
+       nennt; es wird kein Cache-Eintrag veröffentlicht.
+    2. Ein Test mit zwei Patienten an einer Analyse belegt den Fehler; die
+       bestehenden Ladetests bleiben grün.
+    3. Fehler-Doku und Schnittstellen-Doku nennen den Fall.
+  - Summary: Die Annahme „eine Analyse, ein Patient“ wird beim Laden geprüft;
+    ein Verstoß ist ein Fehler statt einer stillen Vermischung.
+  - Resolution: Vom Projektinhaber am 2026-11-27 bestätigt.
