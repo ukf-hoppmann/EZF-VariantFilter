@@ -2,14 +2,13 @@
 
 ## State
 
-- Goal/Status: `TASK-048` ist umgesetzt und wartet auf Bestätigung; Ziel und Abschlusskriterien sind auf den Teilcache `state` angepasst. Details von `state` noch zu entscheiden. (2026-11-27)
-- Next step: Felder von `state`, Veröffentlichen beim Laden, gemeinsamer Aufruf beim Filtern und Wortlaut für `state` zur Entscheidung vorlegen; dann Plan. (2026-11-27)
+- Goal/Status: Felder von `state` entschieden, Spec geschrieben; offen ist nur die Freigabe des Wortlauts für `state` in R-CACHE-6. (2026-11-27)
+- Next step: Wortlaut zur Freigabe vorlegen, dann Umsetzungsplan. (2026-11-27)
 - Open:
-  - Felder von `state`: Vorschlag Patienten, Warnungen, Filter in `state`; `load_id`, `generation`, `loaded_at` aus `raw`; `variant_count`, `annotation_names` abgeleitet (2026-11-27)
-  - Wie `state` beim Laden entsteht: Vorschlag `SnvCacheStore::publish` nimmt den Block der Lade-Fakten mit, `raw` und `state` entstehen unter einer Sperre (2026-11-27)
-  - Form des gemeinsamen Aufrufs beim Filtern: Vorschlag eine Methode am Zugang `filtered`, die Filterergebnis und angewendeten Filter zusammen schreibt (2026-11-27)
-  - Wortlaut der Ergänzung von R-CACHE-6 für `state` und Schlüssel `state.ttl_minutes` (2026-11-27)
+  - Wortlaut der Ergänzung von R-CACHE-6 für `state` (Entwurf in der Spec) (2026-11-27)
 - Decided:
+  - Felder von `state`: Patienten, Warnungen und Filter gespeichert; `load_id`, `generation`, `loaded_at` aus `raw`; `variant_count`, `annotation_names` abgeleitet (Projektinhaber, 2026-11-27)
+  - Umsetzungsdetail ohne sichtbare Wirkung (Wahl von Claude, der Inhaber muss nichts entscheiden): `publish` nimmt die Lade-Fakten mit, damit `raw` und `state` unter einer Sperre entstehen; Filterergebnis und Filter schreibt eine Methode am Zugang `filtered` (2026-11-27)
   - Ziel und Abschlusskriterien an den Teilcache `state` angepasst; Wortlaut-Entscheidung zu R-CACHE-1 entfällt, weil `state` ein eigener Teilcache ist (2026-11-27)
   - Filtersettings werden Teil des Caches; Voraussetzung für die Tabellenquelle nach Sitzungsstand (`STORY-009`) (2026-11-25)
   - Ein Weg zurück auf ungefiltert wird mitgeplant: aktiver Reset = Filtersettings = none, danach ist die Quelle `loaded`; ein leerer `FilterSettings` wird nicht als Reset behandelt (2026-11-25)
@@ -22,9 +21,10 @@
   - Das Lesen des Stands erneuert die Lebensdauer; die Oberfläche fragt nur ab, solange der Datentab aktiv ist (2026-11-26)
   - Der Sitzungs-Cache wird zuerst als eigener Task `TASK-048` gebaut; `TASK-038` hängt von ihm ab und ergänzt den Teilcache `state` (2026-11-26)
   - Teilcaches: `raw`, `filtered`, `table_view`, `state`; `raw` hängt nur am Sitzungs-Timer, `filtered` und `table_view` haben kürzere eigene Timer; eine Sitzung mit laufendem Ladevorgang läuft nicht ab, ein nie geschlossenes Ticket bekommt eine Startzeit (2026-11-26)
-- References: STORY-007 (Notizen, Spec); STORY-009 (Eintrag „Tabellenquelle nach Sitzungsstand“); TASK-048 (Notizen, Spec)
+- References: Spec TASK-038_spec.md; STORY-007 (Notizen, Spec); STORY-009 (Eintrag „Tabellenquelle nach Sitzungsstand“); TASK-048 (Notizen, Spec)
 
-State confirmed after entry 2026-11-27 — Ziel und Abschlusskriterien angepasst (9d59c32acbc7)
+State confirmed after entry 2026-11-27 — Felder, Veröffentlichen beim Laden und Filtern (60e266283816)
+
 
 
 
@@ -127,6 +127,21 @@ State confirmed after entry 2026-11-27 — Ziel und Abschlusskriterien angepasst
 
 - Die alten Kriterien nannten die Einstellungen im Filterergebnis und eine Änderung von R-CACHE-1. Beides ist durch die Entscheidungen vom 26.11. überholt (eigener Teilcache `state`). Der Projektinhaber hat die Anpassung beauftragt.
 - Bereits entschieden (Kopf, Spec von `STORY-007`): `state` hält Lade-Fakten und angewendeten Filter und lebt mit der Sitzung; Filterlauf baut erst die Antwort, veröffentlicht am Ende; gemeinsamer Aufruf für Filterergebnis und Stand. Nicht entschieden: der Wortlaut der Ergänzung für `state` in R-CACHE-6 (die freigegebene Fassung nennt nur „weitere Teilcaches dürfen ergänzt werden“) und die Form der Aufrufe.
+
+### Decided
+
+- Siehe Kopf.
+
+### Open
+
+- Siehe Kopf.
+
+## 2026-11-27 — Felder, Veröffentlichen beim Laden und Filtern
+
+### Discussed
+
+- Felder von `state`: vom Inhaber bestätigt (Kopf).
+- Gemeinsamer Aufruf beim Filtern und Veröffentlichen beim Laden: Die Entscheidung dahinter ist schon getroffen (Filterlauf baut zuerst die Antwort, schreibt Filterergebnis und Stand gemeinsam; `STORY-007`, Spec, und Kopf). Was bleibt, ist die Form des Aufrufs. Auswirkung für den Inhaber: keine sichtbare; es entscheidet nur, ob jemals ein Zwischenzustand zu sehen ist (neues Ergebnis mit alten Einstellungen, oder Daten ohne Patienten). Alternativen: (a) zwei getrennte Aufrufe nacheinander: einfacher, aber ein Fenster mit Zwischenzustand, und ein Fehler zwischen beiden lässt Ergebnis und Einstellungen auseinanderlaufen; (b) Einstellungen im Filterergebnis: schon verworfen (kürzere Lebensdauer). Gewählt: ein gemeinsamer Aufruf; Kosten: `publish` bekommt einen Parameter, etwa 20 Teststellen ändern sich.
 
 ### Decided
 
