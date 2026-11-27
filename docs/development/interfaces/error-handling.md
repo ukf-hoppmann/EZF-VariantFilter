@@ -58,7 +58,7 @@ the user message may be reworded.
 | `CacheCapacity` | 503 | `variant_filter_cache_capacity` | A cache is full (all sessions are in use) or an entry exceeds the memory budget of the filtered-result or the table view cache |
 | `SnvCacheFailed` | 500 | `variant_filter_cache_failed` | The SNV cache failed internally (lock, sizing, serialization) |
 | `FilteredCacheFailed` | 500 | `variant_filter_result_cache_failed` | The filtered-result cache or the table view cache failed internally (lock) |
-| `LoadFailed` | 500 | `variant_filter_load_failed` | A load attempt failed internally: unknown or replaced load ticket, database or query failure, unreadable payload, inconsistent data model (`SnvModelError` as text in `detail`) |
+| `LoadFailed` | 500 | `variant_filter_load_failed` | A load attempt failed internally: unknown or replaced load ticket, database or query failure, unreadable payload, inconsistent data model (`SnvModelError` as text in `detail`), including an analysis that belongs to more than one patient (`SnvModelError::AnalysisSharedByPatients`: no new entry of `VariantFilterError`, because the caller gets the same answer; `detail` names the analysis and its patient ids) |
 | `SnvCacheNotFound` | 404 | `snv_cache_not_found` | The session has no cached SNV data |
 | `FilteredResultNotFound` | 404 | `filtered_result_not_found` | A table page is asked for, but no filter has run for the current SNV data (none since the last load, older than the loaded data, or expired). The caller runs the filter again; `SnvCacheNotFound` does not fit because the answer to it is to load |
 | `InvalidLoadRequest` | 400 | `invalid_snv_request` | The load request body is not valid JSON of the expected shape |

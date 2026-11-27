@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Verhalten entschieden (Fehler an die UI, keine Daten). Noch nicht begonnen; Spec vollständig; im Code geprüft am 2026-11-27: `Dataset::try_from_raw_data` ordnet ein Vorkommen weiter still allen Patienten der Analyse zu. (2026-11-27)
-- Next step: Plan vorlegen, nach Freigabe umsetzen; die Prüfung gehört in `Dataset::try_from_raw_data`, wo `patients_by_analysis` schon gebaut wird. Der Datenfehler aus `TASK-045` nutzt denselben Ladefehlerpfad. (2026-11-27)
+- Goal/Status: Umgesetzt und getestet (2026-11-27): `SnvModelError::AnalysisSharedByPatients`, Prüfung in `Dataset::try_from_raw_data`, Tests und Doku angepasst; wartet auf Bestätigung des Projektinhabers. (2026-11-27)
+- Next step: Bestätigung durch den Projektinhaber. (2026-11-27)
 - Open: Nichts offen. (2026-11-27)
 - Decided:
   - Option (b): Geprüft werden nur die Daten, die tatsächlich geladen werden (der Satz für den Cache); `sql/snv_loaded.sql` bleibt unverändert, es werden keine zusätzlichen Patienten geladen (Projektinhaber) (2026-11-27)
@@ -14,7 +14,7 @@
   - Kommt beim Laden trotzdem eine geteilte Analyse vor, ist das ein Fehler an die UI; es werden keine Daten ausgeliefert, nichts wird still hingenommen (2026-11-26)
 - References: TASK-041 (Einträge 2026-11-26); STORY-011 (Kriterium 4); MEMO-003; STORY-009; TASK-045 (gleicher Ladefehlerpfad)
 
-State confirmed after entry 2026-11-27 — Entscheidung zur Lücke im Lade-SQL (beee364bdf52)
+State confirmed after entry 2026-11-27 — Umsetzung (a9ffc852ae6d)
 
 ## 2026-11-26 — Übernahme aus der Besprechung zu TASK-041
 
@@ -174,3 +174,19 @@ WHERE NOT EXISTS (SELECT 1 FROM seq_ana_maps sam WHERE sam.analysis_id = a.id);
 ### Open
 
 - Open from 2026-11-27 (Lücke im Lade-SQL) resolved: Option (b).
+
+## 2026-11-27 — Umsetzung
+
+### Discussed
+
+- Umgesetzt nach dem Plan: neuer Eintrag `AnalysisSharedByPatients { analysis_id, patient_ids }` in `SnvModelError` (als Text in `LoadFailed`, 500); Prüfung in `Dataset::try_from_raw_data` über alle Analysen der geladenen Daten, auch ohne Vorkommen; bei mehreren Treffern die kleinste Analyse-ID.
+- Das Testfixture in `snv_raw_data.rs` baute selbst eine geteilte Analyse; es nutzt jetzt je Patient eine eigene. Neue Tests: Fehler mit Analyse und Patienten, geteilte Analyse ohne Vorkommen, Ladepfad ohne Cache-Eintrag (`load.rs`).
+- Doku: `error-handling.md`, `snv-load.md`, `techdocs/interfaces.md`. Das SQL bleibt unverändert (Option (b)); eine geteilte Analyse fällt nur auf, wenn ihre Patienten in derselben Anfrage stehen.
+
+### Decided
+
+- Keine neuen Entscheidungen.
+
+### Open
+
+- Nichts offen.

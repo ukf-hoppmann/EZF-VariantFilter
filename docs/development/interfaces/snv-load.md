@@ -56,6 +56,18 @@ has no clinical meaning. Every successful load therefore carries one warning
 selection and the warning are removed then. The cache publishes exactly one
 analysis per patient, while the raw data model can hold several.
 
+### One patient per analysis
+
+An analysis belongs to exactly one patient. `SnvDataset::try_from_raw_data`
+checks the loaded data (the set that would enter the cache, not the database):
+if an analysis resolves to more than one patient through
+`seq_ana_maps -> sequences -> samples`, the load fails with
+`SnvModelError::AnalysisSharedByPatients`. The load answers
+`500 variant_filter_load_failed`, `detail` names the analysis and its patient
+ids (smallest analysis id first if several), and nothing is published. The SQL
+loads only the requested patients, so a shared analysis is found only when its
+patients are in the same request.
+
 ### Missing analysis: a non-load result
 
 If at least one patient has no linked analysis, the whole attempt is aborted:

@@ -1,5 +1,9 @@
 //! Loading of SNV data: the selection of analyses, the not-loaded response, and `load_snvs_with`
 //! with a test double for the data source (what is published, kept, or rejected).
+#[path = "../../helpers/filter_fixtures.rs"]
+mod filter_fixtures;
+
+use filter_fixtures::FixtureBuilder;
 use std::sync::atomic::{ AtomicUsize, Ordering };
 use uuid::Uuid;
 use VariantFilter::{
@@ -7,7 +11,7 @@ use VariantFilter::{
         cache::SnvCacheStore,
         session_cache::SessionCache,
         state_cache::StateCacheStore,
-        load::{ SnvLoadSource, build_not_loaded_response, load_snvs_with, selection_warnings },
+        load::{ SnvLoadSource, publish_loaded, build_not_loaded_response, load_snvs_with, selection_warnings },
     },
     Domain::{ SnvDataset, SnvLookups, SnvRawData, VariantFilterError },
     Domain::SnvLoad::{
@@ -337,4 +341,38 @@ fn a_load_that_is_not_executed_leaves_the_state_of_the_previous_load() {
     assert_eq!(response.status, SnvLoadStatus::NotLoaded);
     assert_eq!(session_cache.state().current(&request.session_key, &request.user_id).unwrap(), before);
     assert!(before.is_some());
+}
+
+#[test]
+fn analysis_shared_by_patients_fails_the_load_and_publishes_nothing() {
+    let mut builder = FixtureBuilder::default();
+    let (patient_one, analysis_one) = builder.add_patient_with_analysis();
+    let (patient_two, analysis_two) = builder.add_patient_with_analysis();
+    builder.share_analysis(analysis_one, analysis_two);
+    let raw = builder.into_raw();
+
+    let cache = SessionCache::default().raw();
+    let ticket = cache
+        .begin_load("session-shared", "user-shared", vec![patient_one, patient_two])
+        .unwrap();
+    let command = SnvLoadCommand {
+        ticket: ticket.clone(),
+        raw_data: Some(serde_json::to_value(&raw).unwrap()),
+        selections: vec![
+            AnalysisSelection { patient_id: patient_one, analysis_id: Some(analysis_one) },
+            AnalysisSelection { patient_id: patient_two, analysis_id: Some(analysis_two) },
+        ],
+    };
+
+    let error = publish_loaded(&cache, command).unwrap_err();
+
+    assert!(
+        matches!(&error, VariantFilterError::LoadFailed { detail }
+            if detail.contains(&analysis_one.to_string())
+                && detail.contains(&patient_one.to_string())
+                && detail.contains(&patient_two.to_string())),
+        "unexpected error: {error:?}"
+    );
+    assert!(cache.current("session-shared").unwrap().is_none());
+    cache.abort_load(&ticket).unwrap();
 }

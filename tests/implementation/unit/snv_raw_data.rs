@@ -19,6 +19,7 @@ use VariantFilter::{
         SequenceRecord,
         SimpleVariantRecord,
         SnvDataset,
+        SnvModelError,
         SnvRawData,
         TypedAnnotationValue,
         VariantRecord,
@@ -49,6 +50,7 @@ fn fixture() -> (SnvRawData, Uuid, Uuid, Uuid) {
     let sequence_one_id = id(21);
     let sequence_two_id = id(22);
     let analysis_id = id(31);
+    let second_patient_analysis_id = id(33);
     let variant_id = id(41);
     let simple_variant_id = id(42);
     let occurrence_one_id = id(51);
@@ -97,7 +99,10 @@ fn fixture() -> (SnvRawData, Uuid, Uuid, Uuid) {
     raw.samples.insert(sample_two_id, sample(sample_two_id, patient_two_id));
     raw.sequences.insert(sequence_one_id, sequence(sequence_one_id, sample_one_id));
     raw.sequences.insert(sequence_two_id, sequence(sequence_two_id, sample_two_id));
-    for sequence_id in [sequence_one_id, sequence_two_id] {
+    for (analysis_id, sequence_id) in [
+        (analysis_id, sequence_one_id),
+        (second_patient_analysis_id, sequence_two_id),
+    ] {
         let key = SeqAnaMapKey {
             analysis_id,
             sequence_id,
@@ -107,18 +112,20 @@ fn fixture() -> (SnvRawData, Uuid, Uuid, Uuid) {
             sequence_id,
         });
     }
-    raw.analyses.insert(analysis_id, AnalysisRecord {
-        id: analysis_id,
-        reference_genome_id: id(71),
-        pipeline_id: id(72),
-        file_id: id(73),
-        date_of_report: now,
-        start_of_analysis: now,
-        qc: json!({"passed": true}),
-        changed_at: now,
-        created_at: now,
-        created_by: id(900),
-    });
+    for analysis_id in [analysis_id, second_patient_analysis_id] {
+        raw.analyses.insert(analysis_id, AnalysisRecord {
+            id: analysis_id,
+            reference_genome_id: id(71),
+            pipeline_id: id(72),
+            file_id: id(73),
+            date_of_report: now,
+            start_of_analysis: now,
+            qc: json!({"passed": true}),
+            changed_at: now,
+            created_at: now,
+            created_by: id(900),
+        });
+    }
     raw.variants.insert(variant_id, VariantRecord {
         id: variant_id,
         changed_at: now,
@@ -139,9 +146,9 @@ fn fixture() -> (SnvRawData, Uuid, Uuid, Uuid) {
         created_at: now,
         changed_at: now,
     });
-    for (occurrence_id, tool_id) in [
-        (occurrence_one_id, id(81)),
-        (occurrence_two_id, id(82)),
+    for (occurrence_id, tool_id, analysis_id) in [
+        (occurrence_one_id, id(81), analysis_id),
+        (occurrence_two_id, id(82), second_patient_analysis_id),
     ] {
         raw.analysis_specific_variants.insert(occurrence_id, AnalysisSpecificVariantRecord {
             id: occurrence_id,
@@ -232,18 +239,58 @@ fn known_and_unknown_annotations_keep_the_exact_raw_value() {
 }
 
 #[test]
-fn dataset_maps_each_occurrence_to_all_patients_without_record_copies() {
+fn dataset_maps_each_occurrence_to_its_patient_without_record_copies() {
     let (raw, variant_id, occurrence_one_id, occurrence_two_id) = fixture();
     let dataset = SnvDataset::try_from_raw_data(raw).unwrap();
 
     let patients = dataset.variant_map.by_variant.get(&variant_id).unwrap();
     assert_eq!(patients.len(), 2);
+    assert_eq!(patients[&id(1)], vec![occurrence_one_id]);
+    assert_eq!(patients[&id(2)], vec![occurrence_two_id]);
     for occurrences in patients.values() {
-        assert_eq!(occurrences, &vec![occurrence_one_id, occurrence_two_id]);
         for occurrence_id in occurrences {
             assert!(dataset.raw_data.analysis_specific_variants.contains_key(occurrence_id));
         }
     }
+}
+
+#[test]
+fn analysis_shared_by_several_patients_is_a_load_error() {
+    let (mut raw, _, _, _) = fixture();
+    // Patient 2's sequence is also mapped to analysis 31, which belongs to patient 1.
+    let key = SeqAnaMapKey { analysis_id: id(31), sequence_id: id(22) };
+    raw.seq_ana_maps.insert(key, SeqAnaMapRecord {
+        analysis_id: key.analysis_id,
+        sequence_id: key.sequence_id,
+    });
+
+    let error = SnvDataset::try_from_raw_data(raw).unwrap_err();
+    assert!(matches!(
+        error,
+        SnvModelError::AnalysisSharedByPatients { analysis_id, ref patient_ids }
+            if analysis_id == id(31) && patient_ids == &vec![id(1), id(2)]
+    ));
+    let text = error.to_string();
+    for expected in [id(31), id(1), id(2)] {
+        assert!(text.contains(&expected.to_string()));
+    }
+}
+
+#[test]
+fn shared_analysis_without_occurrences_is_still_an_error() {
+    let (mut raw, _, _, _) = fixture();
+    raw.analysis_specific_variants.clear();
+    raw.annotation_maps.clear();
+    let key = SeqAnaMapKey { analysis_id: id(31), sequence_id: id(22) };
+    raw.seq_ana_maps.insert(key, SeqAnaMapRecord {
+        analysis_id: key.analysis_id,
+        sequence_id: key.sequence_id,
+    });
+
+    assert!(matches!(
+        SnvDataset::try_from_raw_data(raw).unwrap_err(),
+        SnvModelError::AnalysisSharedByPatients { .. }
+    ));
 }
 
 #[test]
@@ -268,7 +315,7 @@ fn dataset_preserves_multiple_analyses_and_callers_per_variant() {
     let dataset = SnvDataset::try_from_raw_data(raw).unwrap();
     let patients = &dataset.variant_map.by_variant[&variant_id];
     assert_eq!(patients[&id(1)], vec![occurrence_one_id, occurrence_two_id]);
-    assert_eq!(patients[&id(2)], vec![occurrence_one_id]);
+    assert!(!patients.contains_key(&id(2)));
     assert_eq!(dataset.raw_data.analysis_specific_variants[&occurrence_one_id].tool_id, id(81));
     assert_eq!(dataset.raw_data.analysis_specific_variants[&occurrence_two_id].tool_id, id(82));
 }
