@@ -2,20 +2,23 @@
 
 ## State
 
-- Goal/Status: Ziel und Konfigurationsform der Timer entschieden; Vorschläge für Zugriffsform, alte Schlüssel und Regelwortlaut liegen zur Entscheidung vor. (2026-11-27)
-- Next step: Entscheidung des Inhabers zu den drei Vorschlägen; dann Aufteilung in Schritte prüfen und umsetzen. (2026-11-27)
+- Goal/Status: Alle Entscheidungen getroffen, Spec geschrieben; Umsetzung noch nicht begonnen. (2026-11-27)
+- Next step: Umsetzungsplan aus der Spec erstellen und zur Freigabe vorlegen (Aufteilung in Backlog-Tasks nicht nötig, Abschnitte im Plan); Architekturdatei wird mit der Umsetzung angepasst. (2026-11-27)
 - Open:
-  - Alte Schlüssel in Sekunden (`snv_cache.ttl_secs`, `filtered_cache.ttl_secs`): Vorschlag nicht mehr lesen, Warnung mit dem neuen Schlüssel (2026-11-27)
-  - Zugriffsform: Vorschlag ein Kern `SessionCache` mit drei schmalen Zugängen (`raw`, `filtered`, `table_view`), die die bisherigen Traits behalten (2026-11-27)
-  - Wortlaut: Vorschlag neue Regel R-CACHE-6, geänderte R-CACHE-3, R-SEC-3, R-CONC-4, Umbenennungen in R-CACHE-1, -2, -4, -5, R-CONC-2 (Wortlaut im Eintrag „Vorschläge“) (2026-11-27)
+  - Keine. (2026-11-27)
 - Decided:
   - Ein Cache je Sitzung mit Teilcaches `raw`, `filtered`, `table_view`, offen für `state` aus `TASK-038` (2026-11-26)
-  - Jeder Teilcache hat einen eigenen Timer; konfigurierbar als ganze Zahl in Minuten oder `"session"` (= Sitzungs-Timer); ausgeliefert: Sitzungs-Timer 30 Minuten, alle Teilcaches `"session"` (2026-11-27)
-  - Der Gesamt-Cache heißt `session`; Teilcaches `raw`, `filtered`, `table_view`, `state`; Einheit der Timer sind Minuten (2026-11-27)
-  - Eine Sitzung mit laufendem Ladevorgang läuft nicht ab; ein nie geschlossenes Ticket bekommt eine Startzeit (`TASK-039`) (2026-11-26)
+  - Jeder Teilcache hat einen eigenen Timer in Minuten oder `"session"` (= Sitzungs-Timer); ausgeliefert: Sitzungs-Timer 30 Minuten, alle Teilcaches `"session"` (2026-11-27)
+  - Der Gesamt-Cache heißt `session`; Teilcaches `raw`, `filtered`, `table_view`, `state`; Einheit Minuten (2026-11-27)
+  - Eine Sitzung mit laufendem Ladevorgang läuft nicht ab; ein Ladeticket bekommt eine Startzeit und gilt nach dem Sitzungs-Timer als tot (2026-11-27)
+  - Alte Schlüssel in Sekunden (`snv_cache.ttl_secs`, `filtered_cache.ttl_secs`) werden nicht mehr gelesen; sie wurden noch nicht genutzt, Warnung nennt den neuen Schlüssel (2026-11-27)
+  - Zugriffsform: ein Kern `SessionCache` als Fassade; die Map liegt privat, die Anwendung sieht nur drei schmale Zugänge mit den bisherigen Traits; abhängige Teilcaches werden im Kern mitgeändert (2026-11-27)
+  - Wortlaut der Architekturregeln freigegeben (neue R-CACHE-6; geändert R-CACHE-3, R-SEC-3, R-CONC-4; Umbenennungen in R-CACHE-1, -2, -4, -5, R-CONC-2), Eintrag „Vorschläge“; geschrieben wird er mit der Umsetzung, weil er neue Typen und Tests nennt (2026-11-27)
+  - Keine Aufteilung in Backlog-Tasks: Die Arbeit passt in eine Sitzung, die Schichten sind Abschnitte des Plans (2026-11-27)
 - References: STORY-007 (Notizen, Spec); TASK-038 (Notizen, Eintrag „Umfang entschieden“)
 
-State confirmed after entry 2026-11-27 — Vorschläge: alte Schlüssel, Zugriffsform, Wortlaut (a654f02708f1)
+State confirmed after entry 2026-11-27 — Entscheidungen zu Schlüsseln, Fassade und Wortlaut (aa7474aaded3)
+
 
 
 
@@ -71,3 +74,20 @@ State confirmed after entry 2026-11-27 — Vorschläge: alte Schlüssel, Zugriff
 ### Open
 
 - Siehe Kopf.
+
+## 2026-11-27 — Entscheidungen zu Schlüsseln, Fassade und Wortlaut
+
+### Discussed
+
+- Die alten Schlüssel wurden noch nicht aktiv genutzt; kein Migrationsproblem.
+- Zugriffsform: Der Inhaber beschreibt sie als Map `Sitzungs-ID → { raw, filtered, … }`, bei der nur Bereiche herausgegeben werden und eine Änderung an `raw` die abhängigen Teilcaches mitändert. Das ist eine Fassade: der Kern hält die Map privat, gelesen, geschrieben und geändert wird nur über ihre Zugriffe; jede Funktion kennt nur den Teil, den sie braucht. Folge: Regeln wie R-CACHE-3 (Gültigkeit je Generation, Löschen abhängiger Teile) stehen an einer Stelle und sind dort prüfbar.
+- Der Wortlaut wird übernommen. Die Architekturdatei wird zusammen mit der Umsetzung geändert, weil die Regeln neue Typen (`SessionCachePolicy`) und einen neuen Test (`session_cache.rs`) nennen; vorher würde die Datei etwas fordern, das es nicht gibt.
+- Aufteilung geprüft (Skill Zerlegung): ein Task, der in eine Sitzung passt (etwa 770 Zeilen in drei Cache-Dateien); die Schichten sind Abschnitte des Umsetzungsplans, keine Backlog-Tasks.
+
+### Decided
+
+- Siehe Kopf.
+
+### Open
+
+- Keine.

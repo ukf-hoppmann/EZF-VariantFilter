@@ -11,6 +11,7 @@
   - Ein Weg zurück auf ungefiltert wird mitgeplant: aktiver Reset = Filtersettings = none, danach ist die Quelle `loaded`; ein leerer `FilterSettings` wird nicht als Reset behandelt (2026-11-25)
   - Die angewendeten Einstellungen liegen nicht im Filterergebnis-Eintrag, weil dessen kürzere Lebensdauer nicht zu Einstellungen passt (2026-11-26)
   - Zielbild des Inhabers: eine Map `Sitzungs-ID → { Rohdaten, gefiltert, weitere Fakten }`; ein gemeinsamer Sitzungs-Timer löscht bei Ablauf den ganzen Eintrag; Teilcaches (z. B. Filter) können eigene, kürzere Timer haben und werden dann einzeln gelöscht. Standard des Sitzungs-Timers: 30 Minuten (2026-11-26)
+  - `state` ist ein Teilcache des Sitzungs-Cache-Kerns und wird nur über dessen Fassade gelesen und geschrieben; Filterergebnis und Stand werden über einen gemeinsamen Aufruf veröffentlicht (Spec `TASK-048`) (2026-11-27)
   - Lebensdauern sind in der Plugin-Konfiguration einstellbar (2026-11-26)
   - Lade-Fakten (Patienten, Analyse-IDs, Warnungen) als ein typisierter Block mit denselben Typen wie die Ladeantwort (2026-11-26)
   - Ein Filterlauf baut zuerst die Antwort und veröffentlicht erst am Ende; ein fehlgeschlagener Lauf ändert nichts (2026-11-26)
@@ -19,7 +20,8 @@
   - Teilcaches: `raw`, `filtered`, `table_view`, `state`; `raw` hängt nur am Sitzungs-Timer, `filtered` und `table_view` haben kürzere eigene Timer; eine Sitzung mit laufendem Ladevorgang läuft nicht ab, ein nie geschlossenes Ticket bekommt eine Startzeit (2026-11-26)
 - References: STORY-007 (Notizen, Spec); STORY-009 (Eintrag „Tabellenquelle nach Sitzungsstand“); TASK-048
 
-State confirmed after entry 2026-11-26 — Umfang entschieden (4dd1054268fb)
+State confirmed after entry 2026-11-26 — Umfang entschieden (b061dd03ac41)
+
 
 ## 2026-11-25 — Vorbereitung
 
