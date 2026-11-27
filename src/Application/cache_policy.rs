@@ -65,7 +65,8 @@ pub enum CacheTimer {
 }
 
 /// Resource policy of the session cache: the session timer, the number of sessions, and a timer
-/// per sub-cache. `filtered` has a byte budget over all sessions; `raw` has none (R-CONC-4).
+/// per sub-cache. `filtered` and `table_view` have a byte budget over all sessions each; `raw` has
+/// none (R-CONC-4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SessionCachePolicy {
     pub session_ttl: Duration,
@@ -73,6 +74,8 @@ pub struct SessionCachePolicy {
     pub raw: CacheTimer,
     pub filtered: CacheTimer,
     pub filtered_max_bytes: usize,
+    pub table_view: CacheTimer,
+    pub table_view_max_bytes: usize,
 }
 
 impl SessionCachePolicy {
@@ -84,7 +87,15 @@ impl SessionCachePolicy {
             raw: CacheTimer::FollowSession,
             filtered: CacheTimer::FollowSession,
             filtered_max_bytes: crate::Application::filtered_cache::DEFAULT_MAX_BYTES,
+            table_view: CacheTimer::FollowSession,
+            table_view_max_bytes: crate::Application::table_view_cache::DEFAULT_MAX_BYTES,
         }
+    }
+
+    pub const fn with_table_view(mut self, timer: CacheTimer, max_bytes: usize) -> Self {
+        self.table_view = timer;
+        self.table_view_max_bytes = max_bytes;
+        self
     }
 
     pub const fn with_filtered(mut self, timer: CacheTimer, max_bytes: usize) -> Self {

@@ -4,7 +4,7 @@
 //! generation than the current `raw` is dropped, and replacing or clearing `raw` clears the
 //! result with it (R-CACHE-3). The estimated size of all results is bounded by a memory budget;
 //! when it is exceeded the results of the least recently used other sessions are cleared.
-use super::{ Core, Slot };
+use super::{ Budgeted, Core, Slot };
 use crate::{
     Application::filtered_cache::{ FilteredResultCacheStore, FilteredResultEntry },
     Domain::VariantFilterError,
@@ -58,8 +58,7 @@ fn owner_mismatch() -> VariantFilterError {
 impl FilteredResultCacheStore for FilteredCache {
     fn publish(&self, entry: FilteredResultEntry) -> Result<(), VariantFilterError> {
         let bytes = entry.estimated_bytes();
-        let max_bytes = self.core.policy.filtered_max_bytes;
-        if bytes > max_bytes {
+        if bytes > self.core.max_bytes(Budgeted::Filtered) {
             return Err(entry_too_large());
         }
 
@@ -83,28 +82,8 @@ impl FilteredResultCacheStore for FilteredCache {
         if let Some(session) = sessions.get_mut(&entry.session_key) {
             session.filtered = None;
         }
-        loop {
-            let total: usize = sessions
-                .values()
-                .filter_map(|session| session.filtered.as_ref())
-                .map(|slot| slot.bytes)
-                .sum();
-            if total.saturating_add(bytes) <= max_bytes {
-                break;
-            }
-            let candidate = sessions
-                .iter()
-                .filter(|(_, session)| session.filtered.is_some())
-                .min_by_key(|(_, session)| {
-                    session.filtered.as_ref().map(|slot| slot.last_accessed)
-                })
-                .map(|(key, _)| key.clone());
-            let Some(candidate) = candidate else {
-                return Err(capacity_exhausted());
-            };
-            if let Some(session) = sessions.get_mut(&candidate) {
-                session.filtered = None;
-            }
+        if !self.core.make_room(&mut sessions, Budgeted::Filtered, bytes) {
+            return Err(capacity_exhausted());
         }
 
         if let Some(session) = sessions.get_mut(&entry.session_key) {

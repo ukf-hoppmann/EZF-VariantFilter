@@ -12,9 +12,11 @@
 //! A load ticket older than the session timer is dead: it keeps nothing alive.
 mod filtered;
 mod raw;
+mod table_view;
 
 pub use filtered::FilteredCache;
 pub use raw::RawCache;
+pub use table_view::TableViewCache;
 
 use crate::{
     Application::{
@@ -26,6 +28,7 @@ use crate::{
             DEFAULT_MAX_SESSIONS as FILTERED_MAX_SESSIONS,
             FilteredResultEntry,
         },
+        table_view_cache::TableViewEntry,
     },
     Domain::{ SnvLoad::SnvLoadTicket, VariantFilterError },
 };
@@ -63,6 +66,7 @@ struct SessionEntry {
     active_ticket: Option<(SnvLoadTicket, Instant)>,
     raw: Option<Slot<SnvCacheEntry>>,
     filtered: Option<Slot<FilteredResultEntry>>,
+    table_view: Option<Slot<TableViewEntry>>,
     /// The session timer.
     last_accessed: Instant,
 }
@@ -75,6 +79,7 @@ impl SessionEntry {
             active_ticket: None,
             raw: None,
             filtered: None,
+            table_view: None,
             last_accessed: Instant::now(),
         }
     }
@@ -97,12 +102,43 @@ impl SessionEntry {
     fn clear_raw(&mut self) {
         self.raw = None;
         self.filtered = None;
+        self.table_view = None;
+    }
+
+    /// The size of a sub-cache with a memory budget.
+    fn bytes_of(&self, kind: Budgeted) -> usize {
+        match kind {
+            Budgeted::Filtered => self.filtered.as_ref().map_or(0, |slot| slot.bytes),
+            Budgeted::TableView => self.table_view.as_ref().map_or(0, |slot| slot.bytes),
+        }
+    }
+
+    /// When a sub-cache with a memory budget was last read or written, `None` if it is empty.
+    fn accessed_at(&self, kind: Budgeted) -> Option<Instant> {
+        match kind {
+            Budgeted::Filtered => self.filtered.as_ref().map(|slot| slot.last_accessed),
+            Budgeted::TableView => self.table_view.as_ref().map(|slot| slot.last_accessed),
+        }
+    }
+
+    fn clear_budgeted(&mut self, kind: Budgeted) {
+        match kind {
+            Budgeted::Filtered => self.filtered = None,
+            Budgeted::TableView => self.table_view = None,
+        }
     }
 
     /// The generation of the dataset in `raw`, `None` when there is none.
     fn raw_generation(&self) -> Option<u64> {
         self.raw.as_ref().map(|slot| slot.value.generation)
     }
+}
+
+/// The sub-caches that have a memory budget over all sessions.
+#[derive(Debug, Clone, Copy)]
+enum Budgeted {
+    Filtered,
+    TableView,
 }
 
 #[derive(Debug)]
@@ -127,11 +163,11 @@ impl Default for SessionCache {
             "VARIANT_FILTER_FILTERED_CACHE",
             CachePolicy::new(FILTERED_IDLE_TTL, FILTERED_MAX_SESSIONS, FILTERED_MAX_BYTES)
         );
+        // The table view had the limits of the filtered results.
         Self::with_policy(
-            SessionCachePolicy::new(snv.idle_ttl, snv.max_sessions).with_filtered(
-                CacheTimer::Own(filtered.idle_ttl),
-                filtered.max_bytes
-            )
+            SessionCachePolicy::new(snv.idle_ttl, snv.max_sessions)
+                .with_filtered(CacheTimer::Own(filtered.idle_ttl), filtered.max_bytes)
+                .with_table_view(CacheTimer::Own(filtered.idle_ttl), filtered.max_bytes)
         )
     }
 }
@@ -149,6 +185,11 @@ impl SessionCache {
     /// The access to the filtered results of the sessions.
     pub fn filtered(&self) -> FilteredCache {
         FilteredCache::new(Arc::clone(&self.core))
+    }
+
+    /// The access to the table views of the sessions.
+    pub fn table_view(&self) -> TableViewCache {
+        TableViewCache::new(Arc::clone(&self.core))
     }
 
     /// Removes the whole entry of a session.
@@ -190,6 +231,10 @@ impl Core {
         Self::own_ttl(self.policy.filtered)
     }
 
+    fn table_view_ttl(&self) -> Option<Duration> {
+        Self::own_ttl(self.policy.table_view)
+    }
+
     fn own_ttl(timer: CacheTimer) -> Option<Duration> {
         match timer {
             CacheTimer::FollowSession => None,
@@ -203,6 +248,7 @@ impl Core {
         let session_ttl = self.policy.session_ttl;
         let raw_ttl = self.raw_ttl();
         let filtered_ttl = self.filtered_ttl();
+        let table_view_ttl = self.table_view_ttl();
         sessions.retain(|_, entry| {
             if
                 entry.active_ticket
@@ -223,9 +269,53 @@ impl Core {
             {
                 entry.filtered = None;
             }
+            if
+                let (Some(ttl), Some(slot)) = (table_view_ttl, entry.table_view.as_ref()) &&
+                now.duration_since(slot.last_accessed) > ttl
+            {
+                entry.table_view = None;
+            }
             entry.active_ticket.is_some() ||
                 now.duration_since(entry.last_accessed) <= session_ttl
         });
+    }
+
+    fn max_bytes(&self, kind: Budgeted) -> usize {
+        match kind {
+            Budgeted::Filtered => self.policy.filtered_max_bytes,
+            Budgeted::TableView => self.policy.table_view_max_bytes,
+        }
+    }
+
+    /// Clears the values of a sub-cache, least recently used first, until `required` more bytes
+    /// fit into its memory budget. `false` when they do not fit even when it is empty.
+    fn make_room(
+        &self,
+        sessions: &mut HashMap<String, SessionEntry>,
+        kind: Budgeted,
+        required: usize
+    ) -> bool {
+        let max_bytes = self.max_bytes(kind);
+        loop {
+            let total: usize = sessions
+                .values()
+                .map(|entry| entry.bytes_of(kind))
+                .sum();
+            if total.saturating_add(required) <= max_bytes {
+                return true;
+            }
+            let candidate = sessions
+                .iter()
+                .filter_map(|(key, entry)| entry.accessed_at(kind).map(|at| (key, at)))
+                .min_by_key(|(_, at)| *at)
+                .map(|(key, _)| key.clone());
+            let Some(candidate) = candidate else {
+                return false;
+            };
+            if let Some(entry) = sessions.get_mut(&candidate) {
+                entry.clear_budgeted(kind);
+            }
+        }
     }
 
     /// Makes room for one more session by removing the least recently used session that has no
