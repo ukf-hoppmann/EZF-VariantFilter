@@ -3,13 +3,14 @@
 ## State
 
 - Goal/Status: Alle Entscheidungen stehen in der Spec. Alle Vorarbeiten sind umgesetzt und bestätigt: `TASK-041`, `TASK-048`, `TASK-038`, `TASK-046` (Ladefehler geteilte Analyse), `TASK-045` (allgemeine und patientenspezifische Lookups, Konfiguration, Sammelwarnung); `STORY-011` ist abgeschlossen. Offen ist nur noch `TASK-042`; Stand geprüft gegen `origin/Development` (c75a50a, Release 0.13.0) am 2026-11-27. (2026-11-27)
-- Next step: `TASK-042` planen und umsetzen (ungeteilt, Idee zum Zerteilen in dessen Notizen); die offenen Fragen unten vorher besprechen. `TASK-047` ist unabhängig und blockiert nichts. (2026-11-27)
+- Next step: Plan für `TASK-042` zur Freigabe vorlegen; `TASK-047` ist unabhängig und blockiert nichts. (2026-11-27)
 - Open:
-  - Zeilenidentität: `variant_id` oder SNV-Klasse (chr/pos/ref/alt); in den Lookups können mehrere `variant_id` dieselbe Klasse haben (2026-11-27)
-  - Bei `filtered`: Reihenfolge der Zeilen (Reihenfolge des Filterergebnisses oder Standardreihenfolge) und Abbildung der Vorkommen auf Varianten (2026-11-27)
-  - Antwort des Resets (`null`-Settings an `POST /filterSnvData`) (2026-11-27)
-  - Mehrere Werte in einer allgemeinen Zelle (`general_of` kann mehrere Werte gleichen Namens halten, etwa `sequence_ontology`): Wie Tabellenfilter (trifft, wenn ein Wert passt?) und Sortierung (feste Regel?) damit umgehen (2026-11-27)
+  - Sortierregel für Zellen mit mehreren Werten: Vorschlag Werte alphabetisch ordnen, ganze Zelle als Text; noch nicht bestätigt (2026-11-27)
 - Decided:
+  - Zeile = eine Variante (Veränderung), nicht je Varianten-Id; mehrere Ids derselben Veränderung ergeben eine Zeile, allgemeine Werte vom ersten Vorkommen (2026-11-27)
+  - Bei `filtered` gilt die Standardreihenfolge, solange keine Sortierung gewählt ist (2026-11-27)
+  - Reset: `null`-Settings an `POST /filterSnvData` setzen auf `loaded` zurück; Antwort in der Form des normalen Filteraufrufs mit `source: loaded` (2026-11-27)
+  - Tabellenfilter auf eine Zelle mit mehreren Werten trifft, wenn ein passender Wert genügt (2026-11-27)
   - `TASK-042` bleibt ungeteilt, die Idee zum Zerteilen steht in dessen Notizen; `TASK-045` hängt von `TASK-046` ab (2026-11-27)
   - Arbeitscache beim Laden mit leerem Filter aufbauen: verworfen; stattdessen Tabellenquelle nach Sitzungsstand (2026-11-25)
   - Es gibt genau zwei Quellen: `loaded` (keine Filtersettings in der Sitzung) und `filtered` (Settings vorhanden, Liste voll oder reduziert); ein `FilterSettings` ohne wirksame Einträge bekommt keine Sonderbehandlung und ist `filtered` (2026-11-25)
@@ -21,7 +22,7 @@
   - Eine Analyse gehört genau einem Patienten: gesichert; ein Verstoß ist ein Ladefehler (`TASK-046`, umgesetzt) (2026-11-26)
 - References: Spec STORY-009_spec.md; TASK-041, TASK-042, TASK-038, TASK-048; TASK-045, TASK-046 (unter `STORY-011`); TASK-047; STORY-010; TASK-035; Memo „2026-12-01: Sprint: zu klären“
 
-State confirmed after entry 2026-11-27 — Stand nach TASK-045 und TASK-046 aktualisiert (b032d6c725c6)
+State confirmed after entry 2026-11-27 — Offene Fragen entschieden (29bf036de765)
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -236,3 +237,20 @@ State confirmed after entry 2026-11-27 — Stand nach TASK-045 und TASK-046 aktu
 ### Open
 
 - Mehrere Werte in einer allgemeinen Zelle (siehe Kopf).
+
+## 2026-11-27 — Offene Fragen entschieden
+
+### Discussed
+
+- Zeilenidentität: eine Zeile je Variante (Veränderung an einer Stelle), nicht je Varianten-Id; mehrere Ids derselben Veränderung werden zu einer Zeile (allgemeine Werte vom ersten Vorkommen, wie bei den Patienten; Abweichungen meldet die bestehende Sammelwarnung).
+- Reihenfolge bei `filtered`: Standardreihenfolge, solange keine Sortierung gewählt ist; das Filterergebnis gibt keine eigene Reihenfolge vor.
+- Reset: `null`-Settings an `POST /filterSnvData` setzen auf `loaded` zurück; die Antwort hat dieselbe Form wie beim normalen Filteraufruf, mit `source: loaded` und allen geladenen Varianten.
+- Mehrere Werte in einer allgemeinen Zelle: Ein Tabellenfilter trifft, wenn ein passender Wert genügt. Die Sortierregel ist nicht ausdrücklich bestätigt; Vorschlag: Werte alphabetisch ordnen, ganze Zelle als Text vergleichen.
+
+### Decided
+
+- Siehe Kopf (Projektinhaber, 2026-11-27).
+
+### Open
+
+- Sortierregel für Zellen mit mehreren Werten bestätigen (im Plan vorgeschlagen).

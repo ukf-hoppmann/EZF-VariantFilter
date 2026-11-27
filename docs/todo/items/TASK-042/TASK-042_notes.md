@@ -3,16 +3,20 @@
 ## State
 
 - Goal/Status: Noch nicht begonnen, aber nicht mehr blockiert: `TASK-038`, `TASK-045` und `TASK-046` sind umgesetzt (geprüft gegen `origin/Development` c75a50a, 2026-11-27). Im Code: `get_snv_table` verlangt weiter ein Filterergebnis, kein `source`, die Engine arbeitet auf Vorkommens-Ids; neu da sind `general_of`, `specific_of`, `key_of` in `SnvLookups`. (2026-11-27)
-- Next step: Umsetzungsplan; dabei die Idee zum Zerteilen (Log 2026-11-27) beachten und die offenen Fragen aus `STORY-009` besprechen. (2026-11-27)
+- Next step: Umsetzungsplan zur Freigabe vorlegen (Idee zum Zerteilen im Log beachten); Sortierregel für mehrere Werte dabei bestätigen lassen. (2026-11-27)
 - Open:
-  - Offene Fragen der Story: Zeilenidentität, Reihenfolge bei `filtered`, Antwort des Resets, mehrere Werte in einer allgemeinen Zelle (siehe `STORY-009`) (2026-11-27)
+  - Sortierregel für Zellen mit mehreren Werten: Vorschlag Werte alphabetisch ordnen, ganze Zelle als Text; noch nicht bestätigt (2026-11-27)
 - Decided:
+  - Zeile = eine Variante (Veränderung), nicht je Varianten-Id; mehrere Ids derselben Veränderung ergeben eine Zeile, allgemeine Werte vom ersten Vorkommen (2026-11-27)
+  - Bei `filtered` gilt die Standardreihenfolge, solange keine Sortierung gewählt ist (2026-11-27)
+  - Reset: `null`-Settings an `POST /filterSnvData` setzen auf `loaded` zurück; Antwort in der Form des normalen Filteraufrufs mit `source: loaded` (2026-11-27)
+  - Tabellenfilter auf eine Zelle mit mehreren Werten trifft, wenn ein passender Wert genügt (2026-11-27)
   - Der Task bleibt ungeteilt; die Idee zum Zerteilen steht im Log (Eintrag 2026-11-27) und ist beim Umsetzen zu berücksichtigen (Projektinhaber, 2026-11-27)
   - Abhängigkeiten: `TASK-041`, `TASK-038`, `TASK-045`, alle erledigt (2026-11-26)
   - Umfang: Quelle aus dem Sitzungsstand mit `source` in der bestehenden Seitenantwort, Zeile je Variante, Standardreihenfolge, Spaltenschlüssel aus Gruppe, Patient und Name, Tabellensicht nach R-CACHE-5 (2026-11-26)
 - References: Spec STORY-009_spec.md; TASK-041; TASK-038; TASK-045; TASK-046
 
-State confirmed after entry 2026-11-27 — Stand nach TASK-045 und TASK-046 aktualisiert (6a317f0a06cf)
+State confirmed after entry 2026-11-27 — Offene Fragen entschieden (fac2e693b321)
 
 ## 2026-11-26 — An die Entscheidungen aus TASK-041 angepasst
 
@@ -92,3 +96,20 @@ State confirmed after entry 2026-11-27 — Stand nach TASK-045 und TASK-046 aktu
 ### Open
 
 - Mehrere Werte in einer allgemeinen Zelle (siehe Kopf).
+
+## 2026-11-27 — Offene Fragen entschieden
+
+### Discussed
+
+- Zeilenidentität: eine Zeile je Variante (Veränderung an einer Stelle), nicht je Varianten-Id; mehrere Ids derselben Veränderung werden zu einer Zeile (allgemeine Werte vom ersten Vorkommen, wie bei den Patienten; Abweichungen meldet die bestehende Sammelwarnung).
+- Reihenfolge bei `filtered`: Standardreihenfolge, solange keine Sortierung gewählt ist; das Filterergebnis gibt keine eigene Reihenfolge vor.
+- Reset: `null`-Settings an `POST /filterSnvData` setzen auf `loaded` zurück; die Antwort hat dieselbe Form wie beim normalen Filteraufruf, mit `source: loaded` und allen geladenen Varianten.
+- Mehrere Werte in einer allgemeinen Zelle: Ein Tabellenfilter trifft, wenn ein passender Wert genügt. Die Sortierregel ist nicht ausdrücklich bestätigt; Vorschlag: Werte alphabetisch ordnen, ganze Zelle als Text vergleichen.
+
+### Decided
+
+- Siehe Kopf (Projektinhaber, 2026-11-27).
+
+### Open
+
+- Sortierregel für Zellen mit mehreren Werten bestätigen (im Plan vorgeschlagen).
