@@ -2,18 +2,19 @@
 
 ## State
 
-- Goal/Status: Verhalten entschieden (Fehler an die UI, keine Daten). Noch nicht begonnen; im Code geprüft am 2026-11-27: `Dataset::try_from_raw_data` ordnet ein Vorkommen weiter still allen Patienten der Analyse zu. (2026-11-27)
-- Next step: Fehlerschlüssel und Text festlegen, dann umsetzen; die Prüfung gehört in `Dataset::try_from_raw_data`, wo `patients_by_analysis` schon gebaut wird. Der Datenfehler aus `TASK-045` nutzt denselben Ladefehlerpfad. (2026-11-27)
-- Open:
-  - Name des Fehlerschlüssels und HTTP-Status (Vorschlag: Datenfehler wie die übrigen Modellfehler, etwa neben `AnalysisWithoutPatient`; neuer Schlüssel braucht Begründung nach R-ERR-4) (2026-11-26)
-  - Prüfabfragen auf Prod ausführen (optional, Projektinhaber) (2026-11-26)
+- Goal/Status: Verhalten entschieden (Fehler an die UI, keine Daten). Noch nicht begonnen; Spec vollständig; im Code geprüft am 2026-11-27: `Dataset::try_from_raw_data` ordnet ein Vorkommen weiter still allen Patienten der Analyse zu. (2026-11-27)
+- Next step: Plan vorlegen, nach Freigabe umsetzen; die Prüfung gehört in `Dataset::try_from_raw_data`, wo `patients_by_analysis` schon gebaut wird. Der Datenfehler aus `TASK-045` nutzt denselben Ladefehlerpfad. (2026-11-27)
+- Open: Nichts offen. (2026-11-27)
 - Decided:
+  - Option (b): Geprüft werden nur die Daten, die tatsächlich geladen werden (der Satz für den Cache); `sql/snv_loaded.sql` bleibt unverändert, es werden keine zusätzlichen Patienten geladen (Projektinhaber) (2026-11-27)
+  - Name des Fehlerschlüssels: `SnvModelError::AnalysisSharedByPatients` (Projektinhaber); er erscheint wie die übrigen Modellfehler als Text in `LoadFailed` (500 `variant_filter_load_failed`, R-ERR-4: kein neuer Eintrag in `VariantFilterError`) (2026-11-27)
+  - Die Prüfabfragen werden nicht auf der Prod-DB ausgeführt; die Prod-DB wird nicht angefasst (Projektinhaber) (2026-11-27)
   - `TASK-045` hängt von diesem Task ab (Abhängigkeit dort gesetzt); `TASK-042` mittelbar über `TASK-045` (2026-11-27)
   - Eine Analyse gehört genau einem Patienten; gilt als gesichert, weil Daten nur über die Upload-API kommen (2026-11-26)
   - Kommt beim Laden trotzdem eine geteilte Analyse vor, ist das ein Fehler an die UI; es werden keine Daten ausgeliefert, nichts wird still hingenommen (2026-11-26)
 - References: TASK-041 (Einträge 2026-11-26); STORY-011 (Kriterium 4); MEMO-003; STORY-009; TASK-045 (gleicher Ladefehlerpfad)
 
-State confirmed after entry 2026-11-27 — Abhängigkeit gesetzt (2f635cc6d23f)
+State confirmed after entry 2026-11-27 — Entscheidung zur Lücke im Lade-SQL (beee364bdf52)
 
 ## 2026-11-26 — Übernahme aus der Besprechung zu TASK-041
 
@@ -130,3 +131,46 @@ WHERE NOT EXISTS (SELECT 1 FROM seq_ana_maps sam WHERE sam.analysis_id = a.id);
 ### Open
 
 - Open from 2026-11-27 (Abhängigkeit zu diesem Task) resolved: gesetzt.
+
+## 2026-11-27 — Keine Prüfabfragen auf Prod
+
+### Discussed
+
+- Der Projektinhaber will die Prod-DB nicht anfassen, auch nicht lesend. Folge: Ob im Bestand schon geteilte Analysen liegen, bleibt ungeprüft. Der Ladefehler macht eine solche Analyse dann beim Laden sichtbar.
+
+### Decided
+
+- Prüfabfragen auf Prod entfallen (Projektinhaber). Die Abfragen aus dem Eintrag vom 2026-11-26 bleiben als Referenz stehen.
+
+### Open
+
+- Open from 2026-11-26 (Prüfabfragen auf Prod) resolved: entfallen.
+
+## 2026-11-27 — Name des Schlüssels; Lücke im Lade-SQL
+
+### Discussed
+
+- Name `AnalysisSharedByPatients` vom Projektinhaber bestätigt. Er ist ein Eintrag von `SnvModelError`, nicht von `VariantFilterError`; Status und Code bleiben die von `LoadFailed`, weil der Aufrufer dieselbe Antwort braucht (R-ERR-4).
+- Beim Planen im Code gefunden: `sql/snv_loaded.sql` schränkt `samples`, `sequences` und `seq_ana_maps` auf (angefragter Patient, gewählte Analyse) ein. Wird nur ein Patient einer geteilten Analyse angefragt, sieht `try_from_raw_data` den zweiten nie. Optionen: (a) SQL lädt alle Patienten der gewählten Analysen (Empfehlung; bei normalen Daten identisch, nur bei geteilten Analysen mehr Zeilen, die nie veröffentlicht werden); (b) nur die Prüfung in `try_from_raw_data` (fängt nur den Fall, dass beide Patienten angefragt sind); (c) zusätzliche Abfrage für geteilte Analysen (neues Feld im Rohdaten-Typ, größerer Eingriff).
+
+### Decided
+
+- Name festgelegt, siehe oben.
+
+### Open
+
+- Lücke im Lade-SQL: Option (a), (b) oder (c).
+
+## 2026-11-27 — Entscheidung zur Lücke im Lade-SQL
+
+### Discussed
+
+- Ziel der Prüfung ist nur, dass der Satz, der in den Cache kommt, widerspruchsfrei ist. Fragt eine Anfrage nur einen Patienten einer geteilten Analyse an, ist der Cache in sich stimmig; ein Konflikt entsteht erst, wenn beide Patienten im Satz stehen. Option (a) hätte Patienten nur zum Prüfen geladen.
+
+### Decided
+
+- Option (b): Prüfung nur in `Dataset::try_from_raw_data` auf den geladenen Daten; SQL unverändert (Projektinhaber).
+
+### Open
+
+- Open from 2026-11-27 (Lücke im Lade-SQL) resolved: Option (b).
