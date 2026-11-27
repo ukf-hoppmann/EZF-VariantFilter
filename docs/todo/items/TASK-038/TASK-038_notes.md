@@ -2,11 +2,12 @@
 
 ## State
 
-- Goal/Status: Felder von `state` entschieden, Spec geschrieben; offen ist nur die Freigabe des Wortlauts für `state` in R-CACHE-6. (2026-11-27)
-- Next step: Wortlaut zur Freigabe vorlegen, dann Umsetzungsplan. (2026-11-27)
+- Goal/Status: Alle Entscheidungen getroffen, Spec geschrieben, Wortlaut freigegeben; Umsetzungsplan wird vorgelegt. (2026-11-27)
+- Next step: Umsetzungsplan freigeben lassen, dann umsetzen. (2026-11-27)
 - Open:
-  - Wortlaut der Ergänzung von R-CACHE-6 für `state` (Entwurf in der Spec) (2026-11-27)
+  - Keine. (2026-11-27)
 - Decided:
+  - Wortlaut der Ergänzung von R-CACHE-6 für `state` und Schlüssel `state.ttl_minutes` (Standard `session`) freigegeben; geschrieben wird er mit der Umsetzung (Projektinhaber, 2026-11-27)
   - Felder von `state`: Patienten, Warnungen und Filter gespeichert; `load_id`, `generation`, `loaded_at` aus `raw`; `variant_count`, `annotation_names` abgeleitet (Projektinhaber, 2026-11-27)
   - Umsetzungsdetail ohne sichtbare Wirkung (Wahl von Claude, der Inhaber muss nichts entscheiden): `publish` nimmt die Lade-Fakten mit, damit `raw` und `state` unter einer Sperre entstehen; Filterergebnis und Filter schreibt eine Methode am Zugang `filtered` (2026-11-27)
   - Ziel und Abschlusskriterien an den Teilcache `state` angepasst; Wortlaut-Entscheidung zu R-CACHE-1 entfällt, weil `state` ein eigener Teilcache ist (2026-11-27)
@@ -23,7 +24,8 @@
   - Teilcaches: `raw`, `filtered`, `table_view`, `state`; `raw` hängt nur am Sitzungs-Timer, `filtered` und `table_view` haben kürzere eigene Timer; eine Sitzung mit laufendem Ladevorgang läuft nicht ab, ein nie geschlossenes Ticket bekommt eine Startzeit (2026-11-26)
 - References: Spec TASK-038_spec.md; STORY-007 (Notizen, Spec); STORY-009 (Eintrag „Tabellenquelle nach Sitzungsstand“); TASK-048 (Notizen, Spec)
 
-State confirmed after entry 2026-11-27 — Felder, Veröffentlichen beim Laden und Filtern (60e266283816)
+State confirmed after entry 2026-11-27 — Wortlaut freigegeben (93ec84a361e7)
+
 
 
 
@@ -150,3 +152,17 @@ State confirmed after entry 2026-11-27 — Felder, Veröffentlichen beim Laden u
 ### Open
 
 - Siehe Kopf.
+
+## 2026-11-27 — Wortlaut freigegeben
+
+### Discussed
+
+- Der Entwurf der Ergänzung von R-CACHE-6 aus der Spec wurde vom Inhaber angenommen.
+
+### Decided
+
+- Siehe Kopf.
+
+### Open
+
+- Keine.

@@ -25,9 +25,9 @@ Die Antwort beim Laden wird aus denselben Daten gebaut, die `state` speichert.
 - **Lebensdauer:** eigener Timer `state.ttl_minutes` (Minuten oder `session`, Standard `session`); `state` wird mit `raw` gelöscht und ist nur für dessen Generation gültig (R-CACHE-3). Lesen erneuert Teilcache- und Sitzungs-Timer. Der Eigentümer wird wie bei allen Teilcaches im Kern geprüft (R-SEC-3).
 - **Grenzen:** `state` hält nur Zahlen, IDs, Namen, Zeitstempel, Warnungen und Einstellungen, keine Datensätze (R-CACHE-1).
 
-## Wortlaut für die Architekturdatei (Entwurf, noch nicht freigegeben)
+## Wortlaut für die Architekturdatei (vom Projektinhaber freigegeben am 2026-11-27)
 
-Ergänzung von R-CACHE-6: „The sub-cache `state` holds small facts about the session: the patients of the load with their analysis ids, the warnings of the load, and the applied filter (its settings, the count of kept variants, and the time it was applied). It holds no data records. It is written together with `raw` when a load is published and together with `filtered` when a filter run is published, and it is cleared with `raw`.“
+Ergänzung von R-CACHE-6 (mit dem Konfigurationsschlüssel `state.ttl_minutes`, Standard `session`; geschrieben wird sie mit der Umsetzung): „The sub-cache `state` holds small facts about the session: the patients of the load with their analysis ids, the warnings of the load, and the applied filter (its settings, the count of kept variants, and the time it was applied). It holds no data records. It is written together with `raw` when a load is published and together with `filtered` when a filter run is published, and it is cleared with `raw`.“
 
 ## Betroffene Dateien (erwartet)
 
