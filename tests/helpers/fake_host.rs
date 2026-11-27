@@ -129,6 +129,7 @@ pub fn request(
     session_id: &str,
 ) -> PluginEndpointRequest {
     PluginEndpointRequest {
+        request_id: None,
         endpoint_id: endpoint_id.to_owned(),
         method,
         raw_path: path.to_owned(),
