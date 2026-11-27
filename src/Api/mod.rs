@@ -7,7 +7,7 @@
 ///
 /// The module exposes a plugin manifest with endpoint definitions and routes incoming
 /// requests to the appropriate handler functions. It manages interaction with internal
-/// caches (SNV cache and filtered result cache) and the filter engine, while providing
+/// sub-caches of the session cache (`raw`, `filtered`, `table_view`) and the filter engine, while providing
 /// appropriate error handling and validation for all operations.
 ///
 /// # Public Functions
@@ -341,7 +341,7 @@ fn filter_snv_data(
 ///
 /// The table query (filter and sort of the table, rows asked for) comes from the `filter` query
 /// parameter. The table view, the ordered ids of the filtered result after the table's own filter
-/// and sort, is read from the table view cache when it was built for the same load, filtered
+/// and sort, is read from the `table_view` sub-cache when it was built for the same load, filtered
 /// result, and table query; otherwise it is built from the filtered result in this request and
 /// replaces the view of the session. The page is written from the cached dataset by the ids of
 /// the requested rows (R-CACHE-1).

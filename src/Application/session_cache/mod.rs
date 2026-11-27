@@ -88,6 +88,15 @@ impl SessionEntry {
             .or(self.raw.as_ref().map(|slot| slot.value.user_id.as_str()))
     }
 
+    /// The one owner check of the session cache (R-SEC-3): every access of every sub-cache goes
+    /// through it.
+    fn check_owner(&self, user_id: &str, detail: &str) -> Result<(), VariantFilterError> {
+        if self.owner().is_some_and(|owner| owner != user_id) {
+            return Err(VariantFilterError::OwnerMismatch { detail: detail.to_owned() });
+        }
+        Ok(())
+    }
+
     fn touch(&mut self, now: Instant) {
         self.last_accessed = now;
     }

@@ -68,11 +68,7 @@ impl SnvCacheStore for RawCache {
         self.core.prune(&mut sessions, now);
 
         if let Some(entry) = sessions.get_mut(session_key) {
-            if entry.owner().is_some_and(|owner| owner != user_id) {
-                return Err(VariantFilterError::OwnerMismatch {
-                    detail: "SNV cache session is owned by another user".to_owned(),
-                });
-            }
+            entry.check_owner(user_id, "SNV cache session is owned by another user")?;
             return Ok(ticket_for(entry, session_key, user_id, patient_ids, now));
         }
 

@@ -49,11 +49,7 @@ fn entry_too_large() -> VariantFilterError {
     }
 }
 
-fn owner_mismatch() -> VariantFilterError {
-    VariantFilterError::OwnerMismatch {
-        detail: "filtered result cache session owner does not match authenticated user".to_owned(),
-    }
-}
+const OWNER_DETAIL: &str = "filtered result cache session owner does not match authenticated user";
 
 impl FilteredResultCacheStore for FilteredCache {
     fn publish(&self, entry: FilteredResultEntry) -> Result<(), VariantFilterError> {
@@ -71,9 +67,7 @@ impl FilteredResultCacheStore for FilteredCache {
         let Some(session) = sessions.get(&entry.session_key) else {
             return Ok(());
         };
-        if session.owner().is_some_and(|owner| owner != entry.user_id) {
-            return Err(owner_mismatch());
-        }
+        session.check_owner(&entry.user_id, OWNER_DETAIL)?;
         if session.raw_generation() != Some(entry.raw_load_generation) {
             return Ok(());
         }
@@ -104,9 +98,7 @@ impl FilteredResultCacheStore for FilteredCache {
         let Some(session) = sessions.get_mut(session_key) else {
             return Ok(None);
         };
-        if session.owner().is_some_and(|owner| owner != user_id) {
-            return Err(owner_mismatch());
-        }
+        session.check_owner(user_id, OWNER_DETAIL)?;
         session.touch(now);
         Ok(
             session.filtered.as_mut().map(|slot| {

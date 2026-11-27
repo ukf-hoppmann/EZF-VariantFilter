@@ -37,11 +37,7 @@ fn poisoned() -> VariantFilterError {
     }
 }
 
-fn owner_mismatch() -> VariantFilterError {
-    VariantFilterError::OwnerMismatch {
-        detail: "table view cache session owner does not match authenticated user".to_owned(),
-    }
-}
+const OWNER_DETAIL: &str = "table view cache session owner does not match authenticated user";
 
 impl TableViewCacheStore for TableViewCache {
     fn publish(&self, entry: TableViewEntry) -> Result<(), VariantFilterError> {
@@ -62,9 +58,7 @@ impl TableViewCacheStore for TableViewCache {
             return Ok(());
         };
         // A view of another owner under this session key is never handed over or overwritten.
-        if session.owner().is_some_and(|owner| owner != entry.user_id) {
-            return Err(owner_mismatch());
-        }
+        session.check_owner(&entry.user_id, OWNER_DETAIL)?;
         if session.raw_generation() != Some(entry.raw_load_generation) {
             return Ok(());
         }
@@ -98,9 +92,7 @@ impl TableViewCacheStore for TableViewCache {
         let Some(session) = sessions.get_mut(session_key) else {
             return Ok(None);
         };
-        if session.owner().is_some_and(|owner| owner != user_id) {
-            return Err(owner_mismatch());
-        }
+        session.check_owner(user_id, OWNER_DETAIL)?;
         session.touch(now);
         let Some(slot) = session.table_view.as_mut() else {
             return Ok(None);

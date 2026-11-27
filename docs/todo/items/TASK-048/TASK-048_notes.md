@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Alle Entscheidungen getroffen, Spec geschrieben; Umsetzung noch nicht begonnen. (2026-11-27)
-- Next step: Umsetzungsplan aus der Spec erstellen und zur Freigabe vorlegen (Aufteilung in Backlog-Tasks nicht nötig, Abschnitte im Plan); Architekturdatei wird mit der Umsetzung angepasst. (2026-11-27)
+- Goal/Status: Umgesetzt in sechs Abschnitten, alle 410 Tests grün; wartet auf Bestätigung des Projektinhabers. (2026-11-27)
+- Next step: Projektinhaber prüft und bestätigt; danach `TASK-038` (Teilcache `state`). (2026-11-27)
 - Open:
   - Keine. (2026-11-27)
 - Decided:
@@ -17,7 +17,8 @@
   - Keine Aufteilung in Backlog-Tasks: Die Arbeit passt in eine Sitzung, die Schichten sind Abschnitte des Plans (2026-11-27)
 - References: STORY-007 (Notizen, Spec); TASK-038 (Notizen, Eintrag „Umfang entschieden“)
 
-State confirmed after entry 2026-11-27 — Entscheidungen zu Schlüsseln, Fassade und Wortlaut (aa7474aaded3)
+State confirmed after entry 2026-11-27 — Umsetzung (733d889bf722)
+
 
 
 
@@ -83,6 +84,24 @@ State confirmed after entry 2026-11-27 — Entscheidungen zu Schlüsseln, Fassad
 - Zugriffsform: Der Inhaber beschreibt sie als Map `Sitzungs-ID → { raw, filtered, … }`, bei der nur Bereiche herausgegeben werden und eine Änderung an `raw` die abhängigen Teilcaches mitändert. Das ist eine Fassade: der Kern hält die Map privat, gelesen, geschrieben und geändert wird nur über ihre Zugriffe; jede Funktion kennt nur den Teil, den sie braucht. Folge: Regeln wie R-CACHE-3 (Gültigkeit je Generation, Löschen abhängiger Teile) stehen an einer Stelle und sind dort prüfbar.
 - Der Wortlaut wird übernommen. Die Architekturdatei wird zusammen mit der Umsetzung geändert, weil die Regeln neue Typen (`SessionCachePolicy`) und einen neuen Test (`session_cache.rs`) nennen; vorher würde die Datei etwas fordern, das es nicht gibt.
 - Aufteilung geprüft (Skill Zerlegung): ein Task, der in eine Sitzung passt (etwa 770 Zeilen in drei Cache-Dateien); die Schichten sind Abschnitte des Umsetzungsplans, keine Backlog-Tasks.
+
+### Decided
+
+- Siehe Kopf.
+
+### Open
+
+- Keine.
+
+## 2026-11-27 — Umsetzung
+
+### Discussed
+
+- Umsetzungsplan mit sechs Abschnitten vom Projektinhaber freigegeben; die drei Caches wurden einer nach dem anderen durch Zugänge des neuen Kerns `Application/session_cache/` ersetzt (§1 `raw`, §2 `filtered`, §3 `table_view`), danach Konfiguration (§4), Architekturregeln und Doku (§5), Integration (§6).
+- Verhalten, das sich gegenüber den alten Caches ändert: Filterergebnis und Tabellensicht haben keine eigene Sitzungsgrenze mehr, nur noch `session.max_sessions`; ein Schreibzugriff mit veralteter Generation oder ohne Sitzung wird still verworfen (vorher als „nicht gefunden“ beim Lesen); ein Schreibzugriff eines anderen Nutzers ist ein `OwnerMismatch`; ein Ladeticket älter als der Sitzungs-Timer ist tot (ein sehr langer Ladevorgang scheitert dann beim Veröffentlichen mit „Ticket unbekannt“); die Tabellensicht hat mit `table_view.max_bytes` einen eigenen Schlüssel (vorher der Wert von `filtered_cache`); Standardlaufzeit von Filterergebnis und Tabellensicht ist 30 statt 10 Minuten.
+- Die Prüfung der Architekturregeln hat eine neue Probe für R-CACHE-6 (keine zweite Session-Map außerhalb des Moduls); sie wurde mit einer absichtlich falschen Zeile auf Wirksamkeit geprüft.
+- Abweichung vom Plan: In §1 und §2 entstand der Code vor den neuen Tests; die vorhandenen Tests der alten Caches liefen dabei von Anfang an unverändert gegen die neuen Zugänge und bestätigten das alte Verhalten.
+- Nicht geprüft: ein Ablauf mit echten Timern über die Endpunkte (die Mindesteinheit der Konfiguration ist eine Minute; die Timer sind auf Cache-Ebene mit Millisekunden getestet), und die als `ignored` markierten Benchmarks.
 
 ### Decided
 
