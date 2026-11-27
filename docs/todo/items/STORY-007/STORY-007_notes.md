@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: `TASK-048` und `TASK-038` abgeschlossen; `TASK-040` und `TASK-039` umgesetzt und warten auf die Bestätigung. (2026-11-27)
-- Next step: `TASK-040` und `TASK-039` sind umgesetzt; nach der Bestätigung des Projektinhabers die Abschlusskriterien der Story prüfen. (2026-11-27)
+- Goal/Status: Alle Kinder bestätigt (`TASK-038`, `TASK-039`, `TASK-040`, `TASK-048`); die Abschlusskriterien sind erfüllt, die Story wartet auf die Bestätigung. (2026-11-27)
+- Next step: Der Projektinhaber bestätigt `Completed` für die Story. (2026-11-27)
 - Open:
   - Keine. (2026-11-27)
 - Decided:
@@ -18,7 +18,7 @@
   - Kein neuer Eintrag im gemeinsamen Fehler-Enum: ein fremder Eigentümer nutzt `OwnerMismatch` (403 `variant_filter_owner_mismatch`) (2026-11-25)
 - References: Spec STORY-007_spec.md; TASK-038, TASK-039, TASK-040, TASK-048
 
-State confirmed after entry 2026-11-27 — Endpunkt umgesetzt (a92c1be714c4)
+State confirmed after entry 2026-11-27 — Kinder bestätigt, Abschlusskriterien geprüft (a6f82e01101f)
 
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
@@ -78,6 +78,20 @@ State confirmed after entry 2026-11-27 — Endpunkt umgesetzt (a92c1be714c4)
 ### Decided
 
 - Keine neuen Entscheidungen.
+
+### Open
+
+- Keine.
+
+## 2026-11-27 — Kinder bestätigt, Abschlusskriterien geprüft
+
+### Discussed
+
+- Der Projektinhaber hat `TASK-039` und `TASK-040` bestätigt. Prüfung der Kriterien: 1 (Endpunkt und Antwort), 2 (`filter` null bis zum ersten Filterlauf, Reset durch neues Laden, fehlgeschlagener Lauf ändert nichts), 3 (403 ohne Daten in den Details), 4 (`loading`) und 5 (Doku, Manifest, Tests, endgültiger Name) sind erfüllt; 453 Tests grün.
+
+### Decided
+
+- Die Story ist auf `Awaiting confirmation` gesetzt.
 
 ### Open
 

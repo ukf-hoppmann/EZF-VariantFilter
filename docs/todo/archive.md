@@ -1215,3 +1215,54 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     sauber an der Sitzung hängt (`TASK-038`). Berührt mehrere verbindliche
     Architekturregeln; der Wortlaut braucht die Freigabe des Projektinhabers.
   - Resolution: Confirmed by the project owner on 2026-11-27.
+
+- `TASK-039` **Laufenden Ladevorgang im Sitzungsstand anzeigen**
+  - Uid: 695f4bdf-b6c0-4635-b5b9-5b260b6a76aa.
+  - Type: Task.
+  - Parent: `STORY-007`.
+  - Required for parent: No.
+  - Status: Completed.
+  - Created: 2026-11-25.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: Der Sitzungsstand zeigt an, ob gerade ein Ladevorgang der Sitzung läuft,
+    damit andere Tabs den Fortschritt anzeigen können. Der Cache kennt das
+    aktive Ladeticket bereits; es fehlt nur der lesende Zugriff darauf.
+  - Completion criteria: 1. Der SNV-Cache kann sagen, ob für eine Sitzung ein Ladeticket aktiv ist
+       und welchem Nutzer es gehört; die Eigentümerprüfung nach R-SEC-3 gilt.
+    2. Der Projektinhaber hat entschieden, was mit einem Ticket geschieht,
+       das nie beendet wird (abgestürzte Anfrage): ein solches Ticket darf
+       nicht für immer `loading: true` melden.
+    3. Ein Test deckt einen laufenden, einen beendeten, einen abgebrochenen
+       Ladevorgang und ein Ticket eines anderen Nutzers ab.
+  - Summary: Optionaler Teil des Endpunkts für den Sitzungsstand: zeigt einen laufenden
+    Ladevorgang in anderen Tabs. Wenig Aufwand, aber ein nie geschlossenes
+    Ticket darf nicht wie ein ewig laufender Ladevorgang aussehen.
+  - Resolution: Confirmed by the project owner on 2026-11-27.
+
+- `TASK-040` **Endpunkt für den Sitzungsstand mit Doku und Tests bereitstellen**
+  - Uid: 137f8e53-74d6-4614-b6bb-37590ac7c8cd.
+  - Type: Task.
+  - Parent: `STORY-007`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-11-25.
+  - Priority: Urgent.
+  - Dependencies: `TASK-038`.
+  - Goal: `GET /getSnvState` in `Api` deklarieren und behandeln, die Antwort aus den
+    beiden Caches bauen und für die Oberfläche dokumentieren.
+  - Completion criteria: 1. Der Endpunkt steht im Manifest und antwortet, wie es die Kriterien 1 bis
+       4 der Story beschreiben (`loading`, sobald `TASK-039` erledigt ist).
+    2. Ein Eintrag eines anderen Nutzers ergibt 403
+       `variant_filter_owner_mismatch`; ein abgelaufener oder fehlender Cache
+       ergibt `status: "none"`; ein neuer Eintrag im gemeinsamen Fehler-Enum
+       ist nicht nötig (R-ERR-4).
+    3. `docs/development/interfaces/snv-load.md` und
+       `docs/techdocs/interfaces.md` beschreiben den Endpunkt und die Form
+       der Antwort.
+    4. API-Tests decken ab: nichts geladen, geladen ohne Filter, geladen mit
+       Filter, neues Laden nach Filter, fehlgeschlagener Filterlauf,
+       abgelaufener Cache und fremder Nutzer.
+  - Summary: Der sichtbare Endpunkt, den die Oberfläche aufruft; baut auf den
+    gemerkten Ladefakten und Filtereinstellungen auf.
+  - Resolution: Confirmed by the project owner on 2026-11-27.
