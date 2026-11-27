@@ -1,3 +1,4 @@
+use VariantFilter::Domain::SnvLoad::LoadFacts;
 use std::{ thread, time::Duration };
 use VariantFilter::{
     Application::{
@@ -27,11 +28,11 @@ fn successful_publications_increment_generation_without_counting_aborted_attempt
     assert!(cache.current(session).unwrap().is_none());
 
     let first = cache.begin_load(session, "user-a", vec![Uuid::from_u128(1)]).unwrap();
-    let first_entry = cache.publish(first, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default()).unwrap();
+    let first_entry = cache.publish(first, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default(), LoadFacts::default()).unwrap();
     assert_eq!(first_entry.generation, 1);
 
     let second = cache.begin_load(session, "user-a", vec![Uuid::from_u128(2)]).unwrap();
-    let second_entry = cache.publish(second, vec![Uuid::from_u128(2)], empty_dataset(), SnvLookups::default()).unwrap();
+    let second_entry = cache.publish(second, vec![Uuid::from_u128(2)], empty_dataset(), SnvLookups::default(), LoadFacts::default()).unwrap();
     assert_eq!(second_entry.generation, 2);
     assert_eq!(cache.current(session).unwrap().unwrap().patient_ids, vec![Uuid::from_u128(2)]);
 }
@@ -43,10 +44,10 @@ fn older_parallel_load_cannot_replace_a_newer_publication() {
     let older = cache.begin_load(session, "user-a", vec![Uuid::from_u128(1)]).unwrap();
     let newer = cache.begin_load(session, "user-a", vec![Uuid::from_u128(2)]).unwrap();
 
-    let published = cache.publish(newer, vec![Uuid::from_u128(2)], empty_dataset(), SnvLookups::default()).unwrap();
+    let published = cache.publish(newer, vec![Uuid::from_u128(2)], empty_dataset(), SnvLookups::default(), LoadFacts::default()).unwrap();
     assert_eq!(published.generation, 1);
 
-    let error = cache.publish(older, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default()).unwrap_err();
+    let error = cache.publish(older, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default(), LoadFacts::default()).unwrap_err();
     assert!(matches!(error, VariantFilterError::LoadFailed { .. }), "unexpected error: {error:?}");
     assert_eq!(cache.current(session).unwrap().unwrap().patient_ids, vec![Uuid::from_u128(2)]);
 }
@@ -59,8 +60,8 @@ fn cache_is_session_isolated_and_can_be_cleared_on_session_discard() {
 
     let load_a = cache.begin_load(session_a, "same-user", vec![Uuid::from_u128(1)]).unwrap();
     let load_b = cache.begin_load(session_b, "same-user", vec![Uuid::from_u128(2)]).unwrap();
-    cache.publish(load_a, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default()).unwrap();
-    cache.publish(load_b, vec![Uuid::from_u128(2)], empty_dataset(), SnvLookups::default()).unwrap();
+    cache.publish(load_a, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default(), LoadFacts::default()).unwrap();
+    cache.publish(load_b, vec![Uuid::from_u128(2)], empty_dataset(), SnvLookups::default(), LoadFacts::default()).unwrap();
 
     cache.clear(session_a).unwrap();
     assert!(cache.current(session_a).unwrap().is_none());
@@ -75,7 +76,7 @@ fn a_ticket_of_another_user_cannot_publish_into_the_session() {
     let mut forged = ticket.clone();
     forged.user_id = "user-b".to_owned();
 
-    let error = cache.publish(forged, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default()).unwrap_err();
+    let error = cache.publish(forged, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default(), LoadFacts::default()).unwrap_err();
 
     assert!(matches!(error, VariantFilterError::OwnerMismatch { .. }), "unexpected error: {error:?}");
     assert!(cache.current(session).unwrap().is_none());
@@ -86,7 +87,7 @@ fn a_load_under_the_session_of_another_user_is_refused_and_keeps_the_entry() {
     let cache = SessionCache::default().raw();
     let session = "session-a";
     let ticket = cache.begin_load(session, "user-a", vec![Uuid::from_u128(1)]).unwrap();
-    cache.publish(ticket, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default()).unwrap();
+    cache.publish(ticket, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default(), LoadFacts::default()).unwrap();
 
     let error = cache.begin_load(session, "user-b", vec![Uuid::from_u128(2)]).unwrap_err();
 
@@ -105,7 +106,7 @@ fn a_load_while_another_user_is_loading_in_the_session_is_refused() {
     let error = cache.begin_load(session, "user-b", vec![Uuid::from_u128(2)]).unwrap_err();
 
     assert!(matches!(error, VariantFilterError::OwnerMismatch { .. }), "unexpected error: {error:?}");
-    assert!(cache.publish(ticket, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default()).is_ok());
+    assert!(cache.publish(ticket, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default(), LoadFacts::default()).is_ok());
 }
 
 #[test]
@@ -113,7 +114,7 @@ fn the_owner_can_load_again_in_its_session() {
     let cache = SessionCache::default().raw();
     let session = "session-a";
     let first = cache.begin_load(session, "user-a", vec![Uuid::from_u128(1)]).unwrap();
-    cache.publish(first, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default()).unwrap();
+    cache.publish(first, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default(), LoadFacts::default()).unwrap();
 
     assert!(cache.begin_load(session, "user-a", vec![Uuid::from_u128(2)]).is_ok());
 }
@@ -122,7 +123,7 @@ fn the_owner_can_load_again_in_its_session() {
 fn ttl_expires_idle_sessions() {
     let cache = SessionCache::with_policy(SessionCachePolicy::new(Duration::from_millis(5), 16)).raw();
     let t = ticket(&cache, "session-a", "user-a");
-    cache.publish(t, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default()).unwrap();
+    cache.publish(t, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default(), LoadFacts::default()).unwrap();
     thread::sleep(Duration::from_millis(15));
     assert!(cache.current("session-a").unwrap().is_none());
 }
@@ -131,7 +132,7 @@ fn ttl_expires_idle_sessions() {
 fn current_refreshes_idle_ttl() {
     let cache = SessionCache::with_policy(SessionCachePolicy::new(Duration::from_millis(20), 16)).raw();
     let t = ticket(&cache, "session-a", "user-a");
-    cache.publish(t, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default()).unwrap();
+    cache.publish(t, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default(), LoadFacts::default()).unwrap();
     thread::sleep(Duration::from_millis(10));
     assert!(cache.current("session-a").unwrap().is_some());
     thread::sleep(Duration::from_millis(15));
@@ -146,11 +147,11 @@ fn max_sessions_evicts_the_least_recently_used_idle_session() {
         ("session-b", 2u128),
     ] {
         let t = ticket(&cache, session, "user");
-        cache.publish(t, vec![Uuid::from_u128(value)], empty_dataset(), SnvLookups::default()).unwrap();
+        cache.publish(t, vec![Uuid::from_u128(value)], empty_dataset(), SnvLookups::default(), LoadFacts::default()).unwrap();
     }
     assert!(cache.current("session-a").unwrap().is_some());
     let t = ticket(&cache, "session-c", "user");
-    cache.publish(t, vec![Uuid::from_u128(3)], empty_dataset(), SnvLookups::default()).unwrap();
+    cache.publish(t, vec![Uuid::from_u128(3)], empty_dataset(), SnvLookups::default(), LoadFacts::default()).unwrap();
     assert!(cache.current("session-a").unwrap().is_some());
     assert!(cache.current("session-b").unwrap().is_none());
     assert!(cache.current("session-c").unwrap().is_some());

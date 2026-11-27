@@ -6,11 +6,13 @@ use VariantFilter::{
     Application::{
         cache::SnvCacheStore,
         session_cache::SessionCache,
+        state_cache::StateCacheStore,
         load::{ SnvLoadSource, build_not_loaded_response, load_snvs_with, selection_warnings },
     },
     Domain::{ SnvDataset, SnvLookups, SnvRawData, VariantFilterError },
     Domain::SnvLoad::{
         AnalysisSelection,
+        LoadFacts,
         LoadSnvDataRequest,
         SnvLoadCommand,
         SnvLoadStatus,
@@ -136,7 +138,8 @@ fn publish_empty_dataset(
             ticket,
             vec![patient_id],
             SnvDataset::try_from_raw_data(SnvRawData::default()).unwrap(),
-            SnvLookups::default()
+            SnvLookups::default(),
+            LoadFacts::default()
         )
         .unwrap();
     load_id
@@ -278,4 +281,60 @@ fn missing_analysis_for_one_of_several_patients_keeps_the_previous_cache_unchang
     let current = cache.current(&request.session_key).unwrap().expect("previous cache entry stays");
     assert_eq!(current.load_id, previous_load_id);
     assert_eq!(current.patient_ids, vec![patient_with_analysis]);
+}
+
+#[test]
+fn a_load_keeps_the_patients_and_warnings_of_its_response_in_the_state() {
+    let patient_id = Uuid::from_u128(8);
+    let analysis_id = Uuid::from_u128(80);
+    let source = Source::returning(
+        Ok(
+            serde_json::json!({
+            "raw_data": SnvRawData::default(),
+            "selections": [{ "patient_id": patient_id, "analysis_id": analysis_id }]
+        }).to_string()
+        )
+    );
+    let request = LoadSnvDataRequest {
+        session_key: "session-state".to_owned(),
+        user_id: "user-state".to_owned(),
+        patient_ids: vec![patient_id],
+    };
+    let session_cache = SessionCache::default();
+
+    let response = load_snvs_with(&source, &session_cache.raw(), &request, &request.user_id).unwrap();
+
+    assert_eq!(response.status, SnvLoadStatus::Loaded);
+    let state = session_cache.state().current(&request.session_key, &request.user_id).unwrap().unwrap();
+    assert_eq!(state.facts.patients, response.patients);
+    assert_eq!(state.facts.warnings, response.warnings);
+    assert_eq!(state.facts.warnings.len(), 1);
+    assert!(state.filter.is_none());
+}
+
+#[test]
+fn a_load_that_is_not_executed_leaves_the_state_of_the_previous_load() {
+    let with_analysis = Uuid::from_u128(9);
+    let without_analysis = Uuid::from_u128(10);
+    let source = Source::returning(
+        Ok(
+            serde_json::json!({
+            "selections": [{ "patient_id": without_analysis, "analysis_id": null }]
+        }).to_string()
+        )
+    );
+    let request = LoadSnvDataRequest {
+        session_key: "session-state-kept".to_owned(),
+        user_id: "user-state-kept".to_owned(),
+        patient_ids: vec![without_analysis],
+    };
+    let session_cache = SessionCache::default();
+    publish_empty_dataset(&session_cache.raw(), &request.session_key, &request.user_id, with_analysis);
+    let before = session_cache.state().current(&request.session_key, &request.user_id).unwrap();
+
+    let response = load_snvs_with(&source, &session_cache.raw(), &request, &request.user_id).unwrap();
+
+    assert_eq!(response.status, SnvLoadStatus::NotLoaded);
+    assert_eq!(session_cache.state().current(&request.session_key, &request.user_id).unwrap(), before);
+    assert!(before.is_some());
 }

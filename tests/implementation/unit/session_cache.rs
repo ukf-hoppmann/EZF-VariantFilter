@@ -1,6 +1,7 @@
 //! The session cache (R-CACHE-6): the timers of the session and of its sub-caches, and the dead
 //! load ticket. The behavior of the `raw` access itself (tickets, generations, owners, eviction)
 //! is covered by `snv_cache.rs` and `snv_cache_sharing.rs`.
+use VariantFilter::Domain::SnvLoad::LoadFacts;
 use std::{ thread, time::Duration };
 use uuid::Uuid;
 use VariantFilter::{
@@ -19,7 +20,7 @@ fn empty_dataset() -> SnvDataset {
 fn load(cache: &RawCache, session: &str) {
     let ticket = cache.begin_load(session, "user-a", vec![Uuid::from_u128(1)]).unwrap();
     cache
-        .publish(ticket, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default())
+        .publish(ticket, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default(), LoadFacts::default())
         .unwrap();
 }
 
@@ -82,7 +83,7 @@ fn a_load_ticket_older_than_the_session_timer_is_dead() {
     thread::sleep(Duration::from_millis(50));
 
     let error = raw
-        .publish(ticket, vec![], empty_dataset(), SnvLookups::default())
+        .publish(ticket, vec![], empty_dataset(), SnvLookups::default(), LoadFacts::default())
         .unwrap_err();
 
     assert!(matches!(error, VariantFilterError::LoadFailed { .. }), "unexpected error: {error:?}");

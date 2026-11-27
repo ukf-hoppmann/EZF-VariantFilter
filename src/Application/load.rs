@@ -38,6 +38,7 @@ use crate::{
     Domain::{ SnvDataset, SnvLookups, SnvRawData, VariantFilterError },
 };
 use crate::Domain::SnvLoad::{
+    LoadFacts,
     LoadSnvDataRequest,
     SnvLoadCommand,
     SnvLoadResponse,
@@ -216,8 +217,15 @@ pub fn publish_loaded(
     let variant_count = dataset.raw_data.variants.len();
     let annotation_names: Vec<String> = lookups.annotation_names().iter().cloned().collect();
     let warnings = selection_warnings(&command);
-    let entry = cache
-        .publish(command.ticket.clone(), command.ticket.patient_ids.clone(), dataset, lookups)?;
+    // The response is built from the same data the session keeps (R-CACHE-6).
+    let facts = LoadFacts { patients: command.selections.clone(), warnings: warnings.clone() };
+    let entry = cache.publish(
+        command.ticket.clone(),
+        command.ticket.patient_ids.clone(),
+        dataset,
+        lookups,
+        facts
+    )?;
 
     Ok(SnvLoadResponse {
         status: SnvLoadStatus::Loaded,

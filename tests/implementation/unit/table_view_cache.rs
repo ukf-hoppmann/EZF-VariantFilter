@@ -2,6 +2,7 @@
 //! replaced by every new table query; valid only for the load generation, the filtered result, and
 //! the table query it was built from; owner checks, memory budget and timers like the filtered
 //! result, and it lives only with the dataset of `raw` (R-CACHE-3, R-CACHE-6).
+use VariantFilter::Domain::SnvLoad::LoadFacts;
 use std::{ sync::Arc, thread, time::Duration };
 use uuid::Uuid;
 use VariantFilter::{
@@ -26,7 +27,7 @@ fn empty_dataset() -> SnvDataset {
 fn load(raw: &RawCache, session: &str, user: &str, times: u64) {
     for _ in 0..times {
         let ticket = raw.begin_load(session, user, vec![Uuid::from_u128(1)]).unwrap();
-        raw.publish(ticket, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default()).unwrap();
+        raw.publish(ticket, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default(), LoadFacts::default()).unwrap();
     }
 }
 

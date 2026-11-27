@@ -20,6 +20,7 @@
 ///
 /// - `AnalysisSelection`: Represents a patient and optional analysis selection.
 /// - `SnvLoadWarning`: Warning information with code, patient ID, and description.
+/// - `LoadFacts`: Patients and warnings of a load, kept by the session (`state` sub-cache).
 /// - `SnvLoadTicket`: Ticket tracking SNV load operations with retry attempts.
 /// - `SnvLoadReadResult`: Raw data and analysis selections from a load operation.
 /// - `SnvLoadCommand`: Command combining a ticket with data and selections for execution.
@@ -87,6 +88,15 @@ pub struct SnvLoadCommand {
     pub ticket: SnvLoadTicket,
     pub raw_data: Option<Value>,
     pub selections: Vec<AnalysisSelection>,
+}
+
+/// The small facts of a load that the session keeps next to the dataset (the `state` sub-cache):
+/// the patients with their analysis ids and the warnings. The load response is built from the same
+/// data. It holds no data records (R-CACHE-6).
+#[derive(Default, Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LoadFacts {
+    pub patients: Vec<AnalysisSelection>,
+    pub warnings: Vec<SnvLoadWarning>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

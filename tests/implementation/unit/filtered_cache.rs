@@ -1,5 +1,6 @@
 //! The `filtered` access of the session cache: the filtered result of a session, its owner check,
 //! its memory budget, its timers, and its life with the dataset of `raw` (R-CACHE-3, R-CACHE-6).
+use VariantFilter::Domain::SnvLoad::LoadFacts;
 use std::{ thread, time::Duration };
 use uuid::Uuid;
 use VariantFilter::{
@@ -20,7 +21,7 @@ fn empty_dataset() -> SnvDataset {
 fn load(raw: &RawCache, session: &str, user: &str, times: u64) {
     for _ in 0..times {
         let ticket = raw.begin_load(session, user, vec![Uuid::from_u128(1)]).unwrap();
-        raw.publish(ticket, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default()).unwrap();
+        raw.publish(ticket, vec![Uuid::from_u128(1)], empty_dataset(), SnvLookups::default(), LoadFacts::default()).unwrap();
     }
 }
 

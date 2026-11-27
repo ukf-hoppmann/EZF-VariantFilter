@@ -3,7 +3,7 @@
 /// `raw` access of `Application::session_cache` (R-CACHE-6).
 use crate::{
     Domain::{ SnvDataset, SnvLookups },
-    Domain::SnvLoad::SnvLoadTicket,
+    Domain::SnvLoad::{ LoadFacts, SnvLoadTicket },
     Domain::VariantFilterError,
 };
 use chrono::NaiveDateTime;
@@ -39,12 +39,15 @@ pub trait SnvCacheStore: Send + Sync {
         patient_ids: Vec<Uuid>
     ) -> Result<SnvLoadTicket, VariantFilterError>;
 
+    /// Publishes the dataset with the facts of its load; `raw` and `state` are written in the same
+    /// step under one lock, and the applied filter is none afterwards (R-CACHE-6).
     fn publish(
         &self,
         ticket: SnvLoadTicket,
         patient_ids: Vec<Uuid>,
         dataset: SnvDataset,
-        lookups: SnvLookups
+        lookups: SnvLookups,
+        facts: LoadFacts
     ) -> Result<SnvCacheEntry, VariantFilterError>;
 
     fn abort_load(&self, ticket: &SnvLoadTicket) -> Result<(), VariantFilterError>;

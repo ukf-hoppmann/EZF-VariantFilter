@@ -5,6 +5,7 @@ pub mod filter_tuning;
 pub mod filtered_cache;
 pub mod load;
 pub mod session_cache;
+pub mod state_cache;
 pub mod settings;
 pub mod snvloader;
 pub mod table_view;

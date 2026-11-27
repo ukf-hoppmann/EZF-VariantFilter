@@ -4,6 +4,7 @@
 #[allow(dead_code)]
 mod common;
 
+use VariantFilter::Domain::SnvLoad::LoadFacts;
 use common::FixtureBuilder;
 use std::{ sync::{ Arc, mpsc }, thread, time::Duration };
 use uuid::Uuid;
@@ -26,7 +27,7 @@ fn dataset_with(variants: i64) -> SnvDataset {
 fn publish(cache: &RawCache, session: &str, dataset: SnvDataset) {
     let ticket = cache.begin_load(session, "user", vec![Uuid::from_u128(1)]).unwrap();
     let lookups = SnvLookups::build(&dataset);
-    cache.publish(ticket, vec![Uuid::from_u128(1)], dataset, lookups).unwrap();
+    cache.publish(ticket, vec![Uuid::from_u128(1)], dataset, lookups, LoadFacts::default()).unwrap();
 }
 
 #[test]
@@ -45,7 +46,7 @@ fn the_published_entry_and_a_later_read_share_one_dataset() {
     let ticket = cache.begin_load("session", "user", vec![Uuid::from_u128(1)]).unwrap();
     let dataset = dataset_with(3);
     let lookups = SnvLookups::build(&dataset);
-    let published = cache.publish(ticket, vec![Uuid::from_u128(1)], dataset, lookups).unwrap();
+    let published = cache.publish(ticket, vec![Uuid::from_u128(1)], dataset, lookups, LoadFacts::default()).unwrap();
 
     let read = cache.current("session").unwrap().unwrap();
     assert!(Arc::ptr_eq(&published.dataset, &read.dataset));
@@ -162,7 +163,7 @@ fn a_stale_load_is_refused_and_its_lookups_are_not_kept() {
     let new = cache.begin_load("session", "user", vec![Uuid::from_u128(1)]).unwrap();
     let dataset = dataset_with(3);
     let lookups = SnvLookups::build(&dataset);
-    assert!(cache.publish(old, vec![Uuid::from_u128(1)], dataset.clone(), lookups.clone()).is_err());
+    assert!(cache.publish(old, vec![Uuid::from_u128(1)], dataset.clone(), lookups.clone(), LoadFacts::default()).is_err());
     assert!(cache.current("session").unwrap().is_none());
-    assert!(cache.publish(new, vec![Uuid::from_u128(1)], dataset, lookups).is_ok());
+    assert!(cache.publish(new, vec![Uuid::from_u128(1)], dataset, lookups, LoadFacts::default()).is_ok());
 }

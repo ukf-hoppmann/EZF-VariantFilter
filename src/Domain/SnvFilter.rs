@@ -26,6 +26,7 @@
 /// - [`CustomFilterOperator`]: the first supported operator set.
 /// - [`CustomFilterValue`]: one typed comparison value.
 use super::Annotation::ImpactSeverity;
+use chrono::NaiveDateTime;
 use schemars::JsonSchema;
 use serde::{ Deserialize, Serialize };
 use uuid::Uuid;
@@ -150,6 +151,15 @@ pub struct FilterSettings {
 /// Every field the UI may leave out or set to `null` is optional, and fields that only describe
 /// the JSON schema (`type`, `description`, `required`) are accepted and ignored. Parsing the
 /// column names and expressions is `Application::table_view`.
+/// The filter a session has applied: its settings, how many variants it kept, and when. It is kept
+/// by the session (the `state` sub-cache) and holds no data records (R-CACHE-6).
+#[derive(Debug, Clone, PartialEq)]
+pub struct AppliedFilter {
+    pub settings: FilterSettings,
+    pub kept_variant_count: usize,
+    pub applied_at: NaiveDateTime,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TableFilterRoot {
     pub tablefilterquery: TableFilterQuery,

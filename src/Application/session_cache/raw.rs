@@ -4,8 +4,16 @@
 //! replaces the dataset if the ticket is still the latest one, `abort_load` gives it up.
 use super::{ Core, SessionEntry, Slot };
 use crate::{
-    Application::cache::{ EXPECTED_MAX_VARIANTS, SnvCacheEntry, SnvCacheStore },
-    Domain::{ SnvDataset, SnvLoad::SnvLoadTicket, SnvLookups, VariantFilterError },
+    Application::{
+        cache::{ EXPECTED_MAX_VARIANTS, SnvCacheEntry, SnvCacheStore },
+        state_cache::StateEntry,
+    },
+    Domain::{
+        SnvDataset,
+        SnvLoad::{ LoadFacts, SnvLoadTicket },
+        SnvLookups,
+        VariantFilterError,
+    },
 };
 use chrono::Utc;
 use std::{ sync::Arc, time::Instant };
@@ -90,7 +98,8 @@ impl SnvCacheStore for RawCache {
         ticket: SnvLoadTicket,
         patient_ids: Vec<Uuid>,
         dataset: SnvDataset,
-        lookups: SnvLookups
+        lookups: SnvLookups,
+        facts: LoadFacts
     ) -> Result<SnvCacheEntry, VariantFilterError> {
         let (entry, session_count) = {
             let mut sessions = self.core.lock()?;
@@ -127,6 +136,8 @@ impl SnvCacheStore for RawCache {
             // A new dataset makes everything built from the old one meaningless.
             session.clear_raw();
             session.raw = Some(Slot::new(entry.clone()));
+            // The facts of the load belong to the dataset: written in the same step (R-CACHE-6).
+            session.state = Some(Slot::new(StateEntry { facts, filter: None }));
             session.active_ticket = None;
             session.touch(now);
             (entry, sessions.len())

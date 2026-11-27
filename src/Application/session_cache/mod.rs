@@ -1,7 +1,7 @@
 //! The session cache (R-CACHE-6): one entry per session, with the sub-caches of that session.
 //!
 //! The map of entries is private. The application reaches the sub-caches only through the
-//! accesses this module hands out ([`SessionCache::raw`]); each access implements the store
+//! accesses this module hands out ([`SessionCache::raw`], `filtered`, `table_view`, `state`); each access implements the store
 //! trait of its sub-cache and knows nothing of the others. Everything that touches several
 //! sub-caches (the owner check, the idle timers, the removal of dependent sub-caches) is done
 //! here, in one place, under one lock that is only held for short bookkeeping (R-CONC-1).
@@ -12,10 +12,12 @@
 //! A load ticket older than the session timer is dead: it keeps nothing alive.
 mod filtered;
 mod raw;
+mod state;
 mod table_view;
 
 pub use filtered::FilteredCache;
 pub use raw::RawCache;
+pub use state::StateCache;
 pub use table_view::TableViewCache;
 
 use crate::{
@@ -23,6 +25,7 @@ use crate::{
         cache::SnvCacheEntry,
         cache_policy::{ CacheTimer, SessionCachePolicy },
         filtered_cache::FilteredResultEntry,
+        state_cache::StateEntry,
         table_view_cache::TableViewEntry,
     },
     Domain::{ SnvLoad::SnvLoadTicket, VariantFilterError },
@@ -62,6 +65,7 @@ struct SessionEntry {
     raw: Option<Slot<SnvCacheEntry>>,
     filtered: Option<Slot<FilteredResultEntry>>,
     table_view: Option<Slot<TableViewEntry>>,
+    state: Option<Slot<StateEntry>>,
     /// The session timer.
     last_accessed: Instant,
 }
@@ -75,6 +79,7 @@ impl SessionEntry {
             raw: None,
             filtered: None,
             table_view: None,
+            state: None,
             last_accessed: Instant::now(),
         }
     }
@@ -107,6 +112,7 @@ impl SessionEntry {
         self.raw = None;
         self.filtered = None;
         self.table_view = None;
+        self.state = None;
     }
 
     /// The size of a sub-cache with a memory budget.
@@ -181,6 +187,11 @@ impl SessionCache {
     /// The access to the table views of the sessions.
     pub fn table_view(&self) -> TableViewCache {
         TableViewCache::new(Arc::clone(&self.core))
+    }
+
+    /// The access to the small facts about the sessions (patients, warnings, applied filter).
+    pub fn state(&self) -> StateCache {
+        StateCache::new(Arc::clone(&self.core))
     }
 
     /// Removes the whole entry of a session.

@@ -154,6 +154,10 @@ name = "snv_cache"
 path = "tests/implementation/unit/snv_cache.rs"
 
 [[test]]
+name = "state_cache"
+path = "tests/implementation/unit/state_cache.rs"
+
+[[test]]
 name = "filtered_cache"
 path = "tests/implementation/unit/filtered_cache.rs"
 
