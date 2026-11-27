@@ -171,8 +171,8 @@ The host may call one plugin instance from several threads at the same time.
   `tests/implementation/unit/table_view_cache.rs`.
 - **R-CACHE-6 (MUST):** Session data lives in one session cache: one entry per
   `session_id`, with one owner (`user_id`) and the sub-caches `raw` (the loaded
-  dataset with its lookup data), `filtered` (the filtered result) and
-  `table_view` (the table view). Further sub-caches MAY be added. A sub-cache
+  dataset with its lookup data), `filtered` (the filtered result),
+  `table_view` (the table view) and `state` (small facts). Further sub-caches MAY be added. A sub-cache
   holds at most one value per session. The entry has one idle timer, the
   session timer; each sub-cache has its own idle timer, a number of minutes or
   `session`, which stands for the session timer. A read or a successful write
@@ -180,16 +180,24 @@ The host may call one plugin instance from several threads at the same time.
   timer runs out the whole entry is removed, unless a load is in progress; when
   a sub-cache timer runs out only that sub-cache is cleared. A new load
   replaces `raw` and clears every other sub-cache in the same step; so does the
-  expiry of `raw`. A load ticket older than the session timer is dead: it
+  expiry of `raw`. The sub-cache `state` holds small facts about the session: the
+  patients of the load with their analysis ids, the warnings of the load, and the
+  applied filter (its settings, the count of kept variants, and the time it was
+  applied). It holds no data records. It is written together with `raw` when a
+  load is published and together with `filtered` when a filter run is published,
+  and it is cleared with `raw`. A load ticket older than the session timer is dead: it
   neither keeps the entry alive nor counts as a load in progress. A timer
   longer than the session timer has no effect and is reported when the
   settings are read. The map of entries is private to the session cache; the
   application reaches a sub-cache only through its access
-  (`SessionCache::raw`, `::filtered`, `::table_view`). Approved by the project
-  owner on 2026-11-27 (TASK-048).
-  Enforced by: `tests/implementation/unit/session_cache.rs` and
+  (`SessionCache::raw`, `::filtered`, `::table_view`, `::state`). Approved by the
+  project owner on 2026-11-27 (TASK-048). Changed by the project owner on
+  2026-11-27 (TASK-038).
+  Enforced by: `tests/implementation/unit/session_cache.rs`,
+  `tests/implementation/unit/state_cache.rs` and
   `tests/implementation/unit/architecture_rules.rs`
-  (`session_data_is_kept_only_in_the_session_cache`).
+  (`session_data_is_kept_only_in_the_session_cache`,
+  `the_filtered_and_the_table_view_sub_caches_hold_no_records`).
 
 ### 5. Error handling
 

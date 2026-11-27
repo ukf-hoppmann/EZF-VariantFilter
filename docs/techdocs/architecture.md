@@ -22,7 +22,7 @@ plugin specification of the backend team is kept as an unchanged copy in
 |---|---|---|
 | Plugin entry | `IPlugin` implementation, owns caches and the database capability, lifecycle callbacks | `src/lib.rs` |
 | Api | Manifest, endpoint dispatch, request validation, mapping of results and errors to SDK responses | `src/Api/` |
-| Application | Load use case with ticket-based publication, the session cache (`raw`, `filtered`, `table_view` sub-caches), filter engine, table view, filter settings, plugin settings (environment, settings file, defaults) | `src/Application/` |
+| Application | Load use case with ticket-based publication, the session cache (`raw`, `filtered`, `table_view`, `state` sub-caches), filter engine, table view, filter settings, plugin settings (environment, settings file, defaults) | `src/Application/` |
 | Adapters | Molgen database adapter implementing the `SnvLoadSource` port; reader of the settings file implementing the `SettingsFileSource` port | `src/Adapters/` |
 | Domain | SNV data model and validation, MOI rules, derived-value resolvers, request/response and filter contract types, the shared error enum `VariantFilterError` | `src/Domain/` |
 | Support | Technical helpers (embedded SQL assets) | `src/Support/` |
@@ -100,11 +100,14 @@ process-wide state. It lives in one session cache: one entry per opaque
 `session_id` from `PluginPrincipal`, with one owning `user_id` that is checked
 for every access, and the sub-caches `raw` (the loaded dataset with its lookup
 data), `filtered` (the filtered result, ids only) and `table_view` (the table
-view, ids only). The map of entries is private to the cache; the application
+view, ids only) and `state` (small facts: the patients and warnings of the load and the
+applied filter; no data records). The map of entries is private to the cache; the application
 reaches each sub-cache only through its own access, and everything that spans
 several sub-caches is done inside the cache: a new load replaces `raw` and
-clears the other sub-caches in the same step, and a result written for another
-dataset than the current one is dropped.
+clears the other sub-caches in the same step, a result written for another
+dataset than the current one is dropped, `state` is written together with `raw` at a load and
+the applied filter together with the filtered result at a filter run, and a failed run changes
+neither.
 
 The entry has an idle timer, the session timer (default 30 minutes); when it
 runs out the whole entry is removed unless a load is in progress. Each sub-cache

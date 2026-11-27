@@ -183,14 +183,17 @@ fn error_translation_has_no_catch_all_arm() {
 
 #[test]
 fn the_filtered_and_the_table_view_sub_caches_hold_no_records() {
-    // R-CACHE-1 and R-CACHE-5: only ids and identity data; records are read from the dataset of
-    // `raw`. The files of the two sub-caches are their entries and their accesses.
+    // R-CACHE-1, R-CACHE-5 and R-CACHE-6: only ids, identity data and small facts; records are
+    // read from the dataset of `raw`. The files of these sub-caches are their entries and their
+    // accesses.
     const FORBIDDEN: [&str; 4] = ["SnvRawData", "SnvDataset", "serde_json::Value", "to_value"];
-    const CACHES: [&str; 4] = [
+    const CACHES: [&str; 6] = [
         "Application/filtered_cache.rs",
         "Application/table_view_cache.rs",
         "Application/session_cache/filtered.rs",
         "Application/session_cache/table_view.rs",
+        "Application/state_cache.rs",
+        "Application/session_cache/state.rs",
     ];
     let mut violations = Vec::new();
     let mut found = Vec::new();
@@ -210,7 +213,7 @@ fn the_filtered_and_the_table_view_sub_caches_hold_no_records() {
     for cache in CACHES {
         assert!(found.contains(&cache), "{cache} must exist");
     }
-    report(&violations, "R-CACHE-1 / R-CACHE-5");
+    report(&violations, "R-CACHE-1 / R-CACHE-5 / R-CACHE-6");
 }
 
 #[test]

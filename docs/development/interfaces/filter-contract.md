@@ -141,6 +141,15 @@ an older filtered-result entry remains until a later successful evaluation or
 explicit cleanup. `on_session_closed` clears all caches of the session and
 `on_unload` clears all caches completely.
 
+The filter run builds its response first and publishes last: a failed run (including a failure
+while the response is built) changes nothing. A successful run writes the filtered result and the
+applied filter of the session's `state` sub-cache (`AppliedFilter`: the `FilterSettings`, the count
+of kept variants, the time it was applied) together under one lock with
+`FilteredResultCacheStore::publish_with_applied`. Owner, generation, and budget checks run before
+the write, so an error changes neither; a write for another generation or without a session is
+dropped. `StateCacheStore::clear_applied_filter` resets the applied filter to none (the reset
+that makes the table source `loaded` again); a new load does the same.
+
 ### Derived simple-filter values
 
 Panel and lookup filters compare against `hugo_symbol`; users work with gene
@@ -356,5 +365,5 @@ the surrounding filter contract.
 - [architecture.md](../architecture.md), rules R-LAYER-3 (contract types vs. rules), R-ERR-1
 - [error-handling.md](error-handling.md): `InvalidFilterRequest`, `InvalidFilterBody`
 - [table-view.md](table-view.md): the table page endpoint, the table query, and the table view cache
-- Tests: `tests/implementation/unit/filter_engine/run/` (simple, custom, complex, comparators, pipeline), `tests/implementation/unit/filtered_cache.rs`, `tests/implementation/integration/filter_endpoint_response.rs`, and `tests/implementation/unit/filter_engine/` (traits, runner, factory, tuning, individual filters)
+- Tests: `tests/implementation/unit/filter_engine/run/` (simple, custom, complex, comparators, pipeline), `tests/implementation/unit/filtered_cache.rs`, `tests/implementation/unit/state_cache.rs`, `tests/implementation/integration/filter_endpoint_response.rs`, and `tests/implementation/unit/filter_engine/` (traits, runner, factory, tuning, individual filters)
 - Open work: real gene-MOI source `STORY-003`

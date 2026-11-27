@@ -8,8 +8,8 @@
 one atomic step and publishes it as the session's cached dataset. Owner: `Api` (`src/Api/mod.rs`,
 endpoints and mapping), `Application` (`src/Application/load.rs`, the load use
 case; `src/Application/cache.rs`, the `SnvCacheEntry` and the `SnvCacheStore` port; its
-implementation is the `raw` access of the session cache in `src/Application/session_cache/`), `Domain` (`src/Domain/SnvLoad.rs`, request, response, and ticket
-types). Errors are reported through [error handling](error-handling.md); the
+implementation is the `raw` access of the session cache in `src/Application/session_cache/`), `Domain` (`src/Domain/SnvLoad.rs`, request, response, ticket, and
+`LoadFacts` types). Errors are reported through [error handling](error-handling.md); the
 endpoint error table is in the [technical interface docs](../../techdocs/interfaces.md).
 
 ## Use
@@ -78,6 +78,11 @@ analysis are not listed).
   successful load replaces it, the idle TTL expires, the session is closed, or
   the plugin is unloaded. Clearing a session removes the dataset and its
   counter, so the next successful load starts again at generation `1`.
+- `SnvCacheStore::publish` takes the `LoadFacts` of the load (the patients with their analysis
+  ids and the warnings; `src/Domain/SnvLoad.rs`) and writes them to the `state` sub-cache in the
+  same step and under the same lock as the dataset. The load response is built from the same
+  data. A new load replaces `state`, so the applied filter is none afterwards; `state` is cleared
+  with `raw` (R-CACHE-6, `Application/state_cache.rs`).
 - `load_id` is a separate UUID per load attempt; load tickets with the
   generation counter protect against stale concurrent loads (R-CONC-2).
 - The cache key is the opaque `session_id` of `PluginPrincipal`; data is
