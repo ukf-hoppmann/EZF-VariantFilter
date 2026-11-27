@@ -5,9 +5,7 @@
 - Goal/Status: Aus der Anfrage der Oberfläche vorbereitet; Code geprüft, nichts umgesetzt. Wird Punkt für Punkt besprochen. (2026-11-25)
 - Next step: `TASK-048` (Sitzungs-Cache) besprechen und umsetzen, danach `TASK-038` (Teilcache `state`), dann Endpunktname und Antwortform. (2026-11-27)
 - Open:
-  - Endgültiger Endpunktname (`/getSnvState` ist der Vorschlag der Oberfläche) (2026-11-25)
-  - `status: "none"`: übrige Felder weglassen oder als `null` senden (2026-11-25)
-  - Ob `loading` jetzt oder später gebaut wird, siehe `TASK-039` (2026-11-25)
+  - Keine. (2026-11-27)
 - Decided:
   - Das Backend wird nur vorbereitet; der Projektinhaber bespricht jeden Eintrag vor der Umsetzung (2026-11-25)
   - Die Oberfläche baut zuerst gegen ein Mockup; das Backend zieht nach (2026-11-25)
@@ -16,10 +14,11 @@
   - Ein Filterlauf baut zuerst die Antwort und veröffentlicht erst am Ende; ein fehlgeschlagener Lauf ändert den Stand nicht (2026-11-27)
   - Das Lesen des Stands erneuert die Lebensdauer; die Oberfläche fragt nur ab, solange der Datentab aktiv ist (2026-11-27)
   - `loading` wird jetzt gebaut (`TASK-039`) (2026-11-27)
+  - Endpunktname `GET /getSnvState` bleibt; bei `status: "none"` fehlen die übrigen Felder; `loading` wird immer gesendet; ein laufendes erstes Laden meldet `status: "none"` mit `loading: true` (Projektinhaber, 2026-11-27)
   - Kein neuer Eintrag im gemeinsamen Fehler-Enum: ein fremder Eigentümer nutzt `OwnerMismatch` (403 `variant_filter_owner_mismatch`) (2026-11-25)
 - References: Spec STORY-007_spec.md; TASK-038, TASK-039, TASK-040, TASK-048
 
-State confirmed after entry 2026-11-27 — Entscheidungen zu TASK-038 und TASK-048, die mehrere Kinder betreffen (eeb5e27c7268)
+State confirmed after entry 2026-11-27 — Antwortform und Name des Endpunkts (e19810db6f0e)
 
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
@@ -55,3 +54,17 @@ State confirmed after entry 2026-11-27 — Entscheidungen zu TASK-038 und TASK-0
 ### Open
 
 - Siehe Kopf.
+
+## 2026-11-27 — Antwortform und Name des Endpunkts
+
+### Discussed
+
+- Die offenen Punkte zur Antwort (Name, Felder bei `none`, `loading: false`, erstes Laden mit laufendem Ticket) wurden dem Projektinhaber vorgelegt. Einzelheiten in den Notizen von `TASK-040`.
+
+### Decided
+
+- Name bleibt `/getSnvState`; bei `none` fehlen die übrigen Felder; `loading` wird immer gesendet; erstes Laden: `status: "none"` mit `loading: true` (Projektinhaber).
+
+### Open
+
+- Keine.

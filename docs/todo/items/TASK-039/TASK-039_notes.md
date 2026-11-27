@@ -2,17 +2,17 @@
 
 ## State
 
-- Goal/Status: Wird jetzt mit dem Endpunkt gebaut (Entscheidung 2026-11-27); Ticket-Grenze festgelegt, Rest noch nicht besprochen. (2026-11-27)
-- Next step: Entscheiden, wie ein nie beendetes Ticket behandelt wird, dann ob es mit dem Endpunkt oder später gebaut wird. (2026-11-25)
+- Goal/Status: Wird mit dem Endpunkt (`TASK-040`) gebaut; Ticket-Grenze und Antwortform entschieden, Plan steht zur Freigabe aus. (2026-11-27)
+- Next step: Zusammen mit `TASK-040` planen und umsetzen. (2026-11-27)
 - Open:
-  - Ob `loading: false` gesendet wird, wenn nichts läuft (2026-11-25)
-  - Ob ein laufender Ladevorgang ohne geladenen Eintrag `status: "none"` mit `loading: true` meldet (2026-11-25)
+  - Keine. (2026-11-27)
 - Decided:
+  - `loading` wird immer gesendet (auch `false`); ein laufendes erstes Laden meldet `status: "none"` mit `loading: true` (Projektinhaber, 2026-11-27)
   - `loading` wird jetzt gebaut, nicht später (2026-11-27)
   - Ein Ladeticket bekommt eine Startzeit und gilt nach dem Sitzungs-Timer des Sitzungs-Caches (`TASK-048`) als tot; ein totes Ticket hält die Sitzung nicht mehr am Leben und wird nicht als `loading` gemeldet (2026-11-27)
-- References: STORY-007 (Notizen, Spec); TASK-048
+- References: STORY-007 (Notizen, Spec); TASK-040; TASK-048
 
-State confirmed after entry 2026-11-27 — Entscheidungen aus TASK-048 (94b695cb3d17)
+State confirmed after entry 2026-11-27 — Antwortform von `loading` (4e0c5a82e29e)
 
 
 ## 2026-11-25 — Vorbereitung
@@ -44,3 +44,17 @@ State confirmed after entry 2026-11-27 — Entscheidungen aus TASK-048 (94b695cb
 ### Open
 
 - Siehe Kopf.
+
+## 2026-11-27 — Antwortform von `loading`
+
+### Discussed
+
+- Die beiden offenen Fragen wurden dem Projektinhaber vorgelegt (Vorschlag: immer senden; erstes Laden als `none` mit `loading: true`). Der Cache speichert die Startzeit des Tickets schon; `prune` behält Sitzungen mit Ticket aber noch unbegrenzt, das ist Kriterium 2.
+
+### Decided
+
+- `loading` wird immer gesendet; erstes Laden: `status: "none"` mit `loading: true` (Projektinhaber).
+
+### Open
+
+- Keine.
