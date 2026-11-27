@@ -145,12 +145,6 @@ pub struct FilterSettings {
     pub custom_filters: Vec<CustomFilter>,
 }
 
-/// The table query of a table page request (`TASK-010`): the filter and sort of the UI table and
-/// the rows it asks for. The form is the one `EZF-Backend` and `ezf-ui` already use, so the AG
-/// Grid table is reusable; the table query is sent base64-encoded as the `filter` query parameter.
-/// Every field the UI may leave out or set to `null` is optional, and fields that only describe
-/// the JSON schema (`type`, `description`, `required`) are accepted and ignored. Parsing the
-/// column names and expressions is `Application::table_view`.
 /// The filter a session has applied: its settings, how many variants it kept, and when. It is kept
 /// by the session (the `state` sub-cache) and holds no data records (R-CACHE-6).
 #[derive(Debug, Clone, PartialEq)]
@@ -160,6 +154,12 @@ pub struct AppliedFilter {
     pub applied_at: NaiveDateTime,
 }
 
+/// The table query of a table page request (`TASK-010`): the filter and sort of the UI table and
+/// the rows it asks for. The form is the one `EZF-Backend` and `ezf-ui` already use, so the AG
+/// Grid table is reusable; the table query is sent base64-encoded as the `filter` query parameter.
+/// Every field the UI may leave out or set to `null` is optional, and fields that only describe
+/// the JSON schema (`type`, `description`, `required`) are accepted and ignored. Parsing the
+/// column names and expressions is `Application::table_view`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TableFilterRoot {
     pub tablefilterquery: TableFilterQuery,
