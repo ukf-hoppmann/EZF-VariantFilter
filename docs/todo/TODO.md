@@ -670,12 +670,8 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Summary: Die vorübergehende Analyseauswahl nimmt die neueste statt einer
     zufälligen Analyse.
 
-<<<<<<< HEAD
-- `TASK-048` **Ein Cache je Sitzung mit Teilcaches und gemeinsamem Timer**
+- `TASK-048` **Ein Cache je Sitzung mit Teilcaches und eigenen Timern**
   - Uid: c1327f8b-4b19-47ac-859e-d6f4664cd079.
-=======
-- `NEW-session-cache` **Ein Cache je Sitzung mit Teilcaches und eigenen Timern**
->>>>>>> 3e04e61be890a3175ee4661506587e8790d9b887
   - Type: Task.
   - Parent: `STORY-007`.
   - Required for parent: Yes.
