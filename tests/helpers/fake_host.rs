@@ -76,18 +76,47 @@ unsafe extern "C" fn free(buffer: AbiBuffer) {
     }
 }
 
-/// A loaded plugin instance whose host database always returns the fixture payload.
+/// The settings file the endpoint tests use: `annotations.patient_specific` is a required entry.
+pub const TEST_CONFIG: &str = r#"{"annotations": {"patient_specific": ["zygosity", "t_*", "n_*"]}}"#;
+
+/// A loaded plugin instance whose host database always returns the fixture payload and whose
+/// plugin directory holds `TEST_CONFIG`.
 pub fn plugin_with_fake_database() -> Box<dyn IPlugin> {
-    let directory: &[u8] = &[];
+    plugin_with_fake_database_and_config(Some(TEST_CONFIG))
+}
+
+/// The same with another content of the settings file (`None`: no file in the plugin directory).
+/// The file is read once while the plugin loads, so the directory is removed again afterwards.
+pub fn plugin_with_fake_database_and_config(config: Option<&str>) -> Box<dyn IPlugin> {
+    plugin_with_host(config, true)
+}
+
+/// A loaded plugin with `TEST_CONFIG` whose host offers no database capability.
+pub fn plugin_without_database() -> Box<dyn IPlugin> {
+    plugin_with_host(Some(TEST_CONFIG), false)
+}
+
+fn plugin_with_host(config: Option<&str>, with_database: bool) -> Box<dyn IPlugin> {
+    static COUNTER: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let number = COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let directory = std::env::temp_dir().join(
+        format!("variant_filter_fake_host_{}_{number}", std::process::id())
+    );
+    std::fs::create_dir_all(&directory).expect("plugin directory");
+    if let Some(text) = config {
+        std::fs::write(directory.join("VariantFilter.config.json"), text).expect("settings file");
+    }
+    let directory_text = directory.to_string_lossy().into_owned();
     let host = PluginHostServicesV2::new(
         log,
-        Some(execute),
-        Some(free),
-        AbiSlice::from_bytes(directory),
+        with_database.then_some(execute as _),
+        with_database.then_some(free as _),
+        AbiSlice::from_bytes(directory_text.as_bytes()),
     );
     let services = PluginHostServices::from_abi(host).expect("host services decode");
     let mut plugin = VariantFilter::CreatePlugin();
     assert!(plugin.on_load_with_host(&services));
+    let _ = std::fs::remove_dir_all(&directory);
     plugin
 }
 

@@ -339,3 +339,77 @@ fn an_invalid_state_timer_falls_back_to_the_default_and_warns() {
     assert_eq!(settings.warnings.len(), 1, "{:?}", settings.warnings);
     assert!(settings.warnings[0].contains("VARIANT_FILTER_STATE_TTL_MINUTES"));
 }
+
+// `annotations.patient_specific` (`TASK-045`): required list, file only.
+
+fn entries(settings: &ResolvedSettings) -> Vec<String> {
+    settings.patient_specific.as_ref().expect("a usable list").entries().to_vec()
+}
+
+#[test]
+fn the_list_of_patient_specific_annotations_is_read_from_the_file() {
+    let settings = resolve(
+        &text(r#"{"annotations": {"patient_specific": ["zygosity", "t_*"]}}"#),
+        &[]
+    );
+    assert_eq!(entries(&settings), ["zygosity", "t_*"]);
+    assert!(settings.warnings.is_empty(), "{:?}", settings.warnings);
+}
+
+#[test]
+fn an_environment_variable_does_not_set_the_list() {
+    let settings = resolve(
+        &SettingsFileState::Missing,
+        &[("VARIANT_FILTER_ANNOTATIONS_PATIENT_SPECIFIC", "zygosity")]
+    );
+    assert!(settings.patient_specific.is_err());
+}
+
+#[test]
+fn an_empty_list_is_valid_and_gives_a_warning() {
+    let settings = resolve(&text(r#"{"annotations": {"patient_specific": []}}"#), &[]);
+    assert!(settings.patient_specific.as_ref().expect("empty is valid").is_empty());
+    let warnings = settings.warnings.join("\n");
+    assert!(warnings.contains("annotations.patient_specific") && warnings.contains("empty"), "{warnings}");
+}
+
+#[test]
+fn a_missing_entry_is_an_error() {
+    for file in [
+        SettingsFileState::Missing,
+        text("{}"),
+        text(r#"{"filter": {"threads": 2}}"#),
+        text(r#"{"annotations": {}}"#),
+        text(r#"{"annotations": {"_comment": "x"}}"#),
+        text(r#"{"annotations": []}"#),
+        text("not json"),
+    ] {
+        let settings = resolve(&file, &[]);
+        let error = settings.patient_specific.expect_err("missing entry");
+        assert!(error.contains("annotations.patient_specific"), "{error}");
+    }
+}
+
+#[test]
+fn an_entry_that_cannot_be_used_is_an_error() {
+    for json in [
+        r#"{"annotations": {"patient_specific": "zygosity"}}"#,
+        r#"{"annotations": {"patient_specific": ["zygosity", 5]}}"#,
+        r#"{"annotations": {"patient_specific": ["zygosity", ""]}}"#,
+        r#"{"annotations": {"patient_specific": null}}"#,
+    ] {
+        let settings = resolve(&text(json), &[]);
+        assert!(settings.patient_specific.is_err(), "{json}");
+    }
+}
+
+#[test]
+fn the_comment_key_of_the_section_is_not_reported_as_unknown() {
+    let settings = resolve(
+        &text(r#"{"annotations": {"_comment": "explanation", "patient_specific": ["a"]}}"#),
+        &[]
+    );
+    assert!(settings.warnings.is_empty(), "{:?}", settings.warnings);
+    let other = resolve(&text(r#"{"annotations": {"other": 1, "patient_specific": ["a"]}}"#), &[]);
+    assert!(other.warnings.join("\n").contains("unknown key \"annotations.other\""));
+}

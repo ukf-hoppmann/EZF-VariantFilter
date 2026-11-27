@@ -17,6 +17,7 @@ use crate::Application::{
     },
     filter_tuning::{ DEFAULT_BLOCK_SIZE, DEFAULT_THREADS, FilterTuning },
 };
+use crate::Domain::PatientSpecificNames;
 use serde_json::Value;
 use std::{ env, fmt, time::Duration };
 
@@ -87,7 +88,19 @@ pub struct ResolvedSettings {
     /// Every setting with its effective value and source, in a fixed order.
     pub values: Vec<SettingValue>,
     pub warnings: Vec<String>,
+    /// The annotation names that differ per patient (`annotations.patient_specific`, file only).
+    /// The entry is required: if it is missing or cannot be used, the reason is the error and the
+    /// plugin answers every endpoint with a configuration error. An empty list is valid and
+    /// reported as a warning.
+    pub patient_specific: Result<PatientSpecificNames, String>,
 }
+
+/// Section and keys of the list of patient-specific annotations in the settings file.
+pub const PATIENT_SPECIFIC_SECTION: &str = "annotations";
+pub const PATIENT_SPECIFIC_KEY: &str = "patient_specific";
+/// A key of the section that the plugin ignores without a warning: the settings file is JSON and
+/// has no comments, so the template carries its explanation in this key.
+pub const COMMENT_KEY: &str = "_comment";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
@@ -270,7 +283,8 @@ impl ResolvedSettings {
             block_size: to_usize(number("filter.block_size", DEFAULT_BLOCK_SIZE as u64)),
             threads: to_usize(number("filter.threads", DEFAULT_THREADS as u64)),
         };
-        Self { session_cache, filter, values, warnings }
+        let patient_specific = resolve_patient_specific(document.as_ref(), &mut warnings);
+        Self { session_cache, filter, values, warnings, patient_specific }
     }
 
     /// One line per setting: `section.key = value (source)`; the plugin writes them to its log
@@ -353,10 +367,13 @@ fn report_unknown_keys(document: &serde_json::Map<String, Value>, warnings: &mut
             report_former_section(section, content, warnings);
             continue;
         }
-        let known_keys: Vec<&str> = DESCRIPTORS.iter()
+        let mut known_keys: Vec<&str> = DESCRIPTORS.iter()
             .filter(|descriptor| descriptor.section == section)
             .map(|descriptor| descriptor.key)
             .collect();
+        if section == PATIENT_SPECIFIC_SECTION {
+            known_keys = vec![PATIENT_SPECIFIC_KEY, COMMENT_KEY];
+        }
         if known_keys.is_empty() {
             warnings.push(format!("unknown key \"{section}\" in the settings file is ignored"));
             continue;
@@ -453,4 +470,41 @@ fn file_entry<'a>(
     descriptor: &Descriptor
 ) -> Option<&'a Value> {
     document?.get(descriptor.section)?.as_object()?.get(descriptor.key)
+}
+
+/// Reads `annotations.patient_specific`. Only the settings file can set it. A missing or unusable
+/// entry is an error (its text names the entry, never a value); an empty list is valid and adds a
+/// warning, because then no annotation is kept apart per patient.
+fn resolve_patient_specific(
+    document: Option<&serde_json::Map<String, Value>>,
+    warnings: &mut Vec<String>
+) -> Result<PatientSpecificNames, String> {
+    let name = format!("{PATIENT_SPECIFIC_SECTION}.{PATIENT_SPECIFIC_KEY}");
+    let Some(document) = document else {
+        return Err(format!("\"{name}\" is required, but {SETTINGS_FILE_NAME} is missing or cannot be used"));
+    };
+    let entry = document
+        .get(PATIENT_SPECIFIC_SECTION)
+        .and_then(Value::as_object)
+        .and_then(|section| section.get(PATIENT_SPECIFIC_KEY));
+    let Some(entry) = entry else {
+        return Err(format!("\"{name}\" is required, but it is missing in {SETTINGS_FILE_NAME}"));
+    };
+    let Value::Array(items) = entry else {
+        return Err(format!("\"{name}\" in {SETTINGS_FILE_NAME} must be a list of annotation names"));
+    };
+    let mut entries = Vec::with_capacity(items.len());
+    for item in items {
+        let Value::String(text) = item else {
+            return Err(format!("\"{name}\" in {SETTINGS_FILE_NAME} must contain only texts"));
+        };
+        entries.push(text.clone());
+    }
+    let names = PatientSpecificNames::new(entries).map_err(|reason| format!("\"{name}\": {reason}"))?;
+    if names.is_empty() {
+        warnings.push(
+            format!("\"{name}\" is empty: no annotation is kept apart per patient, so patient-specific values such as the zygosity are treated as general")
+        );
+    }
+    Ok(names)
 }

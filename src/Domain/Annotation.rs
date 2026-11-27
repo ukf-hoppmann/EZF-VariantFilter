@@ -161,3 +161,64 @@ pub fn interpret_annotation(annotation_id: Uuid, name: &str, raw_value: &str) ->
         ),
     }
 }
+
+/// The annotation names the configuration declares as patient-specific (`TASK-045`): the same
+/// variant has a different value of them in every patient (for example the zygosity or the read
+/// depth). Every other annotation is general: it belongs to the variant and is the same in every
+/// patient.
+///
+/// An entry is a written-out name or a pattern. `*` is the only wildcard; it stands for any run of
+/// characters, including none. A pattern matches the whole name, and the comparison is exact
+/// (case matters). The list may be empty; then no annotation is patient-specific.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PatientSpecificNames {
+    entries: Vec<String>,
+}
+
+impl PatientSpecificNames {
+    /// Checks the entries. An empty entry is invalid because it would match only an empty name.
+    pub fn new(entries: Vec<String>) -> Result<Self, String> {
+        if entries.iter().any(|entry| entry.is_empty()) {
+            return Err("an entry of the list of patient-specific annotations is empty".to_owned());
+        }
+        Ok(Self { entries })
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
+    pub fn entries(&self) -> &[String] {
+        &self.entries
+    }
+
+    /// Whether the annotation `name` is patient-specific.
+    pub fn is_specific(&self, name: &str) -> bool {
+        self.entries.iter().any(|entry| matches_pattern(entry, name))
+    }
+}
+
+/// `pattern` with `*` as the only wildcard against the whole `name`.
+fn matches_pattern(pattern: &str, name: &str) -> bool {
+    let mut parts = pattern.split('*');
+    let first = parts.next().unwrap_or("");
+    let Some(mut rest) = name.strip_prefix(first) else {
+        return false;
+    };
+    let mut parts: Vec<&str> = parts.collect();
+    let Some(last) = parts.pop() else {
+        // No star: the whole name has to equal the pattern.
+        return rest.is_empty();
+    };
+    for part in parts {
+        match rest.find(part) {
+            Some(position) => {
+                rest = &rest[position + part.len()..];
+            }
+            None => {
+                return false;
+            }
+        }
+    }
+    rest.ends_with(last)
+}

@@ -164,7 +164,8 @@ impl IPlugin for VariantFilter {
                 &self.session_cache.filtered(),
                 &self.session_cache.table_view(),
                 &self.session_cache.state(),
-                &self.settings.filter
+                &self.settings.filter,
+                &self.settings.patient_specific
             )
         )
     }
@@ -193,6 +194,9 @@ impl VariantFilter {
         }
         for warning in &settings.warnings {
             log::warn!(target: "VariantFilter", "settings: {warning}");
+        }
+        if let Err(reason) = &settings.patient_specific {
+            log::error!(target: "VariantFilter", "settings: {reason}; every endpoint answers with a configuration error until it is fixed");
         }
         self.settings = settings;
     }

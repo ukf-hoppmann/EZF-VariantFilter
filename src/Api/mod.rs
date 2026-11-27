@@ -53,6 +53,7 @@ use crate::{
         table_view_cache::{ TableViewCacheStore, TableViewEntry },
     },
     Domain::{
+        PatientSpecificNames,
         SnvFilter::{ AppliedFilter, FilterSettings },
         SnvLoad::LoadSnvDataRequest,
         VariantFilterError,
@@ -148,8 +149,16 @@ pub(crate) fn handle(
     filtered_result_cache: &dyn FilteredResultCacheStore,
     table_view_cache: &dyn TableViewCacheStore,
     state_cache: &dyn StateCacheStore,
-    filter_tuning: &FilterTuning
+    filter_tuning: &FilterTuning,
+    patient_specific: &Result<PatientSpecificNames, String>
 ) -> Result<PluginEndpointResponse, PluginEndpointError> {
+    // Without a usable list of patient-specific annotations no endpoint can give a correct
+    // answer, so every endpoint reports the same configuration error until the file is fixed.
+    if let Err(reason) = patient_specific {
+        return Err(
+            error_response(&(VariantFilterError::ConfigurationInvalid { detail: reason.clone() }))
+        );
+    }
     match request.endpoint_id.as_str() {
         "load-snv-data" => load_snv_data(&request, snv_cache),
         "filter-snv-data" => filter_snv_data(&request, snv_cache, filtered_result_cache, filter_tuning),
@@ -288,6 +297,12 @@ pub fn error_response(error: &VariantFilterError) -> PluginEndpointError {
             PluginEndpointError::internal(
                 "variant_filter_response_serialization_failed",
                 "The filtered result could not be serialized",
+                detail
+            ),
+        VariantFilterError::ConfigurationInvalid { .. } =>
+            PluginEndpointError::internal(
+                "variant_filter_configuration_invalid",
+                "The plugin configuration is invalid; the operator has to correct VariantFilter.config.json",
                 detail
             ),
     }

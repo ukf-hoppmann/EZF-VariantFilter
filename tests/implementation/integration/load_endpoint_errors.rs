@@ -1,6 +1,9 @@
 //! Checks that `POST /loadSnvData` reports failures with a status that matches
 //! their kind (R-ERR-2): client errors as 4xx, internal failures as 5xx.
 
+#[path = "../../helpers/fake_host.rs"]
+mod fake_host;
+
 use PluginContracts::ApiContract::{
     PluginCancellation, PluginEndpointError, PluginEndpointRequest, PluginHttpMethod, PluginPrincipal,
 };
@@ -27,9 +30,8 @@ fn load_request(body: serde_json::Value) -> PluginEndpointRequest {
 }
 
 fn call(body: serde_json::Value) -> PluginEndpointError {
-    // Loaded without host services: the plugin has no database capability.
-    let mut plugin = VariantFilter::CreatePlugin();
-    assert!(plugin.on_load());
+    // Loaded with a settings file but without a database capability.
+    let plugin = fake_host::plugin_without_database();
     plugin
         .handle_endpoint(load_request(body), &PluginCancellation::uncancelled())
         .expect_err("the load must fail in this test")

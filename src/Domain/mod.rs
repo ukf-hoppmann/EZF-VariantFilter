@@ -14,6 +14,7 @@
 /// - [`AnnotationKind`]: Enumeration of annotation categories
 /// - [`AnnotationValue`]: Individual annotation values
 /// - [`AnnotationValuesByName`]: Mapping of annotation names to their values
+/// - [`PatientSpecificNames`]: The configured annotation names (or patterns) that differ per patient
 /// - [`TypedAnnotationValue`]: Annotation values with type information
 /// - [`Zygosity`]: Genetic zygosity states
 ///
@@ -54,6 +55,7 @@ pub use Annotation::{
     AnnotationValue,
     AnnotationValuesByName,
     ImpactSeverity,
+    PatientSpecificNames,
     TypedAnnotationValue,
     TypedValueRef,
     Zygosity,

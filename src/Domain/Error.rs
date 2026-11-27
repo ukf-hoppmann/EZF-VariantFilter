@@ -84,6 +84,13 @@ pub enum VariantFilterError {
     ResponseSerializationFailed {
         detail: String,
     },
+    /// The plugin's settings file lacks a required entry or the entry cannot be used
+    /// (`annotations.patient_specific`). It is the same answer at every endpoint until the file is
+    /// fixed and the plugin is restarted: an operator error, not a client error. `detail` names
+    /// the entry, never a value.
+    ConfigurationInvalid {
+        detail: String,
+    },
 }
 
 impl VariantFilterError {
@@ -103,7 +110,8 @@ impl VariantFilterError {
             | Self::InvalidFilterRequest { detail }
             | Self::InvalidFilterBody { detail }
             | Self::InvalidTableQuery { detail }
-            | Self::ResponseSerializationFailed { detail } => detail,
+            | Self::ResponseSerializationFailed { detail }
+            | Self::ConfigurationInvalid { detail } => detail,
         }
     }
 
@@ -123,6 +131,7 @@ impl VariantFilterError {
             Self::InvalidFilterBody { .. } => "invalid filter body",
             Self::InvalidTableQuery { .. } => "invalid table query",
             Self::ResponseSerializationFailed { .. } => "response serialization failed",
+            Self::ConfigurationInvalid { .. } => "configuration invalid",
         }
     }
 }

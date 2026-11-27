@@ -98,6 +98,10 @@ name = "raw_data_validation"
 path = "tests/implementation/unit/raw_data_validation.rs"
 
 [[test]]
+name = "patient_specific_names"
+path = "tests/implementation/unit/patient_specific_names.rs"
+
+[[test]]
 name = "settings"
 path = "tests/implementation/unit/settings.rs"
 
@@ -144,6 +148,10 @@ path = "tests/implementation/unit/derived.rs"
 [[test]]
 name = "filter_settings"
 path = "tests/implementation/unit/filter_settings.rs"
+
+[[test]]
+name = "configuration_error_endpoints"
+path = "tests/implementation/integration/configuration_error_endpoints.rs"
 
 [[test]]
 name = "plugin_lifecycle"
