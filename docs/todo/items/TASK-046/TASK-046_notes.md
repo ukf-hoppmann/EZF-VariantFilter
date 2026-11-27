@@ -2,17 +2,18 @@
 
 ## State
 
-- Goal/Status: Angelegt aus der Besprechung zu `TASK-041`; Verhalten entschieden (Fehler an die UI, keine Daten). Noch nicht begonnen. (2026-11-26)
-- Next step: Fehlerschlüssel und Text festlegen, dann umsetzen; die Prüfung gehört in `Dataset::try_from_raw_data`, wo `patients_by_analysis` schon gebaut wird. (2026-11-26)
+- Goal/Status: Verhalten entschieden (Fehler an die UI, keine Daten). Noch nicht begonnen; im Code geprüft am 2026-11-27: `Dataset::try_from_raw_data` ordnet ein Vorkommen weiter still allen Patienten der Analyse zu. (2026-11-27)
+- Next step: Fehlerschlüssel und Text festlegen, dann umsetzen; die Prüfung gehört in `Dataset::try_from_raw_data`, wo `patients_by_analysis` schon gebaut wird. Der Datenfehler aus `TASK-045` nutzt denselben Ladefehlerpfad. (2026-11-27)
 - Open:
-  - Name des Fehlerschlüssels und HTTP-Status (Vorschlag: Datenfehler wie die übrigen Modellfehler, etwa neben `AnalysisWithoutPatient`) (2026-11-26)
+  - Name des Fehlerschlüssels und HTTP-Status (Vorschlag: Datenfehler wie die übrigen Modellfehler, etwa neben `AnalysisWithoutPatient`; neuer Schlüssel braucht Begründung nach R-ERR-4) (2026-11-26)
   - Prüfabfragen auf Prod ausführen (optional, Projektinhaber) (2026-11-26)
 - Decided:
+  - `TASK-045` hängt von diesem Task ab (Abhängigkeit dort gesetzt); `TASK-042` mittelbar über `TASK-045` (2026-11-27)
   - Eine Analyse gehört genau einem Patienten; gilt als gesichert, weil Daten nur über die Upload-API kommen (2026-11-26)
   - Kommt beim Laden trotzdem eine geteilte Analyse vor, ist das ein Fehler an die UI; es werden keine Daten ausgeliefert, nichts wird still hingenommen (2026-11-26)
-- References: TASK-041 (Einträge 2026-11-26); STORY-011 (Kriterium 4); MEMO-003; STORY-009
+- References: TASK-041 (Einträge 2026-11-26); STORY-011 (Kriterium 4); MEMO-003; STORY-009; TASK-045 (gleicher Ladefehlerpfad)
 
-State confirmed after entry 2026-11-26 — Prüfabfragen für den echten Bestand (58f54df239c3)
+State confirmed after entry 2026-11-27 — Abhängigkeit gesetzt (2f635cc6d23f)
 
 ## 2026-11-26 — Übernahme aus der Besprechung zu TASK-041
 
@@ -99,3 +100,33 @@ WHERE NOT EXISTS (SELECT 1 FROM seq_ana_maps sam WHERE sam.analysis_id = a.id);
 ### Open
 
 - Abfragen auf Prod ausführen (Projektinhaber; optional, die Annahme gilt als gesichert).
+
+## 2026-11-27 — Vollständigkeit geprüft
+
+### Discussed
+
+- Abgleich mit den Notizen von `TASK-041` und `STORY-009`: Alles, was dort zu geteilten Analysen entschieden wurde, steht hier (Entscheidung, Hintergrund, Prüfabfragen, Analysen ohne Patient sind harmlos). Ziel und Kriterien decken es ab; eine Spec braucht der Task nicht.
+- Ergänzt im Kopf: der Hinweis, dass `TASK-045` (Datenfehler: zwei Werte gleichen Namens an einem Vorkommen) denselben Ladefehlerpfad nutzt, und der Hinweis auf R-ERR-4 für den neuen Schlüssel.
+- Warum der Task vor `TASK-045` und `TASK-042` kommen sollte: Die Zeile je Variante mit `specific_of` je (Patient, Variante) ist nur eindeutig, wenn ein Vorkommen genau einem Patienten gehört.
+
+### Decided
+
+- Keine neuen Entscheidungen.
+
+### Open
+
+- Ob `TASK-045` und `TASK-042` von diesem Task abhängen sollen (Änderung der Abhängigkeiten braucht die Freigabe des Projektinhabers).
+
+## 2026-11-27 — Abhängigkeit gesetzt
+
+### Discussed
+
+- Der Projektinhaber lässt `TASK-045` von diesem Task abhängen. `TASK-042` bleibt unverändert und hängt mittelbar über `TASK-045` daran.
+
+### Decided
+
+- Abhängigkeit in `TASK-045` gesetzt (Projektinhaber).
+
+### Open
+
+- Open from 2026-11-27 (Abhängigkeit zu diesem Task) resolved: gesetzt.

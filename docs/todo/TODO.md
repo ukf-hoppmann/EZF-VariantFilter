@@ -481,7 +481,7 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Status: Open.
   - Created: 2026-11-26.
   - Priority: Important.
-  - Dependencies: None.
+  - Dependencies: `TASK-046`.
   - Goal: Beim Laden wird jede Annotation als patientenspezifisch (zum Beispiel
     Zygosität, Lesetiefe) oder allgemein eingeordnet. Welche Namen
     spezifisch sind, steht in der Konfiguration; alles andere ist allgemein.

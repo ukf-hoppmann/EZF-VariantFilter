@@ -1,6 +1,6 @@
 # TASK-045 — Spec
 
-Stand 2026-11-26. Der Weg zu den Entscheidungen steht in den Notizen von `TASK-045`.
+Stand 2026-11-27. Der Weg zu den Entscheidungen steht in den Notizen von `TASK-045`.
 
 ## Was und warum
 
@@ -10,7 +10,7 @@ Die DB ist patientenzentriert („Patient hat Variante X mit Annotationen XYZ“
 
 ### Einordnung
 
-- Spezifisch sind die Annotationsnamen, die in der Konfiguration stehen (zum Beispiel `zygosity`, Lesetiefe, `t_*`/`n_*`-Counts); alles andere ist allgemein. So lassen sich beide Teile ändern, ohne den Code zu ändern.
+- Spezifisch sind die Annotationsnamen, die in der Konfiguration stehen (zum Beispiel `zygosity`, Lesetiefe, `t_*`/`n_*`-Counts); alles andere ist allgemein. So lassen sich beide Teile ändern, ohne den Code zu ändern. Im Plan zu klären: ob die Liste auch Muster kennt (`t_*`/`n_*`) oder nur ausgeschriebene Namen.
 - Die Liste ist ein **Pflichteintrag** der Plugin-Konfiguration. Fehlt er oder ist er leer, ist das ein Konfigurationsfehler. Grund: Ohne Liste wäre die Zygosität allgemein, und die Werte der Patienten würden vermischt.
 
 ### Konfiguration (wo der Eintrag hinkommt)
@@ -31,8 +31,8 @@ Die DB ist patientenzentriert („Patient hat Variante X mit Annotationen XYZ“
 
 ### Abweichungen und Datenfehler
 
-- Zwei verschiedene Werte gleichen Namens am selben Vorkommen sind ein Datenfehler: Ladefehler an die UI, es werden keine Daten ausgeliefert (wie `TASK-046`).
-- Haben Patienten für eine allgemeine Annotation verschiedene Werte (in `general_of` stehen zwei Ids gleichen Namens aus verschiedenen Patienten), zeigt die Zeile alle Werte, und eine Warnung geht an die UI. Ursache sind meist verschiedene Pipeline- oder Tool-Versionen.
+- Zwei verschiedene Werte gleichen Namens am selben Vorkommen sind ein Datenfehler: Ladefehler an die UI, es werden keine Daten ausgeliefert (wie `TASK-046`, derselbe Ladefehlerpfad; `TASK-046` kommt zuerst).
+- Haben Patienten für eine allgemeine Annotation verschiedene Werte (in `general_of` stehen zwei Ids gleichen Namens aus verschiedenen Patienten), zeigt die Zeile alle Werte, und eine Warnung geht an die UI. Ursache sind meist verschiedene Pipeline- oder Tool-Versionen. Im Plan zu klären: die Form der Warnung. `SnvLoadWarning` (`Domain/SnvLoad.rs`) ist heute je Patient, die Abweichung entsteht je Variante und kann sehr oft vorkommen; Ladewarnungen landen seit `TASK-038` auch im Teilcache `state`. Ein neuer Warnungsschlüssel braucht eine Begründung (R-ERR-4).
 - Annotationen haben in der DB keine eigene Version; sie ergibt sich nur aus Pipeline und Tool des Vorkommens. Pipeline- und Tool-Version werden nicht mitgelesen.
 
 ## Heutiger Code (Fakten)

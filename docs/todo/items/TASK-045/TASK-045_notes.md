@@ -2,28 +2,28 @@
 
 ## State
 
-- Goal/Status: Besprechung abgeschlossen, Spec geschrieben (TASK-045_spec.md). Bereit für den Umsetzungsplan. (2026-11-26)
-- Next step: Umsetzungsplan (nach `TASK-038`, siehe Reihenfolge in `STORY-009`). (2026-11-26)
+- Goal/Status: Besprechung abgeschlossen, Spec geschrieben (TASK-045_spec.md). Noch nicht begonnen; im Code geprüft am 2026-11-27: kein `general_of`, kein `specific_of`, kein Konfigurationsabschnitt. `TASK-038` ist erledigt. (2026-11-27)
+- Next step: Umsetzungsplan, nach `TASK-046` (Abhängigkeit gesetzt, gleicher Ladefehlerpfad); beim Plan die zwei Lücken unter `Open` mit dem Projektinhaber besprechen. (2026-11-27)
 - Open:
   - Für den Plan: Zeitpunkt und Form des Konfigurationsfehlers, Umgebungsvariable für den Eintrag (2026-11-26)
   - Für den Plan: Umstellung der Filter-Engine von `annotations_of` auf die neuen Maps (2026-11-26)
+  - Zu besprechen beim Umsetzen (Lücke 1): Nennt die Liste ausgeschriebene Namen oder auch Muster (`t_*`/`n_*`)? (2026-11-27)
+  - Zu besprechen beim Umsetzen (Lücke 2): Wie die Warnung bei abweichenden allgemeinen Werten an die UI geht; `SnvLoadWarning` ist heute je Patient (Code und Analyse), die Abweichung entsteht je Variante und kann sehr oft auftreten (Sammelwarnung mit Anzahl, Beispiel-Ids?) (2026-11-27)
 - Decided:
+  - Abhängigkeit: `TASK-046` (2026-11-27)
   - Die `VariantMap` bildet die patientenzentrierten DB-Daten variantenzentriert ab: Variante X hat Annotationen XYZ und liegt bei Patient … so vor (2026-11-26)
   - Spezifisch sind die in der Konfiguration genannten Annotationsnamen (z. B. Zygosität, Lesetiefe); alles andere ist allgemein, so ändern sich beide Teile ohne Codeänderung (2026-11-26)
-  - Je Variante ein Satz allgemeiner Annotationen; spezifische Annotationen bleiben je Patient getrennt (2026-11-26)
-  - Der Rohcache (`SnvRawData`, `VariantMap`) bleibt unverändert; neu sind nur Lookup-Maps aus Ids (2026-11-26)
-  - Lookups: `general_of: variant_id -> [annotation_id]` und `specific_of: (patient_id, variant_id) -> [annotation_id]`, beim Laden gebaut; Datensätze aus `annotations` (2026-11-26)
-  - Bei abweichenden allgemeinen Werten zeigt die Zeile alle Werte, plus Warnung an die UI (2026-11-26)
-  - Zwei Werte gleichen Namens an einem Vorkommen = Ladefehler an die UI, keine Daten (2026-11-26)
-  - Pipeline- und Tool-Version werden nicht mitgelesen (2026-11-26)
   - Die Liste der spezifischen Annotationen ist ein Pflichteintrag in `VariantFilter.config.json`; fehlt er oder ist er leer, Konfigurationsfehler (2026-11-26)
-  - Allgemeine Annotationen kommen über eine eigene Lookup-Map `general_of: variant_id -> [annotation_id]` (Vereinigung über alle geladenen Patienten), nicht vom Index; Abweichungen zwischen Patienten = Warnung an die UI, kein Ladefehler (2026-11-26)
-  - Zwei verschiedene Werte gleichen Namens und gleicher Version an einem Vorkommen sind ein Datenfehler, allgemein wie spezifisch (2026-11-26)
-  - Verschiedene Stände einer Annotation werden über ihre Version unterschieden; die Version ergibt sich aus Pipeline und Tool des Vorkommens, Annotationen selbst haben keine (2026-11-26)
+  - Je Variante ein Satz allgemeiner Annotationen; spezifische Annotationen bleiben je Patient getrennt (2026-11-26)
+  - Der Rohcache (`SnvRawData`, `VariantMap`) bleibt unverändert; neu sind nur Lookup-Maps aus Ids, beim Laden gebaut (R-CACHE-4) (2026-11-26)
+  - Lookups: `general_of: variant_id -> [annotation_id]` (Vereinigung der ersten Vorkommen über alle geladenen Patienten, nicht vom Index) und `specific_of: (patient_id, variant_id) -> [annotation_id]`; Datensätze aus `annotations` (2026-11-26)
+  - Bei abweichenden allgemeinen Werten verschiedener Patienten zeigt die Zeile alle Werte, plus Warnung an die UI; kein Ladefehler (2026-11-26)
+  - Zwei verschiedene Werte gleichen Namens an einem Vorkommen sind ein Datenfehler, allgemein wie spezifisch: Ladefehler an die UI, keine Daten (2026-11-26)
+  - Annotationen haben in der DB keine eigene Version; Pipeline- und Tool-Version werden nicht mitgelesen (2026-11-26)
   - Der Upload verlinkt gemeinsame Werte (`annotations` eindeutig über Name und Wert), kopiert nicht (2026-11-26)
-- References: Spec TASK-045_spec.md; EPIC-002 (CNV-Hinweis); STORY-004 (mehrere Caller); TASK-047; STORY-011 (Notizen, Spec); STORY-009 (Notizen, Spec); TASK-041 (Einträge 2026-11-26); TASK-033
+- References: Spec TASK-045_spec.md; EPIC-002 (CNV-Hinweis); STORY-004 (mehrere Caller); TASK-046; TASK-047; STORY-011 (Notizen, Spec); STORY-009 (Notizen, Spec); TASK-041 (Einträge 2026-11-26); TASK-033
 
-State confirmed after entry 2026-11-26 — Pflichteintrag in der Konfiguration; Spec geschrieben (3b048aeb9abe)
+State confirmed after entry 2026-11-27 — Abhängigkeit von TASK-046; zwei Lücken zur Besprechung beim Umsetzen (2b301e1ff027)
 
 ## 2026-11-26 — Übernahme aus der Besprechung zu STORY-009
 
@@ -215,3 +215,36 @@ HAVING COUNT(DISTINCT ann.annotation_value) > 1;
 ### Open
 
 - Für den Plan: Zeitpunkt und Form des Konfigurationsfehlers, Umgebungsvariable, Umstellung der Filter-Engine.
+
+## 2026-11-27 — Vollständigkeit geprüft, Kopf bereinigt
+
+### Discussed
+
+- Abgleich mit den Notizen von `STORY-009` und `TASK-041` sowie mit dem Code. Ziel, Kriterien und Spec decken die Entscheidungen ab. Zwei Dinge sind nicht übertragen und stehen jetzt unter `Open`:
+  - Die Spec nennt `t_*`/`n_*`-Counts als spezifische Annotationen, sagt aber nicht, ob die Liste Muster kennt oder nur ausgeschriebene Namen.
+  - Die Warnung bei abweichenden allgemeinen Werten: `SnvLoadWarning` (`Domain/SnvLoad.rs`) trägt heute eine `patient_id`, `TemporaryAnalysisAutoSelection` und `NoAnalysisFound` sind je Patient. Eine Abweichung entsteht je Variante und könnte tausendfach vorkommen; seit `TASK-038` landen Ladewarnungen auch im Teilcache `state`. Wie die Warnung geformt ist, entscheidet der Plan.
+- Der Kopf enthielt überholte oder doppelte Entscheidungen („gleiche Version“, „Stände über ihre Version“, die Lookup-Map zweimal); sie sind bereinigt. Die Entscheidung „Pipeline- und Tool-Version werden nicht mitgelesen“ vom 2026-11-26 gilt.
+- Der Hinweis „nach `TASK-038`“ im Kopf war überholt: `TASK-038` ist erledigt.
+
+### Decided
+
+- Keine neuen Entscheidungen.
+
+### Open
+
+- Muster in der Liste und Form der Warnung (siehe Kopf).
+
+## 2026-11-27 — Abhängigkeit von TASK-046; zwei Lücken zur Besprechung beim Umsetzen
+
+### Discussed
+
+- Der Projektinhaber setzt die Abhängigkeit: `TASK-045` hängt von `TASK-046` ab (gleicher Ladefehlerpfad, eindeutige Zuordnung Vorkommen–Patient). `TASK-042` hängt über `TASK-045` ohnehin mittelbar davon ab und bleibt unverändert.
+- Die zwei Lücken (Muster in der Liste der spezifischen Annotationen; Form der Warnung bei abweichenden allgemeinen Werten, siehe Eintrag „Vollständigkeit geprüft“) werden beim Umsetzen besprochen, nicht jetzt.
+
+### Decided
+
+- Abhängigkeit von `TASK-046` (Projektinhaber).
+
+### Open
+
+- Lücke 1 und Lücke 2 beim Umsetzen (siehe Kopf).

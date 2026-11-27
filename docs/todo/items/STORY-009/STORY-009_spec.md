@@ -1,6 +1,6 @@
 # STORY-009 — Spec
 
-Stand 2026-11-26. Der Weg zu den Entscheidungen steht in den Notizen von `STORY-009` und `TASK-041`; offene Punkte stehen dort und in den genannten Tasks.
+Stand 2026-11-27. Der Weg zu den Entscheidungen steht in den Notizen von `STORY-009` und `TASK-041`; offene Punkte stehen dort und in den genannten Tasks.
 
 ## Was und warum
 
@@ -12,7 +12,7 @@ Nach dem Laden sieht man alle geladenen Varianten aller geladenen Patienten ohne
 
 - Es gibt genau zwei Quellen. `loaded`: Die Filtersettings der Sitzung sind null; die Tabelle zeigt alle geladenen Varianten aus der `VariantMap`. `filtered`: Es gibt Filtersettings; die Tabelle kommt aus dem Filterergebnis, volle oder reduzierte Liste. Fehlt der Filter-Cache (etwa nach 10 Minuten Leerlauf), wird er aus den Settings neu gebaut.
 - Das Backend bestimmt die Quelle aus dem Sitzungsstand. Es gibt keinen Request-Parameter dafür, also auch keinen unbekannten Wert.
-- Die Filtersettings gehören zum Sitzungsstand im Cache (`TASK-038`).
+- Die Filtersettings gehören zum Sitzungsstand im Cache (`TASK-038`, umgesetzt: Teilcache `state`, `clear_applied_filter` für den Reset; der Endpunkt dafür gehört zu dieser Story).
 - Filtersettings = null sind der Rückfall, wenn keine Settings mitgeliefert werden, und der Reset auf `loaded`. Die UI schickt in der Praxis wohl immer Filter; null ist trotzdem eingeplant. Ein `FilterSettings` ohne wirksame Einträge wird nicht besonders behandelt und ist `filtered`.
 - Die ungefilterte Liste liegt in keinem eigenen Cache; es wird kein Arbeitscache beim Laden gebaut.
 
@@ -39,12 +39,24 @@ Nach dem Laden sieht man alle geladenen Varianten aller geladenen Patienten ohne
 - Sitzungs-Cache (`TASK-048`, entschieden 2026-11-27): Die Tabellensicht ist der Teilcache `table_view`; die Filtersettings liegen im Teilcache `state` (`TASK-038`). Die Wortlaute der Regeln werden dort freigegeben.
 - R-CACHE-5 (neu gefasst 2026-11-26): Die Tabellensicht hält die geordneten Varianten-Ids der aktuellen Quelle nach Tabellenfilter und Sortierung; gültig für Generation, Quelle, bei `filtered` das Filterergebnis, und Tabellenabfrage. R-CACHE-1 bleibt unverändert.
 
-## Heutiger Code (Fakten, Stand 2026-11-25)
+## Vorarbeiten und Stand (geprüft 2026-11-27)
+
+| Task | Gehört zu | Stand |
+|---|---|---|
+| `TASK-041` Entscheidungen | `STORY-009` | erledigt |
+| `TASK-048` Sitzungs-Cache | `STORY-007` | erledigt |
+| `TASK-038` Filtersettings im `state` | `STORY-007` | erledigt |
+| `TASK-046` Ladefehler bei geteilter Analyse | `STORY-011` | offen; vor `TASK-045` und `TASK-042` |
+| `TASK-045` Einordnung allgemein/spezifisch, `general_of`, `specific_of` | `STORY-011` | offen; Abhängigkeit von `TASK-042` |
+| `TASK-042` Tabelle umsetzen | `STORY-009` | offen; vor dem Plan zu teilen |
+| `TASK-047` neueste Analyse | `EPIC-001` | offen; unabhängig, blockiert nichts |
+
+## Heutiger Code (Fakten, Stand 2026-11-25; Cache-Teil aktualisiert 2026-11-27)
 
 - `Api/mod.rs::get_snv_table`: dekodiert die Abfrage, liest den SNV-Eintrag (`owned_snv_entry`), verlangt ein Filterergebnis derselben Generation (sonst 404 `filtered_result_not_found`), baut oder nutzt die Tabellensicht, schreibt eine Seite per Lookup.
 - `Api/table_request.rs`: liest nur den Parameter `filter` der Roh-Query.
 - `Application/table_view/`: `build_table_view(dataset, lookups, ids, query, tuning)`; `Column` mit eingebauten Spalten (`chromosome`, `start_position`, `end_position`, `reference_allele`, `alt_allele`) oder einer Annotation, aufgelöst per Name in `query.rs::resolve_column` (eingebaute zuerst); `TablePageResponse` mit `total`, `offset`, `occurrence_ids`, `raw_data`.
-- `Application/table_view_cache.rs`: eine Sicht je Sitzung, gültig für Generation, Fingerprint des Filterergebnisses und Fingerprint der Abfrage; hält geordnete Vorkommens-Ids.
+- `Application/session_cache/table_view.rs` (Zugang) und `Application/table_view_cache.rs` (Eintrag, Port): eine Sicht je Sitzung, gültig für Generation, Fingerprint des Filterergebnisses und Fingerprint der Abfrage; hält geordnete Vorkommens-Ids.
 - `Application/table_view/columns.rs::annotation`: nimmt bei mehreren Annotationen gleichen Namens still die erste nach Id.
 - `Domain/Dataset.rs` und `Lookups.rs`: `VariantMap` (Variante → Patient → Vorkommen), `carried_by(patient)` (erstes Vorkommen je Variante), `occurrences_of_patient`.
 

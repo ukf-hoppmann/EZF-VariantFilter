@@ -2,27 +2,25 @@
 
 ## State
 
-- Goal/Status: Alle Entscheidungen in der Spec; `TASK-041` abgeschlossen; Umsetzung in `TASK-042`, Vorarbeiten in `TASK-038` und `TASK-045`, Ladefehler in `TASK-046`. (2026-11-26)
-- Next step: Reihenfolge: `TASK-046` + `TASK-047`, dann `TASK-048` (Sitzungs-Cache), dann `TASK-038` (besprechen, umsetzen), dann `TASK-045`, dann `TASK-042`. (2026-11-26)
+- Goal/Status: Alle Entscheidungen stehen in der Spec. Die Vorarbeiten `TASK-041`, `TASK-048` und `TASK-038` sind erledigt (Sitzungs-Cache mit `state`, Filtersettings und Reset-Funktion im Cache). Umgesetzt ist für diese Story noch nichts: `TASK-046` und `TASK-045` (beide unter `STORY-011`) sowie `TASK-042` sind offen; im Code geprüft am 2026-11-27. (2026-11-27)
+- Next step: Reihenfolge `TASK-046`, `TASK-045`, dann `TASK-042` (Idee zum Zerteilen in dessen Notizen). `TASK-047` ist unabhängig und blockiert nichts. (2026-11-27)
 - Open:
-  - Keine. (2026-11-26)
+  - Zeilenidentität: `variant_id` oder SNV-Klasse (chr/pos/ref/alt); in den Lookups können mehrere `variant_id` dieselbe Klasse haben (2026-11-27)
+  - Bei `filtered`: Reihenfolge der Zeilen (Reihenfolge des Filterergebnisses oder Standardreihenfolge) und Abbildung der Vorkommen auf Varianten (2026-11-27)
+  - Antwort des Resets (`null`-Settings an `POST /filterSnvData`) (2026-11-27)
 - Decided:
-  - Reihenfolge: offen, nicht Teil der UI-Story `STORY-026`; betrifft `STORY-025` und die spätere Visualisierung (2026-11-25)
-  - Arbeitscache beim Laden mit leerem Filter aufbauen: verworfen; stattdessen Tabellenquelle nach Sitzungsstand (siehe Eintrag „Tabellenquelle nach Sitzungsstand“) (2026-11-25)
-  - Filtersettings werden Teil des Caches (`TASK-038`) (2026-11-25)
-  - Die Filtersettings liegen im Teilcache `state` eines Sitzungs-Cache (`TASK-048`, `TASK-038`), mit der Lebensdauer der Sitzung; die Tabellensicht wird Teilcache `table_view` mit eigenem Timer (2026-11-27)
-  - Ohne Filtersettings zeigt die Tabelle alle Vorkommen aus der `VariantMap`, bei Bedarf gebaut und nur in der Tabellensicht gehalten (kein weiterer Cache); mit Settings, aber ohne Filter-Cache, wird der Filter-Cache aus den Settings neu gebaut; das Backend gibt die Herkunft der Daten mit (2026-11-25)
-  - Es braucht einen Weg zurück auf ungefiltert; das wird von Anfang an mitgeplant (2026-11-25)
-  - Es gibt genau zwei Quellen: `loaded` (keine Filtersettings in der Sitzung) und `filtered` (Settings vorhanden, die Liste ist voll oder reduziert). Aktiver Reset = die UI schickt Filtersettings = none, die Sitzung fällt auf `loaded` zurück. Ein `FilterSettings` ohne wirksame Einträge bekommt keine Sonderbehandlung und ist `filtered`. Ein leerer Filter als eigener Zustand ist nicht vorgesehen (2026-11-25)
-  - Reset: Filtersettings = null sind der Rückfall, wenn keine Settings mitgeliefert werden, und setzen auf `loaded` zurück (2026-11-26)
+  - `TASK-042` bleibt ungeteilt, die Idee zum Zerteilen steht in dessen Notizen; `TASK-045` hängt von `TASK-046` ab (2026-11-27)
+  - Arbeitscache beim Laden mit leerem Filter aufbauen: verworfen; stattdessen Tabellenquelle nach Sitzungsstand (2026-11-25)
+  - Es gibt genau zwei Quellen: `loaded` (keine Filtersettings in der Sitzung) und `filtered` (Settings vorhanden, Liste voll oder reduziert); ein `FilterSettings` ohne wirksame Einträge bekommt keine Sonderbehandlung und ist `filtered` (2026-11-25)
+  - Filtersettings = null sind der Rückfall, wenn keine Settings mitgeliefert werden, und der Reset auf `loaded` (2026-11-26)
   - Kein Request-Parameter `source`; `source` ist ein Feld der bestehenden Seitenantwort, Fehler wie bei allen Endpunkten; beide Quellen antworten in derselben Form (2026-11-26)
-  - Zeile = Variante mit allgemeinen Annotationen und spezifischen je Patient; Reihenfolge Chromosom, Position, Alt (siehe `TASK-041`) (2026-11-26)
-  - Eine Analyse gehört genau einem Patienten: geprüft und als gesichert entschieden, Details in `TASK-041` (2026-11-26)
-  - `source=filtered` bleibt der Standard und behält das heutige Verhalten (2026-11-25)
-- References: Spec STORY-009_spec.md; TASK-041, TASK-042, TASK-038, TASK-048, STORY-010; `TASK-035`; neue Story STORY-011; Memo „2026-12-01: Sprint: zu klären“
+  - Die Filtersettings liegen im Teilcache `state` des Sitzungs-Cache (`TASK-048`, `TASK-038`, beide umgesetzt); die Tabellensicht ist der Teilcache `table_view` mit eigenem Timer (2026-11-27)
+  - Ohne Filtersettings kommt die Tabelle aus allen geladenen Varianten der `VariantMap`, nur in der Tabellensicht gehalten (kein weiterer Cache); mit Settings, aber ohne Filterergebnis, wird es aus den Settings neu gebaut (2026-11-25)
+  - Zeile = Variante mit allgemeinen Annotationen und spezifischen je Patient; Reihenfolge Chromosom, Position, Alt, dann Ref und Varianten-Id (siehe `TASK-041`) (2026-11-26)
+  - Eine Analyse gehört genau einem Patienten: gesichert; ein Verstoß ist ein Ladefehler (`TASK-046`) (2026-11-26)
+- References: Spec STORY-009_spec.md; TASK-041, TASK-042, TASK-038, TASK-048; TASK-045, TASK-046 (unter `STORY-011`); TASK-047; STORY-010; TASK-035; Memo „2026-12-01: Sprint: zu klären“
 
-State confirmed after entry 2026-11-27 — Sitzungs-Cache (a7cfc639bedc)
-
+State confirmed after entry 2026-11-27 — TASK-042 bleibt ungeteilt; Abhängigkeit TASK-046 (6a59f3884fe4)
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -190,3 +188,34 @@ State confirmed after entry 2026-11-27 — Sitzungs-Cache (a7cfc639bedc)
 ### Open
 
 - Keine neuen.
+
+## 2026-11-27 — Stand gegen den Code geprüft, Backlog bereinigt
+
+### Discussed
+
+- Geprüft gegen `Development` (bd2a28c): `TASK-048` und `TASK-038` sind umgesetzt (Sitzungs-Cache, `state` mit angewendetem Filter, `clear_applied_filter`); der Endpunkt für den Reset fehlt noch (gehört zu dieser Story). `TASK-046`, `TASK-045`, `TASK-047` und `TASK-042` sind nicht umgesetzt: `Dataset::try_from_raw_data` ordnet geteilte Analysen weiter still zu, es gibt weder `general_of` noch `specific_of` noch einen Konfigurationsabschnitt, `sql/snv_loaded.sql` sortiert nach `a.id`, und `get_snv_table` verlangt ein Filterergebnis (404 `filtered_result_not_found`) und kennt kein `source`. `POST /filterSnvData` nimmt keine `null`-Settings an.
+- Veraltet war der Kopf: Er nannte `TASK-048` und `TASK-038` als offene Schritte und `TASK-047` in der Reihenfolge, und er enthielt überholte Entscheidungen (alle Vorkommen statt Varianten, `source=filtered` als Standard, offene Reihenfolge). Der Kopf ist bereinigt; die überholten Punkte bleiben im Log.
+- `TASK-045` und `TASK-046` gehören zu `STORY-011`, nicht zu dieser Story; diese Story hängt über `TASK-042` (Abhängigkeit `TASK-045`) von ihnen ab.
+- `TASK-042` ist groß: Es ändert die Zeile der Tabelle von Vorkommen auf Variante, die Spaltenschlüssel (Bruch gegenüber der heutigen Tabellenabfrage), die Quelle und den Reset. Die Dekompositionsregel spricht für eine Teilung.
+
+### Decided
+
+- Keine neuen Entscheidungen.
+
+### Open
+
+- Aufteilung von `TASK-042`, Zeilenidentität (`variant_id` oder SNV-Klasse), Reihenfolge und Abbildung bei `filtered`, Antwort des Resets, Abhängigkeit von `TASK-046` (siehe Kopf).
+
+## 2026-11-27 — TASK-042 bleibt ungeteilt; Abhängigkeit TASK-046
+
+### Discussed
+
+- Der Projektinhaber lässt `TASK-042` ungeteilt; die Idee zum Zerteilen steht in dessen Notizen, damit sie beim Umsetzen berücksichtigt wird. `TASK-045` hängt jetzt von `TASK-046` ab, `TASK-042` damit mittelbar. Die zwei Lücken von `TASK-045` (Muster in der Liste, Form der Warnung) werden beim Umsetzen dort besprochen.
+
+### Decided
+
+- Siehe Kopf.
+
+### Open
+
+- Open from 2026-11-27 (Aufteilung, Abhängigkeit von `TASK-046`) resolved: siehe Kopf.
