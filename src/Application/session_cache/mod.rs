@@ -10,14 +10,22 @@
 //! the session timer. When the session timer runs out the whole entry is removed, unless a load
 //! is in progress. A sub-cache with its own timer is cleared on its own when that runs out.
 //! A load ticket older than the session timer is dead: it keeps nothing alive.
+mod filtered;
 mod raw;
 
+pub use filtered::FilteredCache;
 pub use raw::RawCache;
 
 use crate::{
     Application::{
         cache::{ DEFAULT_IDLE_TTL, DEFAULT_MAX_SESSIONS, SnvCacheEntry },
-        cache_policy::{ CacheTimer, SessionCachePolicy, SnvCachePolicy },
+        cache_policy::{ CachePolicy, CacheTimer, SessionCachePolicy, SnvCachePolicy },
+        filtered_cache::{
+            DEFAULT_IDLE_TTL as FILTERED_IDLE_TTL,
+            DEFAULT_MAX_BYTES as FILTERED_MAX_BYTES,
+            DEFAULT_MAX_SESSIONS as FILTERED_MAX_SESSIONS,
+            FilteredResultEntry,
+        },
     },
     Domain::{ SnvLoad::SnvLoadTicket, VariantFilterError },
 };
@@ -32,11 +40,17 @@ use std::{
 struct Slot<T> {
     value: T,
     last_accessed: Instant,
+    /// The estimated size for a memory budget; `0` for a sub-cache without one.
+    bytes: usize,
 }
 
 impl<T> Slot<T> {
     fn new(value: T) -> Self {
-        Self { value, last_accessed: Instant::now() }
+        Self::sized(value, 0)
+    }
+
+    fn sized(value: T, bytes: usize) -> Self {
+        Self { value, last_accessed: Instant::now(), bytes }
     }
 }
 
@@ -48,6 +62,7 @@ struct SessionEntry {
     /// The load in progress and when it started.
     active_ticket: Option<(SnvLoadTicket, Instant)>,
     raw: Option<Slot<SnvCacheEntry>>,
+    filtered: Option<Slot<FilteredResultEntry>>,
     /// The session timer.
     last_accessed: Instant,
 }
@@ -59,6 +74,7 @@ impl SessionEntry {
             generation: 0,
             active_ticket: None,
             raw: None,
+            filtered: None,
             last_accessed: Instant::now(),
         }
     }
@@ -74,6 +90,18 @@ impl SessionEntry {
 
     fn touch(&mut self, now: Instant) {
         self.last_accessed = now;
+    }
+
+    /// Clears `raw` and everything that depends on it: a sub-cache is meaningless without the
+    /// dataset it was built from (R-CACHE-3).
+    fn clear_raw(&mut self) {
+        self.raw = None;
+        self.filtered = None;
+    }
+
+    /// The generation of the dataset in `raw`, `None` when there is none.
+    fn raw_generation(&self) -> Option<u64> {
+        self.raw.as_ref().map(|slot| slot.value.generation)
     }
 }
 
@@ -95,7 +123,16 @@ impl Default for SessionCache {
             "VARIANT_FILTER_SNV_CACHE",
             SnvCachePolicy::new(DEFAULT_IDLE_TTL, DEFAULT_MAX_SESSIONS)
         );
-        Self::with_policy(SessionCachePolicy::new(snv.idle_ttl, snv.max_sessions))
+        let filtered = CachePolicy::from_env(
+            "VARIANT_FILTER_FILTERED_CACHE",
+            CachePolicy::new(FILTERED_IDLE_TTL, FILTERED_MAX_SESSIONS, FILTERED_MAX_BYTES)
+        );
+        Self::with_policy(
+            SessionCachePolicy::new(snv.idle_ttl, snv.max_sessions).with_filtered(
+                CacheTimer::Own(filtered.idle_ttl),
+                filtered.max_bytes
+            )
+        )
     }
 }
 
@@ -107,6 +144,11 @@ impl SessionCache {
     /// The access to the loaded dataset of the sessions.
     pub fn raw(&self) -> RawCache {
         RawCache::new(Arc::clone(&self.core))
+    }
+
+    /// The access to the filtered results of the sessions.
+    pub fn filtered(&self) -> FilteredCache {
+        FilteredCache::new(Arc::clone(&self.core))
     }
 
     /// Removes the whole entry of a session.
@@ -124,17 +166,32 @@ impl SessionCache {
 
 impl Core {
     fn lock(&self) -> Result<MutexGuard<'_, HashMap<String, SessionEntry>>, VariantFilterError> {
-        self.sessions
-            .lock()
-            .map_err(|_| VariantFilterError::SnvCacheFailed {
-                detail: "session cache lock is poisoned".to_owned(),
-            })
+        self.lock_for(|| VariantFilterError::SnvCacheFailed {
+            detail: "session cache lock is poisoned".to_owned(),
+        })
+    }
+
+    /// Like [`Self::lock`]; a poisoned lock is reported with the error of the access that asked
+    /// (the error codes of the endpoints stay what they were).
+    fn lock_for(
+        &self,
+        poisoned: fn() -> VariantFilterError
+    ) -> Result<MutexGuard<'_, HashMap<String, SessionEntry>>, VariantFilterError> {
+        self.sessions.lock().map_err(|_| poisoned())
     }
 
     /// The idle time after which `raw` is cleared on its own; `None` while it follows the
     /// session timer.
     fn raw_ttl(&self) -> Option<Duration> {
-        match self.policy.raw {
+        Self::own_ttl(self.policy.raw)
+    }
+
+    fn filtered_ttl(&self) -> Option<Duration> {
+        Self::own_ttl(self.policy.filtered)
+    }
+
+    fn own_ttl(timer: CacheTimer) -> Option<Duration> {
+        match timer {
             CacheTimer::FollowSession => None,
             CacheTimer::Own(ttl) => Some(ttl),
         }
@@ -145,6 +202,7 @@ impl Core {
     fn prune(&self, sessions: &mut HashMap<String, SessionEntry>, now: Instant) {
         let session_ttl = self.policy.session_ttl;
         let raw_ttl = self.raw_ttl();
+        let filtered_ttl = self.filtered_ttl();
         sessions.retain(|_, entry| {
             if
                 entry.active_ticket
@@ -157,7 +215,13 @@ impl Core {
                 let (Some(ttl), Some(slot)) = (raw_ttl, entry.raw.as_ref()) &&
                 now.duration_since(slot.last_accessed) > ttl
             {
-                entry.raw = None;
+                entry.clear_raw();
+            }
+            if
+                let (Some(ttl), Some(slot)) = (filtered_ttl, entry.filtered.as_ref()) &&
+                now.duration_since(slot.last_accessed) > ttl
+            {
+                entry.filtered = None;
             }
             entry.active_ticket.is_some() ||
                 now.duration_since(entry.last_accessed) <= session_ttl

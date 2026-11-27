@@ -127,6 +127,8 @@ impl SnvCacheStore for RawCache {
                 created_at: Utc::now().naive_utc(),
             };
             session.generation = entry.generation;
+            // A new dataset makes everything built from the old one meaningless.
+            session.clear_raw();
             session.raw = Some(Slot::new(entry.clone()));
             session.active_ticket = None;
             session.touch(now);
@@ -184,7 +186,9 @@ impl SnvCacheStore for RawCache {
     }
 
     fn clear(&self, session_key: &str) -> Result<(), VariantFilterError> {
-        self.core.lock()?.remove(session_key);
+        if let Some(session) = self.core.lock()?.get_mut(session_key) {
+            session.clear_raw();
+        }
         Ok(())
     }
 }

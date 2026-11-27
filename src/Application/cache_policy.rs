@@ -65,19 +65,32 @@ pub enum CacheTimer {
 }
 
 /// Resource policy of the session cache: the session timer, the number of sessions, and a timer
-/// per sub-cache. The byte budgets of the sub-caches that have one are added with the sub-caches.
-/// `raw` has no byte budget (R-CONC-4).
+/// per sub-cache. `filtered` has a byte budget over all sessions; `raw` has none (R-CONC-4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SessionCachePolicy {
     pub session_ttl: Duration,
     pub max_sessions: usize,
     pub raw: CacheTimer,
+    pub filtered: CacheTimer,
+    pub filtered_max_bytes: usize,
 }
 
 impl SessionCachePolicy {
     /// Every sub-cache follows the session timer.
     pub const fn new(session_ttl: Duration, max_sessions: usize) -> Self {
-        Self { session_ttl, max_sessions, raw: CacheTimer::FollowSession }
+        Self {
+            session_ttl,
+            max_sessions,
+            raw: CacheTimer::FollowSession,
+            filtered: CacheTimer::FollowSession,
+            filtered_max_bytes: crate::Application::filtered_cache::DEFAULT_MAX_BYTES,
+        }
+    }
+
+    pub const fn with_filtered(mut self, timer: CacheTimer, max_bytes: usize) -> Self {
+        self.filtered = timer;
+        self.filtered_max_bytes = max_bytes;
+        self
     }
 
     pub const fn with_raw(mut self, timer: CacheTimer) -> Self {
