@@ -14,7 +14,7 @@ repository = "https://github.com/ukf-kohnke/EZF-VariantFilter.git"
 
 [dependencies.PluginContracts]
 git = "https://github.com/ukf-kohnke/EZF-Plugin-SDK.git"
-rev = "2c33855c2c217c020188aff2a483ff489b138c57"
+rev = "873953fa5989d762ebb0b1bc0337dc92cffc951f"
 
 [dependencies.chrono]
 version = "0.4"
