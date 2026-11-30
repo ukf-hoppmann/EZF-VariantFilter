@@ -13,7 +13,7 @@
 | Plugin kind | `Domain` |
 | Library type | Rust `cdylib` |
 | Runtime name | `VariantFilter` |
-| Logical contract | `9` |
+| Logical contract | `11` |
 | Stable ABI | V2 / `InstantiateV2` |
 
 ## Endpoints
