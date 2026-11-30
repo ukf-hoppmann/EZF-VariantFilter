@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Umgesetzt und geprüft (`cargo test`, 499 grün); wartet auf die Bestätigung des Projektinhabers. Zeile je Variante, Quelle `loaded`/`filtered` mit `source`, Reset über `null`, Spaltenschlüssel mit Gruppe, Doku und Tests sind fertig. (2026-11-27)
-- Next step: Bestätigung durch den Projektinhaber; danach Versionssprung und Tagesbericht. (2026-11-27)
+- Goal/Status: Vom Projektinhaber am 2026-11-30 als erledigt bestätigt und archiviert. (2026-11-30)
+- Next step: Keiner; erledigt. (2026-11-30)
 - Open:
   - Keine (2026-11-27)
 - Decided:

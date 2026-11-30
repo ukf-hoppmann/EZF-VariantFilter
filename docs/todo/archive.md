@@ -1399,3 +1399,64 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     teils je Patient verschieden (Zygosität, Lesetiefe). Hier wird geklärt und
     abgesichert, dass beides sauber getrennt bleibt.
   - Resolution: Vom Projektinhaber am 2026-11-27 bestätigt.
+
+- `TASK-042` **Ungefilterte Tabelle umsetzen: Quelle aus dem Sitzungsstand, Zeile je Variante**
+  - Uid: 6e0a3296-f8ee-410b-803f-e889fb628ec2.
+  - Type: Task.
+  - Parent: `STORY-009`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-11-25.
+  - Priority: Important.
+  - Dependencies: `TASK-041`, `TASK-038`, `TASK-045`.
+  - Goal: Die Entscheidungen aus `TASK-041` umsetzen (Spec von `STORY-009`): die
+    Quelle aus dem Sitzungsstand mit dem Feld `source` in der bestehenden
+    Seitenantwort, die Zeile je Variante mit allgemeinen und
+    patientenspezifischen Annotationen, die Standardreihenfolge, die
+    Spaltenschlüssel aus Gruppe, Patient und Name, die Tabellensicht nach
+    R-CACHE-5, Doku und Tests.
+  - Completion criteria: 1. Die Kriterien 1 bis 5 der Story sind erfüllt.
+    2. Ein Test mit zwei Patienten deckt die Seite, einen Tabellenfilter auf
+       eine spezifische Spalte eines Patienten, eine Sortierung und die
+       Standardreihenfolge ab.
+    3. Der Wechsel zwischen beiden Quellen liefert nacheinander richtige
+       Seiten (der Cache der Tabellensicht hält eine Sicht je Sitzung).
+  - Summary: Die Umsetzung der ungefilterten Tabelle; alle Entscheidungen dafür
+    stehen in der Spec von `STORY-009`.
+  - Resolution: Vom Projektinhaber am 2026-11-30 bestätigt.
+
+- `STORY-009` **Geladene Varianten aller Patienten ohne Filter in der Tabelle anzeigen**
+  - Uid: 3b8cfafc-35d8-4fda-a618-bcae749ad2fd.
+  - Type: Story.
+  - Parent: `EPIC-001`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-11-25.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: Nach dem Laden sieht man die geladenen Varianten aller geladenen Patienten
+    als Tabelle, bevor ein Filter lief – je Variante eine Zeile mit den
+    allgemeinen Annotationen und den spezifischen je Patient, sowie
+    Tabellenfilter, Sortierung und Seiten wie bei `GET /getSnvTable`. Angefordert von der Oberfläche für ihre Story
+    `STORY-025` und die spätere Visualisierung; die Lösung legt das Backend
+    fest.
+  - Completion criteria: 1. `GET /getSnvTable` bestimmt die Quelle aus dem Sitzungsstand und nennt
+       sie in der Antwort (`source`): `loaded`, wenn die Filtersettings der
+       Sitzung null sind (alle geladenen Varianten aller geladenen
+       Patienten, ohne Filter), sonst `filtered`. Es gibt keinen
+       Request-Parameter für die Quelle.
+    2. Beide Quellen nehmen dieselbe Tabellenabfrage (`filter=<base64>`) und
+       antworten in derselben Seitenform: eine Zeile je Variante mit
+       allgemeinen und patientenspezifischen Annotationen; Tabellenfilter und
+       Sortierung sprechen Spalten über Gruppe, Patient und Namen an.
+    3. `loaded` funktioniert direkt nach dem Laden ohne Filterlauf und
+       folgt den Regeln für Eigentümer und Generation (R-SEC-3, R-CACHE-3).
+    4. Filtersettings = null sind der Rückfall, wenn keine Settings
+       mitgeliefert werden, und setzen die Sitzung auf `loaded` zurück.
+    5. Die Cache-Regeln (R-CACHE-1, R-CACHE-5) und die Schnittstellen-Doku
+       passen zur Lösung; Tests decken beide Quellen ab.
+  - Summary: Die Oberfläche kann den ganzen geladenen Datenbestand aller Patienten vor
+    dem Filtern zeigen; gefiltert und ungefiltert kommen in derselben Form
+    in dieselbe Tabelle. Offen ist, ob eine Zeile eine Variante mit den
+    Annotationen je Patient ist.
+  - Resolution: Vom Projektinhaber am 2026-11-30 bestätigt.

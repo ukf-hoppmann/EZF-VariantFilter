@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Alle Vorarbeiten und `TASK-042` sind umgesetzt; `TASK-042` wartet auf die Bestätigung des Projektinhabers. Danach sind die Abschlusskriterien der Story zu prüfen. (2026-11-27)
-- Next step: Bestätigung von `TASK-042`; danach die Story gegen ihre Kriterien prüfen und auf `Awaiting confirmation` setzen. (2026-11-27)
+- Goal/Status: Vom Projektinhaber am 2026-11-30 als erledigt bestätigt und archiviert. (2026-11-30)
+- Next step: Keiner; erledigt. Weiter mit den offenen Kindern von `EPIC-001`. (2026-11-30)
 - Open:
   - Keine (2026-11-27)
 - Decided:
