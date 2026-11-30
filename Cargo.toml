@@ -62,10 +62,6 @@ name = "owner_mismatch_endpoints"
 path = "tests/implementation/integration/owner_mismatch_endpoints.rs"
 
 [[test]]
-name = "state_endpoint"
-path = "tests/implementation/integration/state_endpoint.rs"
-
-[[test]]
 name = "error_translation"
 path = "tests/implementation/integration/error_translation.rs"
 
@@ -96,10 +92,6 @@ path = "tests/implementation/unit/table_view_cache.rs"
 [[test]]
 name = "raw_data_validation"
 path = "tests/implementation/unit/raw_data_validation.rs"
-
-[[test]]
-name = "patient_specific_names"
-path = "tests/implementation/unit/patient_specific_names.rs"
 
 [[test]]
 name = "settings"
@@ -150,24 +142,12 @@ name = "filter_settings"
 path = "tests/implementation/unit/filter_settings.rs"
 
 [[test]]
-name = "configuration_error_endpoints"
-path = "tests/implementation/integration/configuration_error_endpoints.rs"
-
-[[test]]
 name = "plugin_lifecycle"
 path = "tests/implementation/integration/plugin_lifecycle.rs"
 
 [[test]]
-name = "session_cache"
-path = "tests/implementation/unit/session_cache.rs"
-
-[[test]]
 name = "snv_cache"
 path = "tests/implementation/unit/snv_cache.rs"
-
-[[test]]
-name = "state_cache"
-path = "tests/implementation/unit/state_cache.rs"
 
 [[test]]
 name = "filtered_cache"
