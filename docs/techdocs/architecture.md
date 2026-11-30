@@ -9,7 +9,7 @@ VariantFilter is a Domain plugin of the EZF-Backend plugin system. It loads
 SNV data of selected patients from MolgenDB into a per-session cache and
 filters it on request. The backend (`UserApi`) owns HTTP, login, and sessions;
 the plugin host (Plugin-Platform) owns loading, admission, and lifecycle; the
-plugin owns only the business logic behind its three endpoints.
+plugin owns only the business logic behind its four endpoints.
 
 The binding rules are in
 [docs/development/architecture.md](../development/architecture.md). The
@@ -51,6 +51,11 @@ flowchart LR
     Table --> Filtered
     Table --> Cache
     Table --> View[(session cache: table_view)]
+    Api --> State[Application session state]
+    State --> Cache
+    State --> Info[(session cache: state)]
+    Load --> Info
+    Filter --> Info
 ```
 
 1. `POST /loadSnvData`: Api validates the patient IDs, Application opens a

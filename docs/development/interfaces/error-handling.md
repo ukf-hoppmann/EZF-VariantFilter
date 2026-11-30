@@ -60,7 +60,6 @@ the user message may be reworded.
 | `FilteredCacheFailed` | 500 | `variant_filter_result_cache_failed` | The filtered-result cache or the table view cache failed internally (lock) |
 | `LoadFailed` | 500 | `variant_filter_load_failed` | A load attempt failed internally: unknown or replaced load ticket, database or query failure, unreadable payload, inconsistent data model (`SnvModelError` as text in `detail`), including an analysis that belongs to more than one patient (`SnvModelError::AnalysisSharedByPatients`: no new entry of `VariantFilterError`, because the caller gets the same answer; `detail` names the analysis and its patient ids), or an occurrence with two different values of a patient-specific annotation (`SnvModelError::AmbiguousAnnotation`, likewise no new entry; `detail` names the occurrence and the annotation name, no values) |
 | `SnvCacheNotFound` | 404 | `snv_cache_not_found` | The session has no cached SNV data |
-| `FilteredResultNotFound` | 404 | `filtered_result_not_found` | Not returned by `GET /getSnvTable` any more (without an applied filter the table shows the loaded variants, an expired filtered result is built again); the variant and its translation stay. `SnvCacheNotFound` is the answer when nothing is loaded |
 | `InvalidLoadRequest` | 400 | `invalid_snv_request` | The load request body is not valid JSON of the expected shape |
 | `MissingPatientIds` | 400 | `missing_patient_ids` | The load request names no patient |
 | `DuplicatePatientIds` | 400 | `duplicate_patient_ids` | The load request names a patient more than once |

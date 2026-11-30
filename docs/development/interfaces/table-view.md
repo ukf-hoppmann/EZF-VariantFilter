@@ -130,9 +130,10 @@ past the end gives an empty page with the total.
   1.4 MiB of JSON (notes of `TASK-010`; benchmark in `tests/README.md`).
 - **Errors:** `InvalidTableQuery` (400), `SnvCacheNotFound` (404), `OwnerMismatch` (403),
   `CacheCapacity` (503); see [error-handling.md](error-handling.md). A filtered result or a view
-  of another load generation counts as not found and is built again (R-CACHE-3). There is no
-  `FilteredResultNotFound` for this endpoint any more: without applied filter the source is
-  `loaded`.
+  of another load generation counts as not found and is built again (R-CACHE-3). Without an
+  applied filter the source is `loaded`, so the endpoint never asks for a filter run. When an
+  expired filtered result is built again from the applied settings, the filter errors
+  (`InvalidFilterRequest`, 400) can occur here as well.
 - **Row identity.** The row of an SNV class is its variant with the smallest `variant_id` among
   the variants some loaded patient carries (`SnvLookups::row_of`); a variant id of the same class
   maps to it. The general annotations come from that variant, the specific ones of a patient from

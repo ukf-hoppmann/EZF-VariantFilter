@@ -271,12 +271,6 @@ pub fn error_response(error: &VariantFilterError) -> PluginEndpointError {
                 "No SNV cache exists for the current session",
                 detail
             ),
-        VariantFilterError::FilteredResultNotFound { .. } =>
-            PluginEndpointError::not_found(
-                "filtered_result_not_found",
-                "No current filtered result exists for the session; run the filter first",
-                detail
-            ),
         VariantFilterError::InvalidLoadRequest { .. } =>
             PluginEndpointError::bad_request(
                 "invalid_snv_request",
