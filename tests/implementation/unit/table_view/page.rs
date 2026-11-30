@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use uuid::Uuid;
 use VariantFilter::{
     Application::table_view::{ RowRange, TablePageResponse, TableSource },
-    Domain::{ Chromosome, SnvDataset, SnvLookups, VariantFilterError },
+    Domain::{ Chromosome, SnvDataset, SnvLookups },
 };
 
 struct Data {

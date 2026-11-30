@@ -45,6 +45,7 @@ pub fn timestamp() -> chrono::NaiveDateTime {
     chrono::NaiveDateTime::parse_from_str("2026-08-20 12:00:00", "%Y-%m-%d %H:%M:%S").unwrap()
 }
 
+#[allow(unused)]
 impl FixtureBuilder {
     fn next(&mut self) -> Uuid {
         self.next_id += 1;

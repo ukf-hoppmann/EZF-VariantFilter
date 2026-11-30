@@ -50,6 +50,7 @@ impl TrioParameters {
 
 /// The generated raw data with the ids a filter request needs. The caller builds the dataset
 /// (`SnvDataset::try_from_raw_data`), so it can time that step.
+#[allow(unused)]
 pub struct TrioRawData {
     pub raw: SnvRawData,
     pub index: Uuid,
