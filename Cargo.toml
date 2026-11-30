@@ -168,3 +168,23 @@ path = "tests/implementation/unit/snv_raw_data.rs"
 [[test]]
 name = "load"
 path = "tests/implementation/unit/load.rs"
+
+[[test]]
+name = "state_endpoint"
+path = "tests/implementation/integration/state_endpoint.rs"
+
+[[test]]
+name = "patient_specific_names"
+path = "tests/implementation/unit/patient_specific_names.rs"
+
+[[test]]
+name = "configuration_error_endpoints"
+path = "tests/implementation/integration/configuration_error_endpoints.rs"
+
+[[test]]
+name = "session_cache"
+path = "tests/implementation/unit/session_cache.rs"
+
+[[test]]
+name = "state_cache"
+path = "tests/implementation/unit/state_cache.rs"
