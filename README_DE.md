@@ -1,6 +1,6 @@
 # VariantFilter-Plugin
 
-[English documentation](README.md) · [Architektur](docs/techdocs/architecture.md) · [Schnittstellen](docs/techdocs/interfaces.md) · [Konfiguration](docs/techdocs/configuration.md) · [Architekturregeln](docs/development/architecture.md) · [EZF-Backend-Plugin-Spezifikation (Kopie)](docs/EZF-Backend_core_rules/README.md)
+[English documentation](README.md) · [Architektur](docs/techdocs/architecture.md) · [Schnittstellen](docs/techdocs/interfaces.md) · [Konfiguration](docs/techdocs/configuration.md) · [Diagramme](docs/techdocs/diagrams/README.md) · [Architekturregeln](docs/development/architecture.md) · [EZF-Backend-Plugin-Spezifikation (Kopie)](docs/EZF-Backend_core_rules/README.md)
 
 `VariantFilter` verantwortet sessionbezogenes SNV-Loading, Cache-Lesen und Variant-Filtering. Das Plugin liefert framework-neutrale Endpoint-Metadaten; HTTP, Authentifizierung, CORS und Session-Cookies bleiben in `UserApi`.
 

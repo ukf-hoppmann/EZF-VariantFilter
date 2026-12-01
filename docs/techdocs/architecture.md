@@ -34,6 +34,8 @@ checked by `tests/implementation/unit/architecture_rules.rs`.
 
 ## Data flow
 
+More detailed diagrams (data flow per endpoint, classes, cache) are in [diagrams](diagrams/README.md).
+
 ```mermaid
 flowchart LR
     Client --> UserApi
