@@ -1,6 +1,6 @@
 # VariantFilter plugin
 
-[Deutsche Dokumentation](README_DE.md) · [Architecture](docs/techdocs/architecture.md) · [Interfaces](docs/techdocs/interfaces.md) · [Configuration](docs/techdocs/configuration.md) · [Diagrams](docs/techdocs/diagrams/README.md) · [Architecture rules](docs/development/architecture.md) · [EZF-Backend plugin specification (copy)](docs/EZF-Backend_core_rules/README.md)
+[Deutsche Dokumentation](README_DE.md) · [Architecture](docs/techdocs/architecture.md) · [Interfaces](docs/techdocs/interfaces.md) · [Configuration](docs/techdocs/configuration.md) · [Architecture rules](docs/development/architecture.md) · [EZF-Backend plugin specification (copy)](docs/EZF-Backend_core_rules/README.md)
 
 `VariantFilter` owns session-scoped SNV loading, cache retrieval, and variant filtering. It exposes framework-neutral endpoint metadata; HTTP, authentication, CORS, and session-cookie handling remain in `UserApi`.
 
@@ -9,7 +9,7 @@
 | Property | Current value |
 | --- | --- |
 | Package | `VariantFilter` |
-| Package version | `0.13.1` |
+| Package version | `0.13.2` |
 | Plugin kind | `Domain` |
 | Library type | Rust `cdylib` |
 | Runtime name | `VariantFilter` |

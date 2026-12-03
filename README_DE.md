@@ -1,6 +1,6 @@
 # VariantFilter-Plugin
 
-[English documentation](README.md) · [Architektur](docs/techdocs/architecture.md) · [Schnittstellen](docs/techdocs/interfaces.md) · [Konfiguration](docs/techdocs/configuration.md) · [Diagramme](docs/techdocs/diagrams/README.md) · [Architekturregeln](docs/development/architecture.md) · [EZF-Backend-Plugin-Spezifikation (Kopie)](docs/EZF-Backend_core_rules/README.md)
+[English documentation](README.md) · [Architektur](docs/techdocs/architecture.md) · [Schnittstellen](docs/techdocs/interfaces.md) · [Konfiguration](docs/techdocs/configuration.md) · [Architekturregeln](docs/development/architecture.md) · [EZF-Backend-Plugin-Spezifikation (Kopie)](docs/EZF-Backend_core_rules/README.md)
 
 `VariantFilter` verantwortet sessionbezogenes SNV-Loading, Cache-Lesen und Variant-Filtering. Das Plugin liefert framework-neutrale Endpoint-Metadaten; HTTP, Authentifizierung, CORS und Session-Cookies bleiben in `UserApi`.
 
@@ -9,7 +9,7 @@
 | Eigenschaft | Aktueller Wert |
 | --- | --- |
 | Paket | `VariantFilter` |
-| Paketversion | `0.13.1` |
+| Paketversion | `0.13.2` |
 | Plugin-Typ | `Domain` |
 | Bibliothekstyp | Rust `cdylib` |
 | Laufzeitname | `VariantFilter` |
@@ -22,7 +22,6 @@
 | --- | --- | --- |
 | POST | `/loadSnvData` | SNV-Daten für eindeutige Patienten-UUIDs in den Session-Cache laden |
 | POST | `/filterSnvData` | typisiertes `FilterSettings` gegen den aktuellen Session-Cache auswerten |
-| GET | `/getSnvState` | melden, was die Sitzung hält: geladene Patienten, angewendeter Filter, laufendes Laden |
 | GET | `/getSnvTable` | eine Seite der UI-Tabelle (eine Zeile je Variante) liefern: alle geladenen oder die gefilterten Varianten, nach Tabellenfilter und -sortierung |
 
 ### Request-Verhalten
@@ -30,8 +29,6 @@
 `/loadSnvData` akzeptiert JSON mit `patient_ids`. Leere und doppelte Patienten-IDs werden abgewiesen.
 
 `/filterSnvData` verwendet den Filtervertrag aus `src/Domain/SnvFilter.rs`. Aktive Filter werden mit `AND` kombiniert. Simple Filters arbeiten auf den indizierten Varianten; optionale Parent-IDs wählen die unterstützten MOI-Auswertungsmodi.
-
-`/getSnvState` hat keinen Parameter und antwortet immer mit 200 (`status` `none` oder `loaded`, dazu `loading`), außer mit 403 bei Daten eines anderen Nutzers.
 
 `/getSnvTable` nimmt die Tabellenanfrage der UI (AG-Grid-Tabelle in `ezf-ui`: Filter, Sortierung und Zeilen) als Base64-Parameter `filter` und liefert eine Seite mit der Gesamtzahl der Zeilen und der `source` der Zeilen (`loaded` ohne angewendeten Filter, `filtered` nach `/filterSnvData`). Eine Zeile ist eine Variante; Spalten heißen `variant:<Name>`, `general:<Annotation>` oder `specific:<Patienten-UUID>:<Annotation>`. Tabellenfilter und -sortierung verändern die Quelle nie. `/filterSnvData` mit dem Body `null` setzt die Sitzung auf `loaded` zurück.
 
