@@ -1,0 +1,51 @@
+//! `data_source.mode = "demo"`: a load returns generated demo data and reads nothing from the
+//! database, so the UI can be built without data in the database.
+#[path = "../../helpers/fake_host.rs"]
+mod fake_host;
+
+use fake_host::*;
+use serde_json::Value;
+use uuid::Uuid;
+
+const DEMO_CONFIG: &str =
+    r#"{"annotations": {"patient_specific": ["zygosity", "t_*", "n_*"]}, "data_source": {"mode": "demo"}}"#;
+
+fn body(response: PluginContractsResponse) -> Value {
+    serde_json::from_slice(&response.body).expect("the body is JSON")
+}
+type PluginContractsResponse = PluginContracts::ApiContract::PluginEndpointResponse;
+
+#[test]
+fn a_demo_load_publishes_variants_without_a_database_request() {
+    let plugin = plugin_with_fake_database_and_config(Some(DEMO_CONFIG));
+    let patients = [Uuid::from_u128(101), Uuid::from_u128(102), Uuid::from_u128(103)];
+    let loaded = body(load_patients(plugin.as_ref(), "u", "s", &patients).expect("demo load"));
+    assert_eq!(loaded["status"], "loaded");
+    assert_eq!(loaded["variant_count"], 300);
+    assert_eq!(loaded["patients"].as_array().map(Vec::len), Some(3));
+    assert!(last_database_request().is_none(), "the demo source must not query the database");
+}
+
+#[test]
+fn demo_data_can_be_filtered_and_paged() {
+    let plugin = plugin_with_fake_database_and_config(Some(DEMO_CONFIG));
+    let patients = [Uuid::from_u128(101), Uuid::from_u128(102), Uuid::from_u128(103)];
+    load_patients(plugin.as_ref(), "u", "s", &patients).expect("demo load");
+    let settings = serde_json::to_value(VariantFilter::Domain::SnvFilter::FilterSettings {
+        index_uuid: patients[0],
+        ..Default::default()
+    }).expect("settings serialize");
+    let filtered = filter_with(plugin.as_ref(), "u", "s", &settings).expect("filter");
+    assert_eq!(filtered.status, 200);
+    let table = get_table(plugin.as_ref(), "u", "s", None).expect("table");
+    assert_eq!(table.status, 200);
+    let state = get_state(plugin.as_ref(), "u", "s").expect("state");
+    assert_eq!(state["patients"].as_array().map(Vec::len), Some(3));
+}
+
+#[test]
+fn without_the_setting_the_database_is_used() {
+    let plugin = plugin_with_fake_database();
+    load(plugin.as_ref(), "u", "s").expect("database load");
+    assert!(last_database_request().is_some());
+}

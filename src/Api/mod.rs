@@ -35,7 +35,10 @@ use PluginContracts::ApiContract::{
 pub mod table_request;
 
 use crate::{
-    Adapters::{ Reading::Molgen::MolgenSnvSource, Settings::FileSettingsSource },
+    Adapters::{
+        Reading::{ Demo::DemoSnvSource, Molgen::MolgenSnvSource },
+        Settings::FileSettingsSource,
+    },
     Application::{
         cache::{ SnvCacheEntry, SnvCacheStore },
         filter_engine::{ FilterResponseView, run_filter_with },
@@ -45,9 +48,9 @@ use crate::{
             FilteredResultEntry,
             settings_fingerprint,
         },
-        load::load_snvs_with,
+        load::{ SnvLoadSource, load_snvs_with },
         session_state::build_state_response,
-        settings::{ SETTINGS_FILE_NAME, SettingsFileSource },
+        settings::{ DataSourceKind, SETTINGS_FILE_NAME, SettingsFileSource },
         state_cache::StateCacheStore,
         table_view::{
             TablePageResponse,
@@ -157,7 +160,8 @@ pub(crate) fn handle(
     table_view_cache: &dyn TableViewCacheStore,
     state_cache: &dyn StateCacheStore,
     filter_tuning: &FilterTuning,
-    patient_specific: &Result<PatientSpecificNames, String>
+    patient_specific: &Result<PatientSpecificNames, String>,
+    data_source: DataSourceKind
 ) -> Result<PluginEndpointResponse, PluginEndpointError> {
     // Without a usable list of patient-specific annotations no endpoint can give a correct
     // answer, so every endpoint reports the same configuration error until the file is fixed.
@@ -170,7 +174,7 @@ pub(crate) fn handle(
         }
     };
     match request.endpoint_id.as_str() {
-        "load-snv-data" => load_snv_data(&request, snv_cache, specific),
+        "load-snv-data" => load_snv_data(&request, snv_cache, specific, data_source),
         "filter-snv-data" =>
             filter_snv_data(&request, snv_cache, filtered_result_cache, state_cache, filter_tuning),
         "get-snv-state" => get_snv_state(&request, state_cache),
@@ -203,7 +207,8 @@ fn get_snv_state(
 fn load_snv_data(
     request: &PluginEndpointRequest,
     snv_cache: &dyn SnvCacheStore,
-    specific: &PatientSpecificNames
+    specific: &PatientSpecificNames,
+    data_source: DataSourceKind
 ) -> Result<PluginEndpointResponse, PluginEndpointError> {
     let input: LoadRequest = serde_json
         ::from_slice(&request.body)
@@ -216,8 +221,13 @@ fn load_snv_data(
         user_id: request.principal.user_id.clone(),
         patient_ids: input.patient_ids,
     };
+    // Wiring of the `SnvLoadSource` port: the database, or the demo data (`data_source.mode`).
+    let source: &dyn SnvLoadSource = match data_source {
+        DataSourceKind::Database => &MolgenSnvSource,
+        DataSourceKind::Demo => &DemoSnvSource,
+    };
     let response = load_snvs_with(
-        &MolgenSnvSource,
+        source,
         snv_cache,
         &load_request,
         &request.principal.user_id,
