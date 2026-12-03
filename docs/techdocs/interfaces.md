@@ -114,7 +114,7 @@ Closing a session can also fail in the host (`variant_filter_session_id_missing`
   "loading": false,
   "load_id": "…",
   "generation": 3,
-  "patients": [{ "patient_id": "…", "analysis_id": "…" }],
+  "patients": [{ "patient_id": "…", "analysis_id": "…", "primary_hospital_id": "15312505", "first_name": "Andrea", "last_name": "Mustermensch" }],
   "variant_count": 12345,
   "annotation_names": ["hugo_symbol", "…"],
   "loaded_at": "2026-11-25T10:15:00Z",
@@ -123,6 +123,10 @@ Closing a session can also fail in the host (`variant_filter_session_id_missing`
 }
 ```
 
+  - `patients` carry the display fields (`primary_hospital_id`, `first_name`, `last_name`) next to
+    the ids. The same list is part of the `POST /loadSnvData` response. The fields are read from the
+    loaded dataset when the answer is built, so they are the same after a reload of the page and in
+    every tab of the session.
   - `status: "none"` means nothing is loaded or the data expired; the other fields are absent.
     A first load that is still running is `status: "none"` with `loading: true`.
   - `loading: true` means a load of this session is in progress. A load ticket older than the
