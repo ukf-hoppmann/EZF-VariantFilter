@@ -7,6 +7,12 @@
       }
     }
   },
+  "permissions": {
+    "allow": [
+      "Bash(git push origin Development)",
+      "Bash(git push origin v0.13.3)"
+    ]
+  },
   "enabledPlugins": {
     "claude-harness@claude-harness-dev": true
   },
