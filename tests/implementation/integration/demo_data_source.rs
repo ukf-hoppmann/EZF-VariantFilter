@@ -49,3 +49,14 @@ fn without_the_setting_the_database_is_used() {
     load(plugin.as_ref(), "u", "s").expect("database load");
     assert!(last_database_request().is_some());
 }
+
+#[test]
+fn the_demo_dataset_has_the_gnomad_and_clinvar_annotations() {
+    let plugin = plugin_with_fake_database_and_config(Some(DEMO_CONFIG));
+    let loaded = body(load_patients(plugin.as_ref(), "u", "s", &[Uuid::from_u128(101)]).expect("demo load"));
+    let names: Vec<&str> = loaded["annotation_names"].as_array().expect("names")
+        .iter().filter_map(Value::as_str).collect();
+    for name in ["gnomad_af", "gnomad_hom_count", "clinvar_significance", "clinvar_review_status"] {
+        assert!(names.contains(&name), "{name} is missing in {names:?}");
+    }
+}

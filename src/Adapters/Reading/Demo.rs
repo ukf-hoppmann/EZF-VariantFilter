@@ -31,6 +31,20 @@ const TERMS: [&str; 6] = [
     "frameshift_variant",
     "upstream_gene_variant",
 ];
+const CLINVAR_SIGNIFICANCE: [&str; 6] = [
+    "Benign",
+    "Likely_benign",
+    "Uncertain_significance",
+    "Likely_pathogenic",
+    "Pathogenic",
+    "not_provided",
+];
+const CLINVAR_REVIEW: [&str; 4] = [
+    "no_assertion_criteria_provided",
+    "criteria_provided,_single_submitter",
+    "criteria_provided,_multiple_submitters,_no_conflicts",
+    "reviewed_by_expert_panel",
+];
 const BASES: [&str; 4] = ["A", "C", "G", "T"];
 /// The chromosomes the demo variants are spread over.
 const CHROMOSOMES: [&str; 6] = ["1", "2", "7", "11", "17", "X"];
@@ -86,6 +100,11 @@ struct DemoVariant {
     id: Uuid,
     gene: &'static str,
     term: &'static str,
+    /// gnomAD allele frequency, written as text like every annotation value.
+    gnomad_af: String,
+    gnomad_hom: u64,
+    clinvar_significance: &'static str,
+    clinvar_review: &'static str,
 }
 
 impl DemoBuilder {
@@ -237,8 +256,16 @@ impl DemoBuilder {
             "created_at": TIMESTAMP,
             "changed_at": TIMESTAMP,
         }));
+        // Mostly rare variants, some common ones: 10^-(1..6) spread over the variants.
+        let exponent = self.rng.below(6) as i32 + 1;
+        let gnomad_af = format!("{:.2e}", (1.0 + self.rng.below(9) as f64) * 10f64.powi(-exponent));
+        let gnomad_hom = if exponent <= 2 { self.rng.below(500) } else { 0 };
         DemoVariant {
             id,
+            gnomad_af,
+            gnomad_hom,
+            clinvar_significance: CLINVAR_SIGNIFICANCE[self.rng.below(CLINVAR_SIGNIFICANCE.len() as u64) as usize],
+            clinvar_review: CLINVAR_REVIEW[self.rng.below(CLINVAR_REVIEW.len() as u64) as usize],
             // The gene and the consequence belong to the variant, so every patient that carries
             // it has the same values (general annotations, no mismatch warning).
             gene: GENES[index % GENES.len()],
@@ -270,6 +297,10 @@ impl DemoBuilder {
             ("t_alt_count", alt_count.to_string()),
             ("sequence_ontology", variant.term.to_owned()),
             ("hugo_symbol", variant.gene.to_owned()),
+            ("gnomad_af", variant.gnomad_af.clone()),
+            ("gnomad_hom_count", variant.gnomad_hom.to_string()),
+            ("clinvar_significance", variant.clinvar_significance.to_owned()),
+            ("clinvar_review_status", variant.clinvar_review.to_owned()),
         ];
         for (name, value) in annotations {
             let annotation_id = self.next();

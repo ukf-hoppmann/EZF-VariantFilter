@@ -82,7 +82,8 @@ changing the code.
 In `demo` mode every requested patient ID is accepted (there need not be such a patient). The first
 patient is the index and carries all 300 demo variants; every further patient (for example the
 parents) carries about 45 % of them. The annotations are `zygosity`, `n_*`/`t_*` read counts,
-`sequence_ontology`, and `hugo_symbol`, so the default `annotations.patient_specific` list
+`sequence_ontology`, `hugo_symbol`, the gnomAD columns `gnomad_af` and `gnomad_hom_count`, and the
+ClinVar columns `clinvar_significance` and `clinvar_review_status`, so the default `annotations.patient_specific` list
 applies. The plugin logs a warning at load time while `demo` is active. Do not use it in
 production. A value other than `database` or `demo` is ignored with a warning.
 
