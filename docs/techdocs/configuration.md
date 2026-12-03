@@ -73,6 +73,20 @@ changing the code.
 - The settings file is JSON and has no comments. The key `annotations._comment` is ignored and
   holds the explanation in the template.
 
+## Data source (demo data)
+
+| File key | Environment variable | Type | Default | Effect |
+|---|---|---|---|---|
+| `data_source.mode` | `VARIANT_FILTER_DATA_SOURCE` | `database` or `demo` | `database` | Where `POST /loadSnvData` reads from. `demo` makes the plugin generate made-up, deterministic data and read nothing from the database, so the UI can be built before real data are loaded. |
+
+In `demo` mode every requested patient ID is accepted (there need not be such a patient). The first
+patient is the index and carries all 300 demo variants; every further patient (for example the
+parents) carries about 45 % of them. The annotations are `zygosity`, `n_*`/`t_*` read counts,
+`sequence_ontology`, `hugo_symbol`, the gnomAD columns `gnomad_af` and `gnomad_hom_count`, and the
+ClinVar columns `clinvar_significance` and `clinvar_review_status`, so the default `annotations.patient_specific` list
+applies. The plugin logs a warning at load time while `demo` is active. Do not use it in
+production. A value other than `database` or `demo` is ignored with a warning.
+
 ## Session cache
 
 All session data lives in one cache per plugin instance (instances do not share data): one entry

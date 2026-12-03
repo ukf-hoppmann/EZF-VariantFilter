@@ -93,7 +93,43 @@ pub struct ResolvedSettings {
     /// plugin answers every endpoint with a configuration error. An empty list is valid and
     /// reported as a warning.
     pub patient_specific: Result<PatientSpecificNames, String>,
+    /// Where loads read from (`data_source.mode`); the database unless the demo data are chosen.
+    pub data_source: DataSourceKind,
+    pub data_source_origin: SettingSource,
 }
+
+/// Where a load reads its data from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DataSourceKind {
+    /// The database of the host (the normal operation).
+    #[default]
+    Database,
+    /// Made-up demo data that the plugin generates itself; no database is needed. For building
+    /// and showing the UI before real data are in the database.
+    Demo,
+}
+
+impl DataSourceKind {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Database => "database",
+            Self::Demo => "demo",
+        }
+    }
+
+    fn parse(text: &str) -> Option<Self> {
+        match text.trim().to_ascii_lowercase().as_str() {
+            "database" => Some(Self::Database),
+            "demo" => Some(Self::Demo),
+            _ => None,
+        }
+    }
+}
+
+/// Section, key, and environment variable of the data source.
+pub const DATA_SOURCE_SECTION: &str = "data_source";
+pub const DATA_SOURCE_KEY: &str = "mode";
+pub const DATA_SOURCE_VARIABLE: &str = "VARIANT_FILTER_DATA_SOURCE";
 
 /// Section and keys of the list of patient-specific annotations in the settings file.
 pub const PATIENT_SPECIFIC_SECTION: &str = "annotations";
@@ -284,16 +320,25 @@ impl ResolvedSettings {
             threads: to_usize(number("filter.threads", DEFAULT_THREADS as u64)),
         };
         let patient_specific = resolve_patient_specific(document.as_ref(), &mut warnings);
-        Self { session_cache, filter, values, warnings, patient_specific }
+        let (data_source, data_source_origin) = resolve_data_source(&env_lookup, document.as_ref(), &mut warnings);
+        Self { session_cache, filter, values, warnings, patient_specific, data_source, data_source_origin }
     }
 
     /// One line per setting: `section.key = value (source)`; the plugin writes them to its log
     /// when it loads. No patient data.
     pub fn value_lines(&self) -> Vec<String> {
-        self.values
+        let mut lines: Vec<String> = self.values
             .iter()
             .map(|setting| format!("{} = {} ({})", setting.key, setting.value, setting.source.label()))
-            .collect()
+            .collect();
+        lines.push(
+            format!(
+                "{DATA_SOURCE_SECTION}.{DATA_SOURCE_KEY} = {} ({})",
+                self.data_source.label(),
+                self.data_source_origin.label()
+            )
+        );
+        lines
     }
 }
 
@@ -373,6 +418,9 @@ fn report_unknown_keys(document: &serde_json::Map<String, Value>, warnings: &mut
             .collect();
         if section == PATIENT_SPECIFIC_SECTION {
             known_keys = vec![PATIENT_SPECIFIC_KEY, COMMENT_KEY];
+        }
+        if section == DATA_SOURCE_SECTION {
+            known_keys = vec![DATA_SOURCE_KEY, COMMENT_KEY];
         }
         if known_keys.is_empty() {
             warnings.push(format!("unknown key \"{section}\" in the settings file is ignored"));
@@ -470,6 +518,37 @@ fn file_entry<'a>(
     descriptor: &Descriptor
 ) -> Option<&'a Value> {
     document?.get(descriptor.section)?.as_object()?.get(descriptor.key)
+}
+
+/// Reads `data_source.mode` (`database` or `demo`): environment variable first, then the file,
+/// then the database. An unusable value is ignored with a warning.
+fn resolve_data_source(
+    env_lookup: &impl Fn(&str) -> Option<String>,
+    document: Option<&serde_json::Map<String, Value>>,
+    warnings: &mut Vec<String>
+) -> (DataSourceKind, SettingSource) {
+    let name = format!("{DATA_SOURCE_SECTION}.{DATA_SOURCE_KEY}");
+    if let Some(raw) = env_lookup(DATA_SOURCE_VARIABLE).filter(|raw| !raw.trim().is_empty()) {
+        match DataSourceKind::parse(&raw) {
+            Some(kind) => return (kind, SettingSource::Environment),
+            None => warnings.push(
+                format!("the environment variable {DATA_SOURCE_VARIABLE} is not \"database\" or \"demo\"; it is ignored")
+            ),
+        }
+    }
+    let entry = document
+        .and_then(|document| document.get(DATA_SOURCE_SECTION))
+        .and_then(Value::as_object)
+        .and_then(|section| section.get(DATA_SOURCE_KEY));
+    if let Some(entry) = entry {
+        match entry.as_str().and_then(DataSourceKind::parse) {
+            Some(kind) => return (kind, SettingSource::File),
+            None => warnings.push(
+                format!("the value of \"{name}\" in the settings file is not \"database\" or \"demo\"; it is ignored")
+            ),
+        }
+    }
+    (DataSourceKind::Database, SettingSource::Default)
 }
 
 /// Reads `annotations.patient_specific`. Only the settings file can set it. A missing or unusable

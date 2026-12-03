@@ -188,3 +188,7 @@ path = "tests/implementation/unit/session_cache.rs"
 [[test]]
 name = "state_cache"
 path = "tests/implementation/unit/state_cache.rs"
+
+[[test]]
+name = "demo_data_source"
+path = "tests/implementation/integration/demo_data_source.rs"

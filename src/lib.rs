@@ -27,7 +27,7 @@ pub mod Application;
 
 use crate::Application::{
     session_cache::SessionCache,
-    settings::{ ResolvedSettings, SettingsFileSource, SettingsFileState },
+    settings::{ DataSourceKind, ResolvedSettings, SettingsFileSource, SettingsFileState },
 };
 use PluginContracts::{
     ApiContract::{
@@ -165,7 +165,8 @@ impl IPlugin for VariantFilter {
                 &self.session_cache.table_view(),
                 &self.session_cache.state(),
                 &self.settings.filter,
-                &self.settings.patient_specific
+                &self.settings.patient_specific,
+                self.settings.data_source
             )
         )
     }
@@ -194,6 +195,9 @@ impl VariantFilter {
         }
         for warning in &settings.warnings {
             log::warn!(target: "VariantFilter", "settings: {warning}");
+        }
+        if settings.data_source == DataSourceKind::Demo {
+            log::warn!(target: "VariantFilter", "settings: data_source.mode is demo; loads return made-up demo data and read nothing from the database");
         }
         if let Err(reason) = &settings.patient_specific {
             log::error!(target: "VariantFilter", "settings: {reason}; every endpoint answers with a configuration error until it is fixed");
