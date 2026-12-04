@@ -60,6 +60,20 @@ pub struct AnalysisSelection {
     pub analysis_id: Option<Uuid>,
 }
 
+/// A patient of a loaded dataset as the load and state responses show it: the ids of the
+/// selection plus the display fields of the patient record. The display fields are looked up in
+/// the `raw` dataset when a response is built; they are never stored in `LoadFacts`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct LoadedPatient {
+    #[schemars(with = "String")]
+    pub patient_id: Uuid,
+    #[schemars(with = "Option<String>")]
+    pub analysis_id: Option<Uuid>,
+    pub primary_hospital_id: String,
+    pub first_name: String,
+    pub last_name: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct SnvLoadWarning {
     pub code: SnvLoadWarningCode,
@@ -115,7 +129,7 @@ pub struct SnvLoadResponse {
     #[schemars(with = "Option<String>")]
     pub load_id: Option<Uuid>,
     pub generation: Option<u64>,
-    pub patients: Vec<AnalysisSelection>,
+    pub patients: Vec<LoadedPatient>,
     pub variant_count: usize,
     pub annotation_names: Vec<String>,
     pub duration_ms: u64,
@@ -144,7 +158,7 @@ pub enum SnvStateResponse {
         loading: bool,
         load_id: Uuid,
         generation: u64,
-        patients: Vec<AnalysisSelection>,
+        patients: Vec<LoadedPatient>,
         variant_count: usize,
         annotation_names: Vec<String>,
         loaded_at: DateTime<Utc>,

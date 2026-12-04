@@ -9,7 +9,7 @@ one atomic step and publishes it as the session's cached dataset. Owner: `Api` (
 endpoints and mapping), `Application` (`src/Application/load.rs`, the load use
 case; `src/Application/cache.rs`, the `SnvCacheEntry` and the `SnvCacheStore` port; its
 implementation is the `raw` access of the session cache in `src/Application/session_cache/`), `Domain` (`src/Domain/SnvLoad.rs`, request, response, ticket, and
-`LoadFacts` types). Errors are reported through [error handling](error-handling.md); the
+`LoadFacts`, and `LoadedPatient` types). Errors are reported through [error handling](error-handling.md); the
 endpoint error table is in the [technical interface docs](../../techdocs/interfaces.md).
 
 ## Use
@@ -35,7 +35,7 @@ Successful response (`SnvLoadResponse`, `200`):
 | `status` | `loaded` or `not_loaded` |
 | `load_id` | UUID of this load attempt (`null` if not loaded) |
 | `generation` | Session-local number of the published dataset (`null` if not loaded) |
-| `patients` | Selected `{patient_id, analysis_id}` per patient (empty if not loaded) |
+| `patients` | `LoadedPatient` per patient (empty if not loaded): `patient_id`, `analysis_id`, and the display fields `primary_hospital_id`, `first_name`, `last_name` of the patient record |
 | `variant_count`, `annotation_names` | Size and annotation names of the dataset |
 | `duration_ms` | Whole use case: database read, validation, building the lookup data, publication |
 | `warnings` | `SnvLoadWarning` list, see below |
@@ -135,7 +135,11 @@ The facts kept at load time are read through `StateCacheStore::snapshot(session,
 build_state_response` turns it into `SnvStateResponse` (`Domain/SnvLoad.rs`): `status: "none"` with
 `loading` only, or `status: "loaded"` with `load_id`, `generation`, `patients`, `variant_count`,
 `annotation_names`, `loaded_at`, `warnings`, and `filter` (`null` or settings, `kept_variant_count`,
-`applied_at`). The endpoint always answers 200 except `403 variant_filter_owner_mismatch`. The
+`applied_at`). `patients` are `LoadedPatient`s (`Domain/SnvLoad.rs`): the ids of the `state` facts plus the display
+fields, looked up by `Application::load::loaded_patients` in the `raw` dataset when the response is
+built (R-CACHE-1). The `state` facts keep `AnalysisSelection` (ids only), which is also the input of
+the load; a selected patient missing in the dataset is `LoadFailed`. The load response is built the
+same way. The endpoint always answers 200 except `403 variant_filter_owner_mismatch`. The
 user-facing description is in [techdocs/interfaces.md](../../techdocs/interfaces.md).
 
 ### Scope

@@ -35,6 +35,9 @@ fn a_load_without_filter_reports_the_load_and_a_null_filter() {
         assert_eq!(state[key], loaded[key], "{key} equals the load response");
     }
     assert_eq!(state["patients"][0]["patient_id"], PATIENT.to_string());
+    for key in ["analysis_id", "primary_hospital_id", "first_name", "last_name"] {
+        assert!(state["patients"][0][key].is_string(), "{key} is shown with the patient");
+    }
     assert!(state["loaded_at"].as_str().is_some_and(|at| at.ends_with('Z')));
     assert!(state["filter"].is_null());
 }

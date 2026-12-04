@@ -14,7 +14,7 @@ repository = "https://github.com/ukf-kohnke/EZF-VariantFilter.git"
 
 [dependencies.PluginContracts]
 git = "https://github.com/ukf-kohnke/EZF-Plugin-SDK.git"
-rev = "46b60e0c44e44ff1343784aa1122cde3be1d2e79"
+rev = "ae1b878582d6c3108e3ce8c2ffc8931830fe635d"
 
 [dependencies.chrono]
 version = "0.4"
@@ -188,7 +188,3 @@ path = "tests/implementation/unit/session_cache.rs"
 [[test]]
 name = "state_cache"
 path = "tests/implementation/unit/state_cache.rs"
-
-[[test]]
-name = "demo_data_source"
-path = "tests/implementation/integration/demo_data_source.rs"
