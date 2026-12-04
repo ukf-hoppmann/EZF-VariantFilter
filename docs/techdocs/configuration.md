@@ -28,6 +28,13 @@ All keys are optional except `annotations.patient_specific`. An example with all
 `VariantFilter.config.json` next to the plugin library, adapt the list of patient-specific
 annotations to your database, and keep only the other keys you want to change.
 
+The example file explains itself: a `_comment` at the top is the legend (where the file goes, the
+order of precedence, restart after a change), and every section has a `_comment` that says what its
+keys do, which values are allowed (for example `database` or `demo`, a number of minutes or the
+word `session`), the default, and the environment variable. JSON has no comments, so every key
+named `_comment` (at the top and in any section) is ignored without a warning; you may write your
+own notes the same way.
+
 ```json
 {
     "annotations": { "patient_specific": ["zygosity", "t_*", "n_*"] },

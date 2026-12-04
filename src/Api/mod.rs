@@ -201,7 +201,8 @@ fn get_snv_state(
     let snapshot = state_cache
         .snapshot(&request.principal.session_id, &request.principal.user_id)
         .map_err(|error| error_response(&error))?;
-    PluginEndpointResponse::json(200, &build_state_response(snapshot))
+    let response = build_state_response(snapshot).map_err(|error| error_response(&error))?;
+    PluginEndpointResponse::json(200, &response)
 }
 
 fn load_snv_data(

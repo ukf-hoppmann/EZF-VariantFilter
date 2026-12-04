@@ -35,10 +35,19 @@
 use crate::{
     Application::cache::SnvCacheStore,
     Application::snvloader::normalize_snv_payload,
-    Domain::{ PatientSpecificNames, SnvDataset, SnvLookups, SnvRawData, VariantFilterError },
+    Domain::{
+        PatientRecord,
+        PatientSpecificNames,
+        SnvDataset,
+        SnvLookups,
+        SnvRawData,
+        VariantFilterError,
+    },
 };
 use crate::Domain::SnvLoad::{
+    AnalysisSelection,
     LoadFacts,
+    LoadedPatient,
     LoadSnvDataRequest,
     SnvLoadCommand,
     SnvLoadResponse,
@@ -48,7 +57,7 @@ use crate::Domain::SnvLoad::{
     SnvLoadWarningCode,
 };
 use serde_json::Value;
-use std::{ collections::HashSet, time::Instant };
+use std::{ collections::{ HashMap, HashSet }, time::Instant };
 use uuid::Uuid;
 
 /// Port for reading the raw SNV payload of the requested patients. A failure is returned as
@@ -202,6 +211,32 @@ pub fn load_wide_warnings(lookups: &SnvLookups, specific: &PatientSpecificNames)
     warnings
 }
 
+/// The patients of a response: each selection with the display fields of its patient record,
+/// looked up in the dataset of the `raw` sub-cache (R-CACHE-1). A selection whose patient the
+/// dataset does not hold is an inconsistent load.
+pub fn loaded_patients(
+    selections: &[AnalysisSelection],
+    patients: &HashMap<Uuid, PatientRecord>
+) -> Result<Vec<LoadedPatient>, VariantFilterError> {
+    selections
+        .iter()
+        .map(|selection| {
+            let record = patients
+                .get(&selection.patient_id)
+                .ok_or_else(|| load_failed(
+                    format!("patient {} of the load is not in the loaded dataset", selection.patient_id)
+                ))?;
+            Ok(LoadedPatient {
+                patient_id: selection.patient_id,
+                analysis_id: selection.analysis_id,
+                primary_hospital_id: record.primary_hospital_id.clone(),
+                first_name: record.first_name.clone(),
+                last_name: record.last_name.clone(),
+            })
+        })
+        .collect()
+}
+
 pub fn build_not_loaded_response(command: &SnvLoadCommand) -> SnvLoadResponse {
     let warnings = command.selections
         .iter()
@@ -253,6 +288,7 @@ pub fn publish_loaded(
     warnings.extend(load_wide_warnings(&lookups, specific));
     // The response is built from the same data the session keeps (R-CACHE-6).
     let facts = LoadFacts { patients: command.selections.clone(), warnings: warnings.clone() };
+    let patients = loaded_patients(&command.selections, &dataset.raw_data.patients)?;
     let entry = cache.publish(
         command.ticket.clone(),
         command.ticket.patient_ids.clone(),
@@ -265,7 +301,7 @@ pub fn publish_loaded(
         status: SnvLoadStatus::Loaded,
         load_id: Some(entry.load_id),
         generation: Some(entry.generation),
-        patients: command.selections,
+        patients,
         variant_count,
         annotation_names,
         duration_ms: 0,

@@ -408,6 +408,10 @@ fn parse_document(
 
 fn report_unknown_keys(document: &serde_json::Map<String, Value>, warnings: &mut Vec<String>) {
     for (section, content) in document {
+        // A comment at the top of the file (the legend of the template).
+        if section == COMMENT_KEY {
+            continue;
+        }
         if FORMER_SECTIONS.contains(&section.as_str()) {
             report_former_section(section, content, warnings);
             continue;
@@ -416,6 +420,10 @@ fn report_unknown_keys(document: &serde_json::Map<String, Value>, warnings: &mut
             .filter(|descriptor| descriptor.section == section)
             .map(|descriptor| descriptor.key)
             .collect();
+        if !known_keys.is_empty() {
+            // Every section may carry a comment (the settings file is JSON and has none).
+            known_keys.push(COMMENT_KEY);
+        }
         if section == PATIENT_SPECIFIC_SECTION {
             known_keys = vec![PATIENT_SPECIFIC_KEY, COMMENT_KEY];
         }

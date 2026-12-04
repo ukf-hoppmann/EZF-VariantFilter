@@ -12,13 +12,14 @@ use VariantFilter::{
         cache::SnvCacheStore,
         session_cache::SessionCache,
         state_cache::StateCacheStore,
-        load::{ SnvLoadSource, publish_loaded, build_not_loaded_response, load_snvs_with, selection_warnings },
+        load::{ SnvLoadSource, loaded_patients, publish_loaded, build_not_loaded_response, load_snvs_with, selection_warnings },
     },
     Domain::{ PatientSpecificNames, SnvDataset, SnvLookups, SnvRawData, VariantFilterError },
     Domain::SnvLoad::{
         AnalysisSelection,
         LoadFacts,
         LoadSnvDataRequest,
+        LoadedPatient,
         SnvLoadCommand,
         SnvLoadStatus,
         SnvLoadTicket,
@@ -290,28 +291,37 @@ fn missing_analysis_for_one_of_several_patients_keeps_the_previous_cache_unchang
 
 #[test]
 fn a_load_keeps_the_patients_and_warnings_of_its_response_in_the_state() {
-    let patient_id = Uuid::from_u128(8);
-    let analysis_id = Uuid::from_u128(80);
-    let source = Source::returning(
-        Ok(
-            serde_json::json!({
-            "raw_data": SnvRawData::default(),
-            "selections": [{ "patient_id": patient_id, "analysis_id": analysis_id }]
-        }).to_string()
-        )
-    );
-    let request = LoadSnvDataRequest {
-        session_key: "session-state".to_owned(),
-        user_id: "user-state".to_owned(),
-        patient_ids: vec![patient_id],
-    };
+    let mut builder = FixtureBuilder::default();
+    let (patient_id, analysis_id) = builder.add_patient_with_analysis();
+    let raw = builder.into_raw();
     let session_cache = SessionCache::default();
+    let (session, user) = ("session-state", "user-state");
+    let ticket = session_cache.raw().begin_load(session, user, vec![patient_id]).unwrap();
+    let command = SnvLoadCommand {
+        ticket,
+        raw_data: Some(serde_json::to_value(&raw).unwrap()),
+        selections: vec![AnalysisSelection { patient_id, analysis_id: Some(analysis_id) }],
+    };
 
-    let response = load_snvs_with(&source, &session_cache.raw(), &request, &request.user_id, &names()).unwrap();
+    let response = publish_loaded(&session_cache.raw(), command, &names()).unwrap();
 
     assert_eq!(response.status, SnvLoadStatus::Loaded);
-    let state = session_cache.state().current(&request.session_key, &request.user_id).unwrap().unwrap();
-    assert_eq!(state.facts.patients, response.patients);
+    let state = session_cache.state().current(session, user).unwrap().unwrap();
+    // The state keeps the ids only; the display fields are looked up in the dataset (R-CACHE-1).
+    assert_eq!(
+        state.facts.patients,
+        vec![AnalysisSelection { patient_id, analysis_id: Some(analysis_id) }]
+    );
+    assert_eq!(
+        response.patients,
+        vec![LoadedPatient {
+            patient_id,
+            analysis_id: Some(analysis_id),
+            primary_hospital_id: format!("H-{patient_id}"),
+            first_name: "Test".to_owned(),
+            last_name: "Patient".to_owned(),
+        }]
+    );
     assert_eq!(state.facts.warnings, response.warnings);
     assert_eq!(state.facts.warnings.len(), 1);
     assert!(state.filter.is_none());
@@ -489,4 +499,17 @@ fn two_values_of_a_patient_specific_annotation_fail_the_load_and_publish_nothing
         "unexpected error: {error:?}"
     );
     assert!(session_cache.raw().current("session-w4").unwrap().is_none());
+}
+
+#[test]
+fn a_selected_patient_missing_in_the_dataset_is_a_failed_load() {
+    let patient_id = Uuid::from_u128(8);
+    let selections = [AnalysisSelection { patient_id, analysis_id: Some(Uuid::from_u128(80)) }];
+
+    let error = loaded_patients(&selections, &Default::default()).unwrap_err();
+
+    assert!(
+        matches!(&error, VariantFilterError::LoadFailed { detail } if detail.contains(&patient_id.to_string())),
+        "unexpected error: {error:?}"
+    );
 }

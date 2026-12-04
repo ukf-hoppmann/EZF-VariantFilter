@@ -415,6 +415,17 @@ fn the_comment_key_of_the_section_is_not_reported_as_unknown() {
 }
 
 #[test]
+fn a_comment_is_allowed_at_the_top_and_in_every_section() {
+    let settings = resolve(
+        &text(r#"{"_comment": "legend", "filter": {"_comment": "x", "threads": 2}, "session": {"_comment": "y"}, "data_source": {"_comment": "z"}}"#),
+        &[]
+    );
+    assert!(settings.warnings.is_empty(), "{:?}", settings.warnings);
+    let unknown = resolve(&text(r#"{"filter": {"nope": 1}}"#), &[]);
+    assert!(unknown.warnings.join("\n").contains("unknown key \"filter.nope\""));
+}
+
+#[test]
 fn the_template_in_the_documentation_is_a_valid_settings_file() {
     let template = include_str!("../../../docs/techdocs/VariantFilter.config.example.json");
     let settings = resolve(&text(template), &[]);

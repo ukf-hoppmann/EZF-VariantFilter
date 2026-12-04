@@ -1,31 +1,39 @@
 {
+    "_comment": "LEGEND. Copy this file to VariantFilter.config.json into the folder of the plugin library and keep only what you want to change; every key except annotations.patient_specific is optional and falls back to the default shown here. The file is read once when the backend loads the plugin, so restart the backend after every change. Order of precedence per value: environment variable, then this file, then the default. JSON has no comments: every key named _comment is ignored, so you can write your own notes the same way. Numbers are written without quotes (30), text with quotes (\"demo\"). A value that cannot be used (not a positive integer, not one of the listed choices) is ignored with a warning in the log, and the next source applies. Each setting below says what it does, what it may be set to, and its environment variable. The full description is in docs/techdocs/configuration.md.",
     "annotations": {
-        "_comment": "REQUIRED. patient_specific lists the annotation names whose value differs per patient, for example the zygosity or the read counts. Write each name out (zygosity) or use * as the only wildcard for any run of characters (t_* matches t_alt_count and t_ref_count); a pattern must match the whole name, and case matters. Everything NOT listed is treated as general: one value set per variant, the same for every patient. A name that is missing from the list although it differs per patient would mix the values of the patients, so check the annotation names of your database. The entry must exist; an empty list is allowed but gives a warning, and without the entry every endpoint answers with a configuration error. The key _comment is ignored.",
+        "_comment": "REQUIRED. patient_specific lists the annotation names whose value differs per patient, for example the zygosity or the read counts. Write each name out (zygosity) or use * as the only wildcard for any run of characters (t_* matches t_alt_count and t_ref_count); a pattern must match the whole name, and case matters. Everything NOT listed is treated as general: one value set per variant, the same for every patient. A name that is missing from the list although it differs per patient would mix the values of the patients, so check the annotation names of your database. The entry must exist; an empty list is allowed but gives a warning, and without the entry every endpoint answers with a configuration error. Only this file can set it (no environment variable).",
         "patient_specific": ["zygosity", "t_*", "n_*"]
     },
     "data_source": {
+        "_comment": "mode = where POST /loadSnvData reads its data from. Choices: \"database\" (default, the database of the host) or \"demo\" (the plugin generates made-up demo data and reads nothing from the database; any patient ID is accepted; for building the UI before real data are loaded, never for production). Environment variable: VARIANT_FILTER_DATA_SOURCE.",
         "mode": "database"
     },
     "filter": {
+        "_comment": "block_size = number of variants the filter engine handles in one go (positive integer, default 4096; changes how the work is divided, never the result). threads = number of threads one filter request may use (positive integer, default 1 = everything on the request's own thread; keep it below the number of cores, because parallel requests add up). Environment variables: VARIANT_FILTER_FILTER_BLOCK_SIZE, VARIANT_FILTER_FILTER_THREADS.",
         "block_size": 4096,
         "threads": 1
     },
     "session": {
+        "_comment": "A session is the data one user holds in the plugin (loaded variants, filter result, table). ttl_minutes = idle time in minutes after which a whole session is removed (positive integer, default 30; every read or write restarts the timer). max_sessions = maximum number of sessions at the same time (positive integer, default 16); when full, the least recently used session without a load in progress is evicted, and if none can be evicted a load fails with 503. Environment variables: VARIANT_FILTER_SESSION_TTL_MINUTES, VARIANT_FILTER_SESSION_MAX_SESSIONS.",
         "ttl_minutes": 30,
         "max_sessions": 16
     },
     "raw": {
+        "_comment": "The loaded dataset of a session. ttl_minutes = idle time after which only this part is cleared on its own, together with the filter result and the table view that are built from it. Choices: a positive integer (minutes) or the word \"session\" (default: no timer of its own, it lives as long as the session). A number larger than session.ttl_minutes has no effect and gives a warning. No byte limit: datasets are expected to stay at about 10,000 index variants. Environment variable: VARIANT_FILTER_RAW_TTL_MINUTES.",
         "ttl_minutes": "session"
     },
     "filtered": {
+        "_comment": "The result of the last filter run (the ids of the kept variants). ttl_minutes = idle time after which it is cleared on its own: a positive integer (minutes) or \"session\" (default, lives as long as the session). max_bytes = memory budget of ALL filtered results of all sessions together, in bytes (positive integer, default 134217728 = 128 MiB; the estimated size of the cached data, not the process memory). When it is exceeded, the value of the least recently used other session is cleared; a single result larger than the budget is rejected with 503. Environment variables: VARIANT_FILTER_FILTERED_TTL_MINUTES, VARIANT_FILTER_FILTERED_MAX_BYTES.",
         "ttl_minutes": "session",
         "max_bytes": 134217728
     },
     "table_view": {
+        "_comment": "The ordered rows of the UI table after its own filter and sort. ttl_minutes: a positive integer (minutes) or \"session\" (default), as for filtered. max_bytes = memory budget of ALL table views of all sessions together, in bytes (positive integer, default 134217728 = 128 MiB), handled like filtered.max_bytes. Environment variables: VARIANT_FILTER_TABLE_VIEW_TTL_MINUTES, VARIANT_FILTER_TABLE_VIEW_MAX_BYTES.",
         "ttl_minutes": "session",
         "max_bytes": 134217728
     },
     "state": {
+        "_comment": "Small facts about the session (the loaded patients, the warnings of the load, the applied filter). ttl_minutes: a positive integer (minutes) or \"session\" (default), as for filtered. Environment variable: VARIANT_FILTER_STATE_TTL_MINUTES.",
         "ttl_minutes": "session"
     }
 }
