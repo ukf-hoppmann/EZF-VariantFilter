@@ -68,6 +68,11 @@ Alle SQL-Abfragen liegen zentral als eigene Dateien unter `sql/`, werden mit `ru
 
 `Api/mod.rs`, ein neuer Port in `Application/` für die Analysenliste, `Application/load.rs`, `Adapters/Reading/Molgen.rs`, ein neues Asset in `sql/` und Änderung von `sql/snv_loaded.sql`, `Domain/SnvLoad.rs`, `docs/development/interfaces/snv-load.md`, `docs/techdocs/interfaces.md`, Tests (Fake-Host wie bei den Ladetests, funktionaler Filtertest, der `/loadSnvData` benutzt).
 
+## Tasks
+
+- `NEW-analysenliste`: Teil A (Analysenliste).
+- `NEW-gezielt-laden`: Teil B (gezieltes Laden), nach Teil A.
+
 ## Abnahme
 
 Die Abschlusskriterien von `STORY-008`.
