@@ -88,4 +88,7 @@ fn the_analysis_offered_by_the_list_is_the_one_that_is_loaded() {
     }
     let state = get_state(plugin.as_ref(), "u", "s").expect("state");
     assert_eq!(state["patients"][0]["analysis_id"], json!(pairs[0].1));
+    // The table reads the loaded dataset (the whole demo flow: offer, load, state, table).
+    let table = get_table(plugin.as_ref(), "u", "s", None).expect("table");
+    assert_eq!(table.status, 200);
 }
