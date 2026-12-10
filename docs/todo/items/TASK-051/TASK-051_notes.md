@@ -5,17 +5,19 @@
 - Goal/Status: Angelegt in der Planung von STORY-008; Spec mit Zuordnung aller Fehler, nicht begonnen. (2026-12-10)
 - Next step: Umsetzungsplan aus der Spec erstellen und vorlegen; vor TASK-049. (2026-12-10)
 - Open:
-  - Form der Durchsetzung (Tupel je Arm oder zweite erschöpfende Zuordnung), im Umsetzungsplan (2026-12-10)
+  - Form der Durchsetzung: (a) Hinweis je Zeile anhängen, (b) zweite Zuordnung, (c) eine Tabelle mit fünf Spalten (Empfehlung c); Projektinhaber bat um bessere Erklärung (2026-12-10)
+  - `plugin_cancelled` und `not_supported` in die Fehlerliste aufnehmen? Projektinhaber fragt, warum sie nicht darin sind (2026-12-10)
   - Bestätigung der UI, dass `dismissable` „bleibt bis zum Wegklicken“ bedeutet (2026-12-10)
 - Decided:
   - Jeder Eintrag des Fehler-Enums bekommt Schweregrad und Verhalten; neue Architekturregel (2026-12-10)
   - Info und Warnung `transient`, nicht gravierende Fehler `dismissable`, `permanent` nur in extremen Ausnahmen (2026-12-10)
   - Zuordnung der 14 Einträge wie in der Spec; `permanent` nur `ConfigurationInvalid` (2026-12-10)
   - Werte sind nicht kombinierbar; „dismissable permanent“ ist `dismissable` (2026-12-10)
+  - Kopien der Core-Regeln in `docs/EZF-Backend_core_rules/` auf EZF-Backend `Development` `cde254e` aktualisiert; SDK-Pin `ee994ac` passt zum Backend (R-EXT-4) (2026-12-10)
   - Task unter wiedereröffneter STORY-006; Voraussetzung für TASK-049 und TASK-050 (2026-12-10)
 - References: Spec TASK-051_spec.md; STORY-006; STORY-008 (Notizen 2026-12-10); TASK-049, TASK-050; SDK `PluginContracts/src/ApiContract.rs`
 
-State confirmed after entry 2026-12-10 — Entstehung (3173c4520295)
+State confirmed after entry 2026-12-10 — Planung: Durchsetzung, Fehler außerhalb der Liste, Core-Regeln (0d9031fa856c)
 
 ## 2026-12-10 — Entstehung
 
@@ -30,6 +32,23 @@ State confirmed after entry 2026-12-10 — Entstehung (3173c4520295)
 ### Decided
 
 - Siehe Kopf.
+
+### Open
+
+- Siehe Kopf.
+
+## 2026-12-10 — Planung: Durchsetzung, Fehler außerhalb der Liste, Core-Regeln
+
+### Discussed
+
+- SDK-Pin geprüft: EZF-Backend `Development` → Plugin-Platform `885a595` → Plugin-SDK `ee994ac`, gleich unserem Pin (R-EXT-4); kein Eingriff in andere Repos nötig.
+- Durchsetzung „kein Fehler ohne Hinweis“: (a) `.with_display_handling(...)` an jede Zeile von `error_response` hängen: kleinste Änderung, ein vergessener Hinweis fällt nur im Test auf; (b) eigene, zweite Zuordnung Fehler → Hinweis ohne Pauschalzweig: der Compiler erzwingt sie, aber zwei Tabellen; (c) die eine Tabelle bekommt je Zeile alle fünf Werte: eine Stelle, vom Compiler erzwungen. Empfehlung (c). Projektinhaber bat um eine verständlichere Erklärung.
+- `plugin_cancelled` (499, in `lib.rs` gebaut) und `not_supported` (404, SDK-Konstruktor im Routing von `Api`) stehen nach R-ERR-1 bewusst nicht im Fehler-Enum („Fehler des Host-Vertrags“). Projektinhaber fragt, ob nicht alle Fehler in die Liste gehören.
+- Die Kopien der Core-Regeln stammten von `DynamicRestAPI` `9750cde` (2026-11-10) und wichen ab. Neu u. a.: Vertrag 12 mit `display_handling`, Autorisierung je Endpunkt, keine zentrale Liste der Pflicht-Endpunkte mehr (der Host prüft die deklarierten Endpunkte), SDK-Pin `ee994ac`. Kein Widerspruch zu unseren Regeln gefunden.
+
+### Decided
+
+- Kopien der Core-Regeln von `Development` `cde254e` aktualisiert, README angepasst (Projektinhaber).
 
 ### Open
 
