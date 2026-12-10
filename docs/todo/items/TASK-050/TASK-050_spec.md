@@ -35,12 +35,12 @@ Hintergrund und Entscheidungswege: Notizen von `STORY-008`.
 2. **Doppelter Patient** in `selections`: 4xx, `DuplicatePatientIds`.
 3. **Analyse gehört nicht zum Patienten** (keine Verbindung über
    `samples → sequences → seq_ana_maps`; auch unbekannte Analyse): 4xx. Neuer
-   Eintrag des Fehler-Enums (Vorschlag `AnalysisNotOfPatient`); Begründung
+   Eintrag des Fehler-Enums (`AnalysisNotOfPatient`, entschieden 2026-12-10); Begründung
    nach R-ERR-4 im Umsetzungsplan: die Oberfläche braucht eine eigene
    Meldung.
 4. **Analyse ohne SNV-Datensatz** (keine Zeile in `analysis_specific_variants`
    mit Eintrag in `simple_variants`; dieselbe Regel wie `has_snv_data` der
-   Analysenliste): 4xx, eigener neuer Eintrag (Vorschlag
+   Analysenliste): 4xx, eigener neuer Eintrag (
    `AnalysisWithoutSnvData`; Projektinhaber, 2026-12-10). Die Oberfläche soll
    solche Analysen gar nicht zum Laden anbieten; das Backend sichert den Fall
    ab.
@@ -49,7 +49,7 @@ Hintergrund und Entscheidungswege: Notizen von `STORY-008`.
 
 Die Prüfungen 3 und 4 laufen in einer eigenen, kleinen Prüfabfrage vor dem
 Laden (Projektinhaber, 2026-12-10: jede Abfrage behält einen kleinen Auftrag).
-Eigene Datei in `sql/` (Vorschlag `sql/snv_selection_check.sql`), die Paare
+Eigene Datei in `sql/` (`sql/snv_selection_check.sql`), die Paare
 als ein gebundener JSON-Textparameter; sie liefert je Paar, ob die Analyse zum
 Patienten gehört und ob sie SNV-Daten hat. Die Anwendung bildet das auf die
 Fehler ab und lädt nur, wenn alle Paare bestehen. Die Prüfung läuft vor dem
@@ -89,7 +89,7 @@ Bleiben: `GENERAL_ANNOTATION_MISMATCH`, `PATIENT_SPECIFIC_ANNOTATIONS_EMPTY`.
 Die neuen Fehler bekommen `display_handling` (SDK-Vertrag 12) nach der Regel
 aus `TASK-051`, das vorher umgesetzt wird:
 
-| Fehler | Status | Code (Vorschlag) | severity | behavior |
+| Fehler | Status | Code | severity | behavior |
 |---|---|---|---|---|
 | Analyse gehört nicht zum Patienten | 400 | `analysis_not_of_patient` | warning | dismissable |
 | Analyse ohne SNV-Daten | 400 | `analysis_without_snv_data` | warning | transient |
@@ -146,3 +146,27 @@ Prüfung „eine Analyse gehört genau einem Patienten“
 ## Abnahme
 
 Die Abschlusskriterien von `TASK-050`.
+
+## Entscheidungen zum Umsetzungsplan (2026-12-10)
+
+- **Abbruch:** neuer Port `Application/cancellation.rs`
+  (`CancellationProbe::is_cancelled`); `lib.rs` reicht den Token an `Api`
+  weiter, `Api` passt ihn an. Das Laden prüft vor der Prüfabfrage, vor der
+  Ladeabfrage und vor dem Veröffentlichen (R-CONC-5).
+- **Port:** `SnvLoadSource` bekommt `check(user_id, selections) ->
+  Vec<SelectionCheck>`; `load` nimmt die Paare. `SelectionCheck { patient_id,
+  analysis_id, belongs_to_patient, has_snv_data }` in `Domain/SnvLoad.rs`. Die
+  Prüfung läuft vor `begin_load`. Unvollständiges Prüfergebnis: `LoadFailed`.
+- **Anfrage:** `LoadRequest { selections }` mit `deny_unknown_fields`.
+- **Pflichtfelder:** `AnalysisSelection.analysis_id` und
+  `LoadedPatient.analysis_id` sind `Uuid`, `load_id` und `generation` nicht
+  mehr optional.
+- **Mehrere fehlerhafte Paare:** ein Fehler; gehört irgendeine Analyse nicht
+  zum Patienten, `AnalysisNotOfPatient`, sonst `AnalysisWithoutSnvData`;
+  `detail` nennt alle betroffenen Paare als UUIDs.
+- **Meldungen:** `AnalysisNotOfPatient` „The selected analysis does not belong
+  to the patient“, `AnalysisWithoutSnvData` „The selected analysis has no SNV
+  data“.
+- **Version:** Patch, obwohl sich die Ladeanfrage inkompatibel ändert: vor dem
+  ersten Release, das Feature wird erst aufgebaut, die UI zieht mit
+  (Projektinhaber).

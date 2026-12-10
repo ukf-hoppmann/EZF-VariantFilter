@@ -2,22 +2,22 @@
 
 ## State
 
-- Goal/Status: Angelegt aus der Planung von STORY-008; Spec vollständig, nicht begonnen. (2026-12-10)
-- Next step: Nach TASK-049 Umsetzungsplan aus der Spec erstellen und vorlegen. (2026-12-10)
+- Goal/Status: In Arbeit; Umsetzungsplan freigegeben, Umsetzung in einer eigenen Session. (2026-12-10)
+- Next step: Umsetzung §1–§7, dann Abschlusskriterien prüfen. (2026-12-10)
 - Open:
-  - Namen und Meldungen der zwei neuen Fehlereinträge mit Begründung nach R-ERR-4 (im Umsetzungsplan); Schweregrad und Verhalten stehen fest (2026-12-10)
+  - Keine (2026-12-10)
 - Decided:
-  - Die neuen Fehler bekommen `display_handling` nach der Vorgabe in der Spec von TASK-051; die Task ist Voraussetzung (2026-12-10)
+  - Umsetzungsplan freigegeben: Abbruch-Port, `check` am Port `SnvLoadSource`, Pflicht-`analysis_id`, Vorrang `AnalysisNotOfPatient` bei mehreren Fehlern; Einzelheiten in der Spec (2026-12-10)
+  - Version: Patch, weil vor dem ersten Release (2026-12-10)
   - Anfrage `selections: [{patient_id, analysis_id}]`; `patient_ids` wird nicht mehr akzeptiert (2026-12-10)
-  - Analyse, die nicht zum Patienten gehört: 4xx, nichts wird veröffentlicht (2026-12-10)
-  - Analyse ohne SNV-Datensatz: 4xx mit eigenem Fehlereintrag; die UI soll das verhindern, das Backend sichert ab (2026-12-10)
+  - Analyse, die nicht zum Patienten gehört: 400 `analysis_not_of_patient`, warning/dismissable; nichts wird veröffentlicht (2026-12-10)
+  - Analyse ohne SNV-Datensatz: 400 `analysis_without_snv_data`, warning/transient; die UI soll das verhindern, das Backend sichert ab (2026-12-10)
   - Keine automatische Wahl, keine Warnung `TEMPORARY_ANALYSIS_AUTO_SELECTION`; fehlende Analyse ist ein Fehler (2026-12-10)
-  - SQL bleibt in `sql/` (2026-12-10)
-  - Prüfungen „gehört zum Patienten“ und „hat SNV-Daten“ in einer eigenen, kleinen Prüfabfrage (eigene Datei in `sql/`) vor dem Laden (2026-12-10)
+  - SQL bleibt in `sql/`; Prüfungen in eigener Datei `sql/snv_selection_check.sql` vor dem Laden (2026-12-10)
   - Feld `status` entfällt aus der Ladeantwort samt `not_loaded` und `NO_ANALYSIS_FOUND`; die UI wird angepasst (2026-12-10)
 - References: Spec TASK-050_spec.md; Notizen und Spec von STORY-008; braucht: TASK-049
 
-State confirmed after entry 2026-12-10 — Fehlerdarstellung übernommen (3940d6183146)
+State confirmed after entry 2026-12-10 — Umsetzungsplan freigegeben (6930100a52a3)
 
 ## 2026-12-10 — Angelegt aus der Planung von STORY-008
 
@@ -72,3 +72,17 @@ State confirmed after entry 2026-12-10 — Fehlerdarstellung übernommen (3940d6
 ### Decided
 
 - Die Neuplanung der Fehler ist damit erledigt; offen bleiben nur Namen und Meldungen für den Umsetzungsplan.
+
+## 2026-12-10 — Umsetzungsplan freigegeben
+
+### Discussed
+
+- Plan in sieben Abschnitten: Abbruch-Port, gewählte Analysen laden, Antwort ohne `status`, Fehlereinträge, Prüfabfrage, Doku, Integration.
+- Abbruch: anders als bei TASK-049 ein eigener Port, weil das Laden lang ist und zwei Datenbankaufrufe hat; heute prüft nur `lib.rs` am Anfang.
+- Mehrere fehlerhafte Paare: eine fremde Analyse wiegt schwerer (falscher Zustand der UI) als eine ohne SNV-Daten.
+- Version: Die Ladeanfrage ändert sich inkompatibel; empfohlen war Minor.
+
+### Decided
+
+- Plan wie vorgelegt (Projektinhaber). Version abweichend als Patch: vor dem Release, das Feature wird erst aufgebaut, es bricht nichts.
+- Umsetzung in einer neuen Session.
