@@ -187,7 +187,14 @@ pub(crate) fn handle(
                 state_cache,
                 filter_tuning
             ),
-        _ => Err(PluginEndpointError::not_supported(&request.endpoint_id)),
+        other =>
+            Err(
+                error_response(
+                    &(VariantFilterError::EndpointNotSupported {
+                        detail: format!("Unknown endpoint id '{other}'"),
+                    })
+                )
+            ),
     }
 }
 
@@ -236,6 +243,14 @@ fn load_snv_data(
     ).map_err(|error| error_response(&error))?;
 
     PluginEndpointResponse::json(200, &response)
+}
+
+/// The answer for a call that the host cancelled before the endpoint started. `lib.rs` may not
+/// reference `Domain`, so it asks `Api`, which builds the entry and translates it (R-ERR-1).
+pub(crate) fn cancelled_response() -> PluginEndpointError {
+    error_response(
+        &(VariantFilterError::Cancelled { detail: "cancelled before the endpoint started".to_owned() })
+    )
 }
 
 /// The one translation from the shared error enum to status, code, and user message
@@ -329,6 +344,15 @@ pub fn error_response(error: &VariantFilterError) -> PluginEndpointError {
                 "variant_filter_configuration_invalid",
                 "The plugin configuration is invalid; the operator has to correct VariantFilter.config.json",
                 detail
+            ),
+        VariantFilterError::Cancelled { .. } =>
+            PluginEndpointError::new(499, "plugin_cancelled", "plugin call cancelled", Some(detail)),
+        VariantFilterError::EndpointNotSupported { .. } =>
+            PluginEndpointError::new(
+                404,
+                "plugin_endpoint_not_supported",
+                "The plugin endpoint is not supported",
+                Some(detail)
             ),
     }
 }

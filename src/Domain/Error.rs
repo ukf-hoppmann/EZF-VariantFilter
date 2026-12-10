@@ -85,6 +85,16 @@ pub enum VariantFilterError {
     ConfigurationInvalid {
         detail: String,
     },
+    /// The host cancelled the endpoint call (the user left, a timeout). Answered the same way at
+    /// every endpoint. `detail` names the point at which the cancellation was noticed.
+    Cancelled {
+        detail: String,
+    },
+    /// The request names an endpoint id that this plugin does not offer. A programming error of
+    /// the caller. `detail` names the endpoint id.
+    EndpointNotSupported {
+        detail: String,
+    },
 }
 
 impl VariantFilterError {
@@ -104,7 +114,9 @@ impl VariantFilterError {
             | Self::InvalidFilterBody { detail }
             | Self::InvalidTableQuery { detail }
             | Self::ResponseSerializationFailed { detail }
-            | Self::ConfigurationInvalid { detail } => detail,
+            | Self::ConfigurationInvalid { detail }
+            | Self::Cancelled { detail }
+            | Self::EndpointNotSupported { detail } => detail,
         }
     }
 
@@ -124,6 +136,8 @@ impl VariantFilterError {
             Self::InvalidTableQuery { .. } => "invalid table query",
             Self::ResponseSerializationFailed { .. } => "response serialization failed",
             Self::ConfigurationInvalid { .. } => "configuration invalid",
+            Self::Cancelled { .. } => "call cancelled",
+            Self::EndpointNotSupported { .. } => "endpoint not supported",
         }
     }
 }

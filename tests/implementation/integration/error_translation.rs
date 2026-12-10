@@ -32,6 +32,17 @@ fn every_entry_has_its_fixed_status_and_code() {
             500,
             "variant_filter_response_serialization_failed",
         ),
+        (
+            VariantFilterError::ConfigurationInvalid { detail: detail() },
+            500,
+            "variant_filter_configuration_invalid",
+        ),
+        (VariantFilterError::Cancelled { detail: detail() }, 499, "plugin_cancelled"),
+        (
+            VariantFilterError::EndpointNotSupported { detail: detail() },
+            404,
+            "plugin_endpoint_not_supported",
+        ),
     ];
 
     for (error, status, code) in table {
