@@ -3,9 +3,9 @@
 ## State
 
 - Goal/Status: Angelegt aus der Planung von STORY-008; Spec vollständig, nicht begonnen. (2026-12-10)
-- Next step: Fehler mit `display_handling` neu planen; nach TASK-049 Umsetzungsplan aus der Spec erstellen und vorlegen. (2026-12-10)
+- Next step: Nach TASK-049 Umsetzungsplan aus der Spec erstellen und vorlegen. (2026-12-10)
 - Open:
-  - Die zwei neuen Fehler (Code, Meldung, Status) und ihr `display_handling` (Schweregrad, Verhalten): neu planen, nachdem die Regeln für das neue SDK-Feld stehen (2026-12-10)
+  - Namen und Meldungen der zwei neuen Fehlereinträge mit Begründung nach R-ERR-4 (im Umsetzungsplan); Schweregrad und Verhalten stehen fest (2026-12-10)
 - Decided:
   - Die neuen Fehler bekommen `display_handling` nach der Vorgabe in der Spec von TASK-051; die Task ist Voraussetzung (2026-12-10)
   - Anfrage `selections: [{patient_id, analysis_id}]`; `patient_ids` wird nicht mehr akzeptiert (2026-12-10)
@@ -17,7 +17,7 @@
   - Feld `status` entfällt aus der Ladeantwort samt `not_loaded` und `NO_ANALYSIS_FOUND`; die UI wird angepasst (2026-12-10)
 - References: Spec TASK-050_spec.md; Notizen und Spec von STORY-008; braucht: TASK-049
 
-State confirmed after entry 2026-12-10 — Fehlerdarstellung geregelt (ed5900299a0d)
+State confirmed after entry 2026-12-10 — Fehlerdarstellung übernommen (3940d6183146)
 
 ## 2026-12-10 — Angelegt aus der Planung von STORY-008
 
@@ -62,3 +62,13 @@ State confirmed after entry 2026-12-10 — Fehlerdarstellung geregelt (ed5900299
 ### Decided
 
 - Neue Task TASK-051 unter STORY-006 legt Schweregrad und Verhalten für alle Fehler fest und ist Voraussetzung dieses Tasks. Die Werte für die neuen Fehler stehen dort in der Spec (Projektinhaber).
+
+## 2026-12-10 — Fehlerdarstellung übernommen
+
+### Discussed
+
+- TASK-051 ist abgeschlossen. Die Tabelle „Fehlerdarstellung“ in der Spec entspricht der Vorgabe dort (Analyse gehört nicht zum Patienten: warning/dismissable; Analyse ohne SNV-Daten: warning/transient); R-ERR-5 erlaubt `warning` mit `dismissable`.
+
+### Decided
+
+- Die Neuplanung der Fehler ist damit erledigt; offen bleiben nur Namen und Meldungen für den Umsetzungsplan.

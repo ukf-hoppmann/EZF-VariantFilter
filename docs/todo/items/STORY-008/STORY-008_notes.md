@@ -2,11 +2,12 @@
 
 ## State
 
-- Goal/Status: Alle fachlichen Entscheidungen getroffen; in zwei Tasks geteilt, beide mit Spec. (2026-12-10)
-- Next step: Regeln für `display_handling` mit dem Projektinhaber klären, dann Umsetzungsplan für TASK-049. (2026-12-10)
+- Goal/Status: Alle Entscheidungen getroffen, auch die Fehlerdarstellung (TASK-051 abgeschlossen); bereit zur Umsetzung. (2026-12-10)
+- Next step: Umsetzungsplan für TASK-049 erstellen und vorlegen. (2026-12-10)
 - Open:
-  - Fehler mit dem neuen SDK-Feld `display_handling`: Regeln für alle Fehler des Plugins festlegen (Architektur, Fehler-Doku), dann die neuen Fehler von TASK-049 und TASK-050 neu planen (2026-12-10)
+  - Keine auf Story-Ebene; Namen von Antworttypen und neuen Fehlereinträgen legt der jeweilige Umsetzungsplan fest (2026-12-10)
 - Decided:
+  - `display_handling` der neuen Fehler nach R-ERR-5 und der Vorgabe aus TASK-051; in den Specs von TASK-049 und TASK-050 eingetragen (2026-12-10)
   - Ablauf: Patient suchen, Analysen abfragen und wählen (bei einer vorausgewählt), mit Patient und Analyse laden, danach aus dem Cache lesen (2026-12-09)
   - Die Prüfung auf genetische Daten gehört in die Analysenliste, nicht in eine Patientenliste; `POST /checkSnvAvailability` entfällt (2026-12-09)
   - `getSnvTable` bleibt unverändert; es gehört zur UI-Story `STORY-025` (2026-12-09)
@@ -24,7 +25,7 @@
   - SQL bleibt als eigene, einzeln prüfbare Dateien flach unter `sql/` (R-API-4), nicht im Code; Unterordner erst, wenn es mehr Dateien werden (2026-12-10)
 - References: Spec STORY-008_spec.md; Tasks TASK-049, TASK-050; `/loadSnvData` in `docs/development/interfaces/snv-load.md`; `TASK-007`, `TASK-047` (zurückgewiesen, ersetzt)
 
-State confirmed after entry 2026-12-10 — Neues Fehlerfeld im SDK betrifft alle Fehler (5773dbc8554d)
+State confirmed after entry 2026-12-10 — Prüfung vor der Umsetzung (ffe8e0e960bb)
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -186,3 +187,15 @@ State confirmed after entry 2026-12-10 — Neues Fehlerfeld im SDK betrifft alle
 ### Open
 
 - Siehe Kopf.
+
+## 2026-12-10 — Prüfung vor der Umsetzung
+
+### Discussed
+
+- Der Projektinhaber will mit der Story weitermachen und fragt, ob alles geklärt ist.
+- TASK-051 ist abgeschlossen; R-ERR-5 steht in der Architektur. Die Werte für Schweregrad und Verhalten der vier neuen Fehler stimmen in den Specs von TASK-049 und TASK-050 mit der Vorgabe aus TASK-051 überein. Damit ist der letzte offene Punkt der Story erledigt.
+- Noch offen, aber Sache des Umsetzungsplans: Namen der Antworttypen und der neuen Fehlereinträge (Begründung nach R-ERR-4).
+
+### Decided
+
+- Nichts Neues; der Kopf ist nachgezogen.
