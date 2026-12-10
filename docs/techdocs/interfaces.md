@@ -58,7 +58,9 @@ Closing a session can also fail in the host (`variant_filter_session_id_missing`
 | `POST /loadSnvData` | REST endpoint | Load SNV data of patients into the session cache |
 | `POST /filterSnvData` | REST endpoint | Filter the cached dataset with `FilterSettings` |
 | `GET /getSnvState` | REST endpoint | Report what the session holds: the loaded patients, the applied filter, and whether a load is running |
+| `GET /getPatientAnalyses` | REST endpoint | List the analyses of one patient (newest first) with pipeline, reference genome, samples, and whether SNV data exist |
 | `GET /getSnvTable` | REST endpoint | Return one page of the UI table (one row per variant): all loaded variants, or the filtered ones, after the table's own filter and sort |
+| `PatientAnalysesSource` | Rust port (`Application::analyses`) | Source of the analyses of a patient; implemented by the Molgen and the demo adapter |
 | `SnvLoadSource` | Rust port (`Application::load`) | Source of the raw SNV payload; implemented by the Molgen adapter |
 | `IPlugin` lifecycle | Plugin contract | `on_load_with_host`, `on_session_closed`, `on_unload` as defined by the SDK |
 
@@ -151,6 +153,45 @@ Closing a session can also fail in the host (`variant_filter_session_id_missing`
 |---|---|---|
 | 403 | `variant_filter_owner_mismatch` | The session holds data or a load of another user; the details name no patient or variant |
 | 500 | `variant_filter_cache_failed` | Internal failure |
+
+## GET /getPatientAnalyses
+
+- Purpose: after the UI chose a patient, list the patient's analyses so that one can be chosen for
+  loading. Read only: no cache is read or written, nothing has to be loaded, and `session_id` is
+  not used.
+- Input: query parameter `patient_id=<uuid>`, exactly one patient per call.
+- Output: `200` with `patient_id` and `analyses`, newest first by `created_at` (analyses without
+  a date last, ties by `analysis_id`). Dates are text as the database delivers them; missing
+  values are `null`. A patient without analyses (or an unknown UUID) gives an empty list.
+
+```json
+{
+  "patient_id": "…",
+  "analyses": [{
+    "analysis_id": "…",
+    "created_at": "2026-11-03T10:12:00",
+    "start_of_analysis": "2026-11-01T08:00:00",
+    "date_of_report": "2026-11-05T00:00:00",
+    "pipeline": { "name": "…", "version": "…" },
+    "reference_genome": { "name": "GRCh38" },
+    "samples": [{ "sample_id": "…", "sample_type": "…", "tissue_type": "…", "tumor_cell_content": 60 }],
+    "has_snv_data": true
+  }]
+}
+```
+
+  - `pipeline` and `reference_genome` are `null` if the analysis has none.
+  - `has_snv_data` is true if the analysis has at least one SNV occurrence (same delimitation as
+    the load: copy-number variants and fusions do not count).
+  - With `data_source.mode = "demo"` the list has one made-up analysis per patient.
+  - The plugin does not check which patients the user may see (same as the load).
+- Errors:
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `invalid_patient_id` | `patient_id` is missing, empty, or not a UUID |
+| 500 | `variant_filter_analysis_list_failed` | The analyses could not be read (query failure, unreadable result, no database) |
+| 499 | `plugin_cancelled` | The host cancelled the call |
 
 ## GET /getSnvTable
 

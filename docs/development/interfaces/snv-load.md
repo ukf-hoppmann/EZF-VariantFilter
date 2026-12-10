@@ -142,6 +142,30 @@ the load; a selected patient missing in the dataset is `LoadFailed`. The load re
 same way. The endpoint always answers 200 except `403 variant_filter_owner_mismatch`. The
 user-facing description is in [techdocs/interfaces.md](../../techdocs/interfaces.md).
 
+### Listing analyses: GET /getPatientAnalyses
+
+`GET /getPatientAnalyses?patient_id=<uuid>` (`TASK-049`) lists the analyses of one patient so that
+the UI can choose one; it changes nothing of the load. `Api::get_patient_analyses` reads the query
+parameter (missing, empty, or no UUID: `InvalidPatientId`), picks the source by `data_source.mode`
+and calls `Application::analyses::list_patient_analyses` with the port `PatientAnalysesSource`
+(`analyses_of(user_id, patient_id) -> Vec<PatientAnalysis>`; failures are `AnalysisListFailed`
+with the cause in `detail`). The use case sorts newest first by `created_at` (no date last, ties by
+`analysis_id`) and logs a failure at error level with the patient UUID and the cause, never the
+`session_id` (R-SEC-2). Types: `PatientAnalysesResponse`, `PatientAnalysis`, `AnalysisPipeline`,
+`AnalysisReferenceGenome`, `AnalysisSample` in `Domain/SnvLoad.rs`; dates are text, missing values
+`null`.
+
+- Molgen adapter: `MolgenPatientAnalysesSource` runs `sql/patient_analyses.sql`; one column
+  `payload` holds the analyses as JSON array (`'[]'` if none), the patient id is the text
+  parameter `@p1`. Analyses of the patient come through `samples.patient_id → sequences →
+  seq_ana_maps`; pipeline and reference genome are LEFT JOINs; samples are distinct, ordered by
+  `samples.sample_id`; `has_snv_data` is an `EXISTS` over `analysis_specific_variants` and
+  `simple_variants`, as in `snv_loaded.sql`. The SQL is not run against a database in the tests.
+- Demo adapter: `DemoPatientAnalysesSource` returns one analysis whose id is
+  `demo_analysis_id(patient_id)` (patient id XOR a constant), `has_snv_data: true`.
+- Like the load, the list does not check which patients the user may see (`user_id` is unused).
+- No cache is touched; cancellation is checked by `lib.rs::handle_endpoint` before the handler.
+
 ### Scope
 
 Only SNVs and their dynamic annotations are loaded. CNVs, fusions, other
@@ -152,5 +176,5 @@ patient are outside the current contract.
 
 - [architecture.md](../architecture.md), rules R-CONC-1, R-CONC-2, R-CONC-4, R-SEC-3
 - [error-handling.md](error-handling.md), [filter-contract.md](filter-contract.md) (consumes the cached dataset)
-- Tests: `tests/implementation/unit/load.rs`, `tests/implementation/unit/snv_loader.rs`, `tests/implementation/unit/snv_cache.rs`
+- Tests: `tests/implementation/unit/patient_analyses.rs`, `tests/implementation/integration/patient_analyses_endpoint.rs`, `tests/implementation/unit/load.rs`, `tests/implementation/unit/snv_loader.rs`, `tests/implementation/unit/snv_cache.rs`
 - Open work: explicit analysis selection `TASK-007`
