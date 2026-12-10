@@ -2,11 +2,12 @@
 
 ## State
 
-- Goal/Status: Angelegt aus der Planung von STORY-008; Spec vollständig, nicht begonnen. (2026-12-10)
-- Next step: Umsetzungsplan aus der Spec erstellen und dem Projektinhaber vorlegen. (2026-12-10)
+- Goal/Status: In Arbeit; Umsetzung nach freigegebenem Plan in einer eigenen Session. (2026-12-10)
+- Next step: Umsetzung §1–§6, dann Abschlusskriterien prüfen. (2026-12-10)
 - Open:
-  - Namen der Antworttypen (im Umsetzungsplan) (2026-12-10)
+  - Keine (2026-12-10)
 - Decided:
+  - Umsetzungsplan freigegeben; Typen, Fehlereinträge `InvalidPatientId` und `AnalysisListFailed`, SQL-Form, Sortierung im Anwendungsfall, kein eigener Abbruch-Port (2026-12-10)
   - Die neuen Fehler bekommen `display_handling` nach der Vorgabe in der Spec von TASK-051; die Task ist Voraussetzung (2026-12-10)
   - `GET /getPatientAnalyses?patient_id=<uuid>`, genau ein Patient je Aufruf, nur lesend (2026-12-10)
   - Felder: drei Datumsfelder, Pipeline-Name und -Version, Referenzgenom-Name, Proben (`sample_id`, `sample_type`, `tissue_type`, `tumor_cell_content`), `has_snv_data` (2026-12-10)
@@ -17,7 +18,7 @@
   - Demo-Modus liefert eine aus der `patient_id` abgeleitete Analyse (2026-12-10)
 - References: Spec TASK-049_spec.md; Notizen und Spec von STORY-008; folgt: TASK-050
 
-State confirmed after entry 2026-12-10 — Fehlerdarstellung geregelt (87efa9605349)
+State confirmed after entry 2026-12-10 — Umsetzungsplan freigegeben (cc73d3252c2d)
 
 ## 2026-12-10 — Angelegt aus der Planung von STORY-008
 
@@ -49,3 +50,17 @@ State confirmed after entry 2026-12-10 — Fehlerdarstellung geregelt (87efa9605
 ### Decided
 
 - Neue Task TASK-051 unter STORY-006 legt Schweregrad und Verhalten für alle Fehler fest und ist Voraussetzung dieses Tasks. Die Werte für die neuen Fehler stehen dort in der Spec (Projektinhaber).
+
+## 2026-12-10 — Umsetzungsplan freigegeben
+
+### Discussed
+
+- Plan in sechs Abschnitten: Typen und Fehlereinträge, Anwendungsfall und Port, Adapter (SQL, Demo), Endpunkt, Doku, Integration.
+- Fehlereinträge: `InvalidPatientId` (400), weil die Meldungen von `InvalidLoadRequest` und `MissingPatientIds` vom Laden sprechen; `AnalysisListFailed` (500), weil die Meldung von `LoadFailed` falsch wäre.
+- Sortierung im Anwendungsfall statt im SQL: per Unit-Test prüfbar; der Fake-Host führt kein SQL aus.
+- Abbruch: `lib.rs` prüft den Token vor jeder Verarbeitung; danach folgt nur das Lesen des Parameters und der eine Datenbankaufruf. Ein eigener Abbruch-Port in `Application` wäre neue Infrastruktur für einen kurzen Aufruf.
+- Datumsfelder als Text, wie geliefert; Anzeigefelder optional, damit eine unvollständige Analyse die Liste nicht abbricht.
+
+### Decided
+
+- Plan wie vorgelegt, ohne eigenen Abbruch-Port (Projektinhaber). Umsetzung in einer neuen Session.

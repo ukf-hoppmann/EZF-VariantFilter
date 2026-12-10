@@ -24,8 +24,10 @@ Hintergrund und Entscheidungswege: Notizen von `STORY-008`.
 
 ## Antwort `200`
 
-JSON-Objekt mit einer Liste `analyses` (Vorschlag; genaue Typnamen legt der
-Umsetzungsplan fest, die Feldnamen unten sind entschieden):
+JSON-Objekt mit einer Liste `analyses`. Typen in `Domain/SnvLoad.rs`
+(entschieden 2026-12-10): `PatientAnalysesResponse`, `PatientAnalysis`,
+`AnalysisPipeline`, `AnalysisReferenceGenome`, `AnalysisSample`. Datumsfelder
+als Text, wie die Datenbank sie liefert; alle Anzeigefelder optional (`null`).
 
 ```json
 {
@@ -47,8 +49,9 @@ Umsetzungsplan fest, die Feldnamen unten sind entschieden):
 }
 ```
 
-- **Reihenfolge:** neueste zuerst nach `analyses.created_at`, bei Gleichstand
-  nach `analyses.id`. Grund (Projektinhaber, 2026-11-26): ein erneuter Upload
+- **Reihenfolge:** neueste zuerst nach `analyses.created_at` (ohne Datum ans
+  Ende), bei Gleichstand nach `analysis_id`. Sortiert im Anwendungsfall, nicht
+  im SQL, damit sie per Unit-Test prüfbar ist (entschieden 2026-12-10). Grund (Projektinhaber, 2026-11-26): ein erneuter Upload
   ist meist die korrigierte Fassung; die Analyse-IDs sind zufällige GUIDs.
 - **Datumsfelder:** alle drei (`created_at`, `start_of_analysis`,
   `date_of_report`) werden geliefert; welches angezeigt wird, entscheidet die
@@ -79,10 +82,10 @@ Vor dem Ändern `docs/development/interfaces/error-handling.md` lesen
 
 - **`patient_id` fehlt oder ist keine UUID:** 4xx. Kein bestehender Eintrag
   passt (`InvalidLoadRequest` meint den Body des Ladens,
-  `MissingPatientIds` die Ladeliste); ein neuer Eintrag, z. B.
-  `InvalidAnalysisListRequest`, wird im Umsetzungsplan mit Begründung genannt.
+  `MissingPatientIds` die Ladeliste; beide Meldungen sprechen vom Laden).
+  Neuer Eintrag `InvalidPatientId` (entschieden 2026-12-10).
 - **Lesen in der Datenbank schlägt fehl** (Abfrage, fehlendes SQL-Asset,
-  unlesbares Ergebnis): eigener 5xx-Eintrag, z. B. `AnalysisListFailed`, mit
+  unlesbares Ergebnis): eigener 5xx-Eintrag `AnalysisListFailed`, mit
   einer Nutzermeldung, die zur Analysenliste passt (nicht die von
   `LoadFailed` „The SNV data could not be loaded“). Entschieden vom
   Projektinhaber am 2026-12-10. Ursache in `detail`.
@@ -90,14 +93,17 @@ Vor dem Ändern `docs/development/interfaces/error-handling.md` lesen
   Fehlerstufe, mit Ursache; keine Patientendaten, kein `session_id`. Die
   Patienten-ID ist eine Datenbank-UUID und darf nach R-SEC-2 erscheinen, wenn
   sie bei der Fehlersuche hilft.
-- Abbruch-Token vor dem Datenbankaufruf prüfen (R-CONC-5).
+- Abbruch (R-CONC-5): Es genügt die bestehende Prüfung in
+  `lib.rs::handle_endpoint` vor jeder Verarbeitung; bis zum einzigen
+  Datenbankaufruf wird nur der Query-Parameter gelesen. Kein eigener
+  Abbruch-Port (Projektinhaber, 2026-12-10).
 - Darstellung (`display_handling`, Regel aus `TASK-051`, das
   vorher umgesetzt wird):
 
-  | Fehler | Status | Code (Vorschlag) | severity | behavior |
-  |---|---|---|---|---|
-  | Patienten-ID fehlt oder ungültig | 400 | `invalid_patient_id` | warning | transient |
-  | Lesen fehlgeschlagen | 500 | `variant_filter_analysis_list_failed` | error | dismissable |
+  | Eintrag | Status | Code | Meldung | severity | behavior |
+  |---|---|---|---|---|---|
+  | `InvalidPatientId` | 400 | `invalid_patient_id` | A valid patient ID is required | warning | transient |
+  | `AnalysisListFailed` | 500 | `variant_filter_analysis_list_failed` | The analyses of the patient could not be read | error | dismissable |
 
 ## SQL
 
@@ -106,9 +112,10 @@ Eine neue Datei in `sql/` (Vorschlag: `sql/patient_analyses.sql`), flach neben
 Parameter (R-API-4). Gelesen wie das Laden über `rust_embed` und
 `Support::read_sql_asset`.
 
-Vorschlag zur Form: wie `snv_loaded.sql` ein einziger Textwert (`FOR JSON`),
-den der Adapter in die Antworttypen liest; oder Zeilen je Analyse. Der
-Umsetzungsplan entscheidet, die Spalten- und Feldnamen oben sind fest.
+Form (entschieden 2026-12-10): `sql/patient_analyses.sql` liefert wie
+`snv_loaded.sql` eine Spalte `payload` mit den Analysen als JSON-Array
+(`FOR JSON PATH`, leer `'[]'`), Patienten-ID als `@p1`. Die Proben sortiert
+das SQL nach `samples.sample_id`.
 
 Tabellen und Spalten (aus dem Schema von MolgenDB, vom Projektinhaber gezeigt):
 
@@ -123,8 +130,10 @@ Tabellen und Spalten (aus dem Schema von MolgenDB, vom Projektinhaber gezeigt):
 
 - `Domain/SnvLoad.rs`: Antworttypen der Analysenliste (R-LAYER-3).
 - `Domain/Error.rs`: die zwei neuen Einträge mit Doc-Kommentar (wann sie gelten).
-- `Application/`: neuer Port (Vorschlag `PatientAnalysesSource`, eigenes Modul
-  oder in `load.rs`) und der Anwendungsfall (Abbruch-Token, Aufruf des Ports).
+- `Application/analyses.rs` (neu): Port `PatientAnalysesSource`
+  (`analyses_of(&self, user_id: &str, patient_id: Uuid) -> Result<Vec<PatientAnalysis>, VariantFilterError>`)
+  und der Anwendungsfall `list_patient_analyses` (Aufruf, Sortierung,
+  Logeintrag bei Fehler).
 - `Adapters/Reading/Molgen.rs`: Implementierung über `execute_database_query`.
 - `Adapters/Reading/Demo.rs`: Demo-Implementierung (siehe unten).
 - `Api/mod.rs`: Manifest-Eintrag, Routing, Lesen des Query-Parameters,
@@ -139,7 +148,7 @@ Tabellen und Spalten (aus dem Schema von MolgenDB, vom Projektinhaber gezeigt):
 Mit `data_source.mode = "demo"` gibt es keine Datenbank. Die Demo-Quelle
 liefert je Patient eine erfundene, deterministische Analyse mit
 `has_snv_data: true`. Die `analysis_id` wird aus der `patient_id`
-abgeleitet, damit `TASK-050` im Demo-Modus genau diese Analyse laden
+abgeleitet (`pub fn demo_analysis_id`, XOR mit einer festen Konstante), damit `TASK-050` im Demo-Modus genau diese Analyse laden
 kann. Keine echten Daten (R-SEC-2).
 
 ## Randbedingungen
@@ -151,8 +160,9 @@ erwähnen.
 
 ## Tests
 
-- Unit: Anwendungsfall mit einem Fake-Port (Liste, leere Liste, Lesefehler →
-  neuer 5xx-Eintrag, Abbruch).
+- Unit: Anwendungsfall mit einem Fake-Port (Reihenfolge, leere Liste,
+  Lesefehler → neuer 5xx-Eintrag). Abbruch als Integrationstest: 499 ohne
+  Datenbankanfrage.
 - Integration über den Fake-Host (`tests/helpers/fake_host.rs`): Manifest
   enthält den Endpunkt; gültiger Aufruf gibt 200; fehlender und ungültiger
   `patient_id` geben den neuen 4xx-Eintrag; Datenbankfehler gibt den neuen
