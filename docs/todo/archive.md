@@ -8,6 +8,41 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
 
 ## Work items
 
+- `TASK-051` **Fehler mit Darstellungshinweis (`display_handling`) melden**
+  - Uid: 68399720-8b48-4ad4-9dd5-b1d987f35471.
+  - Type: Task.
+  - Parent: `STORY-006`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-12-10.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: Jeder Fehler des Plugins trägt einen Darstellungshinweis für die UI
+    (`display_handling` aus Vertrag 12 des Plugin-SDK: Schweregrad und
+    Verhalten). Die eine Übersetzung `Api::error_response` setzt ihn für
+    jeden Eintrag des Fehler-Enums; eine neue Architekturregel macht das
+    zur Pflicht. Die Zuordnung je Fehler steht in der Spec.
+  - Completion criteria: 1. Eine Architekturregel in `docs/development/architecture.md` verlangt
+       für jeden Eintrag des Fehler-Enums Schweregrad und Verhalten; ein
+       Eintrag ohne diese Angabe lässt sich nicht bauen.
+    2. `Api::error_response` setzt `display_handling` für alle 14
+       bestehenden Einträge und die zwei neuen Einträge „Aufruf
+       abgebrochen“ und „Endpunkt unbekannt“ nach der Zuordnung der Spec;
+       R-ERR-1 ist entsprechend angepasst.
+    3. Die Regel für neue Fehler ist dokumentiert: `transient` für Info und
+       Warnung, `dismissable` für Fehler, `permanent` nur in begründeten
+       Ausnahmen.
+    4. Tests prüfen je Eintrag Schweregrad und Verhalten auf dem Draht
+       (snake_case) und dass Status, Code und Meldungen unverändert sind.
+    5. `docs/development/interfaces/error-handling.md` und
+       `docs/techdocs/interfaces.md` nennen die Werte je Fehler.
+    6. Alle Tests laufen.
+  - Summary: Die UI erfährt bei jedem Fehler, wie ernst er ist und ob er von selbst
+    verschwindet, weggeklickt werden kann oder stehen bleibt. Die meisten
+    Hinweise verschwinden von selbst, Fehler sind wegklickbar, nur ein
+    unbrauchbares Plugin bleibt stehen.
+  - Resolution: Vom Projektinhaber am 2026-12-10 bestätigt.
+
 - `TASK-012` **Inline-Tests im VariantFilter nach tests/ verschieben**
   - Uid: e4bf0fd7-9a0e-4ad1-b597-a8fa50176680.
   - Type: Task.

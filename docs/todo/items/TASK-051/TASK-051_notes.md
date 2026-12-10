@@ -2,10 +2,10 @@
 
 ## State
 
-- Goal/Status: Umgesetzt und geprüft (508 Tests grün); wartet auf Bestätigung des Projektinhabers. (2026-12-10)
-- Next step: Projektinhaber bestätigt und merged `claude/keen-bell-5mgvja` (Version 0.14.0 schon gesetzt, Tag nicht gepusht); danach TASK-049 und TASK-050. (2026-12-10)
+- Goal/Status: Abgeschlossen; vom Projektinhaber am 2026-12-10 bestätigt und archiviert. Release v0.14.0. (2026-12-10)
+- Next step: Keiner. (2026-12-10)
 - Open:
-  - Bestätigung der UI, dass `dismissable` „bleibt bis zum Wegklicken“ bedeutet (2026-12-10)
+  - Bestätigung der UI, dass `dismissable` „bleibt bis zum Wegklicken“ bedeutet (liegt bei der UI, blockiert nichts) (2026-12-10)
 - Decided:
   - R-ERR-5 ist eine Faustregel, Kombination je Fehler individuell; SDK-eigene Fehler bleiben ohne Hinweis (außerhalb des Plugins) (2026-12-10)
   - Durchsetzung (c): die eine Übersetzung liefert je Eintrag Status, Code, Meldung, Schweregrad und Verhalten; ein Eintrag ohne alle fünf baut nicht (2026-12-10)
@@ -20,7 +20,7 @@
 
 State updated after entry 2026-12-10 — Umsetzung
 
-State confirmed after entry 2026-12-10 — Prüfung der Umsetzung durch die Planungssitzung (92f4c550159e)
+State confirmed after entry 2026-12-10 — Bestätigung (c29bde7040a8)
 
 ## 2026-12-10 — Entstehung
 
@@ -109,3 +109,9 @@ State confirmed after entry 2026-12-10 — Prüfung der Umsetzung durch die Plan
 ### Open
 
 - Bestätigung durch den Projektinhaber; UI-Bestätigung zu `dismissable`.
+
+## 2026-12-10 — Bestätigung
+
+### Decided
+
+- Vom Projektinhaber bestätigt; Status `Completed`, archiviert. Auf `main` gemergt (`2418699`), Version 0.14.0; das Tag `v0.14.0` konnte aus der Cloud-Sitzung nicht gepusht werden (403), der Projektinhaber pusht es selbst.

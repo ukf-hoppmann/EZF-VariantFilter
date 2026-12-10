@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Wieder geöffnet für den Darstellungshinweis `display_handling` aus SDK-Vertrag 12; die ersten drei Tasks sind abgeschlossen. (2026-12-10)
-- Next step: TASK-051 umsetzen. (2026-12-10)
+- Goal/Status: Alle Tasks abgeschlossen, auch TASK-051 (`display_handling`); Abschlusskriterien erfüllt; wartet auf Bestätigung. (2026-12-10)
+- Next step: Projektinhaber bestätigt die Story. (2026-12-10)
 - Open:
   - „Required for parent: Yes“ gegenüber EPIC-001 von der KI gesetzt; Projektinhaber kann es auf No ändern (2026-11-13)
 - Decided:
@@ -17,9 +17,9 @@
   - Verankerung in der Architektur: R-ERR-1 neu, R-ERR-4 neu, Architekturtest, Pflichtlektüre für PluginEndpointError (2026-11-13)
   - Zuschnitt: Story unter EPIC-001 mit drei Tasks; TASK-017 ist der erste (2026-11-13)
   - Wieder geöffnet für TASK-051: jeder Fehler bekommt Schweregrad und Verhalten (2026-12-10)
-- References: Spec STORY-006_spec.md; TASK-051; TASK-017 (Notizen mit dem vollständigen Diskussionsverlauf), TASK-018, TASK-019; R-ERR-1, R-ERR-2, R-ERR-4, R-LAYER-1, R-SEC-2 in docs/development/architecture.md; docs/techdocs/interfaces.md; src/Api/mod.rs
+- References: Spec STORY-006_spec.md; TASK-051 (abgeschlossen); TASK-017 (Notizen mit dem vollständigen Diskussionsverlauf), TASK-018, TASK-019; R-ERR-1, R-ERR-2, R-ERR-4, R-LAYER-1, R-SEC-2 in docs/development/architecture.md; docs/techdocs/interfaces.md; src/Api/mod.rs
 
-State confirmed after entry 2026-12-10 — Wieder geöffnet für `display_handling` (2d3958a79324)
+State confirmed after entry 2026-12-10 — TASK-051 abgeschlossen, Story wartet auf Bestätigung (130f1569524c)
 
 ## 2026-11-13 — Entstehung und Entscheidungen
 
@@ -76,3 +76,18 @@ State confirmed after entry 2026-12-10 — Wieder geöffnet für `display_handli
 ### Open
 
 - Keine.
+
+## 2026-12-10 — TASK-051 abgeschlossen, Story wartet auf Bestätigung
+
+### Discussed
+
+- TASK-051 ist vom Projektinhaber bestätigt. Damit sind alle Pflicht-Tasks (TASK-017, TASK-018, TASK-019, TASK-051) abgeschlossen.
+- Abschlusskriterien der Story geprüft: ein Fehler-Enum in Domain, eine Übersetzung ohne Pauschalzweig (jetzt mit Hinweis je Eintrag), 403 bei fremdem Cache-Eintrag, Codes erhalten und dokumentiert, Architekturtest vorhanden, Übergangsklausel entfernt, `cargo test` grün (508 bestanden, 2026-12-10). Neu und stimmig: auch die Fehler des Host-Vertrags sind Einträge.
+
+### Decided
+
+- Status `Awaiting confirmation`.
+
+### Open
+
+- Bestätigung durch den Projektinhaber.
