@@ -8,17 +8,18 @@
   - `has_snv_data` je Analyse: mindestens eine SNV-Zeile (Empfehlung) oder nur „Analyse existiert“ (2026-12-09)
   - Laden einer Analyse ohne genetische Daten: Fehler, `not_loaded` mit Warnung oder leerer Datensatz (2026-12-09)
   - Form der Ladeanfrage: eine Auswahl oder Liste von Paaren; `patient_ids` weiter akzeptieren oder nicht (2026-12-09)
-  - Endpunktname, Sortierung, Anzeigefelder der Proben, Namen von Pipeline und Referenzgenom (2026-12-09)
+  - Endpunktname, Anzeigefelder der Proben, Namen von Pipeline und Referenzgenom (2026-12-09)
   - Fehlereintrag bei fehlgeschlagenem Lesen der Analysenliste (2026-11-25)
-  - `TASK-007` und `TASK-047` sind durch diese Story überholt; Zurückweisen oder Umhängen ist Sache des Projektinhabers (2026-12-09)
 - Decided:
   - Ablauf: Patient suchen, Analysen abfragen und wählen (bei einer vorausgewählt), mit Patient und Analyse laden, danach aus dem Cache lesen (2026-12-09)
   - Die Prüfung auf genetische Daten gehört in die Analysenliste, nicht in eine Patientenliste; `POST /checkSnvAvailability` entfällt (2026-12-09)
   - `getSnvTable` bleibt unverändert; es gehört zur UI-Story `STORY-025` (2026-12-09)
   - Analysenliste nur lesend, kein Cache wird geändert (2026-11-25)
-- References: Spec STORY-008_spec.md; `/loadSnvData` in `docs/development/interfaces/snv-load.md`; `TASK-007`, `TASK-047`
+  - Analysenliste: neueste zuerst nach `created_at`, bei Gleichstand nach `id`; übernommen aus `TASK-047` (2026-12-10)
+  - Eigener Endpunkt für die Analysen; kein Rückfall auf automatische Wahl, fehlende Analyse ist ein Fehler; die explizite Auswahl kommt vor dem Livegang; übernommen aus `TASK-007` (2026-12-10)
+- References: Spec STORY-008_spec.md; `/loadSnvData` in `docs/development/interfaces/snv-load.md`; `TASK-007`, `TASK-047` (zurückgewiesen, ersetzt)
 
-State confirmed after entry 2026-12-09 — Umbau auf zweistufiges Laden mit Analysenauswahl (2b0df0db31cc)
+State confirmed after entry 2026-12-10 — TASK-007 und TASK-047 übernommen und zurückgewiesen (ded14e0a7564)
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -58,3 +59,20 @@ State confirmed after entry 2026-12-09 — Umbau auf zweistufiges Laden mit Anal
 
 - Alle Punkte aus dem Kopf; Empfehlungen stehen in der Spec.
 - `TASK-007` und `TASK-047`: Vorschlag an den Projektinhaber, beide als durch `STORY-008` ersetzt zurückzuweisen, mit Hinweis in deren Notizen.
+
+## 2026-12-10 — TASK-007 und TASK-047 übernommen und zurückgewiesen
+
+### Discussed
+
+- Der Projektinhaber will `TASK-007` und `TASK-047` als ersetzt zurückweisen, nachdem das für den neuen Zuschnitt Relevante übertragen ist.
+- Aus `TASK-007` übernommen: der eigene Endpunkt für die Analysen (kapselt den Join serverseitig); die Zuordnungsprüfung der Analyse zum Patienten; der Vorschlag `selections: [{patient_id, analysis_id}]` als Form der Ladeanfrage; Fehler statt Rückfall bei fehlender Analyse; die explizite Auswahl wird vor dem Livegang gebaut. Nicht übernommen: UI-Teile (außerhalb des Repos), die Zwischenlösung mit der zufälligen Wahl und ihr Warntext, der Nebenbefund zum Upload-Repo.
+- Aus `TASK-047` übernommen: die Reihenfolge neueste zuerst nach `created_at`, bei Gleichstand nach `id`, mit Begründung (erneuter Upload ist meist die korrigierte Fassung; Analyse-IDs sind zufällige GUIDs). Sie gilt jetzt für die Analysenliste statt für die automatische Wahl. Nicht übernommen: die Umstellung des Lade-SQL für die automatische Wahl, weil sie entfällt.
+
+### Decided
+
+- Beide Tasks sind zurückgewiesen, ersetzt durch diese Story (Projektinhaber, 2026-12-10).
+- Reihenfolge der Analysenliste siehe Kopf.
+
+### Open
+
+- Weiter die Punkte im Kopf.

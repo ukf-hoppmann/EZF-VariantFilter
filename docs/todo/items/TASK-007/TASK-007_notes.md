@@ -2,21 +2,15 @@
 
 ## State
 
-- Goal/Status: Nicht begonnen; wartet auf die UI. Hängt unter dem Epic `EPIC-004` (Arbeiten, die auf die UI warten).
-- Next step: Mit dem Bau der UI klären, wie die Analyseauswahl übergeben wird (offene Fragen im Eintrag vom 2026-11-18).
+- Goal/Status: Zurückgewiesen; ersetzt durch `STORY-008`. (2026-12-10)
+- Next step: Keiner; der Eintrag ist abgeschlossen. (2026-12-10)
 - Open:
-  - Eigener Endpunkt für die Analysen eines Patienten? (2026-11-18)
-  - Form des Load-Requests (`selections` statt `patient_ids`)? (2026-11-18)
-  - Fehler statt Fallback `analyses[0]`, wenn keine Analyse gewählt ist? (2026-11-18)
-  - Umfang: UI-Teile in diesem Task oder in einem eigenen? (2026-11-18)
+  - Keine. (2026-12-10)
 - Decided:
-  - Task erst mit der UI angehen (2026-11-18)
-  - Bis zur expliziten Auswahl bleibt die automatische, nimmt die neueste nach `created_at` (`TASK-047`); der Warnungstext bleibt als Erinnerung (2026-11-26)
-  - Die explizite Auswahl wird vor dem Livegang gebaut (2026-11-26)
-  - Parent ist das Epic `EPIC-004` für Arbeiten nach dem Bau der UI; vorher `EPIC-001`, davor `STORY-001` (2026-11-18)
-- References: `EPIC-004`, `TASK-005`, `TASK-041`, `TASK-047`
+  - Zurückgewiesen, ersetzt durch `STORY-008`; relevante Inhalte dorthin übertragen (2026-12-10)
+- References: `STORY-008` (Notizen vom 2026-12-10, Spec)
 
-State confirmed after entry 2026-11-26 — Neueste Analyse, eigener Task (1b3b65514cca)
+State confirmed after entry 2026-12-10 — Zurückgewiesen, ersetzt durch STORY-008 (4a0c7516566d)
 
 ## 2026-07-29 — Abgrenzung
 
@@ -125,3 +119,17 @@ Die vier Fragen im State-Kopf.
 ### Open
 
 - Keine neuen.
+
+## 2026-12-10 — Zurückgewiesen, ersetzt durch STORY-008
+
+### Discussed
+
+- `STORY-008` wurde zum zweistufigen Laden mit Analysenliste und gezieltem Laden umgebaut und deckt diesen Eintrag ab. Übertragen sind der eigene Endpunkt, die Zuordnungsprüfung, der Vorschlag `selections`, der Fehler statt Rückfall und der Termin vor dem Livegang; nicht übertragen: UI-Teile, Zwischenlösung und Nebenbefund zum Upload-Repo.
+
+### Decided
+
+- Zurückgewiesen, ersetzt durch `STORY-008` (Projektinhaber, 2026-12-10).
+
+### Open
+
+- Keine.

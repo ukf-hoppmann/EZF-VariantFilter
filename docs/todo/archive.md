@@ -1460,3 +1460,50 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     in dieselbe Tabelle. Offen ist, ob eine Zeile eine Variante mit den
     Annotationen je Patient ist.
   - Resolution: Vom Projektinhaber am 2026-11-30 bestätigt.
+
+- `TASK-007` **Explizite Analyseauswahl in UI und API bereitstellen**
+  - Uid: 4c338274-154f-49fd-be12-3da239334804.
+  - Type: Task.
+  - Parent: `EPIC-004`.
+  - Required for parent: No.
+  - Status: Rejected.
+  - Created: 2026-07-29.
+  - Area: UserApi / UI / VariantFilter.
+  - Priority: Important.
+  - Dependencies: `TASK-005`.
+  - Goal: Den ausdrücklich temporären `analyses[0]`-Workaround durch eine
+    bewusste Auswahl einer zum Patienten gehörenden Analyse ersetzen.
+  - Completion criteria: Die UI kann die verfügbaren Analysen eines
+    Patienten abrufen und darstellen; sie übermittelt Patient und gewählte
+    Analyse gemeinsam; das Backend weist Analysen zurück, die nicht über
+    `samples → sequences → seq_ana_maps` zum Patienten gehören; die
+    automatische Auswahl und ihre Workaround-Warnung werden entfernt; API-,
+    Zuordnungs- und UI-Tests decken erfolgreiche sowie ungültige
+    Auswahlfälle ab.
+  - Summary: Zurückgestellt bis zum Bau der UI; hängt unter `EPIC-004`. Noch
+    nicht begonnen; `Application/load.rs::selection_warnings()` gibt
+    weiterhin die `TemporaryAnalysisAutoSelection`-Warnung aus, solange die
+    Analyse nicht explizit gewählt wird.
+  - Resolution: Vom Projektinhaber am 2026-12-10 zurückgewiesen: ersetzt durch `STORY-008`; die dafür relevanten Inhalte sind dorthin übertragen.
+
+- `TASK-047` **Automatische Analyseauswahl: die neueste nach `created_at`**
+  - Uid: 93af0004-1102-4187-aa99-b79aa5af4e6b.
+  - Type: Task.
+  - Parent: `EPIC-001`.
+  - Required for parent: No.
+  - Status: Rejected.
+  - Created: 2026-11-26.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: Bis zur expliziten Auswahl (`TASK-007`) wählt das Lade-SQL je Patient die
+    neueste Analyse nach `analyses.created_at` statt der kleinsten GUID,
+    damit die Wahl vorhersagbar ist.
+  - Completion criteria: 1. `sql/snv_loaded.sql` sortiert nach `created_at DESC`, bei Gleichstand nach
+       `id`.
+    2. Der Warnungstext `TemporaryAnalysisAutoSelection` bleibt als Erinnerung
+       an `TASK-007`.
+    3. Ein Test mit zwei Analysen eines Patienten belegt die Wahl; die Doku
+       nennt die Regel.
+  - Summary: Die vorübergehende Analyseauswahl nimmt die neueste statt einer
+    zufälligen Analyse.
+  - Resolution: Vom Projektinhaber am 2026-12-10 zurückgewiesen: ersetzt durch `STORY-008`; die dafür relevanten Inhalte sind dorthin übertragen.

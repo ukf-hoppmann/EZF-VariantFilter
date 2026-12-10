@@ -15,7 +15,7 @@ Die Prüfung, ob eine Analyse genetische Daten enthält, gehört in die Analysen
 
 Endpunkt (Name offen, z. B. `POST /getPatientAnalyses`), nur lesend, ändert keinen Cache.
 
-Anfrage: eine Patienten-ID. Antwort `200`: Liste der Analysen in festgelegter Reihenfolge (Vorschlag: neueste zuerst nach `analyses.created_at`, bei Gleichstand nach `id`). Je Analyse:
+Ein eigener Endpunkt, weil er den Join `samples → sequences → seq_ana_maps` serverseitig kapselt. Anfrage: eine Patienten-ID. Antwort `200`: Liste der Analysen, neueste zuerst nach `analyses.created_at`, bei Gleichstand nach `id` (Regel des Projektinhabers vom 2026-11-26: ein erneuter Upload ist meist die korrigierte Fassung; die Analyse-IDs sind zufällige GUIDs, eine Reihenfolge nach `id` allein hat keine Bedeutung). Je Analyse:
 
 - `analysis_id`
 - Datum (Vorschlag: `analyses.created_at`)
@@ -27,7 +27,7 @@ Ein Patient ohne Analysen ergibt eine leere Liste. Eine ungültige Patienten-ID 
 
 ## Teil B: Gezielt laden
 
-`POST /loadSnvData` nimmt je Patient die gewählte Analyse. Die Form ist offen: eine Auswahl `{patient_id, analysis_id}` oder eine Liste solcher Paare (Familien brauchen mehrere Patienten; der Filter arbeitet mit Index und Elternteilen).
+`POST /loadSnvData` nimmt je Patient die gewählte Analyse. Die Form ist offen: eine Auswahl `{patient_id, analysis_id}` oder eine Liste solcher Paare (Familien brauchen mehrere Patienten; der Filter arbeitet mit Index und Elternteilen). Bisheriger Vorschlag: `selections: [{patient_id, analysis_id}]` statt `patient_ids`. Fehlt die Analyse, gibt es keinen Rückfall auf eine automatische Wahl, sondern einen Fehler.
 
 - Das Backend prüft, dass die Analyse über `samples → sequences → seq_ana_maps` zum Patienten gehört.
 - Leere Auswahl und doppelte Patienten werden wie heute abgelehnt (`missing_patient_ids`, `duplicate_patient_ids` oder gleichwertige Einträge des Fehler-Enums).
@@ -39,7 +39,7 @@ Ein Patient ohne Analysen ergibt eine leere Liste. Eine ungültige Patienten-ID 
 - Bedeutung von `has_snv_data` je Analyse: „Analyse hat mindestens eine SNV-Zeile“ (aussagekräftig, kostet eine Zählung je Analyse) oder nur „Analyse existiert“ (je Analyse immer wahr, also sinnlos). Die erste Lesart ist wohl die gemeinte.
 - Verhalten beim Laden einer Analyse ohne genetische Daten: ablehnen (Fehler), `not_loaded` mit Warnung oder leeren Datensatz laden.
 - Form der Ladeanfrage (Auswahl oder Paarliste) und ob `patient_ids` weiter akzeptiert wird (Empfehlung: nicht, die Oberfläche ist der einzige Aufrufer).
-- Endpunktname, Sortierung, Anzeigefelder der Proben, Namen von Pipeline und Referenzgenom.
+- Endpunktname, Anzeigefelder der Proben, Namen von Pipeline und Referenzgenom.
 - Fehler bei einem fehlgeschlagenen Datenbanklesen der Analysenliste: `LoadFailed` wiederverwenden (Meldung „konnte nicht geladen werden“) oder eigener Eintrag mit eigener Meldung (R-ERR-4; ein neuer Eintrag wird im Umsetzungsplan mit Begründung genannt).
 
 ## Heutiger Code (Fakten)
@@ -47,7 +47,8 @@ Ein Patient ohne Analysen ergibt eine leere Liste. Eine ungültige Patienten-ID 
 - `Api/mod.rs::load_snv_data` dekodiert `LoadRequest { patient_ids }`; `Application/load.rs::validate_request` prüft leer und Doppelte.
 - `Application/load.rs` definiert den Port `SnvLoadSource`; `Adapters/Reading/Molgen.rs::MolgenSnvSource` führt `sql/snv_loaded.sql` über `execute_database_query` aus, die IDs als ein JSON-Textparameter.
 - `sql/snv_loaded.sql` wählt je Patient die erste Analyse (`TOP (1) … ORDER BY a.id`) über `samples → sequences → seq_ana_maps → analyses`; das Asset liefert auch `reference_genome_id` und `pipeline_id` der Analyse.
-- `docs/development/interfaces/snv-load.md` beschreibt die automatische Wahl als temporär bis `TASK-007`.
+- `docs/development/interfaces/snv-load.md` beschreibt die automatische Wahl als temporär bis `TASK-007` (dort die Verweise auf den zurückgewiesenen `TASK-007` auf diese Story umstellen, ebenso die Erwähnung in `STORY-011_spec.md`).
+- Die UI-Teile der Auswahl liegen außerhalb dieses Repos; hier zählen Backend, Doku und Tests. Die explizite Auswahl wird vor dem Livegang gebaut (Projektinhaber, 2026-11-26).
 
 ## Randbedingungen
 
