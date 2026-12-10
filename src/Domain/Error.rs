@@ -57,6 +57,19 @@ pub enum VariantFilterError {
     DuplicatePatientIds {
         detail: String,
     },
+    /// `POST /loadSnvData` chose an analysis that does not belong to the patient of its pair: there
+    /// is no link from the patient through samples and sequences to the analysis, or the analysis
+    /// is unknown. A client error. `detail` names the affected pairs as database UUIDs only. It
+    /// wins over `AnalysisWithoutSnvData` when a request has both kinds of fault.
+    AnalysisNotOfPatient {
+        detail: String,
+    },
+    /// `POST /loadSnvData` chose an analysis that has no SNV data (no occurrence with a
+    /// `simple_variants` record). A client error: the UI should not offer such an analysis.
+    /// `detail` names the affected pairs as database UUIDs only.
+    AnalysisWithoutSnvData {
+        detail: String,
+    },
     /// The filter request cannot be evaluated: the settings are invalid
     /// ([`FilterSettingsError`] as text in `detail`), a filter needs data that is not loaded
     /// (gnomAD frequency column, CNV data), or the index or a parent patient is not part of the
@@ -121,6 +134,8 @@ impl VariantFilterError {
             | Self::InvalidLoadRequest { detail }
             | Self::MissingPatientIds { detail }
             | Self::DuplicatePatientIds { detail }
+            | Self::AnalysisNotOfPatient { detail }
+            | Self::AnalysisWithoutSnvData { detail }
             | Self::InvalidFilterRequest { detail }
             | Self::InvalidFilterBody { detail }
             | Self::InvalidTableQuery { detail }
@@ -144,6 +159,8 @@ impl VariantFilterError {
             Self::InvalidLoadRequest { .. } => "invalid load request",
             Self::MissingPatientIds { .. } => "missing patient IDs",
             Self::DuplicatePatientIds { .. } => "duplicate patient IDs",
+            Self::AnalysisNotOfPatient { .. } => "analysis not of patient",
+            Self::AnalysisWithoutSnvData { .. } => "analysis without SNV data",
             Self::InvalidFilterRequest { .. } => "invalid filter request",
             Self::InvalidFilterBody { .. } => "invalid filter body",
             Self::InvalidTableQuery { .. } => "invalid table query",

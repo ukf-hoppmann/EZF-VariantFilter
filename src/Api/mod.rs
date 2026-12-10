@@ -440,6 +440,24 @@ pub fn error_response(error: &VariantFilterError) -> PluginEndpointError {
                 Behavior::Transient,
                 detail
             ),
+        VariantFilterError::AnalysisNotOfPatient { .. } =>
+            answer(
+                400,
+                "analysis_not_of_patient",
+                "The selected analysis does not belong to the patient",
+                Severity::Warning,
+                Behavior::Dismissable,
+                detail
+            ),
+        VariantFilterError::AnalysisWithoutSnvData { .. } =>
+            answer(
+                400,
+                "analysis_without_snv_data",
+                "The selected analysis has no SNV data",
+                Severity::Warning,
+                Behavior::Transient,
+                detail
+            ),
         VariantFilterError::InvalidFilterRequest { .. } =>
             answer(
                 400,
