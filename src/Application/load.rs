@@ -10,8 +10,9 @@
 ///    the pairs of the request
 /// 5. Publishes the loaded data to the cache
 ///
-/// The cancellation is checked before the check, before the ticket, and before publishing; after
-/// the ticket was taken a cancellation aborts it and nothing is published (R-CONC-5).
+/// The cancellation is checked before the check, before the ticket, after the data was read, and
+/// after the dataset was built, directly before publishing; after the ticket was taken a
+/// cancellation aborts it and nothing is published (R-CONC-5).
 ///
 /// # Errors
 ///
@@ -204,7 +205,7 @@ pub fn load_snvs_with(
         }
     };
 
-    if let Err(cancelled) = ensure_not_cancelled(cancel, "before the data was published") {
+    if let Err(cancelled) = ensure_not_cancelled(cancel, "after the data was read") {
         return Err(abort_with_error(cache, &ticket, cancelled));
     }
 
@@ -224,7 +225,7 @@ pub fn load_snvs_with(
     };
 
     let ticket = command.ticket.clone();
-    let mut response = publish_loaded(cache, command, specific)
+    let mut response = publish_loaded(cache, command, specific, cancel)
         .map_err(|error| abort_with_error(cache, &ticket, error))?;
     response.duration_ms = elapsed_millis(started);
     Ok(response)
@@ -285,10 +286,14 @@ pub fn loaded_patients(
         .collect()
 }
 
+/// Builds the dataset and its lookup data from the command and publishes them. The cancellation
+/// is checked once more after the build, directly before the cache is written (R-CONC-5); the
+/// caller aborts the ticket on any error.
 pub fn publish_loaded(
     cache: &dyn SnvCacheStore,
     command: SnvLoadCommand,
-    specific: &PatientSpecificNames
+    specific: &PatientSpecificNames,
+    cancel: &dyn CancellationProbe
 ) -> Result<SnvLoadResponse, VariantFilterError> {
     let raw_value: Value = command.raw_data
         .clone()
@@ -309,6 +314,7 @@ pub fn publish_loaded(
     // The response is built from the same data the session keeps (R-CACHE-6).
     let facts = LoadFacts { patients: command.selections.clone(), warnings: warnings.clone() };
     let patients = loaded_patients(&command.selections, &dataset.raw_data.patients)?;
+    ensure_not_cancelled(cancel, "before the dataset was published")?;
     let entry = cache.publish(
         command.ticket.clone(),
         command.ticket.patient_ids.clone(),

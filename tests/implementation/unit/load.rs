@@ -253,7 +253,7 @@ fn a_load_keeps_the_patients_and_warnings_of_its_response_in_the_state() {
         selections: vec![AnalysisSelection { patient_id, analysis_id }],
     };
 
-    let response = publish_loaded(&session_cache.raw(), command, &names()).unwrap();
+    let response = publish_loaded(&session_cache.raw(), command, &names(), &Never).unwrap();
 
     let state = session_cache.state().current(session, user).unwrap().unwrap();
     // The state keeps the ids only; the display fields are looked up in the dataset (R-CACHE-1).
@@ -297,7 +297,7 @@ fn analysis_shared_by_patients_fails_the_load_and_publishes_nothing() {
         ],
     };
 
-    let error = publish_loaded(&cache, command, &names()).unwrap_err();
+    let error = publish_loaded(&cache, command, &names(), &Never).unwrap_err();
 
     assert!(
         matches!(&error, VariantFilterError::LoadFailed { detail }
@@ -350,7 +350,7 @@ fn publish(
         raw_data: Some(serde_json::to_value(raw).unwrap()),
         selections,
     };
-    let result = publish_loaded(&cache, command, specific);
+    let result = publish_loaded(&cache, command, specific, &Never);
     (session_cache, result)
 }
 
@@ -489,7 +489,7 @@ fn a_cancellation_after_the_check_takes_no_ticket_and_does_not_load() {
 }
 
 #[test]
-fn a_cancellation_before_publishing_aborts_the_ticket_and_keeps_the_previous_state() {
+fn a_cancellation_after_reading_aborts_the_ticket_and_keeps_the_previous_state() {
     let source = Source::returning(Ok(ONE_PATIENT_PAYLOAD.to_owned()));
     let cache = RecordingCache::new();
     let request = fixture_request("session-cancel-late");
@@ -501,6 +501,27 @@ fn a_cancellation_before_publishing_aborts_the_ticket_and_keeps_the_previous_sta
     assert!(matches!(error, VariantFilterError::Cancelled { .. }), "unexpected error: {error:?}");
     assert_eq!(source.calls.load(Ordering::SeqCst), 1);
     assert_eq!(cache.begun.load(Ordering::SeqCst), begun_before + 1);
+    assert_eq!(cache.aborted.load(Ordering::SeqCst), 1);
+    let current = cache.current(&request.session_key).unwrap().unwrap();
+    assert_eq!(current.load_id, previous);
+    assert_eq!(current.generation, 1);
+}
+
+#[test]
+fn a_cancellation_while_the_dataset_is_built_publishes_nothing() {
+    // The fourth question comes after the payload was normalized and the dataset and its lookup
+    // data were built, directly before the cache is written (R-CONC-5).
+    let source = Source::returning(Ok(ONE_PATIENT_PAYLOAD.to_owned()));
+    let cache = RecordingCache::new();
+    let request = fixture_request("session-cancel-build");
+    let previous = publish_empty_dataset(&cache, &request.session_key, &request.user_id, Uuid::from_u128(9));
+
+    let error = load_snvs_with(&source, &cache, &request, "user-cancel", &names(), &CancelsAfter::new(3)).unwrap_err();
+
+    let VariantFilterError::Cancelled { detail } = &error else {
+        panic!("unexpected error: {error:?}");
+    };
+    assert!(detail.contains("before the dataset was published"), "unexpected detail: {detail}");
     assert_eq!(cache.aborted.load(Ordering::SeqCst), 1);
     let current = cache.current(&request.session_key).unwrap().unwrap();
     assert_eq!(current.load_id, previous);

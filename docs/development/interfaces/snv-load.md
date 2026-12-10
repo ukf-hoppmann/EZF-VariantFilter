@@ -84,8 +84,9 @@ hold several.
 ### Cancellation
 
 The host's cancellation (`CancellationProbe` port, `Application/cancellation.rs`, adapted from
-`PluginCancellation` in `Api`) is checked before the selection check, before the ticket, and before
-publishing (R-CONC-5). After the ticket was taken a cancellation aborts it (`abort_load`) and
+`PluginCancellation` in `Api`) is checked before the selection check, before the ticket, after the data
+was read, and in `publish_loaded` after the dataset and its lookup data were built, directly before
+the cache is written (R-CONC-5). After the ticket was taken a cancellation aborts it (`abort_load`) and
 answers `499 plugin_cancelled`; nothing is published and the generation stays.
 
 ### One patient per analysis
