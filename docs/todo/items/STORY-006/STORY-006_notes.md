@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Alle Tasks abgeschlossen, auch TASK-051 (`display_handling`); Abschlusskriterien erfüllt; wartet auf Bestätigung. (2026-12-10)
-- Next step: Projektinhaber bestätigt die Story. (2026-12-10)
+- Goal/Status: Abgeschlossen; erneut vom Projektinhaber am 2026-12-10 bestätigt und archiviert. (2026-12-10)
+- Next step: Keiner. (2026-12-10)
 - Open:
   - „Required for parent: Yes“ gegenüber EPIC-001 von der KI gesetzt; Projektinhaber kann es auf No ändern (2026-11-13)
 - Decided:
@@ -19,7 +19,7 @@
   - Wieder geöffnet für TASK-051: jeder Fehler bekommt Schweregrad und Verhalten (2026-12-10)
 - References: Spec STORY-006_spec.md; TASK-051 (abgeschlossen); TASK-017 (Notizen mit dem vollständigen Diskussionsverlauf), TASK-018, TASK-019; R-ERR-1, R-ERR-2, R-ERR-4, R-LAYER-1, R-SEC-2 in docs/development/architecture.md; docs/techdocs/interfaces.md; src/Api/mod.rs
 
-State confirmed after entry 2026-12-10 — TASK-051 abgeschlossen, Story wartet auf Bestätigung (130f1569524c)
+State confirmed after entry 2026-12-10 — Erneute Bestätigung (021bc077b5c2)
 
 ## 2026-11-13 — Entstehung und Entscheidungen
 
@@ -91,3 +91,9 @@ State confirmed after entry 2026-12-10 — TASK-051 abgeschlossen, Story wartet 
 ### Open
 
 - Bestätigung durch den Projektinhaber.
+
+## 2026-12-10 — Erneute Bestätigung
+
+### Decided
+
+- Vom Projektinhaber bestätigt; Status `Completed`, archiviert.

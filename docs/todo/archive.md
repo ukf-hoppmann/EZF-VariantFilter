@@ -8,6 +8,37 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
 
 ## Work items
 
+- `STORY-006` **Fehler einheitlich melden: ein Schlüssel-Enum, eine Übersetzung**
+  - Uid: b89d231e-dd80-4777-a1c4-01ac4631e95d.
+  - Type: Story.
+  - Parent: `EPIC-001`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-11-13.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: Dieselbe Fehlerursache bekommt an jedem Endpunkt dieselbe Antwort.
+    Alle Fehler des Plugins stehen als Schlüssel in einem gemeinsamen Enum
+    in Domain; wer einen Fehler feststellt, wählt den vorhandenen Schlüssel;
+    Api schlägt an genau einer Stelle Status, Code und Text dazu nach.
+  - Completion criteria: 1. Alle Fehler von Domain und Application sind Einträge des gemeinsamen
+       Fehler-Enums an einem Ort in Domain; die bisherigen Fehler-Enums je
+       Use Case sind entfernt oder dorthin überführt.
+    2. Api enthält genau eine Übersetzung Schlüssel → Status, Code, Text
+       ohne Pauschalzweig; die Übersetzer je Bereich sind entfernt.
+    3. Ein fremder Cache-Eintrag wird an allen Endpunkten mit 403 gemeldet.
+    4. Die bestehenden Codes aus docs/techdocs/interfaces.md bleiben
+       erhalten; geänderte Status sind dort dokumentiert.
+    5. Ein Architekturtest schlägt fehl, wenn ein Fehler-Enum außerhalb des
+       einen Orts entsteht oder die Übersetzung einen Pauschalzweig hat.
+    6. Die Übergangsklausel in R-ERR-1 ist entfernt.
+    7. cargo test läuft grün.
+  - Summary: Heute übersetzt jeder Bereich seine Fehler selbst in eine
+    Antwort; dieselbe Ursache wird deshalb je Endpunkt verschieden gemeldet
+    (403 oder 500). Künftig gibt es eine gemeinsame Fehlerliste und eine
+    einzige Übersetzung in der API.
+  - Resolution: Erneut vom Projektinhaber am 2026-12-10 bestätigt (nach Wiedereröffnung für TASK-051); erste Bestätigung am 2026-11-16.
+
 - `TASK-051` **Fehler mit Darstellungshinweis (`display_handling`) melden**
   - Uid: 68399720-8b48-4ad4-9dd5-b1d987f35471.
   - Type: Task.
