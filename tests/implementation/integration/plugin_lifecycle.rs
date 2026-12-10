@@ -20,10 +20,11 @@ fn manifest_exports_only_the_public_snv_routes() {
     let plugin = plugin_with_fake_database();
     let manifest = plugin.manifest();
 
-    assert_eq!(manifest.endpoints.len(), 4);
+    assert_eq!(manifest.endpoints.len(), 5);
     assert!(!manifest.endpoints.iter().any(|endpoint| endpoint.path == "/getSnvCache"));
     assert!(manifest.endpoints.iter().any(|endpoint| endpoint.path == "/getSnvTable"));
     assert!(manifest.endpoints.iter().any(|endpoint| endpoint.path == "/getSnvState"));
+    assert!(manifest.endpoints.iter().any(|endpoint| endpoint.path == "/getPatientAnalyses"));
     assert!(manifest.endpoints.iter().all(|endpoint|
         endpoint.authorization == PluginEndpointAuthorization::AuthenticatedOnly
     ));

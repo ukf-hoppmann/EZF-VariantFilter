@@ -39,10 +39,14 @@ pub mod table_request;
 
 use crate::{
     Adapters::{
-        Reading::{ Demo::DemoSnvSource, Molgen::MolgenSnvSource },
+        Reading::{
+            Demo::{ DemoPatientAnalysesSource, DemoSnvSource },
+            Molgen::{ MolgenPatientAnalysesSource, MolgenSnvSource },
+        },
         Settings::FileSettingsSource,
     },
     Application::{
+        analyses::{ PatientAnalysesSource, list_patient_analyses },
         cache::{ SnvCacheEntry, SnvCacheStore },
         filter_engine::{ FilterResponseView, run_filter_with },
         filter_tuning::FilterTuning,
@@ -122,6 +126,14 @@ pub(crate) fn manifest() -> PluginManifest {
             ),
             false
         ).authenticated_only(),
+        get(
+            TITLE,
+            "get-patient-analyses",
+            "/getPatientAnalyses",
+            "Returns the analyses of one patient (newest first) with pipeline, reference genome, samples, and whether SNV data exist, so that one can be chosen for loading",
+            Some("patient_id=<uuid>"),
+            false
+        ).authenticated_only(),
         post(
             TITLE,
             "filter-snv-data",
@@ -181,6 +193,7 @@ pub(crate) fn handle(
         "filter-snv-data" =>
             filter_snv_data(&request, snv_cache, filtered_result_cache, state_cache, filter_tuning),
         "get-snv-state" => get_snv_state(&request, state_cache),
+        "get-patient-analyses" => get_patient_analyses(&request, data_source),
         "get-snv-table" =>
             get_snv_table(
                 &request,
@@ -213,6 +226,39 @@ fn get_snv_state(
         .map_err(|error| error_response(&error))?;
     let response = build_state_response(snapshot).map_err(|error| error_response(&error))?;
     PluginEndpointResponse::json(200, &response)
+}
+
+/// The analyses of one patient (`TASK-049`). Read only: no cache is read or written. The only
+/// work before the one database call is reading the query parameter; the cancellation was checked
+/// before the handler ran (R-CONC-5).
+fn get_patient_analyses(
+    request: &PluginEndpointRequest,
+    data_source: DataSourceKind
+) -> Result<PluginEndpointResponse, PluginEndpointError> {
+    let patient_id = patient_id_from_query(request.raw_query.as_deref()).map_err(|error|
+        error_response(&error)
+    )?;
+    // Wiring of the `PatientAnalysesSource` port: the database, or the demo data.
+    let source: &dyn PatientAnalysesSource = match data_source {
+        DataSourceKind::Database => &MolgenPatientAnalysesSource,
+        DataSourceKind::Demo => &DemoPatientAnalysesSource,
+    };
+    let response = list_patient_analyses(source, &request.principal.user_id, patient_id).map_err(
+        |error| error_response(&error)
+    )?;
+    PluginEndpointResponse::json(200, &response)
+}
+
+/// The value of `patient_id` in the raw query: a UUID, else `InvalidPatientId`.
+fn patient_id_from_query(raw_query: Option<&str>) -> Result<Uuid, VariantFilterError> {
+    let invalid = |detail: &str| VariantFilterError::InvalidPatientId { detail: detail.to_owned() };
+    let value = raw_query
+        .unwrap_or("")
+        .split('&')
+        .find_map(|pair| pair.strip_prefix("patient_id="))
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| invalid("the query parameter 'patient_id' is missing or empty"))?;
+    Uuid::parse_str(value).map_err(|_| invalid("the query parameter 'patient_id' is not a UUID"))
 }
 
 fn load_snv_data(
