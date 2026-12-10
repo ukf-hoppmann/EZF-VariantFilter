@@ -30,6 +30,10 @@ fn load_request(body: serde_json::Value) -> PluginEndpointRequest {
     }
 }
 
+fn pair(patient: u128, analysis: u128) -> serde_json::Value {
+    json!({ "patient_id": uuid::Uuid::from_u128(patient), "analysis_id": uuid::Uuid::from_u128(analysis) })
+}
+
 fn call(body: serde_json::Value) -> PluginEndpointError {
     // Loaded with a settings file but without a database capability.
     let plugin = fake_host::plugin_without_database();
@@ -40,7 +44,7 @@ fn call(body: serde_json::Value) -> PluginEndpointError {
 
 #[test]
 fn missing_database_capability_is_an_internal_failure() {
-    let error = call(json!({ "patient_ids": ["00000000-0000-0000-0000-000000000001"] }));
+    let error = call(json!({ "selections": [pair(1, 11)] }));
 
     assert_eq!(error.status, 500);
     assert_eq!(error.code, "variant_filter_load_failed");
@@ -48,7 +52,7 @@ fn missing_database_capability_is_an_internal_failure() {
 
 #[test]
 fn empty_patient_list_is_a_client_error() {
-    let error = call(json!({ "patient_ids": [] }));
+    let error = call(json!({ "selections": [] }));
 
     assert_eq!(error.status, 400);
     assert_eq!(error.code, "missing_patient_ids");
@@ -56,7 +60,7 @@ fn empty_patient_list_is_a_client_error() {
 
 #[test]
 fn malformed_body_is_a_client_error() {
-    let error = call(json!({ "patient_ids": "not a list" }));
+    let error = call(json!({ "selections": "not a list" }));
 
     assert_eq!(error.status, 400);
     assert_eq!(error.code, "invalid_snv_request");
@@ -64,9 +68,47 @@ fn malformed_body_is_a_client_error() {
 
 #[test]
 fn duplicate_patient_ids_are_a_client_error() {
-    let id = "00000000-0000-0000-0000-000000000001";
-    let error = call(json!({ "patient_ids": [id, id] }));
+    let error = call(json!({ "selections": [pair(1, 11), pair(1, 12)] }));
 
     assert_eq!(error.status, 400);
     assert_eq!(error.code, "duplicate_patient_ids");
+}
+
+#[test]
+fn the_former_patient_ids_body_is_an_invalid_request() {
+    let error = call(json!({ "patient_ids": ["00000000-0000-0000-0000-000000000001"] }));
+
+    assert_eq!(error.status, 400);
+    assert_eq!(error.code, "invalid_snv_request");
+}
+
+#[test]
+fn a_body_with_patient_ids_next_to_selections_is_an_invalid_request() {
+    let error = call(json!({ "selections": [pair(1, 11)], "patient_ids": [] }));
+
+    assert_eq!((error.status, error.code.as_str()), (400, "invalid_snv_request"));
+}
+
+#[test]
+fn a_pair_without_analysis_id_is_an_invalid_request() {
+    let error = call(json!({ "selections": [{ "patient_id": "00000000-0000-0000-0000-000000000001" }] }));
+
+    assert_eq!(error.status, 400);
+    assert_eq!(error.code, "invalid_snv_request");
+}
+
+#[test]
+fn a_pair_with_a_null_or_malformed_analysis_id_is_an_invalid_request() {
+    for analysis in [json!(null), json!("not-a-uuid")] {
+        let error = call(json!({ "selections": [{ "patient_id": uuid::Uuid::from_u128(1), "analysis_id": analysis }] }));
+
+        assert_eq!((error.status, error.code.as_str()), (400, "invalid_snv_request"));
+    }
+}
+
+#[test]
+fn a_body_without_selections_is_an_invalid_request() {
+    let error = call(json!({}));
+
+    assert_eq!((error.status, error.code.as_str()), (400, "invalid_snv_request"));
 }

@@ -52,7 +52,6 @@ use crate::Domain::SnvLoad::{
     LoadSnvDataRequest,
     SnvLoadCommand,
     SnvLoadResponse,
-    SnvLoadStatus,
     SnvLoadTicket,
     SnvLoadWarning,
     SnvLoadWarningCode,
@@ -64,7 +63,12 @@ use uuid::Uuid;
 /// Port for reading the raw SNV payload of the requested patients. A failure is returned as
 /// [`VariantFilterError::LoadFailed`] (internal failure; the cause goes into the detail).
 pub trait SnvLoadSource: Send + Sync {
-    fn load(&self, user_id: &str, patient_ids: &[Uuid]) -> Result<String, VariantFilterError>;
+    /// Reads the payload of exactly the chosen analyses (one per patient).
+    fn load(
+        &self,
+        user_id: &str,
+        selections: &[AnalysisSelection]
+    ) -> Result<String, VariantFilterError>;
 }
 
 fn load_failed(detail: String) -> VariantFilterError {
@@ -80,15 +84,15 @@ fn validate_request(
             detail: "SNV load session owner does not match authenticated user".to_owned(),
         });
     }
-    if request.patient_ids.is_empty() {
+    if request.selections.is_empty() {
         return Err(VariantFilterError::MissingPatientIds {
-            detail: "patient_ids must not be empty".to_owned(),
+            detail: "selections must not be empty".to_owned(),
         });
     }
-    let unique: HashSet<_> = request.patient_ids.iter().collect();
-    if unique.len() != request.patient_ids.len() {
+    let unique: HashSet<_> = request.selections.iter().map(|selection| selection.patient_id).collect();
+    if unique.len() != request.selections.len() {
         return Err(VariantFilterError::DuplicatePatientIds {
-            detail: "patient_ids contains at least one duplicate UUID".to_owned(),
+            detail: "selections contains at least one patient UUID more than once".to_owned(),
         });
     }
     Ok(())
@@ -135,10 +139,10 @@ pub fn load_snvs_with(
     ensure_not_cancelled(cancel, "before the database was asked")?;
 
     let started = Instant::now();
-    let ticket = cache
-        .begin_load(&request.session_key, &request.user_id, request.patient_ids.clone())?;
+    let patient_ids: Vec<Uuid> = request.selections.iter().map(|selection| selection.patient_id).collect();
+    let ticket = cache.begin_load(&request.session_key, &request.user_id, patient_ids)?;
 
-    let payload = match source.load(authenticated_user, &request.patient_ids) {
+    let payload = match source.load(authenticated_user, &request.selections) {
         Ok(result) => result,
         Err(source) => {
             return Err(abort_with_error(cache, &ticket, source));
@@ -151,53 +155,24 @@ pub fn load_snvs_with(
 
     let read_result = normalize_snv_payload(&payload)
         .map_err(|error| abort_with_error(cache, &ticket, error))?;
+    // The payload must answer exactly what was asked: same patients, same analyses, same order.
+    if read_result.selections != request.selections {
+        let mismatch = load_failed(
+            "the SNV payload does not hold the selected analyses of the request".to_owned()
+        );
+        return Err(abort_with_error(cache, &ticket, mismatch));
+    }
     let command = SnvLoadCommand {
         ticket,
         raw_data: read_result.raw_data,
         selections: read_result.selections,
     };
 
-    if command.selections.iter().any(|selection| selection.analysis_id.is_none()) {
-        cache.abort_load(&command.ticket)?;
-        let mut response = build_not_loaded_response(&command);
-        response.duration_ms = elapsed_millis(started);
-        return Ok(response);
-    }
-
-    let selected_patients: Vec<_> = command.selections
-        .iter()
-        .map(|selection| selection.patient_id)
-        .collect();
-    if selected_patients != command.ticket.patient_ids {
-        let mismatch = load_failed(
-            "SNV analysis selections do not match the load ticket patients".to_owned()
-        );
-        return Err(abort_with_error(cache, &command.ticket, mismatch));
-    }
-
     let ticket = command.ticket.clone();
     let mut response = publish_loaded(cache, command, specific)
         .map_err(|error| abort_with_error(cache, &ticket, error))?;
     response.duration_ms = elapsed_millis(started);
     Ok(response)
-}
-
-pub fn selection_warnings(command: &SnvLoadCommand) -> Vec<SnvLoadWarning> {
-    command.selections
-        .iter()
-        .filter_map(|selection| {
-            selection.analysis_id.map(|analysis_id| SnvLoadWarning {
-                code: SnvLoadWarningCode::TemporaryAnalysisAutoSelection,
-                patient_id: Some(selection.patient_id),
-                analysis_id: Some(analysis_id),
-                message: format!(
-                    "Für Patient {} wurde vorübergehend automatisch analyses[0] mit der Analyse-ID {} ausgewählt, weil die UI noch keine Analyseauswahl übermittelt.",
-                    selection.patient_id,
-                    analysis_id
-                ),
-            })
-        })
-        .collect()
 }
 
 /// The warnings that belong to the whole load and to no patient: an empty list of
@@ -255,33 +230,6 @@ pub fn loaded_patients(
         .collect()
 }
 
-pub fn build_not_loaded_response(command: &SnvLoadCommand) -> SnvLoadResponse {
-    let warnings = command.selections
-        .iter()
-        .filter(|selection| selection.analysis_id.is_none())
-        .map(|selection| SnvLoadWarning {
-            code: SnvLoadWarningCode::NoAnalysisFound,
-            patient_id: Some(selection.patient_id),
-            analysis_id: None,
-            message: format!(
-                "Für Patient {} wurde keine Analyse gefunden. Der gesamte Load wurde nicht ausgeführt; der bisherige Cache bleibt unverändert.",
-                selection.patient_id
-            ),
-        })
-        .collect();
-
-    SnvLoadResponse {
-        status: SnvLoadStatus::NotLoaded,
-        load_id: None,
-        generation: None,
-        patients: Vec::new(),
-        variant_count: 0,
-        annotation_names: Vec::new(),
-        duration_ms: 0,
-        warnings,
-    }
-}
-
 pub fn publish_loaded(
     cache: &dyn SnvCacheStore,
     command: SnvLoadCommand,
@@ -302,8 +250,7 @@ pub fn publish_loaded(
     )?;
     let variant_count = dataset.raw_data.variants.len();
     let annotation_names: Vec<String> = lookups.annotation_names().iter().cloned().collect();
-    let mut warnings = selection_warnings(&command);
-    warnings.extend(load_wide_warnings(&lookups, specific));
+    let warnings = load_wide_warnings(&lookups, specific);
     // The response is built from the same data the session keeps (R-CACHE-6).
     let facts = LoadFacts { patients: command.selections.clone(), warnings: warnings.clone() };
     let patients = loaded_patients(&command.selections, &dataset.raw_data.patients)?;
@@ -316,9 +263,8 @@ pub fn publish_loaded(
     )?;
 
     Ok(SnvLoadResponse {
-        status: SnvLoadStatus::Loaded,
-        load_id: Some(entry.load_id),
-        generation: Some(entry.generation),
+        load_id: entry.load_id,
+        generation: entry.generation,
         patients,
         variant_count,
         annotation_names,

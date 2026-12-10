@@ -29,6 +29,9 @@ fn a_load_without_filter_reports_the_load_and_a_null_filter() {
 
     let state = get_state(&*plugin, USER, SESSION).expect("200");
 
+    // The load response has no `status`; the state endpoint keeps its own (`none` / `loaded`).
+    assert!(loaded.get("status").is_none());
+    assert!(loaded["load_id"].is_string() && loaded["generation"].is_u64());
     assert_eq!(state["status"], "loaded");
     assert_eq!(state["loading"], false);
     for key in ["load_id", "generation", "patients", "variant_count", "annotation_names", "warnings"] {

@@ -27,13 +27,13 @@ fn empty_dataset() -> SnvDataset {
 
 fn facts(seed: u128) -> LoadFacts {
     let patient_id = Uuid::from_u128(seed);
-    let analysis_id = Some(Uuid::from_u128(seed + 1000));
+    let analysis_id = Uuid::from_u128(seed + 1000);
     LoadFacts {
         patients: vec![AnalysisSelection { patient_id, analysis_id }],
         warnings: vec![SnvLoadWarning {
-            code: SnvLoadWarningCode::TemporaryAnalysisAutoSelection,
+            code: SnvLoadWarningCode::GeneralAnnotationMismatch,
             patient_id: Some(patient_id),
-            analysis_id,
+            analysis_id: Some(analysis_id),
             message: format!("warning {seed}"),
         }],
     }

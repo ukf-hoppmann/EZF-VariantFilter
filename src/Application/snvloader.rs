@@ -22,52 +22,12 @@
 /// - `WeldsError::InsertFailed` if no payload is returned from the database query
 /// - `WeldsError::MigrationError` if payload normalization encounters invalid data format
 use serde_json::{ Map, Value };
-use std::collections::{ HashMap, HashSet };
-use uuid::Uuid;
 
 use crate::Domain::{ SnvLoad::{ AnalysisSelection, SnvLoadReadResult }, VariantFilterError };
 
 /// A malformed or unreadable payload is an internal failure of the load (`LoadFailed`).
 fn invalid_payload(message: String) -> VariantFilterError {
     VariantFilterError::LoadFailed { detail: format!("invalid SNV payload: {message}") }
-}
-
-fn ensure_unique_patient_ids(patient_ids: &[Uuid]) -> Result<(), VariantFilterError> {
-    let mut seen = HashSet::new();
-    for patient_id in patient_ids {
-        if !seen.insert(*patient_id) {
-            return Err(VariantFilterError::DuplicatePatientIds {
-                detail: format!("duplicate patient ID {patient_id}"),
-            });
-        }
-    }
-    Ok(())
-}
-
-#[allow(dead_code)]
-pub fn resolve_analysis_selections(
-    patient_ids: &[Uuid],
-    analyses_by_patient: &[(Uuid, Vec<Uuid>)]
-) -> Result<Vec<AnalysisSelection>, VariantFilterError> {
-    ensure_unique_patient_ids(patient_ids)?;
-
-    let analyses: HashMap<Uuid, Vec<Uuid>> = analyses_by_patient.iter().cloned().collect();
-    patient_ids
-        .iter()
-        .map(|patient_id| {
-            let mut ids = analyses
-                .get(patient_id)
-                .cloned()
-                .ok_or_else(|| VariantFilterError::LoadFailed {
-                    detail: format!("database returned no resolution for patient {patient_id}"),
-                })?;
-            ids.sort_unstable();
-            Ok(AnalysisSelection {
-                patient_id: *patient_id,
-                analysis_id: ids.into_iter().next(),
-            })
-        })
-        .collect()
 }
 
 fn decode_hash(value: &str) -> Result<Value, VariantFilterError> {
@@ -129,13 +89,6 @@ pub fn normalize_snv_payload(payload: &str) -> Result<SnvLoadReadResult, Variant
     let selections: Vec<AnalysisSelection> = serde_json
         ::from_value(root.remove("selections").unwrap_or_else(|| Value::Array(Vec::new())))
         .map_err(|error| invalid_payload(error.to_string()))?;
-
-    if selections.iter().any(|selection| selection.analysis_id.is_none()) {
-        return Ok(SnvLoadReadResult {
-            raw_data: None,
-            selections,
-        });
-    }
 
     if let Some(simple_variants) = root.get_mut("simple_variants").and_then(Value::as_array_mut) {
         for record in simple_variants {

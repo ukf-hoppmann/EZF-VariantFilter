@@ -24,9 +24,14 @@ const PAYLOAD: &str = include_str!("../fixtures/snv_payload_one_patient.json");
 /// The patient contained in the fixture payload.
 pub const PATIENT: Uuid = Uuid::from_u128(1);
 
+/// The analysis of `PATIENT` in the fixture payload.
+pub const ANALYSIS: Uuid = Uuid::from_u128(0xb);
+
 thread_local! {
     /// Payload that the fake database returns on this thread instead of the fixture payload.
     static PAYLOAD_OVERRIDE: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+    /// The analysis of each patient in the selections of the payload set by `set_fake_payload`.
+    static PAYLOAD_ANALYSES: std::cell::RefCell<std::collections::HashMap<Uuid, Uuid>> = std::cell::RefCell::new(std::collections::HashMap::new());
     /// Last request that the plugin sent to the fake database on this thread.
     static LAST_DATABASE_REQUEST: std::cell::RefCell<Option<DatabaseRequest>> = const { std::cell::RefCell::new(None) };
 }
@@ -39,6 +44,18 @@ pub fn last_database_request() -> Option<DatabaseRequest> {
 /// Makes the fake database of the calling thread return `payload` (the JSON text the Molgen
 /// query would deliver) instead of the fixture payload.
 pub fn set_fake_payload(payload: String) {
+    let analyses = serde_json::from_str::<serde_json::Value>(&payload)
+        .ok()
+        .and_then(|value| value["selections"].as_array().cloned())
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|pair| {
+            let patient = pair["patient_id"].as_str()?.parse().ok()?;
+            let analysis = pair["analysis_id"].as_str()?.parse().ok()?;
+            Some((patient, analysis))
+        })
+        .collect();
+    PAYLOAD_ANALYSES.with(|cell| *cell.borrow_mut() = analyses);
     PAYLOAD_OVERRIDE.with(|cell| *cell.borrow_mut() = Some(payload));
 }
 
@@ -156,7 +173,21 @@ pub fn call(
 }
 
 pub fn load(plugin: &dyn IPlugin, user_id: &str, session_id: &str) -> Result<PluginEndpointResponse, PluginEndpointError> {
-    let body = serde_json::to_vec(&serde_json::json!({ "patient_ids": [PATIENT] })).expect("body");
+    load_selections(plugin, user_id, session_id, &[(PATIENT, ANALYSIS)])
+}
+
+/// Posts the chosen `(patient_id, analysis_id)` pairs to `/loadSnvData`, as the UI does.
+pub fn load_selections(plugin: &dyn IPlugin, user_id: &str, session_id: &str, pairs: &[(Uuid, Uuid)]) -> Result<PluginEndpointResponse, PluginEndpointError> {
+    let selections: Vec<_> = pairs
+        .iter()
+        .map(|(patient_id, analysis_id)| serde_json::json!({ "patient_id": patient_id, "analysis_id": analysis_id }))
+        .collect();
+    load_body(plugin, user_id, session_id, &serde_json::json!({ "selections": selections }))
+}
+
+/// Posts any JSON body to `/loadSnvData`.
+pub fn load_body(plugin: &dyn IPlugin, user_id: &str, session_id: &str, body: &serde_json::Value) -> Result<PluginEndpointResponse, PluginEndpointError> {
+    let body = serde_json::to_vec(body).expect("body");
     call(plugin, request("load-snv-data", PluginHttpMethod::Post, "/loadSnvData", body, user_id, session_id))
 }
 
@@ -169,9 +200,14 @@ pub fn filter(plugin: &dyn IPlugin, user_id: &str, session_id: &str) -> Result<P
     call(plugin, request("filter-snv-data", PluginHttpMethod::Post, "/filterSnvData", body, user_id, session_id))
 }
 
+/// Loads the given patients, each with its analysis from the selections of the payload set by
+/// `set_fake_payload`, else with `ANALYSIS` of the fixture payload.
 pub fn load_patients(plugin: &dyn IPlugin, user_id: &str, session_id: &str, patient_ids: &[Uuid]) -> Result<PluginEndpointResponse, PluginEndpointError> {
-    let body = serde_json::to_vec(&serde_json::json!({ "patient_ids": patient_ids })).expect("body");
-    call(plugin, request("load-snv-data", PluginHttpMethod::Post, "/loadSnvData", body, user_id, session_id))
+    let pairs: Vec<(Uuid, Uuid)> = PAYLOAD_ANALYSES.with(|cell| {
+        let analyses = cell.borrow();
+        patient_ids.iter().map(|patient_id| (*patient_id, analyses.get(patient_id).copied().unwrap_or(ANALYSIS))).collect()
+    });
+    load_selections(plugin, user_id, session_id, &pairs)
 }
 
 /// Posts `settings` (the JSON the UI sends) to `/filterSnvData`.

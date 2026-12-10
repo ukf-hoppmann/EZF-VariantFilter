@@ -74,7 +74,7 @@ use crate::{
     Domain::{
         PatientSpecificNames,
         SnvFilter::{ AppliedFilter, FilterSettings },
-        SnvLoad::LoadSnvDataRequest,
+        SnvLoad::{ AnalysisSelection, LoadSnvDataRequest },
         VariantFilterError,
     },
 };
@@ -94,14 +94,27 @@ impl CancellationProbe for HostCancellation<'_> {
 
 const TITLE: &str = "Variant filtering";
 
-#[derive(Default, Debug, Deserialize, Serialize)]
+/// The body of `POST /loadSnvData`: the chosen analysis of each patient. Both ids of a pair are
+/// required; a body with other fields (for example the former `patient_ids`) is invalid.
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 struct LoadRequest {
-    patient_ids: Vec<Uuid>,
+    selections: Vec<LoadSelection>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct LoadSelection {
+    patient_id: Uuid,
+    analysis_id: Uuid,
 }
 
 fn load_snv_data_request_example() -> Value {
     json!(LoadRequest {
-        patient_ids: vec![Uuid::from_u128(1), Uuid::from_u128(2)],
+        selections: vec![
+            LoadSelection { patient_id: Uuid::from_u128(1), analysis_id: Uuid::from_u128(11) },
+            LoadSelection { patient_id: Uuid::from_u128(2), analysis_id: Uuid::from_u128(12) },
+        ],
     })
 }
 
@@ -161,12 +174,12 @@ pub(crate) fn manifest() -> PluginManifest {
             TITLE,
             "load-snv-data",
             "/loadSnvData",
-            "Loads SNV data into the session-related plugin cache",
+            "Loads the chosen analysis of each given patient into the session-related plugin cache",
             None
         )
             .authenticated_only()
             .request_body_description(
-                "One or more unique patient UUIDs whose SNV data should be loaded into the current session cache"
+                "selections: one or more pairs of patient_id and analysis_id (both UUIDs, each patient once); the chosen analyses are loaded into the current session cache. Offer the analyses with GET /getPatientAnalyses"
             )
             .request_body_example(load_snv_data_request_example())
     ];
@@ -290,7 +303,13 @@ fn load_snv_data(
     let load_request = LoadSnvDataRequest {
         session_key: request.principal.session_id.clone(),
         user_id: request.principal.user_id.clone(),
-        patient_ids: input.patient_ids,
+        selections: input.selections
+            .into_iter()
+            .map(|pair| AnalysisSelection {
+                patient_id: pair.patient_id,
+                analysis_id: pair.analysis_id,
+            })
+            .collect(),
     };
     // Wiring of the `SnvLoadSource` port: the database, or the demo data (`data_source.mode`).
     let source: &dyn SnvLoadSource = match data_source {

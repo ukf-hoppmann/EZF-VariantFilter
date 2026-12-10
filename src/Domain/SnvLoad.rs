@@ -5,12 +5,11 @@
 ///
 /// # Enums
 ///
-/// - `SnvLoadStatus`: Represents whether SNV data has been loaded or not.
 /// - `SnvLoadWarningCode`: Enum for different warning codes that can occur during SNV loading.
 ///
 /// # Request Structures
 ///
-/// - `LoadSnvDataRequest`: Request to load SNV data for specified patients.
+/// - `LoadSnvDataRequest`: Request to load the chosen analyses of the specified patients.
 ///
 /// # Response Structures
 ///
@@ -18,7 +17,7 @@
 ///
 /// # Internal Structures
 ///
-/// - `AnalysisSelection`: Represents a patient and optional analysis selection.
+/// - `AnalysisSelection`: A patient and the analysis chosen for it.
 /// - `SnvLoadWarning`: Warning information with code, patient ID, and description.
 /// - `LoadFacts`: Patients and warnings of a load, kept by the session (`state` sub-cache).
 /// - `SnvStateResponse`: What the session holds now: nothing, or the loaded patients and the applied filter.
@@ -33,17 +32,8 @@ use serde_json::Value;
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum SnvLoadStatus {
-    Loaded,
-    NotLoaded,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum SnvLoadWarningCode {
-    TemporaryAnalysisAutoSelection,
-    NoAnalysisFound,
     /// Patients give different values for the same general annotation of a variant. One warning
     /// per load, with the number of variants and a few variant ids; it belongs to no patient.
     GeneralAnnotationMismatch,
@@ -56,8 +46,8 @@ pub enum SnvLoadWarningCode {
 pub struct AnalysisSelection {
     #[schemars(with = "String")]
     pub patient_id: Uuid,
-    #[schemars(with = "Option<String>")]
-    pub analysis_id: Option<Uuid>,
+    #[schemars(with = "String")]
+    pub analysis_id: Uuid,
 }
 
 /// A patient of a loaded dataset as the load and state responses show it: the ids of the
@@ -67,8 +57,8 @@ pub struct AnalysisSelection {
 pub struct LoadedPatient {
     #[schemars(with = "String")]
     pub patient_id: Uuid,
-    #[schemars(with = "Option<String>")]
-    pub analysis_id: Option<Uuid>,
+    #[schemars(with = "String")]
+    pub analysis_id: Uuid,
     pub primary_hospital_id: String,
     pub first_name: String,
     pub last_name: String,
@@ -89,7 +79,8 @@ pub struct SnvLoadWarning {
 pub struct LoadSnvDataRequest {
     pub session_key: String,
     pub user_id: String,
-    pub patient_ids: Vec<Uuid>,
+    /// The chosen analysis of each patient to load, in the order of the patients.
+    pub selections: Vec<AnalysisSelection>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -125,10 +116,9 @@ pub struct LoadFacts {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct SnvLoadResponse {
-    pub status: SnvLoadStatus,
-    #[schemars(with = "Option<String>")]
-    pub load_id: Option<Uuid>,
-    pub generation: Option<u64>,
+    #[schemars(with = "String")]
+    pub load_id: Uuid,
+    pub generation: u64,
     pub patients: Vec<LoadedPatient>,
     pub variant_count: usize,
     pub annotation_names: Vec<String>,

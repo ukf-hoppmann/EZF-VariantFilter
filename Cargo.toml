@@ -204,3 +204,7 @@ path = "tests/implementation/unit/patient_analyses.rs"
 [[test]]
 name = "patient_analyses_endpoint"
 path = "tests/implementation/integration/patient_analyses_endpoint.rs"
+
+[[test]]
+name = "demo_data_source"
+path = "tests/implementation/integration/demo_data_source.rs"

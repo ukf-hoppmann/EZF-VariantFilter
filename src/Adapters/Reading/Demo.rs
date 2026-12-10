@@ -14,6 +14,7 @@ use crate::Application::{ analyses::PatientAnalysesSource, load::SnvLoadSource }
 use crate::Domain::{
     SnvLoad::{
         AnalysisPipeline,
+        AnalysisSelection,
         AnalysisReferenceGenome,
         AnalysisSample,
         PatientAnalysis,
@@ -105,9 +106,13 @@ impl PatientAnalysesSource for DemoPatientAnalysesSource {
 pub struct DemoSnvSource;
 
 impl SnvLoadSource for DemoSnvSource {
-    fn load(&self, _user_id: &str, patient_ids: &[Uuid]) -> Result<String, VariantFilterError> {
+    fn load(
+        &self,
+        _user_id: &str,
+        selections: &[AnalysisSelection]
+    ) -> Result<String, VariantFilterError> {
         serde_json
-            ::to_string(&DemoBuilder::new().build(patient_ids))
+            ::to_string(&DemoBuilder::new().build(selections))
             .map_err(|error| VariantFilterError::LoadFailed {
                 detail: format!("demo data unavailable: {error}"),
             })
@@ -183,12 +188,11 @@ impl DemoBuilder {
         Uuid::from_u128((0xde30_u128 << 112) | self.next_id)
     }
 
-    fn build(mut self, patient_ids: &[Uuid]) -> Value {
-        let analyses: Vec<Uuid> = patient_ids
-            .iter()
-            .enumerate()
-            .map(|(position, patient_id)| self.add_patient(*patient_id, position))
-            .collect();
+    fn build(mut self, chosen: &[AnalysisSelection]) -> Value {
+        for (position, selection) in chosen.iter().enumerate() {
+            self.add_patient(selection.patient_id, selection.analysis_id, position);
+        }
+        let analyses: Vec<Uuid> = chosen.iter().map(|selection| selection.analysis_id).collect();
         let variants: Vec<DemoVariant> = (0..VARIANT_COUNT).map(|index| self.add_variant(index)).collect();
         for variant in &variants {
             for (position, analysis_id) in analyses.iter().enumerate() {
@@ -197,10 +201,9 @@ impl DemoBuilder {
                 }
             }
         }
-        let selections: Vec<Value> = patient_ids
+        let selections: Vec<Value> = chosen
             .iter()
-            .zip(&analyses)
-            .map(|(patient_id, analysis_id)| json!({ "patient_id": patient_id, "analysis_id": analysis_id }))
+            .map(|selection| json!({ "patient_id": selection.patient_id, "analysis_id": selection.analysis_id }))
             .collect();
         json!({
             "selections": selections,
@@ -217,8 +220,8 @@ impl DemoBuilder {
         })
     }
 
-    /// One patient with sample, sequence, and analysis; returns the analysis id.
-    fn add_patient(&mut self, patient_id: Uuid, position: usize) -> Uuid {
+    /// One patient with sample, sequence, and the chosen analysis.
+    fn add_patient(&mut self, patient_id: Uuid, analysis_id: Uuid, position: usize) {
         let label = match position {
             0 => "Index".to_owned(),
             1 => "Parent 1".to_owned(),
@@ -261,7 +264,6 @@ impl DemoBuilder {
             "changed_at": TIMESTAMP,
             "created_by": creator,
         }));
-        let analysis_id = self.next();
         let reference_genome_id = self.next();
         let pipeline_id = self.next();
         let analysis_file_id = self.next();
@@ -278,7 +280,6 @@ impl DemoBuilder {
             "created_by": creator,
         }));
         self.seq_ana_maps.push(json!({ "analysis_id": analysis_id, "sequence_id": sequence_id }));
-        analysis_id
     }
 
     fn add_variant(&mut self, index: usize) -> DemoVariant {

@@ -1,25 +1,18 @@
-DECLARE @requested TABLE (ordinal int NOT NULL, patient_id uniqueidentifier NOT NULL);
-INSERT INTO @requested (ordinal, patient_id)
-SELECT CONVERT(int, [key]), TRY_CONVERT(uniqueidentifier, value)
-FROM OPENJSON(@p1)
-WHERE TRY_CONVERT(uniqueidentifier, value) IS NOT NULL;
-
+-- @p1: JSON text, an array of {"patient_id": <uuid>, "analysis_id": <uuid>} (the chosen analysis of
+-- each patient, in the order of the patients). Nothing is chosen here: exactly these pairs load.
 DECLARE @selected TABLE (
     ordinal int NOT NULL,
     patient_id uniqueidentifier NOT NULL,
-    analysis_id uniqueidentifier NULL
+    analysis_id uniqueidentifier NOT NULL
 );
 INSERT INTO @selected (ordinal, patient_id, analysis_id)
-SELECT requested.ordinal, requested.patient_id, (
-    SELECT TOP (1) a.id
-    FROM samples s
-    INNER JOIN sequences seq ON seq.sample_id = s.id
-    INNER JOIN seq_ana_maps sam ON sam.sequence_id = seq.id
-    INNER JOIN analyses a ON a.id = sam.analysis_id
-    WHERE s.patient_id = requested.patient_id
-    ORDER BY a.id
-)
-FROM @requested requested;
+SELECT CONVERT(int, item.[key]), pair.patient_id, pair.analysis_id
+FROM OPENJSON(@p1) AS item
+CROSS APPLY OPENJSON(item.value) WITH (
+    patient_id uniqueidentifier '$.patient_id',
+    analysis_id uniqueidentifier '$.analysis_id'
+) AS pair
+WHERE pair.patient_id IS NOT NULL AND pair.analysis_id IS NOT NULL;
 
 SELECT (
 SELECT
@@ -31,7 +24,6 @@ JSON_QUERY(COALESCE((
         p.date_of_birth, p.sex, p.created_at, p.changed_at, p.created_by
     FROM patients p
     INNER JOIN @selected selected ON selected.patient_id = p.id
-    WHERE selected.analysis_id IS NOT NULL
     FOR JSON PATH
 ), '[]')) AS patients,
 JSON_QUERY(COALESCE((

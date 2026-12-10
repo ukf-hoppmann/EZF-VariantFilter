@@ -1,7 +1,7 @@
 //! Molgen persistence adapter for the VariantFilter SNV source port.
 
 use crate::Application::{ analyses::PatientAnalysesSource, load::SnvLoadSource };
-use crate::Domain::{ SnvLoad::PatientAnalysis, VariantFilterError };
+use crate::Domain::{ SnvLoad::{ AnalysisSelection, PatientAnalysis }, VariantFilterError };
 use crate::Support::read_sql_asset;
 use PluginContracts::DatabaseContracts::{
     DatabaseParameter,
@@ -29,9 +29,13 @@ fn failed(detail: String) -> VariantFilterError {
 pub struct MolgenSnvSource;
 
 impl SnvLoadSource for MolgenSnvSource {
-    fn load(&self, _user_id: &str, patient_ids: &[Uuid]) -> Result<String, VariantFilterError> {
-        let encoded_patient_ids = serde_json
-            ::to_string(patient_ids)
+    fn load(
+        &self,
+        _user_id: &str,
+        selections: &[AnalysisSelection]
+    ) -> Result<String, VariantFilterError> {
+        let encoded_selections = serde_json
+            ::to_string(selections)
             .map_err(|error| failed(format!("SNV query unavailable: {error}")))?;
 
         let statement = read_sql_asset::<SqlAssets>(SNV_QUERY).ok_or_else(|| {
@@ -40,7 +44,7 @@ impl SnvLoadSource for MolgenSnvSource {
 
         let request = DatabaseRequest::Query(QueryRequest {
             statement,
-            parameters: vec![DatabaseParameter::new(DatabaseValue::Text(encoded_patient_ids))],
+            parameters: vec![DatabaseParameter::new(DatabaseValue::Text(encoded_selections))],
             columns: vec![ResultColumn::new("payload", DatabaseType::Text)],
         });
 

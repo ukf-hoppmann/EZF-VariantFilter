@@ -13,7 +13,7 @@ use VariantFilter::{
         cancellation::CancellationProbe,
         session_cache::SessionCache,
         state_cache::StateCacheStore,
-        load::{ SnvLoadSource, loaded_patients, publish_loaded, build_not_loaded_response, load_snvs_with, selection_warnings },
+        load::{ SnvLoadSource, loaded_patients, publish_loaded, load_snvs_with },
     },
     Domain::{ PatientSpecificNames, SnvDataset, SnvLookups, SnvRawData, VariantFilterError },
     Domain::SnvLoad::{
@@ -22,94 +22,10 @@ use VariantFilter::{
         LoadSnvDataRequest,
         LoadedPatient,
         SnvLoadCommand,
-        SnvLoadStatus,
         SnvLoadTicket,
         SnvLoadWarningCode,
     },
 };
-
-#[test]
-fn no_analysis_response_is_descriptive_and_does_not_claim_a_load() {
-    let patient_id = Uuid::from_u128(1);
-    let command = SnvLoadCommand {
-        ticket: SnvLoadTicket {
-            session_key: "session-a".into(),
-            user_id: "user-a".into(),
-            patient_ids: vec![patient_id],
-            load_id: Uuid::from_u128(100),
-            attempt: 1,
-        },
-        raw_data: None,
-        selections: vec![AnalysisSelection {
-            patient_id,
-            analysis_id: None,
-        }],
-    };
-
-    let response = build_not_loaded_response(&command);
-
-    assert_eq!(response.status, SnvLoadStatus::NotLoaded);
-    assert!(response.load_id.is_none());
-    assert!(response.generation.is_none());
-    assert_eq!(response.warnings.len(), 1);
-    assert_eq!(response.warnings[0].code, SnvLoadWarningCode::NoAnalysisFound);
-    assert!(response.warnings[0].message.contains(&patient_id.to_string()));
-    assert!(response.warnings[0].message.contains("bisherige Cache bleibt unverändert"));
-}
-
-#[test]
-fn automatic_analysis_selection_is_visible_for_every_patient() {
-    let patient_one = Uuid::from_u128(1);
-    let patient_two = Uuid::from_u128(2);
-    let analysis_one = Uuid::from_u128(11);
-    let analysis_two = Uuid::from_u128(12);
-    let command = SnvLoadCommand {
-        ticket: SnvLoadTicket {
-            session_key: "session-a".into(),
-            user_id: "user-a".into(),
-            patient_ids: vec![patient_one, patient_two],
-            load_id: Uuid::from_u128(100),
-            attempt: 1,
-        },
-        raw_data: Some(serde_json::json!({})),
-        selections: vec![
-            AnalysisSelection {
-                patient_id: patient_one,
-                analysis_id: Some(analysis_one),
-            },
-            AnalysisSelection {
-                patient_id: patient_two,
-                analysis_id: Some(analysis_two),
-            }
-        ],
-    };
-
-    let warnings = selection_warnings(&command);
-
-    assert_eq!(warnings.len(), 2);
-    assert!(
-        warnings
-            .iter()
-            .all(|warning| {
-                warning.code == SnvLoadWarningCode::TemporaryAnalysisAutoSelection &&
-                    warning.message.contains("analyses[0]")
-            })
-    );
-    assert!(
-        warnings
-            .iter()
-            .any(|warning| {
-                warning.patient_id == Some(patient_one) && warning.analysis_id == Some(analysis_one)
-            })
-    );
-    assert!(
-        warnings
-            .iter()
-            .any(|warning| {
-                warning.patient_id == Some(patient_two) && warning.analysis_id == Some(analysis_two)
-            })
-    );
-}
 
 /// A probe that never reports a cancellation.
 struct Never;
@@ -175,10 +91,17 @@ impl SnvCacheStore for RecordingCache {
     }
 }
 
+/// The pair of patient `n` with its analysis `n + 10`.
+fn pair(n: u128) -> AnalysisSelection {
+    AnalysisSelection { patient_id: Uuid::from_u128(n), analysis_id: Uuid::from_u128(n + 10) }
+}
+
 const ONE_PATIENT_PAYLOAD: &str = include_str!("../../fixtures/snv_payload_one_patient.json");
 
 struct Source {
     calls: AtomicUsize,
+    /// The selections of every call, to check what the source was asked for.
+    asked: std::sync::Mutex<Vec<Vec<AnalysisSelection>>>,
     result: Result<String, VariantFilterError>,
 }
 
@@ -186,14 +109,16 @@ impl Source {
     fn returning(result: Result<String, VariantFilterError>) -> Self {
         Self {
             calls: AtomicUsize::new(0),
+            asked: std::sync::Mutex::new(Vec::new()),
             result,
         }
     }
 }
 
 impl SnvLoadSource for Source {
-    fn load(&self, _user_id: &str, _patient_ids: &[Uuid]) -> Result<String, VariantFilterError> {
+    fn load(&self, _user_id: &str, selections: &[AnalysisSelection]) -> Result<String, VariantFilterError> {
         self.calls.fetch_add(1, Ordering::SeqCst);
+        self.asked.lock().unwrap().push(selections.to_vec());
         self.result.clone()
     }
 }
@@ -224,7 +149,7 @@ fn source_failure_aborts_the_attempt_and_does_not_publish() {
     let request = LoadSnvDataRequest {
         session_key: "session-error".to_owned(),
         user_id: "user-error".to_owned(),
-        patient_ids: vec![Uuid::from_u128(3)],
+        selections: vec![pair(3)],
     };
 
     let cache = SessionCache::default().raw();
@@ -245,41 +170,13 @@ fn unreadable_payload_is_an_invalid_payload_error_and_does_not_publish() {
     let request = LoadSnvDataRequest {
         session_key: "session-invalid-payload".to_owned(),
         user_id: "user-invalid-payload".to_owned(),
-        patient_ids: vec![Uuid::from_u128(5)],
+        selections: vec![pair(5)],
     };
 
     let cache = SessionCache::default().raw();
     let error = load_snvs_with(&source, &cache, &request, "user-invalid-payload", &names(), &Never).unwrap_err();
 
     assert!(matches!(error, VariantFilterError::LoadFailed { .. }), "unexpected error: {error:?}");
-    assert!(cache.current(&request.session_key).unwrap().is_none());
-}
-
-#[test]
-fn missing_analysis_returns_not_loaded_without_publishing() {
-    let patient_id = Uuid::from_u128(4);
-    let source = Source::returning(
-        Ok(
-            serde_json::json!({
-            "selections": [{
-                "patient_id": patient_id,
-                "analysis_id": null
-            }]
-        }).to_string()
-        )
-    );
-    let request = LoadSnvDataRequest {
-        session_key: "session-no-analysis".to_owned(),
-        user_id: "user-no-analysis".to_owned(),
-        patient_ids: vec![patient_id],
-    };
-    let cache = SessionCache::default().raw();
-    cache.clear(&request.session_key).unwrap();
-
-    let response = load_snvs_with(&source, &cache, &request, &request.user_id, &names(), &Never).unwrap();
-
-    assert_eq!(response.status, SnvLoadStatus::NotLoaded);
-    assert_eq!(response.warnings.len(), 1);
     assert!(cache.current(&request.session_key).unwrap().is_none());
 }
 
@@ -304,7 +201,7 @@ fn a_load_for_another_user_than_the_authenticated_one_is_an_owner_mismatch() {
     let request = LoadSnvDataRequest {
         session_key: "session-owner".to_owned(),
         user_id: "user-a".to_owned(),
-        patient_ids: vec![Uuid::from_u128(6)],
+        selections: vec![pair(6)],
     };
     let cache = SessionCache::default().raw();
 
@@ -318,45 +215,6 @@ fn a_load_for_another_user_than_the_authenticated_one_is_an_owner_mismatch() {
 }
 
 #[test]
-fn missing_analysis_for_one_of_several_patients_keeps_the_previous_cache_unchanged() {
-    let patient_with_analysis = Uuid::from_u128(6);
-    let patient_without_analysis = Uuid::from_u128(7);
-    let analysis_id = Uuid::from_u128(60);
-    let source = Source::returning(
-        Ok(
-            serde_json::json!({
-            "selections": [
-                { "patient_id": patient_with_analysis, "analysis_id": analysis_id },
-                { "patient_id": patient_without_analysis, "analysis_id": null }
-            ]
-        }).to_string()
-        )
-    );
-    let request = LoadSnvDataRequest {
-        session_key: "session-partial-analysis".to_owned(),
-        user_id: "user-partial-analysis".to_owned(),
-        patient_ids: vec![patient_with_analysis, patient_without_analysis],
-    };
-    let cache = SessionCache::default().raw();
-    let previous_load_id = publish_empty_dataset(
-        &cache,
-        &request.session_key,
-        &request.user_id,
-        patient_with_analysis
-    );
-
-    let response = load_snvs_with(&source, &cache, &request, &request.user_id, &names(), &Never).unwrap();
-
-    assert_eq!(response.status, SnvLoadStatus::NotLoaded);
-    assert!(response.load_id.is_none());
-    assert_eq!(response.warnings.len(), 1);
-    assert_eq!(response.warnings[0].patient_id, Some(patient_without_analysis));
-    let current = cache.current(&request.session_key).unwrap().expect("previous cache entry stays");
-    assert_eq!(current.load_id, previous_load_id);
-    assert_eq!(current.patient_ids, vec![patient_with_analysis]);
-}
-
-#[test]
 fn a_load_keeps_the_patients_and_warnings_of_its_response_in_the_state() {
     let mut builder = FixtureBuilder::default();
     let (patient_id, analysis_id) = builder.add_patient_with_analysis();
@@ -367,58 +225,30 @@ fn a_load_keeps_the_patients_and_warnings_of_its_response_in_the_state() {
     let command = SnvLoadCommand {
         ticket,
         raw_data: Some(serde_json::to_value(&raw).unwrap()),
-        selections: vec![AnalysisSelection { patient_id, analysis_id: Some(analysis_id) }],
+        selections: vec![AnalysisSelection { patient_id, analysis_id }],
     };
 
     let response = publish_loaded(&session_cache.raw(), command, &names()).unwrap();
 
-    assert_eq!(response.status, SnvLoadStatus::Loaded);
     let state = session_cache.state().current(session, user).unwrap().unwrap();
     // The state keeps the ids only; the display fields are looked up in the dataset (R-CACHE-1).
     assert_eq!(
         state.facts.patients,
-        vec![AnalysisSelection { patient_id, analysis_id: Some(analysis_id) }]
+        vec![AnalysisSelection { patient_id, analysis_id }]
     );
     assert_eq!(
         response.patients,
         vec![LoadedPatient {
             patient_id,
-            analysis_id: Some(analysis_id),
+            analysis_id,
             primary_hospital_id: format!("H-{patient_id}"),
             first_name: "Test".to_owned(),
             last_name: "Patient".to_owned(),
         }]
     );
     assert_eq!(state.facts.warnings, response.warnings);
-    assert_eq!(state.facts.warnings.len(), 1);
+    assert!(state.facts.warnings.is_empty(), "no warning about an automatic selection any more");
     assert!(state.filter.is_none());
-}
-
-#[test]
-fn a_load_that_is_not_executed_leaves_the_state_of_the_previous_load() {
-    let with_analysis = Uuid::from_u128(9);
-    let without_analysis = Uuid::from_u128(10);
-    let source = Source::returning(
-        Ok(
-            serde_json::json!({
-            "selections": [{ "patient_id": without_analysis, "analysis_id": null }]
-        }).to_string()
-        )
-    );
-    let request = LoadSnvDataRequest {
-        session_key: "session-state-kept".to_owned(),
-        user_id: "user-state-kept".to_owned(),
-        patient_ids: vec![without_analysis],
-    };
-    let session_cache = SessionCache::default();
-    publish_empty_dataset(&session_cache.raw(), &request.session_key, &request.user_id, with_analysis);
-    let before = session_cache.state().current(&request.session_key, &request.user_id).unwrap();
-
-    let response = load_snvs_with(&source, &session_cache.raw(), &request, &request.user_id, &names(), &Never).unwrap();
-
-    assert_eq!(response.status, SnvLoadStatus::NotLoaded);
-    assert_eq!(session_cache.state().current(&request.session_key, &request.user_id).unwrap(), before);
-    assert!(before.is_some());
 }
 
 #[test]
@@ -437,8 +267,8 @@ fn analysis_shared_by_patients_fails_the_load_and_publishes_nothing() {
         ticket: ticket.clone(),
         raw_data: Some(serde_json::to_value(&raw).unwrap()),
         selections: vec![
-            AnalysisSelection { patient_id: patient_one, analysis_id: Some(analysis_one) },
-            AnalysisSelection { patient_id: patient_two, analysis_id: Some(analysis_two) },
+            AnalysisSelection { patient_id: patient_one, analysis_id: analysis_one },
+            AnalysisSelection { patient_id: patient_two, analysis_id: analysis_two },
         ],
     };
 
@@ -474,8 +304,8 @@ fn two_patients(omim: [&str; 2], zygosity: [&str; 2]) -> (SnvRawData, Vec<Analys
     builder.add_shared_annotation(one, "omim", omim[0]);
     builder.add_shared_annotation(two, "omim", omim[1]);
     let selections = vec![
-        AnalysisSelection { patient_id: patient_one, analysis_id: Some(analysis_one) },
-        AnalysisSelection { patient_id: patient_two, analysis_id: Some(analysis_two) },
+        AnalysisSelection { patient_id: patient_one, analysis_id: analysis_one },
+        AnalysisSelection { patient_id: patient_two, analysis_id: analysis_two },
     ];
     (builder.into_raw(), selections, patient_one, variant)
 }
@@ -555,7 +385,7 @@ fn two_values_of_a_patient_specific_annotation_fail_the_load_and_publish_nothing
     let occurrence = builder.add_occurrence(variant, analysis, "het", &[]);
     builder.add_annotation(occurrence, "zygosity", "hom");
     let raw = builder.into_raw();
-    let selections = vec![AnalysisSelection { patient_id: patient, analysis_id: Some(analysis) }];
+    let selections = vec![AnalysisSelection { patient_id: patient, analysis_id: analysis }];
 
     let (session_cache, result) = publish("session-w4", &raw, selections, &names());
     let error = result.unwrap_err();
@@ -571,7 +401,7 @@ fn two_values_of_a_patient_specific_annotation_fail_the_load_and_publish_nothing
 #[test]
 fn a_selected_patient_missing_in_the_dataset_is_a_failed_load() {
     let patient_id = Uuid::from_u128(8);
-    let selections = [AnalysisSelection { patient_id, analysis_id: Some(Uuid::from_u128(80)) }];
+    let selections = [AnalysisSelection { patient_id, analysis_id: Uuid::from_u128(80) }];
 
     let error = loaded_patients(&selections, &Default::default()).unwrap_err();
 
@@ -588,7 +418,7 @@ fn fixture_request(session: &str) -> LoadSnvDataRequest {
     LoadSnvDataRequest {
         session_key: session.to_owned(),
         user_id: "user-cancel".to_owned(),
-        patient_ids: vec![Uuid::from_u128(1)],
+        selections: vec![pair(1)],
     }
 }
 
@@ -600,7 +430,7 @@ fn the_fixture_load_publishes_when_nothing_is_cancelled() {
 
     let response = load_snvs_with(&source, &cache, &request, "user-cancel", &names(), &Never).unwrap();
 
-    assert!(response.load_id.is_some());
+    assert_eq!(response.generation, 1);
     assert_eq!(cache.current("session-control").unwrap().unwrap().generation, 1);
 }
 
@@ -635,4 +465,93 @@ fn a_cancellation_before_publishing_aborts_the_ticket_and_keeps_the_previous_sta
     let current = cache.current(&request.session_key).unwrap().unwrap();
     assert_eq!(current.load_id, previous);
     assert_eq!(current.generation, 1);
+}
+
+
+// `TASK-050` §2: the chosen analyses are asked for, checked, and loaded.
+
+fn request_of(session: &str, selections: Vec<AnalysisSelection>) -> LoadSnvDataRequest {
+    LoadSnvDataRequest { session_key: session.to_owned(), user_id: "user-sel".to_owned(), selections }
+}
+
+#[test]
+fn the_source_is_asked_for_exactly_the_chosen_pairs() {
+    let source = Source::returning(Ok(ONE_PATIENT_PAYLOAD.to_owned()));
+    let cache = RecordingCache::new();
+    let request = request_of("session-pairs", vec![pair(1)]);
+
+    let response = load_snvs_with(&source, &cache, &request, "user-sel", &names(), &Never).unwrap();
+
+    assert_eq!(*source.asked.lock().unwrap(), vec![vec![pair(1)]]);
+    assert_eq!(response.patients[0].analysis_id, Uuid::from_u128(11));
+    assert_eq!(cache.current("session-pairs").unwrap().unwrap().patient_ids, vec![Uuid::from_u128(1)]);
+}
+
+#[test]
+fn the_response_has_no_status_and_no_warning_about_an_automatic_selection() {
+    let source = Source::returning(Ok(ONE_PATIENT_PAYLOAD.to_owned()));
+    let cache = RecordingCache::new();
+    let request = request_of("session-shape", vec![pair(1)]);
+
+    let response = load_snvs_with(&source, &cache, &request, "user-sel", &names(), &Never).unwrap();
+
+    let json = serde_json::to_value(&response).unwrap();
+    assert!(json.get("status").is_none(), "{json}");
+    assert!(json["load_id"].is_string() && json["generation"].is_u64());
+    assert_eq!(json["patients"][0]["analysis_id"], serde_json::json!(Uuid::from_u128(11)));
+    let codes: Vec<&str> = json["warnings"].as_array().unwrap().iter().filter_map(|w| w["code"].as_str()).collect();
+    assert!(!codes.contains(&"TEMPORARY_ANALYSIS_AUTO_SELECTION") && !codes.contains(&"NO_ANALYSIS_FOUND"), "{codes:?}");
+}
+
+#[test]
+fn an_empty_selection_is_missing_patient_ids_and_asks_nobody() {
+    let source = Source::returning(Ok("{}".to_owned()));
+    let cache = RecordingCache::new();
+
+    let error = load_snvs_with(&source, &cache, &request_of("s", Vec::new()), "user-sel", &names(), &Never).unwrap_err();
+
+    assert!(matches!(&error, VariantFilterError::MissingPatientIds { detail } if detail.contains("selections")), "{error:?}");
+    assert_eq!(source.calls.load(Ordering::SeqCst), 0);
+    assert_eq!(cache.begun.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn a_patient_twice_in_the_selection_is_a_duplicate() {
+    let source = Source::returning(Ok("{}".to_owned()));
+    let cache = RecordingCache::new();
+    let twice = AnalysisSelection { patient_id: Uuid::from_u128(1), analysis_id: Uuid::from_u128(99) };
+
+    let error = load_snvs_with(&source, &cache, &request_of("s", vec![pair(1), twice]), "user-sel", &names(), &Never).unwrap_err();
+
+    assert!(matches!(error, VariantFilterError::DuplicatePatientIds { .. }), "{error:?}");
+    assert_eq!(source.calls.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn a_payload_with_other_pairs_than_asked_fails_the_load_and_keeps_the_previous_state() {
+    // The fixture holds patient 1 with analysis 11; the request chose analysis 12.
+    let source = Source::returning(Ok(ONE_PATIENT_PAYLOAD.to_owned()));
+    let cache = RecordingCache::new();
+    let wrong = AnalysisSelection { patient_id: Uuid::from_u128(1), analysis_id: Uuid::from_u128(12) };
+    let request = request_of("session-other-pair", vec![wrong]);
+    let previous = publish_empty_dataset(&cache, &request.session_key, &request.user_id, Uuid::from_u128(9));
+
+    let error = load_snvs_with(&source, &cache, &request, "user-sel", &names(), &Never).unwrap_err();
+
+    assert!(matches!(error, VariantFilterError::LoadFailed { .. }), "{error:?}");
+    assert_eq!(cache.aborted.load(Ordering::SeqCst), 1);
+    assert_eq!(cache.current(&request.session_key).unwrap().unwrap().load_id, previous);
+}
+
+#[test]
+fn a_payload_without_the_chosen_analysis_fails_the_load() {
+    let payload = serde_json::json!({ "selections": [] }).to_string();
+    let source = Source::returning(Ok(payload));
+    let cache = RecordingCache::new();
+    let request = request_of("session-no-selection", vec![pair(1)]);
+
+    let error = load_snvs_with(&source, &cache, &request, "user-sel", &names(), &Never).unwrap_err();
+
+    assert!(matches!(error, VariantFilterError::LoadFailed { .. }), "{error:?}");
+    assert!(cache.current(&request.session_key).unwrap().is_none());
 }

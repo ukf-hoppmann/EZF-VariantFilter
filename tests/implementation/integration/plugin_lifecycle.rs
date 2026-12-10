@@ -50,11 +50,13 @@ fn manifest_exports_only_the_public_snv_routes() {
 
     let request_body = load_endpoint.request_body.as_ref().expect("request body is missing");
     let example = request_body.example.as_ref().expect("request example is missing");
-    let patient_ids = example
-        .get("patient_ids")
+    let selections = example
+        .get("selections")
         .and_then(serde_json::Value::as_array)
-        .expect("load example has no patient_ids list");
-    assert_eq!(patient_ids.len(), 2);
+        .expect("load example has no selections list");
+    assert_eq!(selections.len(), 2);
+    assert!(selections.iter().all(|pair| pair["patient_id"].is_string() && pair["analysis_id"].is_string()));
+    assert!(example.get("patient_ids").is_none());
     assert!(
         manifest.endpoints
             .iter()
@@ -81,8 +83,8 @@ fn the_load_example_of_the_manifest_is_accepted_by_the_load_endpoint() {
         request(&load_endpoint.id, PluginHttpMethod::Post, &load_endpoint.path, body, "user", "session")
     );
 
-    // Loaded or not loaded (the fixture holds other patients) is fine; a rejection as an
-    // invalid request is not.
+    // A failed load (the fixture holds other patients) is fine; a rejection as an invalid
+    // request is not.
     if let Err(error) = result {
         assert_ne!(
             (error.status, error.code.as_str()),
