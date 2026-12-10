@@ -34,6 +34,7 @@
 /// - Model validation fails
 use crate::{
     Application::cache::SnvCacheStore,
+    Application::cancellation::CancellationProbe,
     Application::snvloader::normalize_snv_payload,
     Domain::{
         PatientRecord,
@@ -93,6 +94,17 @@ fn validate_request(
     Ok(())
 }
 
+/// `Cancelled` if the host cancelled the call; `point` names where it was noticed (R-CONC-5).
+fn ensure_not_cancelled(
+    cancel: &dyn CancellationProbe,
+    point: &str
+) -> Result<(), VariantFilterError> {
+    if cancel.is_cancelled() {
+        return Err(VariantFilterError::Cancelled { detail: format!("SNV load cancelled {point}") });
+    }
+    Ok(())
+}
+
 pub(crate) fn elapsed_millis(started: Instant) -> u64 {
     started
         .elapsed()
@@ -116,9 +128,11 @@ pub fn load_snvs_with(
     cache: &dyn SnvCacheStore,
     request: &LoadSnvDataRequest,
     authenticated_user: &str,
-    specific: &PatientSpecificNames
+    specific: &PatientSpecificNames,
+    cancel: &dyn CancellationProbe
 ) -> Result<SnvLoadResponse, VariantFilterError> {
     validate_request(request, authenticated_user)?;
+    ensure_not_cancelled(cancel, "before the database was asked")?;
 
     let started = Instant::now();
     let ticket = cache
@@ -130,6 +144,10 @@ pub fn load_snvs_with(
             return Err(abort_with_error(cache, &ticket, source));
         }
     };
+
+    if let Err(cancelled) = ensure_not_cancelled(cancel, "before the data was published") {
+        return Err(abort_with_error(cache, &ticket, cancelled));
+    }
 
     let read_result = normalize_snv_payload(&payload)
         .map_err(|error| abort_with_error(cache, &ticket, error))?;

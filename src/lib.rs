@@ -161,7 +161,8 @@ impl IPlugin for VariantFilter {
                 &self.session_cache.state(),
                 &self.settings.filter,
                 &self.settings.patient_specific,
-                self.settings.data_source
+                self.settings.data_source,
+                cancellation
             )
         )
     }

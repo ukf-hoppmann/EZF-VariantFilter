@@ -24,6 +24,7 @@
 /// - `error_response()` - The one translation from the shared error enum to a plugin endpoint error
 ///   (public so that it can be tested from `tests/`)
 use PluginContracts::ApiContract::{
+    PluginCancellation,
     PluginEndpointDisplayBehavior as Behavior,
     PluginEndpointDisplayHandling,
     PluginEndpointDisplaySeverity as Severity,
@@ -48,6 +49,7 @@ use crate::{
     Application::{
         analyses::{ PatientAnalysesSource, list_patient_analyses },
         cache::{ SnvCacheEntry, SnvCacheStore },
+        cancellation::CancellationProbe,
         filter_engine::{ FilterResponseView, run_filter_with },
         filter_tuning::FilterTuning,
         filtered_cache::{
@@ -80,6 +82,15 @@ use serde::{ Deserialize, Serialize };
 use serde_json::{ json, Value };
 use std::sync::Arc;
 use uuid::Uuid;
+
+/// Adapter of the host's cancellation token to the `CancellationProbe` port of `Application`.
+struct HostCancellation<'a>(&'a PluginCancellation);
+
+impl CancellationProbe for HostCancellation<'_> {
+    fn is_cancelled(&self) -> bool {
+        self.0.is_cancelled()
+    }
+}
 
 const TITLE: &str = "Variant filtering";
 
@@ -176,7 +187,8 @@ pub(crate) fn handle(
     state_cache: &dyn StateCacheStore,
     filter_tuning: &FilterTuning,
     patient_specific: &Result<PatientSpecificNames, String>,
-    data_source: DataSourceKind
+    data_source: DataSourceKind,
+    cancellation: &PluginCancellation
 ) -> Result<PluginEndpointResponse, PluginEndpointError> {
     // Without a usable list of patient-specific annotations no endpoint can give a correct
     // answer, so every endpoint reports the same configuration error until the file is fixed.
@@ -189,7 +201,8 @@ pub(crate) fn handle(
         }
     };
     match request.endpoint_id.as_str() {
-        "load-snv-data" => load_snv_data(&request, snv_cache, specific, data_source),
+        "load-snv-data" =>
+            load_snv_data(&request, snv_cache, specific, data_source, &HostCancellation(cancellation)),
         "filter-snv-data" =>
             filter_snv_data(&request, snv_cache, filtered_result_cache, state_cache, filter_tuning),
         "get-snv-state" => get_snv_state(&request, state_cache),
@@ -265,7 +278,8 @@ fn load_snv_data(
     request: &PluginEndpointRequest,
     snv_cache: &dyn SnvCacheStore,
     specific: &PatientSpecificNames,
-    data_source: DataSourceKind
+    data_source: DataSourceKind,
+    cancel: &dyn CancellationProbe
 ) -> Result<PluginEndpointResponse, PluginEndpointError> {
     let input: LoadRequest = serde_json
         ::from_slice(&request.body)
@@ -288,7 +302,8 @@ fn load_snv_data(
         snv_cache,
         &load_request,
         &request.principal.user_id,
-        specific
+        specific,
+        cancel
     ).map_err(|error| error_response(&error))?;
 
     PluginEndpointResponse::json(200, &response)

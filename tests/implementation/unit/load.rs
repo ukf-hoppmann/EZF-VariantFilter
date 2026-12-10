@@ -9,7 +9,8 @@ use std::sync::atomic::{ AtomicUsize, Ordering };
 use uuid::Uuid;
 use VariantFilter::{
     Application::{
-        cache::SnvCacheStore,
+        cache::{ SnvCacheEntry, SnvCacheStore },
+        cancellation::CancellationProbe,
         session_cache::SessionCache,
         state_cache::StateCacheStore,
         load::{ SnvLoadSource, loaded_patients, publish_loaded, build_not_loaded_response, load_snvs_with, selection_warnings },
@@ -110,6 +111,72 @@ fn automatic_analysis_selection_is_visible_for_every_patient() {
     );
 }
 
+/// A probe that never reports a cancellation.
+struct Never;
+
+impl CancellationProbe for Never {
+    fn is_cancelled(&self) -> bool {
+        false
+    }
+}
+
+/// A probe that reports a cancellation from the `after + 1`-th question on.
+struct CancelsAfter {
+    asked: AtomicUsize,
+    after: usize,
+}
+
+impl CancelsAfter {
+    fn new(after: usize) -> Self {
+        Self { asked: AtomicUsize::new(0), after }
+    }
+}
+
+impl CancellationProbe for CancelsAfter {
+    fn is_cancelled(&self) -> bool {
+        self.asked.fetch_add(1, Ordering::SeqCst) >= self.after
+    }
+}
+
+/// The real raw cache that counts the tickets it hands out and the tickets that are aborted.
+struct RecordingCache {
+    inner: Box<dyn SnvCacheStore>,
+    begun: AtomicUsize,
+    aborted: AtomicUsize,
+}
+
+impl RecordingCache {
+    fn new() -> Self {
+        Self {
+            inner: Box::new(SessionCache::default().raw()),
+            begun: AtomicUsize::new(0),
+            aborted: AtomicUsize::new(0),
+        }
+    }
+}
+
+impl SnvCacheStore for RecordingCache {
+    fn begin_load(&self, session_key: &str, user_id: &str, patient_ids: Vec<Uuid>) -> Result<SnvLoadTicket, VariantFilterError> {
+        self.begun.fetch_add(1, Ordering::SeqCst);
+        self.inner.begin_load(session_key, user_id, patient_ids)
+    }
+    fn publish(&self, ticket: SnvLoadTicket, patient_ids: Vec<Uuid>, dataset: SnvDataset, lookups: SnvLookups, facts: LoadFacts) -> Result<SnvCacheEntry, VariantFilterError> {
+        self.inner.publish(ticket, patient_ids, dataset, lookups, facts)
+    }
+    fn abort_load(&self, ticket: &SnvLoadTicket) -> Result<(), VariantFilterError> {
+        self.aborted.fetch_add(1, Ordering::SeqCst);
+        self.inner.abort_load(ticket)
+    }
+    fn current(&self, session_key: &str) -> Result<Option<SnvCacheEntry>, VariantFilterError> {
+        self.inner.current(session_key)
+    }
+    fn clear(&self, session_key: &str) -> Result<(), VariantFilterError> {
+        self.inner.clear(session_key)
+    }
+}
+
+const ONE_PATIENT_PAYLOAD: &str = include_str!("../../fixtures/snv_payload_one_patient.json");
+
 struct Source {
     calls: AtomicUsize,
     result: Result<String, VariantFilterError>,
@@ -162,7 +229,7 @@ fn source_failure_aborts_the_attempt_and_does_not_publish() {
 
     let cache = SessionCache::default().raw();
     cache.clear(&request.session_key).unwrap();
-    let error = load_snvs_with(&source, &cache, &request, "user-error", &names()).unwrap_err();
+    let error = load_snvs_with(&source, &cache, &request, "user-error", &names(), &Never).unwrap_err();
 
     assert!(
         matches!(&error, VariantFilterError::LoadFailed { detail } if detail.contains("database unavailable")),
@@ -182,7 +249,7 @@ fn unreadable_payload_is_an_invalid_payload_error_and_does_not_publish() {
     };
 
     let cache = SessionCache::default().raw();
-    let error = load_snvs_with(&source, &cache, &request, "user-invalid-payload", &names()).unwrap_err();
+    let error = load_snvs_with(&source, &cache, &request, "user-invalid-payload", &names(), &Never).unwrap_err();
 
     assert!(matches!(error, VariantFilterError::LoadFailed { .. }), "unexpected error: {error:?}");
     assert!(cache.current(&request.session_key).unwrap().is_none());
@@ -209,7 +276,7 @@ fn missing_analysis_returns_not_loaded_without_publishing() {
     let cache = SessionCache::default().raw();
     cache.clear(&request.session_key).unwrap();
 
-    let response = load_snvs_with(&source, &cache, &request, &request.user_id, &names()).unwrap();
+    let response = load_snvs_with(&source, &cache, &request, &request.user_id, &names(), &Never).unwrap();
 
     assert_eq!(response.status, SnvLoadStatus::NotLoaded);
     assert_eq!(response.warnings.len(), 1);
@@ -241,7 +308,7 @@ fn a_load_for_another_user_than_the_authenticated_one_is_an_owner_mismatch() {
     };
     let cache = SessionCache::default().raw();
 
-    let error = load_snvs_with(&source, &cache, &request, "user-b", &names()).unwrap_err();
+    let error = load_snvs_with(&source, &cache, &request, "user-b", &names(), &Never).unwrap_err();
 
     assert!(
         matches!(error, VariantFilterError::OwnerMismatch { .. }),
@@ -278,7 +345,7 @@ fn missing_analysis_for_one_of_several_patients_keeps_the_previous_cache_unchang
         patient_with_analysis
     );
 
-    let response = load_snvs_with(&source, &cache, &request, &request.user_id, &names()).unwrap();
+    let response = load_snvs_with(&source, &cache, &request, &request.user_id, &names(), &Never).unwrap();
 
     assert_eq!(response.status, SnvLoadStatus::NotLoaded);
     assert!(response.load_id.is_none());
@@ -347,7 +414,7 @@ fn a_load_that_is_not_executed_leaves_the_state_of_the_previous_load() {
     publish_empty_dataset(&session_cache.raw(), &request.session_key, &request.user_id, with_analysis);
     let before = session_cache.state().current(&request.session_key, &request.user_id).unwrap();
 
-    let response = load_snvs_with(&source, &session_cache.raw(), &request, &request.user_id, &names()).unwrap();
+    let response = load_snvs_with(&source, &session_cache.raw(), &request, &request.user_id, &names(), &Never).unwrap();
 
     assert_eq!(response.status, SnvLoadStatus::NotLoaded);
     assert_eq!(session_cache.state().current(&request.session_key, &request.user_id).unwrap(), before);
@@ -512,4 +579,60 @@ fn a_selected_patient_missing_in_the_dataset_is_a_failed_load() {
         matches!(&error, VariantFilterError::LoadFailed { detail } if detail.contains(&patient_id.to_string())),
         "unexpected error: {error:?}"
     );
+}
+
+
+// `TASK-050` §1: the cancellation is checked before the database and before publishing (R-CONC-5).
+
+fn fixture_request(session: &str) -> LoadSnvDataRequest {
+    LoadSnvDataRequest {
+        session_key: session.to_owned(),
+        user_id: "user-cancel".to_owned(),
+        patient_ids: vec![Uuid::from_u128(1)],
+    }
+}
+
+#[test]
+fn the_fixture_load_publishes_when_nothing_is_cancelled() {
+    let source = Source::returning(Ok(ONE_PATIENT_PAYLOAD.to_owned()));
+    let cache = RecordingCache::new();
+    let request = fixture_request("session-control");
+
+    let response = load_snvs_with(&source, &cache, &request, "user-cancel", &names(), &Never).unwrap();
+
+    assert!(response.load_id.is_some());
+    assert_eq!(cache.current("session-control").unwrap().unwrap().generation, 1);
+}
+
+#[test]
+fn a_cancellation_before_the_database_makes_no_call_and_takes_no_ticket() {
+    let source = Source::returning(Ok(ONE_PATIENT_PAYLOAD.to_owned()));
+    let cache = RecordingCache::new();
+    let request = fixture_request("session-cancel-early");
+
+    let error = load_snvs_with(&source, &cache, &request, "user-cancel", &names(), &CancelsAfter::new(0)).unwrap_err();
+
+    assert!(matches!(error, VariantFilterError::Cancelled { .. }), "unexpected error: {error:?}");
+    assert_eq!(source.calls.load(Ordering::SeqCst), 0);
+    assert_eq!(cache.begun.load(Ordering::SeqCst), 0);
+    assert!(cache.current("session-cancel-early").unwrap().is_none());
+}
+
+#[test]
+fn a_cancellation_before_publishing_aborts_the_ticket_and_keeps_the_previous_state() {
+    let source = Source::returning(Ok(ONE_PATIENT_PAYLOAD.to_owned()));
+    let cache = RecordingCache::new();
+    let request = fixture_request("session-cancel-late");
+    let previous = publish_empty_dataset(&cache, &request.session_key, &request.user_id, Uuid::from_u128(9));
+    let begun_before = cache.begun.load(Ordering::SeqCst);
+
+    let error = load_snvs_with(&source, &cache, &request, "user-cancel", &names(), &CancelsAfter::new(1)).unwrap_err();
+
+    assert!(matches!(error, VariantFilterError::Cancelled { .. }), "unexpected error: {error:?}");
+    assert_eq!(source.calls.load(Ordering::SeqCst), 1);
+    assert_eq!(cache.begun.load(Ordering::SeqCst), begun_before + 1);
+    assert_eq!(cache.aborted.load(Ordering::SeqCst), 1);
+    let current = cache.current(&request.session_key).unwrap().unwrap();
+    assert_eq!(current.load_id, previous);
+    assert_eq!(current.generation, 1);
 }

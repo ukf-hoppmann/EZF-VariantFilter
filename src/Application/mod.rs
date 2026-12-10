@@ -1,5 +1,6 @@
 pub mod analyses;
 pub mod cache;
+pub mod cancellation;
 pub mod filter_engine;
 pub mod filter_settings;
 pub mod filter_tuning;
