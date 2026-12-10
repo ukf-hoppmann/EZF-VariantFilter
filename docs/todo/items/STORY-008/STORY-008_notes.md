@@ -1,20 +1,25 @@
-# STORY-008 — Vor dem Laden prüfen, ob Patienten Variantendaten haben
+# STORY-008 — Analysen eines Patienten anbieten und gezielt laden
 
 ## State
 
-- Goal/Status: Aus der Anfrage der Oberfläche vorbereitet; Code geprüft, noch nicht besprochen. (2026-11-25)
-- Next step: Bedeutung von `has_snv_data`, Listengröße und Fehler bei einem Datenbankfehler entscheiden. (2026-11-25)
+- Goal/Status: Story umgebaut zum zweistufigen Ablauf Analysen abfragen, dann gezielt laden; Spec aktuell, Entscheidungen offen. (2026-12-09)
+- Next step: Offene Punkte mit dem Projektinhaber entscheiden, dann Umsetzung planen und in Tasks teilen. (2026-12-09)
 - Open:
-  - `has_snv_data` = „mindestens eine Analyse“ (empfohlen) oder „mindestens eine SNV“ (2026-11-25)
-  - Höchstzahl der Liste (die Oberfläche sendet bis etwa 20) (2026-11-25)
-  - Fehler bei einem fehlgeschlagenen Datenbanklesen: `LoadFailed` wiederverwenden (Meldung sagt „konnte nicht geladen werden“) oder neuer Eintrag mit eigener Meldung (R-ERR-4) (2026-11-25)
-  - Endpunktname (2026-11-25)
+  - `has_snv_data` je Analyse: mindestens eine SNV-Zeile (Empfehlung) oder nur „Analyse existiert“ (2026-12-09)
+  - Laden einer Analyse ohne genetische Daten: Fehler, `not_loaded` mit Warnung oder leerer Datensatz (2026-12-09)
+  - Form der Ladeanfrage: eine Auswahl oder Liste von Paaren; `patient_ids` weiter akzeptieren oder nicht (2026-12-09)
+  - Endpunktname, Anzeigefelder der Proben, Namen von Pipeline und Referenzgenom (2026-12-09)
+  - Fehlereintrag bei fehlgeschlagenem Lesen der Analysenliste (2026-11-25)
 - Decided:
-  - Nur lesend, kein Cache wird geändert (2026-11-25)
-  - Bis das Backend liefert, lädt die Oberfläche ohne Prüfung (2026-11-25)
-- References: Spec STORY-008_spec.md; `/loadSnvData` in `docs/development/interfaces/snv-load.md`
+  - Ablauf: Patient suchen, Analysen abfragen und wählen (bei einer vorausgewählt), mit Patient und Analyse laden, danach aus dem Cache lesen (2026-12-09)
+  - Die Prüfung auf genetische Daten gehört in die Analysenliste, nicht in eine Patientenliste; `POST /checkSnvAvailability` entfällt (2026-12-09)
+  - `getSnvTable` bleibt unverändert; es gehört zur UI-Story `STORY-025` (2026-12-09)
+  - Analysenliste nur lesend, kein Cache wird geändert (2026-11-25)
+  - Analysenliste: neueste zuerst nach `created_at`, bei Gleichstand nach `id`; übernommen aus `TASK-047` (2026-12-10)
+  - Eigener Endpunkt für die Analysen; kein Rückfall auf automatische Wahl, fehlende Analyse ist ein Fehler; die explizite Auswahl kommt vor dem Livegang; übernommen aus `TASK-007` (2026-12-10)
+- References: Spec STORY-008_spec.md; `/loadSnvData` in `docs/development/interfaces/snv-load.md`; `TASK-007`, `TASK-047` (zurückgewiesen, ersetzt)
 
-State confirmed after entry 2026-11-25 — Anfrage der Oberfläche und Codeprüfung (8afde23748d0)
+State confirmed after entry 2026-12-10 — TASK-007 und TASK-047 übernommen und zurückgewiesen (ded14e0a7564)
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -34,3 +39,40 @@ State confirmed after entry 2026-11-25 — Anfrage der Oberfläche und Codeprüf
 ### Open
 
 - Siehe Kopf.
+
+## 2026-12-09 — Umbau auf zweistufiges Laden mit Analysenauswahl
+
+### Discussed
+
+- Abgestimmter Ablauf mit der Oberfläche: Patient über `PatientSearch`; Analysen des Patienten (Id, Datum, Pipeline, Referenzgenom, Proben) abfragen und eine wählen, bei nur einer vorausgewählt; `loadSnvData` mit Patient und Analyse; `getSnvTable` liest danach aus dem Cache (UI-Story `STORY-025`).
+- Die Prüfung, ob eine Analyse genetische Daten enthält, gehört direkt in die Analysenliste. Damit ersetzt sie die bisherige Vorabprüfung für Patientenlisten (`POST /checkSnvAvailability`) dieser Story.
+- Optionen für den Zuschnitt: (a) eine neue Story neben `STORY-008` und diese verwerfen; (b) `STORY-008` umbauen. Gewählt (b), wie vom Projektinhaber angeregt: gleiche Wurzel (Oberfläche will vor dem Laden wissen, was ladbar ist), gleiche Dateien, gleicher Vertrag `/loadSnvData`; eine Story statt zwei, die sich gegenseitig blockieren. Die Teilung in Tasks (Analysenliste, geänderte Ladeanfrage) folgt bei der Umsetzungsplanung.
+- Überschneidungen: `TASK-007` (EPIC-004, explizite Analyseauswahl, UI und API) ist inhaltlich in dieser Story aufgegangen; `TASK-047` (neueste Analyse automatisch wählen) wird gegenstandslos, weil die automatische Wahl entfällt. Beide sind offen und nicht begonnen.
+- `has_snv_data` war bisher „Analyse existiert“ (billig). Je Analyse ist das immer wahr; sinnvoll ist daher „mindestens eine SNV-Zeile“, was eine Zählung je Analyse braucht.
+
+### Decided
+
+- Story umgebaut (Titel, Ziel, Abschlusskriterien, Zusammenfassung, Spec) auf Analysenliste und gezieltes Laden; Auftrag des Projektinhabers.
+- Die Patientenlisten-Prüfung entfällt.
+
+### Open
+
+- Alle Punkte aus dem Kopf; Empfehlungen stehen in der Spec.
+- `TASK-007` und `TASK-047`: Vorschlag an den Projektinhaber, beide als durch `STORY-008` ersetzt zurückzuweisen, mit Hinweis in deren Notizen.
+
+## 2026-12-10 — TASK-007 und TASK-047 übernommen und zurückgewiesen
+
+### Discussed
+
+- Der Projektinhaber will `TASK-007` und `TASK-047` als ersetzt zurückweisen, nachdem das für den neuen Zuschnitt Relevante übertragen ist.
+- Aus `TASK-007` übernommen: der eigene Endpunkt für die Analysen (kapselt den Join serverseitig); die Zuordnungsprüfung der Analyse zum Patienten; der Vorschlag `selections: [{patient_id, analysis_id}]` als Form der Ladeanfrage; Fehler statt Rückfall bei fehlender Analyse; die explizite Auswahl wird vor dem Livegang gebaut. Nicht übernommen: UI-Teile (außerhalb des Repos), die Zwischenlösung mit der zufälligen Wahl und ihr Warntext, der Nebenbefund zum Upload-Repo.
+- Aus `TASK-047` übernommen: die Reihenfolge neueste zuerst nach `created_at`, bei Gleichstand nach `id`, mit Begründung (erneuter Upload ist meist die korrigierte Fassung; Analyse-IDs sind zufällige GUIDs). Sie gilt jetzt für die Analysenliste statt für die automatische Wahl. Nicht übernommen: die Umstellung des Lade-SQL für die automatische Wahl, weil sie entfällt.
+
+### Decided
+
+- Beide Tasks sind zurückgewiesen, ersetzt durch diese Story (Projektinhaber, 2026-12-10).
+- Reihenfolge der Analysenliste siehe Kopf.
+
+### Open
+
+- Weiter die Punkte im Kopf.

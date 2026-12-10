@@ -9,30 +9,6 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
 
 ## Work items
 
-- `TASK-007` **Explizite Analyseauswahl in UI und API bereitstellen**
-  - Uid: 4c338274-154f-49fd-be12-3da239334804.
-  - Type: Task.
-  - Parent: `EPIC-004`.
-  - Required for parent: No.
-  - Status: Open.
-  - Created: 2026-07-29.
-  - Area: UserApi / UI / VariantFilter.
-  - Priority: Important.
-  - Dependencies: `TASK-005`.
-  - Goal: Den ausdrücklich temporären `analyses[0]`-Workaround durch eine
-    bewusste Auswahl einer zum Patienten gehörenden Analyse ersetzen.
-  - Completion criteria: Die UI kann die verfügbaren Analysen eines
-    Patienten abrufen und darstellen; sie übermittelt Patient und gewählte
-    Analyse gemeinsam; das Backend weist Analysen zurück, die nicht über
-    `samples → sequences → seq_ana_maps` zum Patienten gehören; die
-    automatische Auswahl und ihre Workaround-Warnung werden entfernt; API-,
-    Zuordnungs- und UI-Tests decken erfolgreiche sowie ungültige
-    Auswahlfälle ab.
-  - Summary: Zurückgestellt bis zum Bau der UI; hängt unter `EPIC-004`. Noch
-    nicht begonnen; `Application/load.rs::selection_warnings()` gibt
-    weiterhin die `TemporaryAnalysisAutoSelection`-Warnung aus, solange die
-    Analyse nicht explizit gewählt wird.
-
 - `EPIC-001` **SNV-Varianten laden, cachen und filtern**
   - Uid: 91cb4df7-f1cf-4147-b085-b47a8648b366.
   - Type: Epic.
@@ -271,7 +247,7 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     `STORY-002`: the comparison was built on an assumption about how gene
     names are stored, and that assumption has not been checked against
     MolgenDB yet.
-- `STORY-008` **Vor dem Laden prüfen, ob Patienten Variantendaten haben**
+- `STORY-008` **Analysen eines Patienten anbieten und gezielt laden**
   - Uid: 0c310a40-cdf7-4c91-bb6d-a3fa059e89f1.
   - Type: Story.
   - Parent: `EPIC-001`.
@@ -280,29 +256,49 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Created: 2026-11-25.
   - Priority: Important.
   - Dependencies: None.
-  - Goal: Vor dem Laden kann die Oberfläche für eine Liste von Patienten fragen, ob
-    jeder eine Analyse mit SNV-Daten hat. So wählt niemand Patienten, bei
-    denen `POST /loadSnvData` mit `NO_ANALYSIS_FOUND` den ganzen Ladevorgang
-    abbricht. Der Aufruf liest nur und ändert keinen Cache. Angefordert von
-    der Oberfläche; bis das Backend liefert, lädt sie ohne Prüfung.
-  - Completion criteria: 1. `POST /checkSnvAvailability` (Name offen) nimmt
-       `{"patient_ids": [...]}` und antwortet mit 200 und einem Eintrag je
-       angefragtem Patienten, in der Reihenfolge der Anfrage: `patient_id`,
-       `has_snv_data`, `analysis_count`.
-    2. Eine unbekannte Patienten-ID ergibt `has_snv_data: false` und
-       `analysis_count: 0`.
-    3. Eine leere Liste und Doppelte werden wie bei `/loadSnvData`
-       abgelehnt; der Projektinhaber hat die Höchstzahl der Liste
-       entschieden.
-    4. Eine Liste von etwa 20 Patienten antwortet schnell genug für eine
-       Suchliste; kein Cache wird gelesen oder geändert.
-    5. Die Bedeutung von `has_snv_data` ist entschieden und dokumentiert und
-       passt dazu, was `/loadSnvData` abbrechen lässt.
-    6. Schnittstellen-Doku, technische Doku, Manifest und Tests sind im
-       selben Schritt aktualisiert.
-  - Summary: Die Oberfläche kann Patienten ohne Daten schon vor dem Laden markieren,
-    statt dass das Laden für die ganze Auswahl scheitert. Braucht eine neue,
-    nur lesende Datenbankabfrage.
+  - Goal: Der Ladeablauf der Oberfläche wird zweistufig: Die Oberfläche wählt einen
+    Patienten über `PatientSearch`, fragt das Backend nach den Analysen dieses
+    Patienten (mit Hinweis, ob eine Analyse genetische Daten enthält), wählt
+    eine davon (bei nur einer ist sie vorausgewählt) und lädt dann mit
+    Patient und Analyse. `POST /loadSnvData` nimmt Patient und Analyse statt
+    nur `patient_ids` und legt die Varianten in den Sitzungs-Cache; das
+    Lesen aus dem Cache (`GET /getSnvTable`) bleibt unverändert und gehört
+    zur UI-Story `STORY-025`. Damit entfallen die automatische Analysewahl
+    und die Vorabprüfung über eine Patientenliste, die dieser Eintrag
+    bisher vorsah. Abgestimmt mit der Oberfläche.
+  - Completion criteria: 1. Ein Endpunkt zum Abfragen der Analysen eines Patienten (Name offen)
+       nimmt eine Patienten-ID und antwortet mit 200 und einer Liste in
+       festgelegter Reihenfolge. Je Analyse: `analysis_id`, Datum, Pipeline,
+       Referenzgenom, die zugehörigen Proben zur Anzeige und `has_snv_data`.
+    2. `has_snv_data` ist entschieden, dokumentiert und passt dazu, was das
+       Laden dieser Analyse liefert oder abbricht. Der Aufruf liest nur und
+       ändert keinen Cache.
+    3. Ein Patient ohne Analysen ergibt eine leere Liste; eine ungültige
+       Patienten-ID wird abgelehnt.
+    4. `POST /loadSnvData` nimmt je Patient die gewählte Analyse (Form der
+       Anfrage entschieden: eine Auswahl oder eine Liste von Paaren für
+       mehrere Patienten) und lädt genau diese Analysen in den
+       Sitzungs-Cache.
+    5. Das Backend weist eine Analyse zurück, die nicht über
+       `samples → sequences → seq_ana_maps` zum Patienten gehört, und
+       ebenso leere Auswahl und doppelte Patienten, mit Einträgen des
+       gemeinsamen Fehler-Enums.
+    6. Die automatische Analysewahl (`analyses[0]`) und die Warnung
+       `TEMPORARY_ANALYSIS_AUTO_SELECTION` sind entfernt. Für eine Analyse
+       ohne genetische Daten ist das Verhalten beim Laden entschieden und
+       getestet; der Antwortvertrag des Ladens (Patienten mit
+       `analysis_id`, Sitzungsstand) bleibt erhalten oder die Änderung ist
+       entschieden und dokumentiert.
+    7. Die Frage, ob die bisherige Anfrage mit `patient_ids` weiter
+       akzeptiert wird, ist entschieden und umgesetzt.
+    8. Schnittstellen-Doku, technische Doku, Manifest und Tests (auch
+       Fake-Host und der funktionale Filtertest) sind im selben Schritt
+       aktualisiert.
+  - Summary: Die Oberfläche sucht erst den Patienten, bekommt dessen Analysen mit dem
+    Hinweis auf vorhandene genetische Daten, wählt eine aus und lädt dann
+    genau diese. Ersetzt die bisherige Vorabprüfung für Patientenlisten und
+    die automatische Analysewahl; braucht eine neue, nur lesende
+    Datenbankabfrage und eine geänderte Ladeanfrage.
 
 - `STORY-010` **Filtern ohne Vererbungsmodus**
   - Uid: 3e585735-67b9-47f4-9bc1-e7fe6cac9d00.
@@ -382,23 +378,3 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     Groß-/Kleinschreibung gilt nur für ASCII. Entscheiden, ob das für
     deutschen Text reicht.
 
-- `TASK-047` **Automatische Analyseauswahl: die neueste nach `created_at`**
-  - Uid: 93af0004-1102-4187-aa99-b79aa5af4e6b.
-  - Type: Task.
-  - Parent: `EPIC-001`.
-  - Required for parent: No.
-  - Status: Open.
-  - Created: 2026-11-26.
-  - Priority: Normal.
-  - Dependencies: None.
-  - Goal: Bis zur expliziten Auswahl (`TASK-007`) wählt das Lade-SQL je Patient die
-    neueste Analyse nach `analyses.created_at` statt der kleinsten GUID,
-    damit die Wahl vorhersagbar ist.
-  - Completion criteria: 1. `sql/snv_loaded.sql` sortiert nach `created_at DESC`, bei Gleichstand nach
-       `id`.
-    2. Der Warnungstext `TemporaryAnalysisAutoSelection` bleibt als Erinnerung
-       an `TASK-007`.
-    3. Ein Test mit zwei Analysen eines Patienten belegt die Wahl; die Doku
-       nennt die Regel.
-  - Summary: Die vorübergehende Analyseauswahl nimmt die neueste statt einer
-    zufälligen Analyse.
