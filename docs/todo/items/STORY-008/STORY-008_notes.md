@@ -3,9 +3,9 @@
 ## State
 
 - Goal/Status: Zweistufiger Ablauf festgelegt; die meisten Entscheidungen getroffen, Spec aktuell. (2026-12-10)
-- Next step: Anzeigefelder klären, dann in Tasks teilen und Umsetzung planen. (2026-12-10)
+- Next step: Angezeigtes Datum klären, dann in Tasks teilen und Umsetzung planen. (2026-12-10)
 - Open:
-  - Anzeigefelder der Proben, Namen von Pipeline und Referenzgenom (2026-12-09)
+  - Angezeigtes Datum der Analyse: `created_at`, `start_of_analysis` oder `date_of_report` (2026-12-10)
 - Decided:
   - Ablauf: Patient suchen, Analysen abfragen und wählen (bei einer vorausgewählt), mit Patient und Analyse laden, danach aus dem Cache lesen (2026-12-09)
   - Die Prüfung auf genetische Daten gehört in die Analysenliste, nicht in eine Patientenliste; `POST /checkSnvAvailability` entfällt (2026-12-09)
@@ -17,11 +17,12 @@
   - Laden einer Analyse ohne SNV-Daten wird mit 4xx und eigenem Fehlereintrag abgelehnt; die UI soll das verhindern, das Backend sichert ab (2026-12-10)
   - Ladeanfrage `selections: [{patient_id, analysis_id}]`; `patient_ids` wird nicht mehr akzeptiert (2026-12-10)
   - Fehlgeschlagenes Lesen der Analysenliste: eigener Eintrag im Fehler-Enum, mit Logeintrag (2026-12-10)
+  - Anzeigefelder: Pipeline-Name und -Version aus `pipelines`, Referenzgenom-Name aus `reference_genomes`; Proben mit Nummer, Art, Gewebe, Tumoranteil (2026-12-10)
   - Analysenliste ist `GET /getPatientAnalyses?patient_id=<uuid>`, ein Patient je Aufruf (2026-12-10)
   - SQL bleibt als eigene, einzeln prüfbare Dateien flach unter `sql/` (R-API-4), nicht im Code; Unterordner erst, wenn es mehr Dateien werden (2026-12-10)
 - References: Spec STORY-008_spec.md; `/loadSnvData` in `docs/development/interfaces/snv-load.md`; `TASK-007`, `TASK-047` (zurückgewiesen, ersetzt)
 
-State confirmed after entry 2026-12-10 — SQL-Ablage geklärt (7563fc432c66)
+State confirmed after entry 2026-12-10 — Anzeigefelder anhand des Datenbankschemas (4fca7f1416ca)
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -136,3 +137,19 @@ State confirmed after entry 2026-12-10 — SQL-Ablage geklärt (7563fc432c66)
 ### Decided
 
 - Neue Abfragen kommen flach in `sql/`; eine Ordnerstruktur wird überlegt, wenn es mehr Dateien werden (Projektinhaber).
+
+## 2026-12-10 — Anzeigefelder anhand des Datenbankschemas
+
+### Discussed
+
+- Der Projektinhaber hat das Schema von MolgenDB gezeigt: `pipelines` (`pipeline_name`, `pipeline_version`, `pipeline_metadata`) und `reference_genomes` (`reference_genome_name`) hängen über `analyses.pipeline_id` bzw. `analyses.reference_genome_id` an der Analyse. Die Namen sind also direkt per Join lesbar.
+- SNV-Daten einer Analyse: `analysis_specific_variants` (je Analyse) verweist auf `variants`; SNVs sind die Einträge mit Zeile in `simple_variants` (daneben `copy_number_variants`, `fusions`). `has_snv_data` prüft daher das Vorhandensein einer solchen Zeile, wie das Laden in `sql/snv_loaded.sql` abgrenzt.
+- `analyses` hat drei Datumsfelder: `created_at`, `start_of_analysis`, `date_of_report`. Die Reihenfolge der Liste ist nach `created_at` entschieden; welches Datum angezeigt wird, ist offen.
+
+### Decided
+
+- Anzeigefelder wie vorgeschlagen (Projektinhaber: „passen erst mal so“), Namen aus `pipelines` und `reference_genomes`.
+
+### Open
+
+- Angezeigtes Datum.

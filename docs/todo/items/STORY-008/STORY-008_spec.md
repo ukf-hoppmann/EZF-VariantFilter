@@ -18,10 +18,11 @@ Endpunkt `GET /getPatientAnalyses?patient_id=<uuid>` (entschieden 2026-12-10: GE
 Ein eigener Endpunkt, weil er den Join `samples → sequences → seq_ana_maps` serverseitig kapselt. Anfrage: eine Patienten-ID. Antwort `200`: Liste der Analysen, neueste zuerst nach `analyses.created_at`, bei Gleichstand nach `id` (Regel des Projektinhabers vom 2026-11-26: ein erneuter Upload ist meist die korrigierte Fassung; die Analyse-IDs sind zufällige GUIDs, eine Reihenfolge nach `id` allein hat keine Bedeutung). Je Analyse:
 
 - `analysis_id`
-- Datum (Vorschlag: `analyses.created_at`)
-- Pipeline und Referenzgenom (Id; Anzeigename, soweit MolgenDB ihn führt, noch zu prüfen)
-- die Proben der Analyse zur Anzeige (über `seq_ana_maps → sequences → samples`; Felder noch festzulegen, z. B. `sample_id`, `sample_type`, `tissue_type`)
-- `has_snv_data`: wahr, wenn die Analyse mindestens einen SNV-Datensatz hat (entschieden 2026-12-10)
+- `created_at` der Analyse; welches Datum die Oberfläche als „Datum“ zeigt (`created_at`, `start_of_analysis` oder `date_of_report`), ist noch offen
+- Pipeline: `pipelines.pipeline_name` und `pipelines.pipeline_version` über `analyses.pipeline_id`
+- Referenzgenom: `reference_genomes.reference_genome_name` über `analyses.reference_genome_id`
+- die Proben der Analyse (über `seq_ana_maps → sequences → samples`): `sample_id`, `sample_type`, `tissue_type`, `tumor_cell_content` (entschieden 2026-12-10)
+- `has_snv_data`: wahr, wenn die Analyse mindestens einen SNV-Datensatz hat (entschieden 2026-12-10); in SQL: es gibt eine Zeile in `analysis_specific_variants` dieser Analyse, deren `variant_id` in `simple_variants` steht, gleiche Abgrenzung wie in `sql/snv_loaded.sql`
 
 Ein Patient ohne Analysen ergibt eine leere Liste. Eine ungültige Patienten-ID wird abgelehnt. Scheitert das Lesen in der Datenbank, antwortet der Endpunkt mit einem eigenen Eintrag des Fehler-Enums (Meldung passend zur Analysenliste, nicht die von `LoadFailed`) und schreibt einen Logeintrag ohne Patientendaten (R-SEC-2).
 
@@ -38,7 +39,7 @@ Ein Patient ohne Analysen ergibt eine leere Liste. Eine ungültige Patienten-ID 
 
 ## Entscheidungen, die noch fehlen
 
-- Anzeigefelder der Proben, Namen von Pipeline und Referenzgenom.
+- Welches Datum die Analysenliste anzeigt: `created_at`, `start_of_analysis` oder `date_of_report`.
 
 ## SQL-Ablage
 
