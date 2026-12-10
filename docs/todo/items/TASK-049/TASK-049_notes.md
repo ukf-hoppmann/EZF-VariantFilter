@@ -2,11 +2,10 @@
 
 ## State
 
-- Goal/Status: Umgesetzt, wartet auf Bestätigung; alle Tests laufen, das SQL ist nicht gegen MolgenDB geprüft. (2026-12-10)
-- Next step: Projektinhaber prüft `sql/patient_analyses.sql` manuell gegen MolgenDB und bestätigt den Task; Release nach dem Merge. Umsetzung in `claude/sweet-cori-90tmky` übernommen, Tagesbericht geschrieben. (2026-12-10)
+- Goal/Status: Abgeschlossen, vom Projektinhaber bestätigt und archiviert; nach `main` gebracht. (2026-12-10)
+- Next step: Keiner; meldet der Projektinhaber Fehler im SQL gegen MolgenDB, wird nachgebessert. (2026-12-10)
 - Open:
-  - Manuelle Prüfung des SQL gegen MolgenDB (Reihenfolge, `has_snv_data`, Namen, Typ von `tumor_cell_content`) (2026-12-10)
-  - Release als Patch nach dem Merge, zusammen mit TASK-050 (2026-12-10)
+  - SQL gegen MolgenDB prüft der Projektinhaber, sobald die UI so weit ist (2026-12-10)
 - Decided:
   - Umsetzungsplan freigegeben; Typen, Fehlereinträge `InvalidPatientId` und `AnalysisListFailed`, SQL-Form, Sortierung im Anwendungsfall, kein eigener Abbruch-Port (2026-12-10)
   - Die neuen Fehler bekommen `display_handling` nach der Vorgabe in der Spec von TASK-051; die Task ist Voraussetzung (2026-12-10)
@@ -19,7 +18,7 @@
   - Demo-Modus liefert eine aus der `patient_id` abgeleitete Analyse (2026-12-10)
 - References: Spec TASK-049_spec.md; Notizen und Spec von STORY-008; folgt: TASK-050
 
-State confirmed after entry 2026-12-10 — Version (eadaf2fe4ffa)
+State confirmed after entry 2026-12-10 — Bestätigt (74892c3262bd)
 
 ## 2026-12-10 — Angelegt aus der Planung von STORY-008
 
@@ -99,3 +98,10 @@ State confirmed after entry 2026-12-10 — Version (eadaf2fe4ffa)
 ### Decided
 
 - Release als Patch statt Minor, zusammen mit TASK-050 (Projektinhaber; vor dem ersten Release, das Feature wird erst aufgebaut). Siehe Notizen von STORY-008.
+
+## 2026-12-10 — Bestätigt
+
+### Decided
+
+- Vom Projektinhaber bestätigt und archiviert. Die SQL-Prüfung gegen MolgenDB folgt, sobald die UI so weit ist; bei Fehlern meldet er sich. Alles nach `main` gebracht, Patch-Release.
+

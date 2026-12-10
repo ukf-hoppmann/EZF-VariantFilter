@@ -2,11 +2,10 @@
 
 ## State
 
-- Goal/Status: Umgesetzt (§1–§7), alle Abschlusskriterien geprüft; wartet auf Bestätigung des Projektinhabers. SQL nicht gegen MolgenDB gelaufen. (2026-12-10)
-- Next step: Projektinhaber prüft `sql/snv_selection_check.sql` und das geänderte `sql/snv_loaded.sql` gegen MolgenDB und bestätigt; Merge, danach Release-Entscheidung (semver, Patch). (2026-12-10)
+- Goal/Status: Abgeschlossen, vom Projektinhaber bestätigt und archiviert; nach `main` gebracht. (2026-12-10)
+- Next step: Keiner; meldet der Projektinhaber Fehler im SQL gegen MolgenDB, wird nachgebessert. (2026-12-10)
 - Open:
-  - SQL gegen echte MolgenDB prüfen (Prüfabfrage und Ladeabfrage mit Paaren). (2026-12-10)
-  - Release (Patch, zusammen mit TASK-049) erst nach dem Merge laut Skill semver; nicht erfolgt. (2026-12-10)
+  - SQL gegen MolgenDB prüft der Projektinhaber, sobald die UI so weit ist (2026-12-10)
 - Decided:
   - Umsetzungsplan freigegeben: Abbruch-Port, `check` am Port `SnvLoadSource`, Pflicht-`analysis_id`, Vorrang `AnalysisNotOfPatient` bei mehreren Fehlern; Einzelheiten in der Spec (2026-12-10)
   - Version: Patch, weil vor dem ersten Release; gilt auch für TASK-049 (2026-12-10)
@@ -19,7 +18,7 @@
   - Feld `status` entfällt aus der Ladeantwort samt `not_loaded` und `NO_ANALYSIS_FOUND`; die UI wird angepasst (2026-12-10)
 - References: Spec TASK-050_spec.md; Notizen und Spec von STORY-008; braucht: TASK-049
 
-State confirmed after entry 2026-12-10 — Prüfung der Umsetzung, Abbruch verschoben, Übernahme (f53bfe6f66d0)
+State confirmed after entry 2026-12-10 — Bestätigt (8cc524f6fe12)
 
 ## 2026-12-10 — Angelegt aus der Planung von STORY-008
 
@@ -116,3 +115,10 @@ State confirmed after entry 2026-12-10 — Prüfung der Umsetzung, Abbruch versc
 - Branch `claude/task-050-selected-analysis-load` in `claude/sweet-cori-90tmky` übernommen (Projektinhaber).
 - Abbruchprüfung zusätzlich in `publish_loaded` direkt vor `cache.publish`; die Prüfung nach dem Lesen bleibt. Test `a_cancellation_while_the_dataset_is_built_publishes_nothing`; 555 Tests grün.
 - Version: Patch für TASK-049 und TASK-050 zusammen (Projektinhaber).
+
+## 2026-12-10 — Bestätigt
+
+### Decided
+
+- Vom Projektinhaber bestätigt und archiviert. Die SQL-Prüfung gegen MolgenDB folgt, sobald die UI so weit ist; bei Fehlern meldet er sich. Alles nach `main` gebracht, Patch-Release.
+

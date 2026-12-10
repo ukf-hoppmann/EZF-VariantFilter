@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Beide Tasks umgesetzt und übernommen; warten auf Bestätigung. (2026-12-10)
-- Next step: Projektinhaber prüft die SQL-Dateien gegen MolgenDB und bestätigt TASK-049 und TASK-050; danach Abschlusskriterien der Story prüfen, Merge, Patch-Release. (2026-12-10)
+- Goal/Status: Beide Tasks abgeschlossen; Abschlusskriterien der Story erfüllt; wartet auf Bestätigung. (2026-12-10)
+- Next step: Projektinhaber bestätigt die Story; SQL-Prüfung gegen MolgenDB mit der UI. (2026-12-10)
 - Open:
   - Keine auf Story-Ebene; Namen von Antworttypen und neuen Fehlereinträgen legt der jeweilige Umsetzungsplan fest (2026-12-10)
 - Decided:
@@ -26,7 +26,7 @@
   - SQL bleibt als eigene, einzeln prüfbare Dateien flach unter `sql/` (R-API-4), nicht im Code; Unterordner erst, wenn es mehr Dateien werden (2026-12-10)
 - References: Spec STORY-008_spec.md; Tasks TASK-049, TASK-050; `/loadSnvData` in `docs/development/interfaces/snv-load.md`; `TASK-007`, `TASK-047` (zurückgewiesen, ersetzt)
 
-State confirmed after entry 2026-12-10 — Umsetzung beider Tasks übernommen; Version (d68b2b2cca42)
+State confirmed after entry 2026-12-10 — Tasks bestätigt; Abschlusskriterien der Story geprüft (8c06a320eb6a)
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -211,3 +211,15 @@ State confirmed after entry 2026-12-10 — Umsetzung beider Tasks übernommen; V
 ### Decided
 
 - Release als Patch für beide Tasks (Projektinhaber: vor dem ersten Release, das Feature wird erst aufgebaut, es bricht nichts).
+
+## 2026-12-10 — Tasks bestätigt; Abschlusskriterien der Story geprüft
+
+### Discussed
+
+- Der Projektinhaber kann das SQL erst mit der UI prüfen; er bestätigt TASK-049 und TASK-050 vorab und meldet sich bei Fehlern.
+- Abschlusskriterien: 1. `GET /getPatientAnalyses` mit fester Reihenfolge und allen Feldern (TASK-049). 2. `has_snv_data` entschieden, dokumentiert, gleiche Regel wie die Ladeprüfung; nur lesend. 3. Leere Liste, ungültige ID → 400. 4. `selections` lädt genau die gewählten Analysen (TASK-050). 5. Fremde Analyse, leere Auswahl, doppelte Patienten → 4xx mit Einträgen des Fehler-Enums. 6. Auto-Wahl und Warnung entfernt; Analyse ohne SNV → 400; Antwortvertrag geändert (ohne `status`) und dokumentiert. 7. `patient_ids` wird nicht mehr akzeptiert. 8. Doku, Manifest, Tests (Fake-Host, funktionaler Filtertest) aktualisiert; 555 Tests grün. Alle erfüllt; das SQL ist nicht gegen MolgenDB gelaufen.
+
+### Decided
+
+- TASK-049 und TASK-050 abgeschlossen (Projektinhaber). Story auf „Awaiting confirmation“.
+
