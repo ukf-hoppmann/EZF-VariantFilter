@@ -10,7 +10,7 @@ again below. The error handling, the load, and the filter contract have interfac
 backend adds authentication. All errors are `PluginEndpointError` values with
 a status, a stable `code`, a user message, and an optional diagnostic detail.
 Failures are named by the shared error enum `VariantFilterError`, and `Api`
-translates each entry once to status, code, and message; see
+translates each entry once to status, code, message, and display hint; see
 [error handling](../development/interfaces/error-handling.md).
 
 ## Error codes
@@ -20,24 +20,31 @@ variant data. The UI reacts to the `code`; the message may be reworded. The tabl
 the plugin sends in answer to a call; the endpoint sections below say which ones an endpoint can
 return.
 
-| Status | Code | Meaning | Suggested UI reaction |
-|---|---|---|---|
-| 400 | `invalid_snv_request` | Load body is not valid JSON of the expected shape | Programming error; show a generic error |
-| 400 | `missing_patient_ids` | Load request names no patient | Ask the user to select a patient |
-| 400 | `duplicate_patient_ids` | Load request names a patient twice | Remove the duplicate; programming error if the UI built the list |
-| 400 | `invalid_filter_settings` | Filter body is not valid `FilterSettings` JSON | Programming error; show a generic error |
-| 400 | `invalid_filter_request` | Settings are invalid or cannot be evaluated (data not loaded, patient not loaded); the detail names the cause | Show the message; the user changes the settings |
-| 400 | `invalid_table_query` | Table query cannot be used (base64, JSON, column, expression, sort, rows) | Programming error; show a generic error |
-| 403 | `variant_filter_owner_mismatch` | The session holds data of another user | Treat as a lost session; ask the user to sign in again |
-| 404 | `snv_cache_not_found` | Nothing is loaded for the session, or the data expired | Show the empty state; ask the user to load |
-| 404 | `not_supported` | The endpoint does not exist (answer of the SDK) | Programming error |
-| 499 | `plugin_cancelled` | The host cancelled the call | Ignore if the user cancelled; otherwise retry |
-| 503 | `variant_filter_cache_capacity` | All sessions are in use or an entry is too large | Retry later |
-| 500 | `variant_filter_load_failed` | The load failed (database, payload, inconsistent data); nothing was replaced | Show the message; the user may retry |
-| 500 | `variant_filter_cache_failed` | The SNV cache failed internally | Retry; report if it persists |
-| 500 | `variant_filter_result_cache_failed` | The filtered-result or table-view cache failed internally | Retry; report if it persists |
-| 500 | `variant_filter_response_serialization_failed` | The answer could not be built | Retry; report if it persists |
-| 500 | `variant_filter_configuration_invalid` | The settings file of the plugin is incomplete; every endpoint answers this way | Show that the system is misconfigured; contact the operator |
+Every error also carries `display_handling`, a hint for the UI on how to show it (contract version 12
+of the plugin SDK): `{"severity": "warning", "behavior": "transient"}`, values in snake_case.
+`severity` is `info`, `warning`, or `error`. `behavior` is exactly one of `transient` (disappears by
+itself), `dismissable` (stays until the user clicks it away), or `permanent` (cannot be clicked
+away). The UI decides colors, icons, and duration; it shows its default when the field is missing.
+The hint depends only on the `code`, so the endpoint tables below do not repeat it.
+
+| Status | Code | Meaning | Display hint (severity / behavior) | Suggested UI reaction |
+|---|---|---|---|---|
+| 400 | `invalid_snv_request` | Load body is not valid JSON of the expected shape | warning / transient | Programming error; show a generic error |
+| 400 | `missing_patient_ids` | Load request names no patient | warning / transient | Ask the user to select a patient |
+| 400 | `duplicate_patient_ids` | Load request names a patient twice | warning / transient | Remove the duplicate; programming error if the UI built the list |
+| 400 | `invalid_filter_settings` | Filter body is not valid `FilterSettings` JSON | warning / transient | Programming error; show a generic error |
+| 400 | `invalid_filter_request` | Settings are invalid or cannot be evaluated (data not loaded, patient not loaded); the detail names the cause | warning / transient | Show the message; the user changes the settings |
+| 400 | `invalid_table_query` | Table query cannot be used (base64, JSON, column, expression, sort, rows) | warning / transient | Programming error; show a generic error |
+| 403 | `variant_filter_owner_mismatch` | The session holds data of another user | error / dismissable | Treat as a lost session; ask the user to sign in again |
+| 404 | `snv_cache_not_found` | Nothing is loaded for the session, or the data expired | warning / transient | Show the empty state; ask the user to load |
+| 404 | `plugin_endpoint_not_supported` | The endpoint does not exist | error / dismissable | Programming error |
+| 499 | `plugin_cancelled` | The host cancelled the call | info / transient | Ignore if the user cancelled; otherwise retry |
+| 503 | `variant_filter_cache_capacity` | All sessions are in use or an entry is too large | warning / transient | Retry later |
+| 500 | `variant_filter_load_failed` | The load failed (database, payload, inconsistent data); nothing was replaced | error / dismissable | Show the message; the user may retry |
+| 500 | `variant_filter_cache_failed` | The SNV cache failed internally | error / dismissable | Retry; report if it persists |
+| 500 | `variant_filter_result_cache_failed` | The filtered-result or table-view cache failed internally | error / dismissable | Retry; report if it persists |
+| 500 | `variant_filter_response_serialization_failed` | The answer could not be built | error / dismissable | Retry; report if it persists |
+| 500 | `variant_filter_configuration_invalid` | The settings file of the plugin is incomplete; every endpoint answers this way | error / permanent | Show that the system is misconfigured; contact the operator |
 
 Closing a session can also fail in the host (`variant_filter_session_id_missing`,
 `variant_filter_session_cache_cleanup_failed`); these are not answers to a UI call.

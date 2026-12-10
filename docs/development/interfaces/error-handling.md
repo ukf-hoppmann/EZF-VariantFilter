@@ -9,9 +9,10 @@ change as the code. -->
 Every failure of the plugin is named by one entry of the shared enum
 `VariantFilterError` (`src/Domain/Error.rs`). The code that detects a failure
 chooses the entry and returns it unchanged up to `Api`. `Api` holds the only
-translation from an entry to status, code, and user message:
-`Api::error_response` in `src/Api/mod.rs`. This is rule R-ERR-1 of
-[architecture.md](../architecture.md); R-ERR-2 and R-ERR-4 apply as well.
+translation from an entry to status, code, user message, severity, and
+behavior: `Api::error_response` in `src/Api/mod.rs`. This is rule R-ERR-1 of
+[architecture.md](../architecture.md); R-ERR-2, R-ERR-4, and R-ERR-5 apply as
+well.
 
 Who knows what:
 
@@ -19,7 +20,7 @@ Who knows what:
 |---|---|---|
 | `Domain` | the enum and its entries | HTTP status, error code, `PluginEndpointError` |
 | `Application` | returns entries | HTTP status, error code, `PluginEndpointError` |
-| `Api` | `error_response` (entry → status, code, message) | — |
+| `Api` | `error_response` (entry → status, code, message, severity, behavior) | — |
 
 ## Use
 
@@ -40,7 +41,9 @@ translation:
 
 Never build a `PluginEndpointError` for an `Application` failure by hand, and
 never add a catch-all arm to `error_response`: a new entry without a row must
-not compile.
+not compile. A row is one call of `answer(status, code, message, severity,
+behavior, detail)`; all of them are required, so a row cannot lack its display
+hint. `lib.rs` may not reference `Domain`; it asks `Api::cancelled_response()`.
 
 `detail` is diagnostic text. It contains no patient or variant data, no
 tokens, and no `session_id` (R-SEC-2). Types of other modules are not embedded
@@ -50,32 +53,38 @@ in an entry (R-LAYER-1); carry them as text in `detail`.
 
 Current entries and their answers. Status and code are part of the API
 contract ([interfaces.md of the technical docs](../../techdocs/interfaces.md));
-the user message may be reworded.
+the user message may be reworded. Severity and behavior are sent as
+`display_handling` (`{"severity": "warning", "behavior": "transient"}`, values
+in snake_case). They are guidance for the UI, which decides colors, icons, and
+duration; without the field the UI uses its default.
 
-| Entry | Status | Code | Applies when |
-|---|---|---|---|
-| `OwnerMismatch` | 403 | `variant_filter_owner_mismatch` | Cached data or a load belongs to another user than the authenticated one |
-| `CacheCapacity` | 503 | `variant_filter_cache_capacity` | A cache is full (all sessions are in use) or an entry exceeds the memory budget of the filtered-result or the table view cache |
-| `SnvCacheFailed` | 500 | `variant_filter_cache_failed` | The SNV cache failed internally (lock, sizing, serialization) |
-| `FilteredCacheFailed` | 500 | `variant_filter_result_cache_failed` | The filtered-result cache or the table view cache failed internally (lock) |
-| `LoadFailed` | 500 | `variant_filter_load_failed` | A load attempt failed internally: unknown or replaced load ticket, database or query failure, unreadable payload, inconsistent data model (`SnvModelError` as text in `detail`), including an analysis that belongs to more than one patient (`SnvModelError::AnalysisSharedByPatients`: no new entry of `VariantFilterError`, because the caller gets the same answer; `detail` names the analysis and its patient ids), or an occurrence with two different values of a patient-specific annotation (`SnvModelError::AmbiguousAnnotation`, likewise no new entry; `detail` names the occurrence and the annotation name, no values) |
-| `SnvCacheNotFound` | 404 | `snv_cache_not_found` | The session has no cached SNV data |
-| `InvalidLoadRequest` | 400 | `invalid_snv_request` | The load request body is not valid JSON of the expected shape |
-| `MissingPatientIds` | 400 | `missing_patient_ids` | The load request names no patient |
-| `DuplicatePatientIds` | 400 | `duplicate_patient_ids` | The load request names a patient more than once |
-| `InvalidFilterRequest` | 400 | `invalid_filter_request` | The filter request cannot be evaluated: invalid settings (`FilterSettingsError` as text in `detail`), a filter needs data that is not loaded (gnomAD, CNV), or the index or a parent patient is not in the cache |
-| `InvalidFilterBody` | 400 | `invalid_filter_settings` | The filter request body is not valid JSON of the expected shape |
-| `InvalidTableQuery` | 400 | `invalid_table_query` | The table query of a table page request cannot be used: not valid base64 or JSON of the expected shape, an unknown column, an expression or value that does not fit the column, a sort order that is not asc/desc, or rows that are not a range. `InvalidFilterRequest` and `InvalidFilterBody` speak of `FilterSettings` |
-| `ConfigurationInvalid` | 500 | `variant_filter_configuration_invalid` | The required entry `annotations.patient_specific` of `VariantFilter.config.json` is missing or cannot be used. Every endpoint answers this way (checked after the cancellation check, before the endpoint's own work) until the file is fixed and the backend restarted. A 5xx because the cause is the operator's file, not the request; `LoadFailed` does not fit because the caller must tell it apart from a failed load and it hits endpoints that load nothing. `detail` names the entry, never a value |
-| `ResponseSerializationFailed` | 500 | `variant_filter_response_serialization_failed` | The filtered result could not be built from the cached dataset or serialized into the response |
+| Entry | Status | Code | Severity | Behavior | Applies when |
+|---|---|---|---|---|---|
+| `OwnerMismatch` | 403 | `variant_filter_owner_mismatch` | error | dismissable | Cached data or a load belongs to another user than the authenticated one |
+| `CacheCapacity` | 503 | `variant_filter_cache_capacity` | warning | transient | A cache is full (all sessions are in use) or an entry exceeds the memory budget of the filtered-result or the table view cache |
+| `SnvCacheFailed` | 500 | `variant_filter_cache_failed` | error | dismissable | The SNV cache failed internally (lock, sizing, serialization) |
+| `FilteredCacheFailed` | 500 | `variant_filter_result_cache_failed` | error | dismissable | The filtered-result cache or the table view cache failed internally (lock) |
+| `LoadFailed` | 500 | `variant_filter_load_failed` | error | dismissable | A load attempt failed internally: unknown or replaced load ticket, database or query failure, unreadable payload, inconsistent data model (`SnvModelError` as text in `detail`), including an analysis that belongs to more than one patient (`SnvModelError::AnalysisSharedByPatients`: no new entry of `VariantFilterError`, because the caller gets the same answer; `detail` names the analysis and its patient ids), or an occurrence with two different values of a patient-specific annotation (`SnvModelError::AmbiguousAnnotation`, likewise no new entry; `detail` names the occurrence and the annotation name, no values) |
+| `SnvCacheNotFound` | 404 | `snv_cache_not_found` | warning | transient | The session has no cached SNV data |
+| `InvalidLoadRequest` | 400 | `invalid_snv_request` | warning | transient | The load request body is not valid JSON of the expected shape |
+| `MissingPatientIds` | 400 | `missing_patient_ids` | warning | transient | The load request names no patient |
+| `DuplicatePatientIds` | 400 | `duplicate_patient_ids` | warning | transient | The load request names a patient more than once |
+| `InvalidFilterRequest` | 400 | `invalid_filter_request` | warning | transient | The filter request cannot be evaluated: invalid settings (`FilterSettingsError` as text in `detail`), a filter needs data that is not loaded (gnomAD, CNV), or the index or a parent patient is not in the cache |
+| `InvalidFilterBody` | 400 | `invalid_filter_settings` | warning | transient | The filter request body is not valid JSON of the expected shape |
+| `InvalidTableQuery` | 400 | `invalid_table_query` | warning | transient | The table query of a table page request cannot be used: not valid base64 or JSON of the expected shape, an unknown column, an expression or value that does not fit the column, a sort order that is not asc/desc, or rows that are not a range. `InvalidFilterRequest` and `InvalidFilterBody` speak of `FilterSettings` |
+| `ConfigurationInvalid` | 500 | `variant_filter_configuration_invalid` | error | permanent | The required entry `annotations.patient_specific` of `VariantFilter.config.json` is missing or cannot be used. Every endpoint answers this way (checked after the cancellation check, before the endpoint's own work) until the file is fixed and the backend restarted. A 5xx because the cause is the operator's file, not the request; `LoadFailed` does not fit because the caller must tell it apart from a failed load and it hits endpoints that load nothing. `detail` names the entry, never a value |
+| `ResponseSerializationFailed` | 500 | `variant_filter_response_serialization_failed` | error | dismissable | The filtered result could not be built from the cached dataset or serialized into the response |
+| `Cancelled` | 499 | `plugin_cancelled` | info | transient | The host cancelled the call; checked first, before the endpoint's own work. `detail` names the point where it was noticed |
+| `EndpointNotSupported` | 404 | `plugin_endpoint_not_supported` | error | dismissable | The request names an endpoint id the plugin does not offer (the routing of `Api`; the arm stays, it builds this entry). `detail` names the endpoint id |
 
 All error enums live in `src/Domain/Error.rs`: `VariantFilterError` and its
 detail enums `FilterSettingsError` and `SnvModelError`. A detail enum carries
 the cause as text into `detail` (`From<FilterSettingsError>` yields
 `InvalidFilterRequest`); it contains no types of `SnvFilter` or `SnvLoad`
-(R-LAYER-3), so operators and data types are held as text. Failures of the
-host contract (`plugin_cancelled` in `lib.rs`, `not_supported` of the SDK,
-lifecycle errors) are not entries.
+(R-LAYER-3), so operators and data types are held as text. The failures of the
+host contract (`Cancelled`, `EndpointNotSupported`) are entries; only lifecycle
+errors (`PluginLifecycleError`, for example in `on_session_closed`) are not,
+because they are no endpoint answers.
 
 Adding an entry (R-ERR-4):
 
@@ -86,12 +95,17 @@ Adding an entry (R-ERR-4):
    entry fits.
 3. Give the entry a doc comment that states when it applies, and add its row
    to `error_response` and to the table above.
+   Choose severity and behavior (R-ERR-5): `info` or `warning` is `transient`
+   (it disappears by itself); a not very serious `error` is `dismissable`
+   (it stays until clicked away); `permanent` (cannot be clicked away) only in
+   an extreme exception, with the reason in the spec of the task. The values
+   are not combinable.
 4. Entry names must not contain `SnvFilter` or `SnvLoad`; the architecture test
    for R-LAYER-3 treats such lines in `Domain` model files as contract-type use.
 
 ## Related
 
-- [architecture.md](../architecture.md), rules R-ERR-1, R-ERR-2, R-ERR-4, R-SEC-2
+- [architecture.md](../architecture.md), rules R-ERR-1, R-ERR-2, R-ERR-4, R-ERR-5, R-SEC-2
 - Endpoint error tables: [docs/techdocs/interfaces.md](../../techdocs/interfaces.md)
 - Tests: `tests/implementation/integration/error_translation.rs`, `tests/implementation/integration/table_endpoint.rs` (table page errors),
   `tests/implementation/integration/owner_mismatch_endpoints.rs`,

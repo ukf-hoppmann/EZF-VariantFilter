@@ -206,10 +206,11 @@ The host may call one plugin instance from several threads at the same time.
   into several enums there if it grows. Code that detects a failure returns
   an entry of this enum. `Domain` and `Application` know no HTTP status, no
   error code, and no `PluginEndpointError`. `Api` holds exactly one mapping
-  from every entry to status, code, and message; it has no catch-all arm.
-  Failures that belong to the host contract (`plugin_cancelled`,
-  `not_supported`, lifecycle errors) are built in `lib.rs` or by the SDK and
-  are not entries of the enum.
+  from every entry to status, code, message, severity, and behavior; it has
+  no catch-all arm. This includes the failures of the host contract
+  (`Cancelled`, `EndpointNotSupported`). Only lifecycle errors
+  (`PluginLifecycleError`), which are not endpoint answers, are not entries of
+  the enum.
   Enforced by: `tests/implementation/unit/architecture_rules.rs`.
 - **R-ERR-2 (MUST):** The status matches the kind of failure: errors caused
   by the client map to 4xx, only internal failures to 5xx. An error enum is
@@ -224,6 +225,18 @@ The host may call one plugin instance from several threads at the same time.
   entry is reused and the difference goes into the diagnostic detail. Each
   entry has a doc comment that states when it applies. A new entry is named
   in the implementation plan with the reason why no existing entry fits.
+- **R-ERR-5 (MUST):** Every entry of the shared error enum has a severity
+  (`info`, `warning`, `error`) and a behavior (`transient`, `dismissable`,
+  `permanent`) in `Api::error_response`, which the SDK sends as
+  `display_handling`. The row helper `answer` takes both as required
+  arguments, so an entry without them does not compile. `transient` is for
+  `info` and `warning`, `dismissable` for `error`; `permanent` only in an
+  extreme exception with a reason in the spec of the entry (today only
+  `ConfigurationInvalid`). Added by the project owner on 2026-12-10
+  (TASK-051).
+  Enforced by: `tests/implementation/integration/error_translation.rs`
+  (`every_entry_has_its_message_and_display_handling_on_the_wire`,
+  `only_the_configuration_error_is_permanent`).
 
 ### 6. Security
 
