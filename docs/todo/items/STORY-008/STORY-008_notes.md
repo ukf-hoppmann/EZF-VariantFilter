@@ -3,10 +3,9 @@
 ## State
 
 - Goal/Status: Zweistufiger Ablauf festgelegt; die meisten Entscheidungen getroffen, Spec aktuell. (2026-12-10)
-- Next step: Probenfelder und SQL-Ablage nach EZF-Backend klären, dann in Tasks teilen und Umsetzung planen. (2026-12-10)
+- Next step: Anzeigefelder klären, dann in Tasks teilen und Umsetzung planen. (2026-12-10)
 - Open:
   - Anzeigefelder der Proben, Namen von Pipeline und Referenzgenom (2026-12-09)
-  - Ablage der SQL-Dateien: Vorbild EZF-Backend klären (Unterordner, Benennung) (2026-12-10)
 - Decided:
   - Ablauf: Patient suchen, Analysen abfragen und wählen (bei einer vorausgewählt), mit Patient und Analyse laden, danach aus dem Cache lesen (2026-12-09)
   - Die Prüfung auf genetische Daten gehört in die Analysenliste, nicht in eine Patientenliste; `POST /checkSnvAvailability` entfällt (2026-12-09)
@@ -19,10 +18,10 @@
   - Ladeanfrage `selections: [{patient_id, analysis_id}]`; `patient_ids` wird nicht mehr akzeptiert (2026-12-10)
   - Fehlgeschlagenes Lesen der Analysenliste: eigener Eintrag im Fehler-Enum, mit Logeintrag (2026-12-10)
   - Analysenliste ist `GET /getPatientAnalyses?patient_id=<uuid>`, ein Patient je Aufruf (2026-12-10)
-  - SQL bleibt zentral als eigene Dateien unter `sql/` (R-API-4), nicht im Code (2026-12-10)
+  - SQL bleibt als eigene, einzeln prüfbare Dateien flach unter `sql/` (R-API-4), nicht im Code; Unterordner erst, wenn es mehr Dateien werden (2026-12-10)
 - References: Spec STORY-008_spec.md; `/loadSnvData` in `docs/development/interfaces/snv-load.md`; `TASK-007`, `TASK-047` (zurückgewiesen, ersetzt)
 
-State confirmed after entry 2026-12-10 — Ein Patient je Aufruf (111c0aa1fc95)
+State confirmed after entry 2026-12-10 — SQL-Ablage geklärt (7563fc432c66)
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -127,3 +126,13 @@ State confirmed after entry 2026-12-10 — Ein Patient je Aufruf (111c0aa1fc95)
 ### Decided
 
 - `GET /getPatientAnalyses?patient_id=<uuid>` fragt genau einen Patienten ab; Familien rufen ihn je Patient auf (Projektinhaber, Empfehlung angenommen).
+
+## 2026-12-10 — SQL-Ablage geklärt
+
+### Discussed
+
+- Der Projektinhaber wollte nur sicherstellen, dass SQL getrennt vom Code liegt und jede Abfrage einzeln prüfbar ist; das ist mit `sql/` erfüllt.
+
+### Decided
+
+- Neue Abfragen kommen flach in `sql/`; eine Ordnerstruktur wird überlegt, wenn es mehr Dateien werden (Projektinhaber).

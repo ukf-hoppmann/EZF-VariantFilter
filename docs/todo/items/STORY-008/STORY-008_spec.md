@@ -39,11 +39,10 @@ Ein Patient ohne Analysen ergibt eine leere Liste. Eine ungültige Patienten-ID 
 ## Entscheidungen, die noch fehlen
 
 - Anzeigefelder der Proben, Namen von Pipeline und Referenzgenom.
-- Ablage und Benennung der SQL-Dateien unter `sql/` nach Vorbild des EZF-Backends.
 
 ## SQL-Ablage
 
-Alle SQL-Abfragen liegen zentral als eigene Dateien unter `sql/`, werden mit `rust_embed` eingebettet und über `Support::read_sql_asset` gelesen; kein SQL-Text im Rust-Code (R-API-4). Die neuen Abfragen dieser Story (Analysenliste; geändertes Laden mit Zuordnungs- und SNV-Prüfung) kommen ebenso dorthin. Die Sammlung folgt dem EZF-Backend (Projektinhaber, 2026-12-10).
+Alle SQL-Abfragen liegen zentral als eigene Dateien unter `sql/`, werden mit `rust_embed` eingebettet und über `Support::read_sql_asset` gelesen; kein SQL-Text im Rust-Code (R-API-4). Die neuen Abfragen dieser Story (Analysenliste; geändertes Laden mit Zuordnungs- und SNV-Prüfung) kommen ebenso dorthin. Jede Abfrage ist eine eigene, einzeln prüfbare Datei; vorerst flach in `sql/`, eine Ordnerstruktur erst, wenn es mehr werden (Projektinhaber, 2026-12-10).
 
 ## Heutiger Code (Fakten)
 
