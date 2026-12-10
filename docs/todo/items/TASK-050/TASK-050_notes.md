@@ -2,10 +2,11 @@
 
 ## State
 
-- Goal/Status: In Arbeit; Umsetzungsplan freigegeben, Umsetzung in einer eigenen Session. (2026-12-10)
-- Next step: Umsetzung §1–§7, dann Abschlusskriterien prüfen. (2026-12-10)
+- Goal/Status: Umgesetzt (§1–§7), alle Abschlusskriterien geprüft; wartet auf Bestätigung des Projektinhabers. SQL nicht gegen MolgenDB gelaufen. (2026-12-10)
+- Next step: Projektinhaber prüft `sql/snv_selection_check.sql` und das geänderte `sql/snv_loaded.sql` gegen MolgenDB und bestätigt; Merge, danach Release-Entscheidung (semver, Patch). (2026-12-10)
 - Open:
-  - Keine (2026-12-10)
+  - SQL gegen echte MolgenDB prüfen (Prüfabfrage und Ladeabfrage mit Paaren, GUID-Schreibweise im JSON). (2026-12-10)
+  - Release (Patch) erst nach dem Merge laut Skill semver; nicht erfolgt. (2026-12-10)
 - Decided:
   - Umsetzungsplan freigegeben: Abbruch-Port, `check` am Port `SnvLoadSource`, Pflicht-`analysis_id`, Vorrang `AnalysisNotOfPatient` bei mehreren Fehlern; Einzelheiten in der Spec (2026-12-10)
   - Version: Patch, weil vor dem ersten Release (2026-12-10)
@@ -17,7 +18,7 @@
   - Feld `status` entfällt aus der Ladeantwort samt `not_loaded` und `NO_ANALYSIS_FOUND`; die UI wird angepasst (2026-12-10)
 - References: Spec TASK-050_spec.md; Notizen und Spec von STORY-008; braucht: TASK-049
 
-State confirmed after entry 2026-12-10 — Umsetzungsplan freigegeben (6930100a52a3)
+State confirmed after entry 2026-12-10 — Umsetzung abgeschlossen (993b3e0459bf)
 
 ## 2026-12-10 — Angelegt aus der Planung von STORY-008
 
@@ -86,3 +87,17 @@ State confirmed after entry 2026-12-10 — Umsetzungsplan freigegeben (6930100a5
 
 - Plan wie vorgelegt (Projektinhaber). Version abweichend als Patch: vor dem Release, das Feature wird erst aufgebaut, es bricht nichts.
 - Umsetzung in einer neuen Session.
+
+## 2026-12-10 — Umsetzung abgeschlossen
+
+### Discussed
+
+- §2 und §3 wurden in einem Schritt umgesetzt: `AnalysisSelection.analysis_id: Uuid` lässt sich nicht ohne den Wegfall des Not-loaded-Zweigs kompilieren; Reihenfolge und Inhalt des Plans sind sonst eingehalten (Commits je Abschnitt, §2+§3 gemeinsam).
+- `tests/implementation/integration/demo_data_source.rs` war in `Cargo.toml` nicht registriert und lief bisher nie; jetzt registriert (`demo_data_source`), die Tests an die neue Anfrage angepasst, ein Test „angebotene Analyse wird geladen“ ergänzt.
+- Der Fake-Host erkennt die Prüfabfrage am SQL-Text; `load_patients` nimmt die Analyse je Patient aus den `selections` des gesetzten Payloads (sonst die Fixture-Analyse), so bleiben die Familientests unverändert.
+- Der Checkout der Session war losgelöst (detached HEAD von `claude/sweet-cori-90tmky`); der Branch `claude/task-050-selected-analysis-load` wurde auf dem Stand der Commits angelegt.
+
+### Decided
+
+- Prüfung der Abschlusskriterien: 1 (Form, `patient_ids` → 400 `invalid_snv_request`): `load_endpoint_errors.rs`. 2 (genau die gewählten Analysen, Antwort und Zustand): `load.rs`, `state_endpoint.rs`, `demo_data_source.rs`. 3 und 4 (4xx, nichts veröffentlicht, vorheriger Datensatz bleibt): `selection_check_endpoint.rs`, `load.rs`. 5 (leer/doppelt): `load.rs`, `load_endpoint_errors.rs`. 6 (Auto-Wahl, Warnungen, `status` weg): `load.rs`, `state_endpoint.rs`, `snv_loader.rs`. 7 (Demo): `demo_data_source.rs`. 8 (Doku, Manifest, Tests): `cargo test` 554 bestanden, 0 fehlgeschlagen; funktionaler Filtertest grün.
+- Nicht geprüft: SQL gegen MolgenDB.
