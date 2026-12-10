@@ -20,13 +20,13 @@
 
 | Methode | Pfad | Zweck |
 | --- | --- | --- |
-| POST | `/loadSnvData` | SNV-Daten für eindeutige Patienten-UUIDs in den Session-Cache laden |
+| POST | `/loadSnvData` | die gewählte Analyse je Patient (eindeutige Patienten-UUIDs) in den Session-Cache laden |
 | POST | `/filterSnvData` | typisiertes `FilterSettings` gegen den aktuellen Session-Cache auswerten |
 | GET | `/getSnvTable` | eine Seite der UI-Tabelle (eine Zeile je Variante) liefern: alle geladenen oder die gefilterten Varianten, nach Tabellenfilter und -sortierung |
 
 ### Request-Verhalten
 
-`/loadSnvData` akzeptiert JSON mit `patient_ids`. Leere und doppelte Patienten-IDs werden abgewiesen.
+`/loadSnvData` akzeptiert JSON mit `selections`, einer Liste von Paaren `{patient_id, analysis_id}` (beide Pflicht; die Analysen bietet `/getPatientAnalyses` an). Eine leere Liste, ein doppelter Patient, eine Analyse, die nicht zum Patienten gehört, und eine Analyse ohne SNV-Daten werden abgewiesen, bevor etwas geladen wird.
 
 `/filterSnvData` verwendet den Filtervertrag aus `src/Domain/SnvFilter.rs`. Aktive Filter werden mit `AND` kombiniert. Simple Filters arbeiten auf den indizierten Varianten; optionale Parent-IDs wählen die unterstützten MOI-Auswertungsmodi.
 

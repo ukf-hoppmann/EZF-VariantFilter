@@ -4,7 +4,7 @@
 
 ## Purpose
 
-`POST /loadSnvData` loads the SNV data of the given patients from MolgenDB in
+`POST /loadSnvData` loads the SNV data of the chosen analysis of each given patient from MolgenDB in
 one atomic step and publishes it as the session's cached dataset. Owner: `Api` (`src/Api/mod.rs`,
 endpoints and mapping), `Application` (`src/Application/load.rs`, the load use
 case; `src/Application/cache.rs`, the `SnvCacheEntry` and the `SnvCacheStore` port; its
@@ -16,14 +16,22 @@ endpoint error table is in the [technical interface docs](../../techdocs/interfa
 
 ### POST /loadSnvData
 
-Request body: one or more unique patient IDs.
+Request body: `selections`, one or more pairs of `patient_id` and `analysis_id`
+(both required UUIDs, each patient once). The analyses to offer come from
+`GET /getPatientAnalyses`. The order of the pairs is the order of the patients.
 
 ```json
-{ "patient_ids": ["11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222"] }
+{ "selections": [
+    { "patient_id": "11111111-1111-1111-1111-111111111111", "analysis_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" },
+    { "patient_id": "22222222-2222-2222-2222-222222222222", "analysis_id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb" }
+] }
 ```
 
-An empty list or a duplicate ID is rejected (`missing_patient_ids`,
-`duplicate_patient_ids`). The request stays open until the database read and
+The body type has `deny_unknown_fields`: a body with `patient_ids` (the former form), without
+`selections`, or with a pair that lacks a valid `analysis_id` is `400 invalid_snv_request`. An empty
+`selections` is `missing_patient_ids` (the detail speaks of `selections`), a patient twice is
+`duplicate_patient_ids`. The selection is checked before anything is loaded (see "Selection
+check"). The request stays open until the database read and
 the cache publication are finished. There is no load timeout and no limit on
 patients or variants. The SNV cache has no byte budget; a dataset above 10,000 variants is
 published and logged with a warning ([configuration](../../techdocs/configuration.md)).
@@ -32,10 +40,9 @@ Successful response (`SnvLoadResponse`, `200`):
 
 | Field | Meaning |
 |---|---|
-| `status` | `loaded` or `not_loaded` |
-| `load_id` | UUID of this load attempt (`null` if not loaded) |
-| `generation` | Session-local number of the published dataset (`null` if not loaded) |
-| `patients` | `LoadedPatient` per patient (empty if not loaded): `patient_id`, `analysis_id`, and the display fields `primary_hospital_id`, `first_name`, `last_name` of the patient record |
+| `load_id` | UUID of this load attempt |
+| `generation` | Session-local number of the published dataset |
+| `patients` | `LoadedPatient` per patient: `patient_id`, the chosen `analysis_id`, and the display fields `primary_hospital_id`, `first_name`, `last_name` of the patient record |
 | `variant_count`, `annotation_names` | Size and annotation names of the dataset |
 | `duration_ms` | Whole use case: database read, validation, building the lookup data, publication |
 | `warnings` | `SnvLoadWarning` list, see below |
@@ -46,8 +53,6 @@ text is German and for display only; callers use `code`. `patient_id` and
 
 | Code | Patient | When |
 |---|---|---|
-| `TEMPORARY_ANALYSIS_AUTO_SELECTION` | yes | Every successful load, per patient (see below) |
-| `NO_ANALYSIS_FOUND` | yes | Not-loaded result, per patient without analysis |
 | `GENERAL_ANNOTATION_MISMATCH` | no | Patients have different value sets for the same general annotation of a variant. At most one per load; the message names the number of variants and up to three variant ids, never a value |
 | `PATIENT_SPECIFIC_ANNOTATIONS_EMPTY` | no | The configured list `annotations.patient_specific` is empty. One per load |
 
@@ -55,16 +60,33 @@ A warning of the load is part of the `state` facts (`warnings`), so it is shown 
 
 ## Behavior
 
-### Analysis selection (temporary)
+### Selection check
 
-The UI sends patients but not analyses. For each patient the reader resolves
-all linked analyses and takes the first one by the technical order
-`ORDER BY analyses.id` (`sql/snv_loaded.sql`). The order is deterministic but
-has no clinical meaning. Every successful load therefore carries one warning
-`TEMPORARY_ANALYSIS_AUTO_SELECTION` per patient. This workaround stays until
-`TASK-007` replaces it by an explicit patient/analysis selection; the
-selection and the warning are removed then. The cache publishes exactly one
-analysis per patient, while the raw data model can hold several.
+Before a ticket is taken, `SnvLoadSource::check` asks one small query
+(`sql/snv_selection_check.sql`, the pairs as one JSON text parameter `@p1`) for a verdict per pair
+(`SelectionCheck`: `belongs_to_patient`, `has_snv_data`):
+
+- `belongs_to_patient`: `samples(patient_id) -> sequences -> seq_ana_maps(analysis_id)` links the
+  two; an unknown analysis does not belong to any patient.
+- `has_snv_data`: the analysis has a row in `analysis_specific_variants` whose variant has a
+  `simple_variants` record (the rule of `has_snv_data` of `GET /getPatientAnalyses`).
+
+A verdict list that lacks a pair of the request, holds a foreign or a repeated pair is a failed load
+(`LoadFailed`). If any analysis does not belong to its patient the answer is
+`400 analysis_not_of_patient`, otherwise if any has no SNV data `400 analysis_without_snv_data`;
+there is one error per request and `detail` names every affected pair by UUIDs only. Nothing is
+loaded and the dataset loaded before stays. The load query (`sql/snv_loaded.sql`, `@p1` the same
+pairs) then reads exactly the chosen analyses; it chooses nothing. After reading, `load.rs` compares
+the pairs of the payload with the request (patient and analysis, in order); a difference is
+`LoadFailed`. The cache publishes exactly one analysis per patient, while the raw data model can
+hold several.
+
+### Cancellation
+
+The host's cancellation (`CancellationProbe` port, `Application/cancellation.rs`, adapted from
+`PluginCancellation` in `Api`) is checked before the selection check, before the ticket, and before
+publishing (R-CONC-5). After the ticket was taken a cancellation aborts it (`abort_load`) and
+answers `499 plugin_cancelled`; nothing is published and the generation stays.
 
 ### One patient per analysis
 
@@ -75,7 +97,7 @@ if an analysis resolves to more than one patient through
 `SnvModelError::AnalysisSharedByPatients`. The load answers
 `500 variant_filter_load_failed`, `detail` names the analysis and its patient
 ids (smallest analysis id first if several), and nothing is published. The SQL
-loads only the requested patients, so a shared analysis is found only when its
+loads only the chosen analyses, so a shared analysis is found only when its
 patients are in the same request.
 
 ### General and patient-specific annotations
@@ -94,15 +116,6 @@ published); a general name may have several values at an occurrence. If the set 
 general name differs between the patients that have it, the variant counts for the collective
 warning `GENERAL_ANNOTATION_MISMATCH`.
 
-### Missing analysis: a non-load result
-
-If at least one patient has no linked analysis, the whole attempt is aborted:
-no partial dataset is published and an existing cache stays unchanged. This is
-a domain outcome, not a failure, so the answer is `200` with
-`status: "not_loaded"`, no `load_id`, no `generation`, and one warning
-`NO_ANALYSIS_FOUND` for each patient without analysis (patients with an
-analysis are not listed).
-
 ### Atomicity, generations, and reset
 
 - A load is published only after the complete dataset and its variant map are
@@ -110,7 +123,7 @@ analysis are not listed).
 - A generation is the session-local, increasing number of successful
   publications: the first is `1`, every newer one replaces the previous
   dataset atomically and increments it.
-- Failed, aborted, stale, and `not_loaded` attempts do not change the
+- Failed, refused, cancelled, aborted, and stale attempts do not change the
   generation or the published dataset.
 - A session owns at most one published dataset. It stays valid until a newer
   successful load replaces it, the idle TTL expires, the session is closed, or
@@ -169,12 +182,10 @@ with the cause in `detail`). The use case sorts newest first by `created_at` (no
 ### Scope
 
 Only SNVs and their dynamic annotations are loaded. CNVs, fusions, other
-variant classes, an explicit analysis selection, and several analyses per
-patient are outside the current contract.
+variant classes, and several analyses per patient are outside the current contract.
 
 ## Related
 
 - [architecture.md](../architecture.md), rules R-CONC-1, R-CONC-2, R-CONC-4, R-SEC-3
 - [error-handling.md](error-handling.md), [filter-contract.md](filter-contract.md) (consumes the cached dataset)
-- Tests: `tests/implementation/unit/patient_analyses.rs`, `tests/implementation/integration/patient_analyses_endpoint.rs`, `tests/implementation/unit/load.rs`, `tests/implementation/unit/snv_loader.rs`, `tests/implementation/unit/snv_cache.rs`
-- Open work: explicit analysis selection `TASK-007`
+- Tests: `tests/implementation/integration/selection_check_endpoint.rs`, `tests/implementation/integration/load_endpoint_errors.rs`, `tests/implementation/integration/load_database_request.rs`, `tests/implementation/unit/patient_analyses.rs`, `tests/implementation/integration/patient_analyses_endpoint.rs`, `tests/implementation/unit/load.rs`, `tests/implementation/unit/snv_loader.rs`, `tests/implementation/unit/snv_cache.rs`

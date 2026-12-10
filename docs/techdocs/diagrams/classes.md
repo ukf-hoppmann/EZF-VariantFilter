@@ -41,6 +41,7 @@ classDiagram
     }
     class SnvLoadSource {
         <<port>>
+        check()
         load()
     }
     class MolgenSnvSource {

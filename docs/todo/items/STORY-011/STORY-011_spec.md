@@ -18,7 +18,7 @@ Die individuellen Werte müssen beim jeweiligen Patienten liegen und dürfen nie
 - Geteilte Annotation: ein Datensatz in `annotations`, von mehreren Vorkommen über `annotation_maps` verlinkt. Individuelle Annotation: eigener Datensatz am Vorkommen des Patienten.
 - `VariantMap` (`Domain/Dataset.rs`): `variant → patient → [Vorkommens-Ids]`, nur Ids. Der Patient eines Vorkommens kommt über Analyse → Sequenz → Sample → Patient.
 - `SnvLookups` (`Domain/Lookups.rs`): unter anderem `annotations_of: Vorkommen → [Annotations-Ids]`.
-- Lade-SQL (`sql/snv_loaded.sql`): wählt je Patient genau eine Analyse (`TOP (1) … ORDER BY a.id`). Die IDs sind zufällige GUIDs, die Wahl ist also faktisch zufällig (`TASK-007`).
+- Lade-SQL (`sql/snv_loaded.sql`): lädt genau die gewählten (Patient, Analyse)-Paare; die Wahl trifft die Oberfläche (`STORY-008`).
 - Der Code unterscheidet nicht nach „gemeinsam“ und „individuell“; Annotationen werden nach Namen geladen, bekannte Namen werden typisiert (`Domain/Annotation.rs`).
 - Filter: Kandidaten sind die Vorkommen des Index-Patienten; der Filter liest Annotationen von Index und Eltern über deren eigene Vorkommen. Pro Patient und Variante zählt das erste Vorkommen (mehrere Caller: `STORY-004`).
 
