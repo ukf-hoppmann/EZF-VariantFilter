@@ -5,9 +5,9 @@
 - Goal/Status: Angelegt aus der Planung von STORY-008; Spec vollständig, nicht begonnen. (2026-12-10)
 - Next step: Umsetzungsplan aus der Spec erstellen und dem Projektinhaber vorlegen. (2026-12-10)
 - Open:
-  - Die zwei neuen Fehler (Code, Meldung, Status) und ihr `display_handling`: neu planen, nachdem die Regeln für das neue SDK-Feld stehen (2026-12-10)
   - Namen der Antworttypen (im Umsetzungsplan) (2026-12-10)
 - Decided:
+  - Die neuen Fehler bekommen `display_handling` nach der Vorgabe in der Spec von NEW-display-handling; die Task ist Voraussetzung (2026-12-10)
   - `GET /getPatientAnalyses?patient_id=<uuid>`, genau ein Patient je Aufruf, nur lesend (2026-12-10)
   - Felder: drei Datumsfelder, Pipeline-Name und -Version, Referenzgenom-Name, Proben (`sample_id`, `sample_type`, `tissue_type`, `tumor_cell_content`), `has_snv_data` (2026-12-10)
   - `has_snv_data` = mindestens eine Variante mit Eintrag in `simple_variants` (2026-12-10)
@@ -17,7 +17,7 @@
   - Demo-Modus liefert eine aus der `patient_id` abgeleitete Analyse (2026-12-10)
 - References: Spec TASK-049_spec.md; Notizen und Spec von STORY-008; folgt: TASK-050
 
-State confirmed after entry 2026-12-10 — Neues Fehlerfeld im SDK (da7970991fd8)
+State confirmed after entry 2026-12-10 — Fehlerdarstellung geregelt (87efa9605349)
 
 ## 2026-12-10 — Angelegt aus der Planung von STORY-008
 
@@ -43,3 +43,9 @@ State confirmed after entry 2026-12-10 — Neues Fehlerfeld im SDK (da7970991fd8
 ### Open
 
 - Siehe Kopf.
+
+## 2026-12-10 — Fehlerdarstellung geregelt
+
+### Decided
+
+- Neue Task NEW-display-handling unter STORY-006 legt Schweregrad und Verhalten für alle Fehler fest und ist Voraussetzung dieses Tasks. Die Werte für die neuen Fehler stehen dort in der Spec (Projektinhaber).

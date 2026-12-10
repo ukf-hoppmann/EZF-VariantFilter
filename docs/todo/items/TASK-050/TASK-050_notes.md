@@ -7,6 +7,7 @@
 - Open:
   - Die zwei neuen Fehler (Code, Meldung, Status) und ihr `display_handling` (Schweregrad, Verhalten): neu planen, nachdem die Regeln für das neue SDK-Feld stehen (2026-12-10)
 - Decided:
+  - Die neuen Fehler bekommen `display_handling` nach der Vorgabe in der Spec von NEW-display-handling; die Task ist Voraussetzung (2026-12-10)
   - Anfrage `selections: [{patient_id, analysis_id}]`; `patient_ids` wird nicht mehr akzeptiert (2026-12-10)
   - Analyse, die nicht zum Patienten gehört: 4xx, nichts wird veröffentlicht (2026-12-10)
   - Analyse ohne SNV-Datensatz: 4xx mit eigenem Fehlereintrag; die UI soll das verhindern, das Backend sichert ab (2026-12-10)
@@ -16,7 +17,7 @@
   - Feld `status` entfällt aus der Ladeantwort samt `not_loaded` und `NO_ANALYSIS_FOUND`; die UI wird angepasst (2026-12-10)
 - References: Spec TASK-050_spec.md; Notizen und Spec von STORY-008; braucht: TASK-049
 
-State confirmed after entry 2026-12-10 — Eigene Prüfabfrage vor dem Laden (8eed10d5a955)
+State confirmed after entry 2026-12-10 — Fehlerdarstellung geregelt (ed5900299a0d)
 
 ## 2026-12-10 — Angelegt aus der Planung von STORY-008
 
@@ -55,3 +56,9 @@ State confirmed after entry 2026-12-10 — Eigene Prüfabfrage vor dem Laden (8e
 ### Decided
 
 - Variante (b): eine eigene, kleine Prüfabfrage vor dem Laden (Projektinhaber). Grund: jede Abfrage hat einen kleineren Auftrag und bleibt einfacher; zeitlich kaum ein Unterschied. Verworfen: Prüfung im Lade-SQL (eine Abfrage weniger, aber das Lade-SQL wird länger).
+
+## 2026-12-10 — Fehlerdarstellung geregelt
+
+### Decided
+
+- Neue Task NEW-display-handling unter STORY-006 legt Schweregrad und Verhalten für alle Fehler fest und ist Voraussetzung dieses Tasks. Die Werte für die neuen Fehler stehen dort in der Spec (Projektinhaber).

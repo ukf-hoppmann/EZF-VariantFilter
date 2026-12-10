@@ -86,10 +86,13 @@ Bleiben: `GENERAL_ANNOTATION_MISMATCH`, `PATIENT_SPECIFIC_ANNOTATIONS_EMPTY`.
 
 ## Fehlerdarstellung
 
-Die neuen Fehler bekommen voraussichtlich `display_handling` (SDK-Vertrag 12:
-`severity` info|warning|error, `behavior` transient|dismissable|permanent).
-Code, Meldung, Status und `display_handling` werden neu geplant, sobald die
-Regeln dafür in der Architektur stehen.
+Die neuen Fehler bekommen `display_handling` (SDK-Vertrag 12) nach der Regel
+aus `NEW-display-handling`, das vorher umgesetzt wird:
+
+| Fehler | Status | Code (Vorschlag) | severity | behavior |
+|---|---|---|---|---|
+| Analyse gehört nicht zum Patienten | 400 | `analysis_not_of_patient` | warning | dismissable |
+| Analyse ohne SNV-Daten | 400 | `analysis_without_snv_data` | warning | transient |
 
 ## Demo-Modus
 
