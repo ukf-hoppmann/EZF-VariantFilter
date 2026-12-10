@@ -5,7 +5,7 @@
 - Goal/Status: Zweistufiger Ablauf festgelegt; die meisten Entscheidungen getroffen, Spec aktuell. (2026-12-10)
 - Next step: GET-Frage und Probenfelder klären, dann in Tasks teilen und Umsetzung planen. (2026-12-10)
 - Open:
-  - Endpunkt der Analysenliste: `GET /getPatientAnalyses?patient_id=<uuid>` statt POST (Empfehlung, Antwort des Projektinhabers ausstehend) (2026-12-10)
+  - Analysenliste je Patient einzeln oder für eine Liste von Patienten (Empfehlung: einzeln) (2026-12-10)
   - Anzeigefelder der Proben, Namen von Pipeline und Referenzgenom (2026-12-09)
   - Ablage der SQL-Dateien: Vorbild EZF-Backend klären (Unterordner, Benennung) (2026-12-10)
 - Decided:
@@ -19,10 +19,11 @@
   - Laden einer Analyse ohne SNV-Daten wird mit 4xx und eigenem Fehlereintrag abgelehnt; die UI soll das verhindern, das Backend sichert ab (2026-12-10)
   - Ladeanfrage `selections: [{patient_id, analysis_id}]`; `patient_ids` wird nicht mehr akzeptiert (2026-12-10)
   - Fehlgeschlagenes Lesen der Analysenliste: eigener Eintrag im Fehler-Enum, mit Logeintrag (2026-12-10)
+  - Analysenliste ist ein GET-Endpunkt `/getPatientAnalyses` (2026-12-10)
   - SQL bleibt zentral als eigene Dateien unter `sql/` (R-API-4), nicht im Code (2026-12-10)
 - References: Spec STORY-008_spec.md; `/loadSnvData` in `docs/development/interfaces/snv-load.md`; `TASK-007`, `TASK-047` (zurückgewiesen, ersetzt)
 
-State confirmed after entry 2026-12-10 — Planung: Entscheidungen zu den offenen Punkten (521777c311fc)
+State confirmed after entry 2026-12-10 — GET bestätigt; ein Patient oder Liste (bda8b4e950a1)
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -104,3 +105,20 @@ State confirmed after entry 2026-12-10 — Planung: Entscheidungen zu den offene
 - GET statt POST für die Analysenliste (Empfehlung GET).
 - Ablage der SQL-Dateien nach Vorbild EZF-Backend.
 - Probenfelder, Namen von Pipeline und Referenzgenom.
+
+## 2026-12-10 — GET bestätigt; ein Patient oder Liste
+
+### Discussed
+
+- Der Projektinhaber bestätigt GET und fragt, ob ein Aufruf einen Patienten oder eine Liste abfragt.
+- Einzeln: passt zum Ablauf (ein Patient wird gesucht, dann seine Analysen gewählt); einfacher Query-Parameter, flache Antwort, eindeutige Fehler (ungültige ID betrifft genau diesen Aufruf). Bei Familien wenige Aufrufe (2–5), parallel möglich. Später erweiterbar.
+- Liste: ein Aufruf für die ganze Familie, aber im GET wiederholte oder kommagetrennte Parameter, Antwort nach Patient gruppiert, Teilfehler (eine ungültige ID unter mehreren) brauchen eine Regel; Validierung leer und doppelt wie beim Laden.
+- Empfehlung: einzeln.
+
+### Decided
+
+- GET für die Analysenliste (Projektinhaber).
+
+### Open
+
+- Einzeln oder Liste.
