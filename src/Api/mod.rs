@@ -24,6 +24,9 @@
 /// - `error_response()` - The one translation from the shared error enum to a plugin endpoint error
 ///   (public so that it can be tested from `tests/`)
 use PluginContracts::ApiContract::{
+    PluginEndpointDisplayBehavior as Behavior,
+    PluginEndpointDisplayHandling,
+    PluginEndpointDisplaySeverity as Severity,
     PluginEndpointError,
     PluginEndpointRequest,
     PluginEndpointResponse,
@@ -245,6 +248,22 @@ fn load_snv_data(
     PluginEndpointResponse::json(200, &response)
 }
 
+/// One row of the translation: status, code, user message, severity, and behavior are all
+/// required, so an entry cannot be added without a display hint (R-ERR-5). `permanent` needs a
+/// reason in the spec of the entry.
+fn answer(
+    status: u16,
+    code: &str,
+    user_message: &str,
+    severity: Severity,
+    behavior: Behavior,
+    detail: String
+) -> PluginEndpointError {
+    PluginEndpointError::new(status, code, user_message, Some(detail)).with_display_handling(
+        PluginEndpointDisplayHandling { severity, behavior }
+    )
+}
+
 /// The answer for a call that the host cancelled before the endpoint started. `lib.rs` may not
 /// reference `Domain`, so it asks `Api`, which builds the entry and translates it (R-ERR-1).
 pub(crate) fn cancelled_response() -> PluginEndpointError {
@@ -253,106 +272,156 @@ pub(crate) fn cancelled_response() -> PluginEndpointError {
     )
 }
 
-/// The one translation from the shared error enum to status, code, and user message
-/// (R-ERR-1). The match has no catch-all arm, so a new entry does not compile without a row.
-/// The status and code of every row are part of the API contract.
+/// The one translation from the shared error enum to status, code, user message, and display
+/// hint (R-ERR-1, R-ERR-5). The match has no catch-all arm and every row gives all five values
+/// through `answer`, so a new entry does not compile without a complete row. The status and code
+/// of every row are part of the API contract.
 pub fn error_response(error: &VariantFilterError) -> PluginEndpointError {
     let detail = error.detail().to_owned();
     match error {
         VariantFilterError::OwnerMismatch { .. } =>
-            PluginEndpointError::new(
+            answer(
                 403,
                 "variant_filter_owner_mismatch",
                 "The session data does not belong to the authenticated user",
-                Some(detail)
+                Severity::Error,
+                Behavior::Dismissable,
+                detail
             ),
         VariantFilterError::CacheCapacity { .. } =>
-            PluginEndpointError::new(
+            answer(
                 503,
                 "variant_filter_cache_capacity",
                 "The cache is temporarily at capacity",
-                Some(detail)
+                Severity::Warning,
+                Behavior::Transient,
+                detail
             ),
         VariantFilterError::SnvCacheFailed { .. } =>
-            PluginEndpointError::internal(
+            answer(
+                500,
                 "variant_filter_cache_failed",
                 "The SNV cache could not be read",
+                Severity::Error,
+                Behavior::Dismissable,
                 detail
             ),
         VariantFilterError::FilteredCacheFailed { .. } =>
-            PluginEndpointError::internal(
+            answer(
+                500,
                 "variant_filter_result_cache_failed",
                 "The filtered result could not be cached",
+                Severity::Error,
+                Behavior::Dismissable,
                 detail
             ),
         VariantFilterError::LoadFailed { .. } =>
-            PluginEndpointError::internal(
+            answer(
+                500,
                 "variant_filter_load_failed",
                 "The SNV data could not be loaded",
+                Severity::Error,
+                Behavior::Dismissable,
                 detail
             ),
         VariantFilterError::SnvCacheNotFound { .. } =>
-            PluginEndpointError::not_found(
+            answer(
+                404,
                 "snv_cache_not_found",
                 "No SNV cache exists for the current session",
+                Severity::Warning,
+                Behavior::Transient,
                 detail
             ),
         VariantFilterError::InvalidLoadRequest { .. } =>
-            PluginEndpointError::bad_request(
+            answer(
+                400,
                 "invalid_snv_request",
                 "The SNV load request is invalid",
+                Severity::Warning,
+                Behavior::Transient,
                 detail
             ),
         VariantFilterError::MissingPatientIds { .. } =>
-            PluginEndpointError::bad_request(
+            answer(
+                400,
                 "missing_patient_ids",
                 "At least one patient ID is required",
+                Severity::Warning,
+                Behavior::Transient,
                 detail
             ),
         VariantFilterError::DuplicatePatientIds { .. } =>
-            PluginEndpointError::bad_request(
+            answer(
+                400,
                 "duplicate_patient_ids",
                 "Patient IDs must not contain duplicates",
+                Severity::Warning,
+                Behavior::Transient,
                 detail
             ),
         VariantFilterError::InvalidFilterRequest { .. } =>
-            PluginEndpointError::bad_request(
+            answer(
+                400,
                 "invalid_filter_request",
                 "The filter request could not be evaluated",
+                Severity::Warning,
+                Behavior::Transient,
                 detail
             ),
         VariantFilterError::InvalidFilterBody { .. } =>
-            PluginEndpointError::bad_request(
+            answer(
+                400,
                 "invalid_filter_settings",
                 "The filter settings are invalid",
+                Severity::Warning,
+                Behavior::Transient,
                 detail
             ),
         VariantFilterError::InvalidTableQuery { .. } =>
-            PluginEndpointError::bad_request(
+            answer(
+                400,
                 "invalid_table_query",
                 "The table query is invalid",
+                Severity::Warning,
+                Behavior::Transient,
                 detail
             ),
         VariantFilterError::ResponseSerializationFailed { .. } =>
-            PluginEndpointError::internal(
+            answer(
+                500,
                 "variant_filter_response_serialization_failed",
                 "The filtered result could not be serialized",
+                Severity::Error,
+                Behavior::Dismissable,
                 detail
             ),
         VariantFilterError::ConfigurationInvalid { .. } =>
-            PluginEndpointError::internal(
+            answer(
+                500,
                 "variant_filter_configuration_invalid",
                 "The plugin configuration is invalid; the operator has to correct VariantFilter.config.json",
+                Severity::Error,
+                Behavior::Permanent,
                 detail
             ),
         VariantFilterError::Cancelled { .. } =>
-            PluginEndpointError::new(499, "plugin_cancelled", "plugin call cancelled", Some(detail)),
+            answer(
+                499,
+                "plugin_cancelled",
+                "plugin call cancelled",
+                Severity::Info,
+                Behavior::Transient,
+                detail
+            ),
         VariantFilterError::EndpointNotSupported { .. } =>
-            PluginEndpointError::new(
+            answer(
                 404,
                 "plugin_endpoint_not_supported",
                 "The plugin endpoint is not supported",
-                Some(detail)
+                Severity::Error,
+                Behavior::Dismissable,
+                detail
             ),
     }
 }
