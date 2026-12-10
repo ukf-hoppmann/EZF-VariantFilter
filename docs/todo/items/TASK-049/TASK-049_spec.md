@@ -91,7 +91,7 @@ Vor dem Ändern `docs/development/interfaces/error-handling.md` lesen
   Patienten-ID ist eine Datenbank-UUID und darf nach R-SEC-2 erscheinen, wenn
   sie bei der Fehlersuche hilft.
 - Abbruch-Token vor dem Datenbankaufruf prüfen (R-CONC-5).
-- Darstellung (`display_handling`, Regel aus `NEW-display-handling`, das
+- Darstellung (`display_handling`, Regel aus `TASK-051`, das
   vorher umgesetzt wird):
 
   | Fehler | Status | Code (Vorschlag) | severity | behavior |

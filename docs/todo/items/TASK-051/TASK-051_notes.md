@@ -1,4 +1,4 @@
-# NEW-display-handling — Fehler mit Darstellungshinweis (`display_handling`) melden
+# TASK-051 — Fehler mit Darstellungshinweis (`display_handling`) melden
 
 ## State
 
@@ -13,7 +13,7 @@
   - Zuordnung der 14 Einträge wie in der Spec; `permanent` nur `ConfigurationInvalid` (2026-12-10)
   - Werte sind nicht kombinierbar; „dismissable permanent“ ist `dismissable` (2026-12-10)
   - Task unter wiedereröffneter STORY-006; Voraussetzung für TASK-049 und TASK-050 (2026-12-10)
-- References: Spec NEW-display-handling_spec.md; STORY-006; STORY-008 (Notizen 2026-12-10); TASK-049, TASK-050; SDK `PluginContracts/src/ApiContract.rs`
+- References: Spec TASK-051_spec.md; STORY-006; STORY-008 (Notizen 2026-12-10); TASK-049, TASK-050; SDK `PluginContracts/src/ApiContract.rs`
 
 State confirmed after entry 2026-12-10 — Entstehung (3173c4520295)
 

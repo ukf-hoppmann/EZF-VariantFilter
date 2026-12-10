@@ -7,7 +7,7 @@
 - Open:
   - Die zwei neuen Fehler (Code, Meldung, Status) und ihr `display_handling` (Schweregrad, Verhalten): neu planen, nachdem die Regeln für das neue SDK-Feld stehen (2026-12-10)
 - Decided:
-  - Die neuen Fehler bekommen `display_handling` nach der Vorgabe in der Spec von NEW-display-handling; die Task ist Voraussetzung (2026-12-10)
+  - Die neuen Fehler bekommen `display_handling` nach der Vorgabe in der Spec von TASK-051; die Task ist Voraussetzung (2026-12-10)
   - Anfrage `selections: [{patient_id, analysis_id}]`; `patient_ids` wird nicht mehr akzeptiert (2026-12-10)
   - Analyse, die nicht zum Patienten gehört: 4xx, nichts wird veröffentlicht (2026-12-10)
   - Analyse ohne SNV-Datensatz: 4xx mit eigenem Fehlereintrag; die UI soll das verhindern, das Backend sichert ab (2026-12-10)
@@ -61,4 +61,4 @@ State confirmed after entry 2026-12-10 — Fehlerdarstellung geregelt (ed5900299
 
 ### Decided
 
-- Neue Task NEW-display-handling unter STORY-006 legt Schweregrad und Verhalten für alle Fehler fest und ist Voraussetzung dieses Tasks. Die Werte für die neuen Fehler stehen dort in der Spec (Projektinhaber).
+- Neue Task TASK-051 unter STORY-006 legt Schweregrad und Verhalten für alle Fehler fest und ist Voraussetzung dieses Tasks. Die Werte für die neuen Fehler stehen dort in der Spec (Projektinhaber).

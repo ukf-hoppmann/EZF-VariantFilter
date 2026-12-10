@@ -277,7 +277,8 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     (403 oder 500). Künftig gibt es eine gemeinsame Fehlerliste und eine
     einzige Übersetzung in der API.
 
-- `NEW-display-handling` **Fehler mit Darstellungshinweis (`display_handling`) melden**
+- `TASK-051` **Fehler mit Darstellungshinweis (`display_handling`) melden**
+  - Uid: 68399720-8b48-4ad4-9dd5-b1d987f35471.
   - Type: Task.
   - Parent: `STORY-006`.
   - Required for parent: Yes.
@@ -369,7 +370,7 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Status: Open.
   - Created: 2026-12-10.
   - Priority: Important.
-  - Dependencies: `NEW-display-handling`.
+  - Dependencies: `TASK-051`.
   - Goal: Ein neuer, nur lesender Endpunkt `GET /getPatientAnalyses?patient_id=<uuid>`
     liefert für genau einen Patienten seine Analysen mit den Angaben, die
     die Oberfläche zur Auswahl braucht: drei Datumsfelder, Pipeline (Name,
@@ -409,7 +410,7 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Status: Open.
   - Created: 2026-12-10.
   - Priority: Important.
-  - Dependencies: `TASK-049`, `NEW-display-handling`.
+  - Dependencies: `TASK-049`, `TASK-051`.
   - Goal: `POST /loadSnvData` nimmt `selections: [{patient_id, analysis_id}]` statt
     `patient_ids` und lädt genau diese Analysen in den Sitzungs-Cache. Das
     Backend lehnt eine Analyse ab, die nicht zum Patienten gehört oder

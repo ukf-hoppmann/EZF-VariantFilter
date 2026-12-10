@@ -87,7 +87,7 @@ Bleiben: `GENERAL_ANNOTATION_MISMATCH`, `PATIENT_SPECIFIC_ANNOTATIONS_EMPTY`.
 ## Fehlerdarstellung
 
 Die neuen Fehler bekommen `display_handling` (SDK-Vertrag 12) nach der Regel
-aus `NEW-display-handling`, das vorher umgesetzt wird:
+aus `TASK-051`, das vorher umgesetzt wird:
 
 | Fehler | Status | Code (Vorschlag) | severity | behavior |
 |---|---|---|---|---|

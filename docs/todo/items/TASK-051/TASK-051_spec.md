@@ -1,4 +1,4 @@
-# NEW-display-handling — Spec
+# TASK-051 — Spec
 
 ## Was und warum
 
@@ -110,4 +110,4 @@ Wegklicken“ umsetzt.
 
 ## Abnahme
 
-Die Abschlusskriterien von `NEW-display-handling`.
+Die Abschlusskriterien von `TASK-051`.

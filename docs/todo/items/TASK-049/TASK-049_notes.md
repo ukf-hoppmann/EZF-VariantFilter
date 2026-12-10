@@ -7,7 +7,7 @@
 - Open:
   - Namen der Antworttypen (im Umsetzungsplan) (2026-12-10)
 - Decided:
-  - Die neuen Fehler bekommen `display_handling` nach der Vorgabe in der Spec von NEW-display-handling; die Task ist Voraussetzung (2026-12-10)
+  - Die neuen Fehler bekommen `display_handling` nach der Vorgabe in der Spec von TASK-051; die Task ist Voraussetzung (2026-12-10)
   - `GET /getPatientAnalyses?patient_id=<uuid>`, genau ein Patient je Aufruf, nur lesend (2026-12-10)
   - Felder: drei Datumsfelder, Pipeline-Name und -Version, Referenzgenom-Name, Proben (`sample_id`, `sample_type`, `tissue_type`, `tumor_cell_content`), `has_snv_data` (2026-12-10)
   - `has_snv_data` = mindestens eine Variante mit Eintrag in `simple_variants` (2026-12-10)
@@ -48,4 +48,4 @@ State confirmed after entry 2026-12-10 — Fehlerdarstellung geregelt (87efa9605
 
 ### Decided
 
-- Neue Task NEW-display-handling unter STORY-006 legt Schweregrad und Verhalten für alle Fehler fest und ist Voraussetzung dieses Tasks. Die Werte für die neuen Fehler stehen dort in der Spec (Projektinhaber).
+- Neue Task TASK-051 unter STORY-006 legt Schweregrad und Verhalten für alle Fehler fest und ist Voraussetzung dieses Tasks. Die Werte für die neuen Fehler stehen dort in der Spec (Projektinhaber).
