@@ -10,8 +10,16 @@
 //! further patient (for example the parents) carries a part of them, so that the family filters
 //! (MOI, parents) have something to separate.
 
-use crate::Application::load::SnvLoadSource;
-use crate::Domain::VariantFilterError;
+use crate::Application::{ analyses::PatientAnalysesSource, load::SnvLoadSource };
+use crate::Domain::{
+    SnvLoad::{
+        AnalysisPipeline,
+        AnalysisReferenceGenome,
+        AnalysisSample,
+        PatientAnalysis,
+    },
+    VariantFilterError,
+};
 use serde_json::{ Value, json };
 use uuid::Uuid;
 
@@ -48,6 +56,50 @@ const CLINVAR_REVIEW: [&str; 4] = [
 const BASES: [&str; 4] = ["A", "C", "G", "T"];
 /// The chromosomes the demo variants are spread over.
 const CHROMOSOMES: [&str; 6] = ["1", "2", "7", "11", "17", "X"];
+
+/// Fixed constant of [`demo_analysis_id`].
+const DEMO_ANALYSIS_MASK: u128 = 0x5a17_c0de_0a11_a175_0000_0000_dead_beef_u128;
+
+/// The id of the one demo analysis of a patient: the patient id XOR a fixed constant, so that
+/// the demo analysis list and the demo load agree on it.
+pub fn demo_analysis_id(patient_id: Uuid) -> Uuid {
+    Uuid::from_u128(patient_id.as_u128() ^ DEMO_ANALYSIS_MASK)
+}
+
+/// Lists, without any database, one made-up analysis per patient (`has_snv_data: true`).
+#[derive(Debug, Default)]
+pub struct DemoPatientAnalysesSource;
+
+impl PatientAnalysesSource for DemoPatientAnalysesSource {
+    fn analyses_of(
+        &self,
+        _user_id: &str,
+        patient_id: Uuid
+    ) -> Result<Vec<PatientAnalysis>, VariantFilterError> {
+        Ok(
+            vec![PatientAnalysis {
+                analysis_id: demo_analysis_id(patient_id),
+                created_at: Some(TIMESTAMP.to_owned()),
+                start_of_analysis: Some("2025-12-30T08:00:00".to_owned()),
+                date_of_report: Some("2026-01-02T00:00:00".to_owned()),
+                pipeline: Some(AnalysisPipeline {
+                    name: Some("demo-pipeline".to_owned()),
+                    version: Some("1.0".to_owned()),
+                }),
+                reference_genome: Some(AnalysisReferenceGenome { name: Some("GRCh38".to_owned()) }),
+                samples: vec![
+                    AnalysisSample {
+                        sample_id: Some("DEMO-S1".to_owned()),
+                        sample_type: Some("DNA".to_owned()),
+                        tissue_type: Some("blood".to_owned()),
+                        tumor_cell_content: None,
+                    }
+                ],
+                has_snv_data: true,
+            }]
+        )
+    }
+}
 
 #[derive(Debug, Default)]
 pub struct DemoSnvSource;
