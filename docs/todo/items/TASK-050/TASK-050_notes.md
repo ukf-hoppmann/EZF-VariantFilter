@@ -5,7 +5,6 @@
 - Goal/Status: Angelegt aus der Planung von STORY-008; Spec vollständig, nicht begonnen. (2026-12-10)
 - Next step: Fehler mit `display_handling` neu planen; nach TASK-049 Umsetzungsplan aus der Spec erstellen und vorlegen. (2026-12-10)
 - Open:
-  - Wo die Prüfungen laufen: Projektinhaber will „die einfache Query“; zu klären, ob die eigene kleine Prüfabfrage vor dem Laden gemeint ist oder die Prüfung im Lade-SQL (2026-12-10)
   - Die zwei neuen Fehler (Code, Meldung, Status) und ihr `display_handling` (Schweregrad, Verhalten): neu planen, nachdem die Regeln für das neue SDK-Feld stehen (2026-12-10)
 - Decided:
   - Anfrage `selections: [{patient_id, analysis_id}]`; `patient_ids` wird nicht mehr akzeptiert (2026-12-10)
@@ -13,10 +12,11 @@
   - Analyse ohne SNV-Datensatz: 4xx mit eigenem Fehlereintrag; die UI soll das verhindern, das Backend sichert ab (2026-12-10)
   - Keine automatische Wahl, keine Warnung `TEMPORARY_ANALYSIS_AUTO_SELECTION`; fehlende Analyse ist ein Fehler (2026-12-10)
   - SQL bleibt in `sql/` (2026-12-10)
+  - Prüfungen „gehört zum Patienten“ und „hat SNV-Daten“ in einer eigenen, kleinen Prüfabfrage (eigene Datei in `sql/`) vor dem Laden (2026-12-10)
   - Feld `status` entfällt aus der Ladeantwort samt `not_loaded` und `NO_ANALYSIS_FOUND`; die UI wird angepasst (2026-12-10)
 - References: Spec TASK-050_spec.md; Notizen und Spec von STORY-008; braucht: TASK-049
 
-State confirmed after entry 2026-12-10 — Prüfungen im Lade-SQL, Feld `status` entfällt; neues Fehlerfeld im SDK (cff8c4079a73)
+State confirmed after entry 2026-12-10 — Eigene Prüfabfrage vor dem Laden (8eed10d5a955)
 
 ## 2026-12-10 — Angelegt aus der Planung von STORY-008
 
@@ -49,3 +49,9 @@ State confirmed after entry 2026-12-10 — Prüfungen im Lade-SQL, Feld `status`
 ### Open
 
 - Siehe Kopf.
+
+## 2026-12-10 — Eigene Prüfabfrage vor dem Laden
+
+### Decided
+
+- Variante (b): eine eigene, kleine Prüfabfrage vor dem Laden (Projektinhaber). Grund: jede Abfrage hat einen kleineren Auftrag und bleibt einfacher; zeitlich kaum ein Unterschied. Verworfen: Prüfung im Lade-SQL (eine Abfrage weniger, aber das Lade-SQL wird länger).

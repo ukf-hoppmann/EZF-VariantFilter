@@ -47,10 +47,16 @@ Hintergrund und Entscheidungswege: Notizen von `STORY-008`.
 
 `detail` nennt Patient und Analyse nur als Datenbank-UUIDs (R-SEC-2).
 
-Wo die Prüfungen 3 und 4 laufen, ist mit dem Projektinhaber noch zu klären:
-im selben SQL wie das Laden (`snv_loaded.sql` liefert je Auswahl, ob die
-Analyse zum Patienten gehört und SNVs hat) oder in einer eigenen, kleinen
-Prüfabfrage in `sql/` vor dem Laden. Zeitlich kaum ein Unterschied.
+Die Prüfungen 3 und 4 laufen in einer eigenen, kleinen Prüfabfrage vor dem
+Laden (Projektinhaber, 2026-12-10: jede Abfrage behält einen kleinen Auftrag).
+Eigene Datei in `sql/` (Vorschlag `sql/snv_selection_check.sql`), die Paare
+als ein gebundener JSON-Textparameter; sie liefert je Paar, ob die Analyse zum
+Patienten gehört und ob sie SNV-Daten hat. Die Anwendung bildet das auf die
+Fehler ab und lädt nur, wenn alle Paare bestehen. Die Prüfung läuft vor dem
+Lade-Ticket oder bricht es ab, so dass bei Fehler nichts veröffentlicht wird;
+der Abbruch-Token wird vor jedem der beiden Datenbankaufrufe geprüft
+(R-CONC-5). Der Port bekommt dafür eine eigene Methode oder einen eigenen
+Port; das legt der Umsetzungsplan fest.
 
 ## SQL
 
@@ -104,7 +110,7 @@ abgelehnt.
 - `Adapters/Reading/Molgen.rs`, `Adapters/Reading/Demo.rs`.
 - `Api/mod.rs`: `LoadRequest`, Beispiel im Manifest
   (`load_snv_data_request_example`).
-- `sql/snv_loaded.sql`.
+- `sql/snv_loaded.sql`, neu `sql/snv_selection_check.sql`.
 - Doku: `docs/development/interfaces/snv-load.md` (Abschnitte
   „POST /loadSnvData“, „Analysis selection (temporary)“ ersetzen, „Missing
   analysis“, „Scope“; Verweise auf `TASK-007` auf `STORY-008` umstellen),
