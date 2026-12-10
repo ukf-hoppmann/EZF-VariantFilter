@@ -295,7 +295,9 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
        für jeden Eintrag des Fehler-Enums Schweregrad und Verhalten; ein
        Eintrag ohne diese Angabe lässt sich nicht bauen.
     2. `Api::error_response` setzt `display_handling` für alle 14
-       bestehenden Einträge nach der Zuordnung der Spec.
+       bestehenden Einträge und die zwei neuen Einträge „Aufruf
+       abgebrochen“ und „Endpunkt unbekannt“ nach der Zuordnung der Spec;
+       R-ERR-1 ist entsprechend angepasst.
     3. Die Regel für neue Fehler ist dokumentiert: `transient` für Info und
        Warnung, `dismissable` für Fehler, `permanent` nur in begründeten
        Ausnahmen.

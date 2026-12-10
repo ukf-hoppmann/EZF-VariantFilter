@@ -46,11 +46,14 @@ internen Nummern 2, 4, 8 werden nicht übertragen):
 Diese Regel wird als neue Architekturregel (z. B. R-ERR-5) in
 `docs/development/architecture.md`, Abschnitt 5, festgehalten: Jeder Eintrag
 des Fehler-Enums bekommt in `Api::error_response` Schweregrad und Verhalten;
-kein Eintrag bleibt ohne. Durchsetzung so, dass ein neuer Eintrag ohne Angabe
-nicht baut (z. B. die Übersetzung liefert je Arm ein Tupel aus Status, Code,
-Meldung und `display_handling`, oder eine zweite erschöpfende `match` ohne
-Pauschalzweig). Die Form legt der Umsetzungsplan fest; R-ERR-1 (eine
-Übersetzung, kein Pauschalzweig) bleibt.
+kein Eintrag bleibt ohne.
+
+Durchsetzung (entschieden 2026-12-10, Form c): Die eine Übersetzung bleibt
+eine erschöpfende `match` ohne Pauschalzweig; jeder Arm liefert alle fünf
+Werte (Status, Code, Meldung, Schweregrad, Verhalten), z. B. als eine Zeile
+mit einem kleinen Hilfstyp oder einer Hilfsfunktion, die alle fünf als
+Pflichtargumente nimmt. Ein Eintrag ohne einen der Werte baut nicht. Keine
+zweite Zuordnung. R-ERR-1 (eine Übersetzung, kein Pauschalzweig) bleibt.
 
 ## Zuordnung der bestehenden Einträge
 
@@ -70,6 +73,8 @@ Pauschalzweig). Die Form legt der Umsetzungsplan fest; R-ERR-1 (eine
 | `LoadFailed` | 500 | `variant_filter_load_failed` | error | dismissable |
 | `ResponseSerializationFailed` | 500 | `variant_filter_response_serialization_failed` | error | dismissable |
 | `ConfigurationInvalid` | 500 | `variant_filter_configuration_invalid` | error | permanent |
+| neu: Aufruf abgebrochen | 499 | `plugin_cancelled` | info | transient |
+| neu: Endpunkt unbekannt | 404 | `plugin_endpoint_not_supported` | error | dismissable |
 
 Begründung für `permanent` bei `ConfigurationInvalid`: Das Plugin ist an
 jedem Endpunkt unbrauchbar, bis ein Admin die Konfigurationsdatei korrigiert
@@ -85,18 +90,33 @@ nicht in diesem Task):
 | Laden: Analyse gehört nicht zum Patienten | warning | dismissable |
 | Laden: Analyse ohne SNV-Daten | warning | transient |
 
-## Nicht in diesem Task
+## Fehler des Host-Vertrags werden Einträge (entschieden 2026-12-10)
 
-- Fehler, die nicht aus dem Fehler-Enum kommen (`plugin_cancelled`,
-  `not_supported`, Lebenszyklusfehler in `lib.rs` oder im SDK, R-ERR-1)
-  bleiben ohne `display_handling`; die UI nutzt dort ihre Standarddarstellung.
-  Wenn der Umsetzungsplan dafür einen einfachen Weg sieht, wird er als Frage
-  vorgelegt.
-- Status, Codes und Nutzermeldungen ändern sich nicht.
+Bisher standen sie nach R-ERR-1 bewusst außerhalb des Fehler-Enums. Damit
+jeder Fehler einen Hinweis bekommt, werden sie Einträge (Namen im
+Umsetzungsplan, z. B. `Cancelled`, `EndpointNotSupported`):
+
+- **Aufruf abgebrochen:** heute in `lib.rs` zweimal von Hand gebaut
+  (`PluginEndpointError::new(499, "plugin_cancelled", "plugin call cancelled",
+  None)`), in `handle_endpoint` und einer zweiten Stelle. Künftig über
+  `error_response`. Status 499, Code `plugin_cancelled` und Meldung bleiben;
+  `detail` nennt die Stelle des Abbruchs.
+- **Endpunkt unbekannt:** heute der Pauschalzweig im Routing von `Api`
+  (`_ => Err(PluginEndpointError::not_supported(...))`). Künftig ein Eintrag
+  mit dem SDK-gleichen Status 404, Code `plugin_endpoint_not_supported` und
+  Meldung „The plugin endpoint is not supported“; `detail` nennt die
+  Endpunkt-ID. Der Pauschalzweig des Routings bleibt (er ist keine
+  Fehlerübersetzung), liefert aber den Eintrag.
+
+R-ERR-1 in `docs/development/architecture.md` und die Fehler-Doku werden
+angepasst: Außerhalb des Enums bleiben nur Lebenszyklusfehler
+(`PluginLifecycleError`), die keine Endpunkt-Antworten sind.
+
+Status, Codes und Nutzermeldungen aller Fehler ändern sich nicht.
 
 ## Dateien
 
-`src/Api/mod.rs` (`error_response`), `docs/development/architecture.md`
+`src/Api/mod.rs` (`error_response`, Routing), `src/lib.rs` (Abbruch), `src/Domain/Error.rs` (zwei Einträge), `docs/development/architecture.md`
 (neue Regel), `docs/development/interfaces/error-handling.md` (Spalten
 severity und behavior, Regel für neue Einträge),
 `docs/techdocs/interfaces.md`, Tests (z. B.

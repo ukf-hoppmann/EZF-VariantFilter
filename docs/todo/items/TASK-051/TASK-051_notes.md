@@ -3,12 +3,12 @@
 ## State
 
 - Goal/Status: Angelegt in der Planung von STORY-008; Spec mit Zuordnung aller Fehler, nicht begonnen. (2026-12-10)
-- Next step: Umsetzungsplan aus der Spec erstellen und vorlegen; vor TASK-049. (2026-12-10)
+- Next step: Umsetzungsplan vorlegen; vor TASK-049. (2026-12-10)
 - Open:
-  - Form der Durchsetzung: (a) Hinweis je Zeile anhängen, (b) zweite Zuordnung, (c) eine Tabelle mit fünf Spalten (Empfehlung c); Projektinhaber bat um bessere Erklärung (2026-12-10)
-  - `plugin_cancelled` und `not_supported` in die Fehlerliste aufnehmen? Projektinhaber fragt, warum sie nicht darin sind (2026-12-10)
   - Bestätigung der UI, dass `dismissable` „bleibt bis zum Wegklicken“ bedeutet (2026-12-10)
 - Decided:
+  - Durchsetzung (c): die eine Übersetzung liefert je Eintrag Status, Code, Meldung, Schweregrad und Verhalten; ein Eintrag ohne alle fünf baut nicht (2026-12-10)
+  - `plugin_cancelled` und `plugin_endpoint_not_supported` werden Einträge des Fehler-Enums; R-ERR-1 wird angepasst; Hinweise info/transient und error/dismissable (2026-12-10)
   - Jeder Eintrag des Fehler-Enums bekommt Schweregrad und Verhalten; neue Architekturregel (2026-12-10)
   - Info und Warnung `transient`, nicht gravierende Fehler `dismissable`, `permanent` nur in extremen Ausnahmen (2026-12-10)
   - Zuordnung der 14 Einträge wie in der Spec; `permanent` nur `ConfigurationInvalid` (2026-12-10)
@@ -17,7 +17,7 @@
   - Task unter wiedereröffneter STORY-006; Voraussetzung für TASK-049 und TASK-050 (2026-12-10)
 - References: Spec TASK-051_spec.md; STORY-006; STORY-008 (Notizen 2026-12-10); TASK-049, TASK-050; SDK `PluginContracts/src/ApiContract.rs`
 
-State confirmed after entry 2026-12-10 — Planung: Durchsetzung, Fehler außerhalb der Liste, Core-Regeln (0d9031fa856c)
+State confirmed after entry 2026-12-10 — Durchsetzung und Fehler des Host-Vertrags entschieden (ab7d58fb7e30)
 
 ## 2026-12-10 — Entstehung
 
@@ -49,6 +49,22 @@ State confirmed after entry 2026-12-10 — Planung: Durchsetzung, Fehler außerh
 ### Decided
 
 - Kopien der Core-Regeln von `Development` `cde254e` aktualisiert, README angepasst (Projektinhaber).
+
+### Open
+
+- Siehe Kopf.
+
+## 2026-12-10 — Durchsetzung und Fehler des Host-Vertrags entschieden
+
+### Discussed
+
+- Erklärung der drei Formen anhand der „Tabelle“ in `error_response`: (a) Angabe je Zeile anhängen, vergessene Angabe fällt nur im Test auf; (b) zweite Tabelle, vom Compiler erzwungen, aber zwei Stellen; (c) die eine Tabelle bekommt zwei Spalten mehr, eine Stelle, vom Compiler erzwungen.
+- `plugin_cancelled` und `not_supported` waren nach R-ERR-1 als Fehler des Host-Vertrags bewusst außerhalb der Liste (aus STORY-006). Mit der Pflicht zum Hinweis spricht alles dafür, sie aufzunehmen: eine Stelle, nichts vergessen, Status und Code bleiben. Außerhalb bleiben nur Lebenszyklusfehler (`PluginLifecycleError`), die keine Endpunkt-Antworten sind.
+
+### Decided
+
+- Form (c) (Projektinhaber, Empfehlung angenommen).
+- Beide Fehler kommen in die Liste: „Abgebrochen“ 499 `plugin_cancelled` info/transient, „Unbekannter Endpunkt“ 404 `plugin_endpoint_not_supported` error/dismissable (Projektinhaber).
 
 ### Open
 
