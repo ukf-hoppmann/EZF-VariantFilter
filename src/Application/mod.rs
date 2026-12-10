@@ -1,3 +1,4 @@
+pub mod analyses;
 pub mod cache;
 pub mod filter_engine;
 pub mod filter_settings;

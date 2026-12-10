@@ -196,3 +196,7 @@ path = "tests/implementation/integration/host_contract_errors.rs"
 [[test]]
 name = "patient_analyses_types"
 path = "tests/implementation/unit/patient_analyses_types.rs"
+
+[[test]]
+name = "patient_analyses"
+path = "tests/implementation/unit/patient_analyses.rs"
