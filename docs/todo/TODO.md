@@ -300,7 +300,8 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     die automatische Analysewahl; braucht eine neue, nur lesende
     Datenbankabfrage und eine geänderte Ladeanfrage.
 
-- `NEW-analysenliste` **Analysen eines Patienten abfragen (`GET /getPatientAnalyses`)**
+- `TASK-049` **Analysen eines Patienten abfragen (`GET /getPatientAnalyses`)**
+  - Uid: f41b6a06-baed-40d3-aff7-bf87c25c3167.
   - Type: Task.
   - Parent: `STORY-008`.
   - Required for parent: Yes.
@@ -339,14 +340,15 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     mit Datum, Pipeline, Referenzgenom, Proben und dem Hinweis, ob
     SNV-Daten vorliegen. Erster Schritt von STORY-008.
 
-- `NEW-gezielt-laden` **Gezielt die gewählte Analyse laden (`POST /loadSnvData` mit `selections`)**
+- `TASK-050` **Gezielt die gewählte Analyse laden (`POST /loadSnvData` mit `selections`)**
+  - Uid: 7344117a-6044-496a-984b-660681772878.
   - Type: Task.
   - Parent: `STORY-008`.
   - Required for parent: Yes.
   - Status: Open.
   - Created: 2026-12-10.
   - Priority: Important.
-  - Dependencies: `NEW-analysenliste`.
+  - Dependencies: `TASK-049`.
   - Goal: `POST /loadSnvData` nimmt `selections: [{patient_id, analysis_id}]` statt
     `patient_ids` und lädt genau diese Analysen in den Sitzungs-Cache. Das
     Backend lehnt eine Analyse ab, die nicht zum Patienten gehört oder
@@ -452,4 +454,3 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Summary: Beim Prüfen der Umlaute gefunden: Die Suche ohne Beachtung der
     Groß-/Kleinschreibung gilt nur für ASCII. Entscheiden, ob das für
     deutschen Text reicht.
-

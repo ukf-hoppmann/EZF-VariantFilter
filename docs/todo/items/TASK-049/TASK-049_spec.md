@@ -1,4 +1,4 @@
-# NEW-analysenliste — Spec
+# TASK-049 — Spec
 
 ## Was und warum
 
@@ -6,7 +6,7 @@ Erster Schritt von `STORY-008`. Die Oberfläche wählt einen Patienten über
 `PatientSearch` und braucht dann seine Analysen, um eine zum Laden auszuwählen.
 Dieser Task baut den nur lesenden Endpunkt dafür. Das Laden selbst
 (`POST /loadSnvData`) bleibt in diesem Task unverändert; es wird in
-`NEW-gezielt-laden` umgestellt.
+`TASK-050` umgestellt.
 
 Hintergrund und Entscheidungswege: Notizen von `STORY-008`.
 
@@ -132,7 +132,7 @@ Tabellen und Spalten (aus dem Schema von MolgenDB, vom Projektinhaber gezeigt):
 Mit `data_source.mode = "demo"` gibt es keine Datenbank. Die Demo-Quelle
 liefert je Patient eine erfundene, deterministische Analyse mit
 `has_snv_data: true`. Die `analysis_id` wird aus der `patient_id`
-abgeleitet, damit `NEW-gezielt-laden` im Demo-Modus genau diese Analyse laden
+abgeleitet, damit `TASK-050` im Demo-Modus genau diese Analyse laden
 kann. Keine echten Daten (R-SEC-2).
 
 ## Randbedingungen
@@ -159,4 +159,4 @@ erwähnen.
 
 ## Abnahme
 
-Die Abschlusskriterien von `NEW-analysenliste`.
+Die Abschlusskriterien von `TASK-049`.

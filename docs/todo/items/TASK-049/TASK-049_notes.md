@@ -1,4 +1,4 @@
-# NEW-analysenliste — Analysen eines Patienten abfragen (`GET /getPatientAnalyses`)
+# TASK-049 — Analysen eines Patienten abfragen (`GET /getPatientAnalyses`)
 
 ## State
 
@@ -14,7 +14,7 @@
   - Eigener Fehlereintrag mit Logeintrag, wenn das Lesen fehlschlägt (2026-12-10)
   - SQL als eigene Datei flach in `sql/` (2026-12-10)
   - Demo-Modus liefert eine aus der `patient_id` abgeleitete Analyse (2026-12-10)
-- References: Spec NEW-analysenliste_spec.md; Notizen und Spec von STORY-008; folgt: NEW-gezielt-laden
+- References: Spec TASK-049_spec.md; Notizen und Spec von STORY-008; folgt: TASK-050
 
 State confirmed after entry 2026-12-10 — Angelegt aus der Planung von STORY-008 (59eb74c6e451)
 

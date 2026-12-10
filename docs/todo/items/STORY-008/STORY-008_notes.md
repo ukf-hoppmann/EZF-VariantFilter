@@ -3,7 +3,7 @@
 ## State
 
 - Goal/Status: Alle fachlichen Entscheidungen getroffen; in zwei Tasks geteilt, beide mit Spec. (2026-12-10)
-- Next step: Umsetzungsplan für NEW-analysenliste erstellen und vorlegen. (2026-12-10)
+- Next step: Umsetzungsplan für TASK-049 erstellen und vorlegen. (2026-12-10)
 - Open:
   - Nichts auf Story-Ebene; offene Umsetzungsfragen stehen in den Tasks (2026-12-10)
 - Decided:
@@ -17,12 +17,12 @@
   - Laden einer Analyse ohne SNV-Daten wird mit 4xx und eigenem Fehlereintrag abgelehnt; die UI soll das verhindern, das Backend sichert ab (2026-12-10)
   - Ladeanfrage `selections: [{patient_id, analysis_id}]`; `patient_ids` wird nicht mehr akzeptiert (2026-12-10)
   - Fehlgeschlagenes Lesen der Analysenliste: eigener Eintrag im Fehler-Enum, mit Logeintrag (2026-12-10)
-  - Geteilt in NEW-analysenliste (Analysenliste) und NEW-gezielt-laden (gezieltes Laden), beide Pflicht für die Story, in dieser Reihenfolge (2026-12-10)
+  - Geteilt in TASK-049 (Analysenliste) und TASK-050 (gezieltes Laden), beide Pflicht für die Story, in dieser Reihenfolge (2026-12-10)
   - Alle drei Datumsfelder der Analyse werden geliefert; die Oberfläche wählt, welches sie zeigt (2026-12-10)
   - Anzeigefelder: Pipeline-Name und -Version aus `pipelines`, Referenzgenom-Name aus `reference_genomes`; Proben mit Nummer, Art, Gewebe, Tumoranteil (2026-12-10)
   - Analysenliste ist `GET /getPatientAnalyses?patient_id=<uuid>`, ein Patient je Aufruf (2026-12-10)
   - SQL bleibt als eigene, einzeln prüfbare Dateien flach unter `sql/` (R-API-4), nicht im Code; Unterordner erst, wenn es mehr Dateien werden (2026-12-10)
-- References: Spec STORY-008_spec.md; Tasks NEW-analysenliste, NEW-gezielt-laden; `/loadSnvData` in `docs/development/interfaces/snv-load.md`; `TASK-007`, `TASK-047` (zurückgewiesen, ersetzt)
+- References: Spec STORY-008_spec.md; Tasks TASK-049, TASK-050; `/loadSnvData` in `docs/development/interfaces/snv-load.md`; `TASK-007`, `TASK-047` (zurückgewiesen, ersetzt)
 
 State confirmed after entry 2026-12-10 — Teilung in zwei Tasks (9cf3e6659c16)
 
@@ -170,7 +170,7 @@ State confirmed after entry 2026-12-10 — Teilung in zwei Tasks (9cf3e6659c16)
 
 ### Decided
 
-- Tasks angelegt (Projektinhaber): `NEW-analysenliste` (Analysenliste, zuerst) und `NEW-gezielt-laden` (gezieltes Laden, danach). Beide `Required for parent: Yes`; jeder hat eine Spec mit dem hier Besprochenen. Die Story-Spec bleibt die Übersicht.
+- Tasks angelegt (Projektinhaber): `TASK-049` (Analysenliste, zuerst) und `TASK-050` (gezieltes Laden, danach). Beide `Required for parent: Yes`; jeder hat eine Spec mit dem hier Besprochenen. Die Story-Spec bleibt die Übersicht.
 
 ### Open
 

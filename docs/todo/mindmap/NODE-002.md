@@ -7,8 +7,6 @@ Items:
 - VariantFilter:EPIC-001
 - VariantFilter:STORY-007
 - VariantFilter:STORY-008
-- VariantFilter:NEW-analysenliste
-- VariantFilter:NEW-gezielt-laden
 - VariantFilter:STORY-009
 - VariantFilter:STORY-010
 - VariantFilter:STORY-011
@@ -23,3 +21,5 @@ Items:
 - VariantFilter:TASK-046
 - VariantFilter:TASK-047
 - VariantFilter:TASK-048
+- VariantFilter:TASK-049
+- VariantFilter:TASK-050

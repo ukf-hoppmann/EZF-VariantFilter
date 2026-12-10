@@ -70,8 +70,8 @@ Alle SQL-Abfragen liegen zentral als eigene Dateien unter `sql/`, werden mit `ru
 
 ## Tasks
 
-- `NEW-analysenliste`: Teil A (Analysenliste).
-- `NEW-gezielt-laden`: Teil B (gezieltes Laden), nach Teil A.
+- `TASK-049`: Teil A (Analysenliste).
+- `TASK-050`: Teil B (gezieltes Laden), nach Teil A.
 
 ## Abnahme
 

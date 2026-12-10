@@ -1,9 +1,9 @@
-# NEW-gezielt-laden — Spec
+# TASK-050 — Spec
 
 ## Was und warum
 
 Zweiter Schritt von `STORY-008`. Nachdem die Oberfläche über
-`GET /getPatientAnalyses` (`NEW-analysenliste`) eine Analyse je Patient
+`GET /getPatientAnalyses` (`TASK-049`) eine Analyse je Patient
 gewählt hat, lädt `POST /loadSnvData` genau diese Analysen in den
 Sitzungs-Cache. Die vorläufige automatische Wahl der ersten Analyse entfällt.
 `GET /getSnvTable` bleibt unverändert.
@@ -83,7 +83,7 @@ Bleiben: `GENERAL_ANNOTATION_MISMATCH`, `PATIENT_SPECIFIC_ANNOTATIONS_EMPTY`.
 
 Die Demo-Quelle nimmt die Paare. Sie lädt die Analyse, die ihre Analysenliste
 für den Patienten anbietet (aus der `patient_id` abgeleitete `analysis_id`,
-siehe `NEW-analysenliste`). Eine andere `analysis_id` wird wie in Prüfung 3
+siehe `TASK-049`). Eine andere `analysis_id` wird wie in Prüfung 3
 abgelehnt.
 
 ## Schichten und Dateien
@@ -130,4 +130,4 @@ Prüfung „eine Analyse gehört genau einem Patienten“
 
 ## Abnahme
 
-Die Abschlusskriterien von `NEW-gezielt-laden`.
+Die Abschlusskriterien von `TASK-050`.
