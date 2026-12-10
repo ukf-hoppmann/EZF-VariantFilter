@@ -19,6 +19,7 @@ use VariantFilter::{
     Domain::SnvLoad::{
         AnalysisSelection,
         LoadFacts,
+        SelectionCheck,
         LoadSnvDataRequest,
         LoadedPatient,
         SnvLoadCommand,
@@ -91,6 +92,15 @@ impl SnvCacheStore for RecordingCache {
     }
 }
 
+fn verdict(pair: &AnalysisSelection, belongs_to_patient: bool, has_snv_data: bool) -> SelectionCheck {
+    SelectionCheck {
+        patient_id: pair.patient_id,
+        analysis_id: pair.analysis_id,
+        belongs_to_patient,
+        has_snv_data,
+    }
+}
+
 /// The pair of patient `n` with its analysis `n + 10`.
 fn pair(n: u128) -> AnalysisSelection {
     AnalysisSelection { patient_id: Uuid::from_u128(n), analysis_id: Uuid::from_u128(n + 10) }
@@ -102,6 +112,9 @@ struct Source {
     calls: AtomicUsize,
     /// The selections of every call, to check what the source was asked for.
     asked: std::sync::Mutex<Vec<Vec<AnalysisSelection>>>,
+    /// What `check` answers; `None`: every pair belongs to its patient and has SNV data.
+    check_result: Option<Result<Vec<SelectionCheck>, VariantFilterError>>,
+    check_calls: AtomicUsize,
     result: Result<String, VariantFilterError>,
 }
 
@@ -110,12 +123,24 @@ impl Source {
         Self {
             calls: AtomicUsize::new(0),
             asked: std::sync::Mutex::new(Vec::new()),
+            check_result: None,
+            check_calls: AtomicUsize::new(0),
             result,
         }
+    }
+
+    fn checking(mut self, result: Result<Vec<SelectionCheck>, VariantFilterError>) -> Self {
+        self.check_result = Some(result);
+        self
     }
 }
 
 impl SnvLoadSource for Source {
+    fn check(&self, _user_id: &str, selections: &[AnalysisSelection]) -> Result<Vec<SelectionCheck>, VariantFilterError> {
+        self.check_calls.fetch_add(1, Ordering::SeqCst);
+        self.check_result.clone().unwrap_or_else(|| Ok(selections.iter().map(|pair| verdict(pair, true, true)).collect()))
+    }
+
     fn load(&self, _user_id: &str, selections: &[AnalysisSelection]) -> Result<String, VariantFilterError> {
         self.calls.fetch_add(1, Ordering::SeqCst);
         self.asked.lock().unwrap().push(selections.to_vec());
@@ -443,9 +468,24 @@ fn a_cancellation_before_the_database_makes_no_call_and_takes_no_ticket() {
     let error = load_snvs_with(&source, &cache, &request, "user-cancel", &names(), &CancelsAfter::new(0)).unwrap_err();
 
     assert!(matches!(error, VariantFilterError::Cancelled { .. }), "unexpected error: {error:?}");
+    assert_eq!(source.check_calls.load(Ordering::SeqCst), 0);
     assert_eq!(source.calls.load(Ordering::SeqCst), 0);
     assert_eq!(cache.begun.load(Ordering::SeqCst), 0);
     assert!(cache.current("session-cancel-early").unwrap().is_none());
+}
+
+#[test]
+fn a_cancellation_after_the_check_takes_no_ticket_and_does_not_load() {
+    let source = Source::returning(Ok(ONE_PATIENT_PAYLOAD.to_owned()));
+    let cache = RecordingCache::new();
+    let request = fixture_request("session-cancel-check");
+
+    let error = load_snvs_with(&source, &cache, &request, "user-cancel", &names(), &CancelsAfter::new(1)).unwrap_err();
+
+    assert!(matches!(error, VariantFilterError::Cancelled { .. }), "unexpected error: {error:?}");
+    assert_eq!(source.check_calls.load(Ordering::SeqCst), 1);
+    assert_eq!(source.calls.load(Ordering::SeqCst), 0);
+    assert_eq!(cache.begun.load(Ordering::SeqCst), 0);
 }
 
 #[test]
@@ -456,7 +496,7 @@ fn a_cancellation_before_publishing_aborts_the_ticket_and_keeps_the_previous_sta
     let previous = publish_empty_dataset(&cache, &request.session_key, &request.user_id, Uuid::from_u128(9));
     let begun_before = cache.begun.load(Ordering::SeqCst);
 
-    let error = load_snvs_with(&source, &cache, &request, "user-cancel", &names(), &CancelsAfter::new(1)).unwrap_err();
+    let error = load_snvs_with(&source, &cache, &request, "user-cancel", &names(), &CancelsAfter::new(2)).unwrap_err();
 
     assert!(matches!(error, VariantFilterError::Cancelled { .. }), "unexpected error: {error:?}");
     assert_eq!(source.calls.load(Ordering::SeqCst), 1);
@@ -554,4 +594,135 @@ fn a_payload_without_the_chosen_analysis_fails_the_load() {
 
     assert!(matches!(error, VariantFilterError::LoadFailed { .. }), "{error:?}");
     assert!(cache.current(&request.session_key).unwrap().is_none());
+}
+
+
+// `TASK-050` §5: the check of the chosen pairs runs before the ticket is taken.
+
+fn request_with_pairs(session: &str, numbers: &[u128]) -> LoadSnvDataRequest {
+    request_of(session, numbers.iter().map(|n| pair(*n)).collect())
+}
+
+fn assert_nothing_started(source: &Source, cache: &RecordingCache, session: &str) {
+    assert_eq!(source.calls.load(Ordering::SeqCst), 0, "no load query");
+    assert_eq!(cache.begun.load(Ordering::SeqCst), 0, "no ticket");
+    assert!(cache.current(session).unwrap().is_none());
+}
+
+#[test]
+fn the_check_is_asked_with_the_chosen_pairs_and_passes_good_pairs() {
+    let source = Source::returning(Ok(ONE_PATIENT_PAYLOAD.to_owned()));
+    let cache = RecordingCache::new();
+
+    load_snvs_with(&source, &cache, &request_with_pairs("s-ok", &[1]), "user-sel", &names(), &Never).unwrap();
+
+    assert_eq!(source.check_calls.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn an_analysis_of_another_patient_is_refused_before_any_ticket() {
+    let source = Source::returning(Ok(ONE_PATIENT_PAYLOAD.to_owned()))
+        .checking(Ok(vec![verdict(&pair(1), false, true)]));
+    let cache = RecordingCache::new();
+
+    let error = load_snvs_with(&source, &cache, &request_with_pairs("s-foreign", &[1]), "user-sel", &names(), &Never).unwrap_err();
+
+    assert!(
+        matches!(&error, VariantFilterError::AnalysisNotOfPatient { detail }
+            if detail.contains(&Uuid::from_u128(1).to_string()) && detail.contains(&Uuid::from_u128(11).to_string())),
+        "{error:?}"
+    );
+    assert_nothing_started(&source, &cache, "s-foreign");
+}
+
+#[test]
+fn an_analysis_without_snv_data_is_refused_before_any_ticket() {
+    let source = Source::returning(Ok(ONE_PATIENT_PAYLOAD.to_owned()))
+        .checking(Ok(vec![verdict(&pair(1), true, false)]));
+    let cache = RecordingCache::new();
+
+    let error = load_snvs_with(&source, &cache, &request_with_pairs("s-empty", &[1]), "user-sel", &names(), &Never).unwrap_err();
+
+    assert!(matches!(&error, VariantFilterError::AnalysisWithoutSnvData { detail } if detail.contains(&Uuid::from_u128(11).to_string())), "{error:?}");
+    assert_nothing_started(&source, &cache, "s-empty");
+}
+
+#[test]
+fn a_foreign_analysis_wins_over_a_missing_snv_dataset_and_all_faulty_pairs_are_named() {
+    let source = Source::returning(Ok("{}".to_owned())).checking(Ok(vec![
+        verdict(&pair(1), true, false),
+        verdict(&pair(2), false, false),
+        verdict(&pair(3), true, true),
+        verdict(&pair(4), false, true),
+    ]));
+    let cache = RecordingCache::new();
+
+    let error = load_snvs_with(&source, &cache, &request_with_pairs("s-both", &[1, 2, 3, 4]), "user-sel", &names(), &Never).unwrap_err();
+
+    let VariantFilterError::AnalysisNotOfPatient { detail } = &error else { panic!("{error:?}") };
+    for faulty in [2u128, 4] {
+        assert!(detail.contains(&Uuid::from_u128(faulty).to_string()) && detail.contains(&Uuid::from_u128(faulty + 10).to_string()), "{detail}");
+    }
+    assert!(!detail.contains(&Uuid::from_u128(3).to_string()), "{detail}");
+    assert!(!detail.contains(&Uuid::from_u128(11).to_string()), "the pair without SNV data is not the cause here: {detail}");
+    assert_nothing_started(&source, &cache, "s-both");
+}
+
+#[test]
+fn several_pairs_without_snv_data_give_one_error_that_names_them_all() {
+    let source = Source::returning(Ok("{}".to_owned())).checking(Ok(vec![
+        verdict(&pair(1), true, false),
+        verdict(&pair(2), true, false),
+    ]));
+    let cache = RecordingCache::new();
+
+    let error = load_snvs_with(&source, &cache, &request_with_pairs("s-two-empty", &[1, 2]), "user-sel", &names(), &Never).unwrap_err();
+
+    let VariantFilterError::AnalysisWithoutSnvData { detail } = &error else { panic!("{error:?}") };
+    assert!(detail.contains(&Uuid::from_u128(11).to_string()) && detail.contains(&Uuid::from_u128(12).to_string()), "{detail}");
+}
+
+#[test]
+fn a_check_result_that_misses_a_pair_or_holds_a_foreign_one_is_a_failed_load() {
+    let cases = [
+        vec![verdict(&pair(1), true, true)],
+        vec![verdict(&pair(1), true, true), verdict(&pair(2), true, true), verdict(&pair(3), true, true)],
+        vec![verdict(&pair(1), true, true), verdict(&pair(3), true, true)],
+        vec![verdict(&pair(1), true, true), verdict(&pair(1), true, true)],
+    ];
+    for (position, result) in cases.into_iter().enumerate() {
+        let source = Source::returning(Ok("{}".to_owned())).checking(Ok(result));
+        let cache = RecordingCache::new();
+        let session = format!("s-incomplete-{position}");
+
+        let error = load_snvs_with(&source, &cache, &request_with_pairs(&session, &[1, 2]), "user-sel", &names(), &Never).unwrap_err();
+
+        assert!(matches!(error, VariantFilterError::LoadFailed { .. }), "case {position}: {error:?}");
+        assert_nothing_started(&source, &cache, &session);
+    }
+}
+
+#[test]
+fn a_failing_check_query_is_returned_and_starts_nothing() {
+    let failure = VariantFilterError::LoadFailed { detail: "check query failed".to_owned() };
+    let source = Source::returning(Ok("{}".to_owned())).checking(Err(failure.clone()));
+    let cache = RecordingCache::new();
+
+    let error = load_snvs_with(&source, &cache, &request_with_pairs("s-check-fails", &[1]), "user-sel", &names(), &Never).unwrap_err();
+
+    assert_eq!(error, failure);
+    assert_nothing_started(&source, &cache, "s-check-fails");
+}
+
+#[test]
+fn a_refused_load_keeps_the_dataset_that_was_loaded_before() {
+    let source = Source::returning(Ok("{}".to_owned())).checking(Ok(vec![verdict(&pair(1), false, false)]));
+    let cache = RecordingCache::new();
+    let session = "s-keeps";
+    let previous = publish_empty_dataset(&cache, session, "user-sel", Uuid::from_u128(9));
+
+    let error = load_snvs_with(&source, &cache, &request_with_pairs(session, &[1]), "user-sel", &names(), &Never).unwrap_err();
+
+    assert!(matches!(error, VariantFilterError::AnalysisNotOfPatient { .. }));
+    assert_eq!(cache.current(session).unwrap().unwrap().load_id, previous);
 }

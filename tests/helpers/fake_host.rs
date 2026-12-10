@@ -20,6 +20,8 @@ use PluginContracts::{
 use uuid::Uuid;
 
 const PAYLOAD: &str = include_str!("../fixtures/snv_payload_one_patient.json");
+/// The SQL text of the check of the chosen pairs; the fake database recognises it by this text.
+const CHECK_STATEMENT: &str = include_str!("../../sql/snv_selection_check.sql");
 
 /// The patient contained in the fixture payload.
 pub const PATIENT: Uuid = Uuid::from_u128(1);
@@ -30,6 +32,10 @@ pub const ANALYSIS: Uuid = Uuid::from_u128(0xb);
 thread_local! {
     /// Payload that the fake database returns on this thread instead of the fixture payload.
     static PAYLOAD_OVERRIDE: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+    /// Answer of the fake database to the selection check on this thread instead of the default.
+    static CHECK_OVERRIDE: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+    /// Every request that the plugin sent to the fake database on this thread, oldest first.
+    static ALL_DATABASE_REQUESTS: std::cell::RefCell<Vec<DatabaseRequest>> = const { std::cell::RefCell::new(Vec::new()) };
     /// The analysis of each patient in the selections of the payload set by `set_fake_payload`.
     static PAYLOAD_ANALYSES: std::cell::RefCell<std::collections::HashMap<Uuid, Uuid>> = std::cell::RefCell::new(std::collections::HashMap::new());
     /// Last request that the plugin sent to the fake database on this thread.
@@ -39,6 +45,37 @@ thread_local! {
 /// The last database request that the plugin sent to the fake host on the calling thread.
 pub fn last_database_request() -> Option<DatabaseRequest> {
     LAST_DATABASE_REQUEST.with(|cell| cell.borrow().clone())
+}
+
+/// Every database request of the calling thread so far, oldest first (the check, then the load).
+pub fn database_requests() -> Vec<DatabaseRequest> {
+    ALL_DATABASE_REQUESTS.with(|cell| cell.borrow().clone())
+}
+
+/// Makes the fake database answer the selection check of the calling thread with `payload` (the
+/// JSON array of verdicts the query would deliver) instead of "every pair is fine".
+pub fn set_fake_check(payload: String) {
+    CHECK_OVERRIDE.with(|cell| *cell.borrow_mut() = Some(payload));
+}
+
+/// The default answer to the selection check: every pair belongs to its patient and has SNV
+/// data, computed from the pairs bound as the parameter.
+fn all_pairs_fine(request: &DatabaseRequest) -> String {
+    let DatabaseRequest::Query(query) = request else { return "[]".to_owned() };
+    let Some(DatabaseValue::Text(text)) = query.parameters.first().map(|parameter| parameter.value.clone()) else {
+        return "[]".to_owned();
+    };
+    let pairs: Vec<serde_json::Value> = serde_json::from_str(&text).unwrap_or_default();
+    let verdicts: Vec<_> = pairs
+        .iter()
+        .map(|pair| serde_json::json!({
+            "patient_id": pair["patient_id"],
+            "analysis_id": pair["analysis_id"],
+            "belongs_to_patient": true,
+            "has_snv_data": true,
+        }))
+        .collect();
+    serde_json::Value::Array(verdicts).to_string()
 }
 
 /// Makes the fake database of the calling thread return `payload` (the JSON text the Molgen
@@ -69,13 +106,18 @@ unsafe extern "C" fn execute(
     // SAFETY: the plugin passes a slice that stays readable for the duration of this call.
     let request_bytes = unsafe { request.to_vec() }.expect("request bytes are readable");
     let decoded: DatabaseRequest = serde_json::from_slice(&request_bytes).expect("request decodes");
+    let is_check = matches!(&decoded, DatabaseRequest::Query(query) if query.statement == CHECK_STATEMENT);
+    let text = if is_check {
+        CHECK_OVERRIDE.with(|cell| cell.borrow().clone()).unwrap_or_else(|| all_pairs_fine(&decoded))
+    } else {
+        PAYLOAD_OVERRIDE.with(|cell| cell.borrow().clone()).unwrap_or_else(|| PAYLOAD.to_owned())
+    };
+    ALL_DATABASE_REQUESTS.with(|cell| cell.borrow_mut().push(decoded.clone()));
     LAST_DATABASE_REQUEST.with(|cell| *cell.borrow_mut() = Some(decoded));
     let row = DatabaseRow {
         columns: vec![DatabaseColumn {
             name: "payload".to_owned(),
-            value: DatabaseValue::Text(
-                PAYLOAD_OVERRIDE.with(|cell| cell.borrow().clone()).unwrap_or_else(|| PAYLOAD.to_owned())
-            ),
+            value: DatabaseValue::Text(text),
         }],
     };
     let response: Result<DatabaseResponse, DatabaseError> =

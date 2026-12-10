@@ -1,37 +1,27 @@
-/// Loads SNV (Single Nucleotide Variant) data from a source and publishes it to a cache.
+/// Loads the chosen analyses of the requested patients from a source and publishes them to a cache.
 ///
-/// This function orchestrates the entire SNV data loading workflow:
-/// 1. Validates the load request against the authenticated user
-/// 2. Initiates a cache transaction with a load ticket
-/// 3. Retrieves raw SNV data from the provided source
-/// 4. Validates that analysis selections match the requested patients
+/// The workflow of [`load_snvs_with`]:
+/// 1. Validates the request against the authenticated user (`selections` not empty, each patient
+///    once)
+/// 2. Asks the source to check every (patient, analysis) pair (the analysis belongs to the patient
+///    and has SNV data); a faulty pair is a client error and nothing else happens
+/// 3. Initiates a cache transaction with a load ticket
+/// 4. Reads the raw SNV data of exactly the chosen analyses and checks that the payload answers
+///    the pairs of the request
 /// 5. Publishes the loaded data to the cache
 ///
-/// # Arguments
-///
-/// * `source` - The data source implementation that provides SNV data
-/// * `cache` - The cache store implementation for persisting loaded data
-/// * `request` - The load request containing user ID, session key, and patient IDs
-/// * `authenticated_user` - The currently authenticated user's ID for verification
-///
-/// # Returns
-///
-/// * `Ok(SnvLoadResponse)` - A response containing load status, variant count, annotation names,
-///   and any warnings that occurred during the load process
-/// * `Err(VariantFilterError)` - An error indicating what went wrong during validation, loading,
-///   or cache operations. If an error occurs after cache initialization, an attempt is made
-///   to abort the transaction.
+/// The cancellation is checked before the check, before the ticket, and before publishing; after
+/// the ticket was taken a cancellation aborts it and nothing is published (R-CONC-5).
 ///
 /// # Errors
 ///
 /// Returns a `VariantFilterError` if:
 /// - The requesting user does not match the authenticated user
-/// - The patient ID list is empty or contains duplicates
-/// - The data source fails to load data
-/// - Analysis selections don't match the ticket's patient list
-/// - Cache operations fail
-/// - Raw data is missing or invalid
-/// - Model validation fails
+/// - The selection list is empty or names a patient twice
+/// - An analysis does not belong to its patient or has no SNV data
+/// - The data source fails, or its payload does not hold the chosen analyses
+/// - The call was cancelled
+/// - Cache operations fail, or the raw data is invalid
 use crate::{
     Application::cache::SnvCacheStore,
     Application::cancellation::CancellationProbe,
@@ -50,6 +40,7 @@ use crate::Domain::SnvLoad::{
     LoadFacts,
     LoadedPatient,
     LoadSnvDataRequest,
+    SelectionCheck,
     SnvLoadCommand,
     SnvLoadResponse,
     SnvLoadTicket,
@@ -63,6 +54,15 @@ use uuid::Uuid;
 /// Port for reading the raw SNV payload of the requested patients. A failure is returned as
 /// [`VariantFilterError::LoadFailed`] (internal failure; the cause goes into the detail).
 pub trait SnvLoadSource: Send + Sync {
+    /// Checks every chosen pair in one small query before anything is loaded: whether the
+    /// analysis belongs to the patient and whether it has SNV data. The answer holds one verdict
+    /// per pair; a failure is [`VariantFilterError::LoadFailed`].
+    fn check(
+        &self,
+        user_id: &str,
+        selections: &[AnalysisSelection]
+    ) -> Result<Vec<SelectionCheck>, VariantFilterError>;
+
     /// Reads the payload of exactly the chosen analyses (one per patient).
     fn load(
         &self,
@@ -109,6 +109,56 @@ fn ensure_not_cancelled(
     Ok(())
 }
 
+fn pairs_text(pairs: &[&SelectionCheck]) -> String {
+    pairs
+        .iter()
+        .map(|pair| format!("patient {} / analysis {}", pair.patient_id, pair.analysis_id))
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+/// Maps the verdicts of the check to the errors of the load. A verdict list that lacks a pair of
+/// the request, or holds a pair that was not asked for or twice, is a failed load. If any analysis
+/// does not belong to its patient the error is `AnalysisNotOfPatient`, else if any has no SNV data
+/// `AnalysisWithoutSnvData`; `detail` names every affected pair as UUIDs (R-SEC-2).
+fn judge_check(
+    selections: &[AnalysisSelection],
+    verdicts: &[SelectionCheck]
+) -> Result<(), VariantFilterError> {
+    let answered: HashSet<(Uuid, Uuid)> = verdicts
+        .iter()
+        .map(|verdict| (verdict.patient_id, verdict.analysis_id))
+        .collect();
+    let asked: HashSet<(Uuid, Uuid)> = selections
+        .iter()
+        .map(|pair| (pair.patient_id, pair.analysis_id))
+        .collect();
+    if verdicts.len() != selections.len() || answered != asked {
+        return Err(
+            load_failed("the selection check did not answer exactly the chosen pairs".to_owned())
+        );
+    }
+    let foreign: Vec<&SelectionCheck> = verdicts
+        .iter()
+        .filter(|verdict| !verdict.belongs_to_patient)
+        .collect();
+    if !foreign.is_empty() {
+        return Err(VariantFilterError::AnalysisNotOfPatient {
+            detail: format!("the analysis does not belong to the patient: {}", pairs_text(&foreign)),
+        });
+    }
+    let empty: Vec<&SelectionCheck> = verdicts
+        .iter()
+        .filter(|verdict| !verdict.has_snv_data)
+        .collect();
+    if !empty.is_empty() {
+        return Err(VariantFilterError::AnalysisWithoutSnvData {
+            detail: format!("the analysis has no SNV data: {}", pairs_text(&empty)),
+        });
+    }
+    Ok(())
+}
+
 pub(crate) fn elapsed_millis(started: Instant) -> u64 {
     started
         .elapsed()
@@ -136,9 +186,14 @@ pub fn load_snvs_with(
     cancel: &dyn CancellationProbe
 ) -> Result<SnvLoadResponse, VariantFilterError> {
     validate_request(request, authenticated_user)?;
-    ensure_not_cancelled(cancel, "before the database was asked")?;
+    ensure_not_cancelled(cancel, "before the selection was checked")?;
 
     let started = Instant::now();
+    // The check runs before the ticket: a refused selection takes no ticket and changes nothing.
+    let verdicts = source.check(authenticated_user, &request.selections)?;
+    judge_check(&request.selections, &verdicts)?;
+    ensure_not_cancelled(cancel, "before the data was read")?;
+
     let patient_ids: Vec<Uuid> = request.selections.iter().map(|selection| selection.patient_id).collect();
     let ticket = cache.begin_load(&request.session_key, &request.user_id, patient_ids)?;
 

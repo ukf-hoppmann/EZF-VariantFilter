@@ -15,6 +15,7 @@ use crate::Domain::{
     SnvLoad::{
         AnalysisPipeline,
         AnalysisSelection,
+        SelectionCheck,
         AnalysisReferenceGenome,
         AnalysisSample,
         PatientAnalysis,
@@ -106,6 +107,26 @@ impl PatientAnalysesSource for DemoPatientAnalysesSource {
 pub struct DemoSnvSource;
 
 impl SnvLoadSource for DemoSnvSource {
+    /// A pair belongs to its patient only if its analysis is the one the demo list offers
+    /// (`demo_analysis_id`); every demo analysis has SNV data.
+    fn check(
+        &self,
+        _user_id: &str,
+        selections: &[AnalysisSelection]
+    ) -> Result<Vec<SelectionCheck>, VariantFilterError> {
+        Ok(
+            selections
+                .iter()
+                .map(|selection| SelectionCheck {
+                    patient_id: selection.patient_id,
+                    analysis_id: selection.analysis_id,
+                    belongs_to_patient: selection.analysis_id == demo_analysis_id(selection.patient_id),
+                    has_snv_data: true,
+                })
+                .collect()
+        )
+    }
+
     fn load(
         &self,
         _user_id: &str,

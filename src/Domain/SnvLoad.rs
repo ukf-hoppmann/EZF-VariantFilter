@@ -19,6 +19,7 @@
 ///
 /// - `AnalysisSelection`: A patient and the analysis chosen for it.
 /// - `SnvLoadWarning`: Warning information with code, patient ID, and description.
+/// - `SelectionCheck`: Verdict of the check of one chosen (patient, analysis) pair.
 /// - `LoadFacts`: Patients and warnings of a load, kept by the session (`state` sub-cache).
 /// - `SnvStateResponse`: What the session holds now: nothing, or the loaded patients and the applied filter.
 /// - `SnvLoadTicket`: Ticket tracking SNV load operations with retry attempts.
@@ -48,6 +49,16 @@ pub struct AnalysisSelection {
     pub patient_id: Uuid,
     #[schemars(with = "String")]
     pub analysis_id: Uuid,
+}
+
+/// The verdict of the check on one chosen pair before it is loaded: whether the analysis belongs
+/// to the patient (a link through samples and sequences) and whether it has SNV data.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SelectionCheck {
+    pub patient_id: Uuid,
+    pub analysis_id: Uuid,
+    pub belongs_to_patient: bool,
+    pub has_snv_data: bool,
 }
 
 /// A patient of a loaded dataset as the load and state responses show it: the ids of the
