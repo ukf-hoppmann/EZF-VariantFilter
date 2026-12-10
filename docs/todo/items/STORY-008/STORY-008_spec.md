@@ -13,7 +13,7 @@ Die Prüfung, ob eine Analyse genetische Daten enthält, gehört in die Analysen
 
 ## Teil A: Analysen eines Patienten abfragen (neu)
 
-Endpunkt `GET /getPatientAnalyses?patient_id=<uuid>` (GET entschieden 2026-12-10; ob ein Patient je Aufruf oder eine Liste, noch offen, Empfehlung ein Patient), nur lesend, ändert keinen Cache.
+Endpunkt `GET /getPatientAnalyses?patient_id=<uuid>` (entschieden 2026-12-10: GET, genau ein Patient je Aufruf), nur lesend, ändert keinen Cache.
 
 Ein eigener Endpunkt, weil er den Join `samples → sequences → seq_ana_maps` serverseitig kapselt. Anfrage: eine Patienten-ID. Antwort `200`: Liste der Analysen, neueste zuerst nach `analyses.created_at`, bei Gleichstand nach `id` (Regel des Projektinhabers vom 2026-11-26: ein erneuter Upload ist meist die korrigierte Fassung; die Analyse-IDs sind zufällige GUIDs, eine Reihenfolge nach `id` allein hat keine Bedeutung). Je Analyse:
 
@@ -38,7 +38,6 @@ Ein Patient ohne Analysen ergibt eine leere Liste. Eine ungültige Patienten-ID 
 
 ## Entscheidungen, die noch fehlen
 
-- Analysenliste für einen Patienten je Aufruf oder für eine Liste (Empfehlung: einer; passt zum Ablauf, einfache Fehler, bei Familien wenige parallele Aufrufe).
 - Anzeigefelder der Proben, Namen von Pipeline und Referenzgenom.
 - Ablage und Benennung der SQL-Dateien unter `sql/` nach Vorbild des EZF-Backends.
 

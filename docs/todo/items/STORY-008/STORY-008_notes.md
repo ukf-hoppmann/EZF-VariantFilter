@@ -3,9 +3,8 @@
 ## State
 
 - Goal/Status: Zweistufiger Ablauf festgelegt; die meisten Entscheidungen getroffen, Spec aktuell. (2026-12-10)
-- Next step: GET-Frage und Probenfelder klären, dann in Tasks teilen und Umsetzung planen. (2026-12-10)
+- Next step: Probenfelder und SQL-Ablage nach EZF-Backend klären, dann in Tasks teilen und Umsetzung planen. (2026-12-10)
 - Open:
-  - Analysenliste je Patient einzeln oder für eine Liste von Patienten (Empfehlung: einzeln) (2026-12-10)
   - Anzeigefelder der Proben, Namen von Pipeline und Referenzgenom (2026-12-09)
   - Ablage der SQL-Dateien: Vorbild EZF-Backend klären (Unterordner, Benennung) (2026-12-10)
 - Decided:
@@ -19,11 +18,11 @@
   - Laden einer Analyse ohne SNV-Daten wird mit 4xx und eigenem Fehlereintrag abgelehnt; die UI soll das verhindern, das Backend sichert ab (2026-12-10)
   - Ladeanfrage `selections: [{patient_id, analysis_id}]`; `patient_ids` wird nicht mehr akzeptiert (2026-12-10)
   - Fehlgeschlagenes Lesen der Analysenliste: eigener Eintrag im Fehler-Enum, mit Logeintrag (2026-12-10)
-  - Analysenliste ist ein GET-Endpunkt `/getPatientAnalyses` (2026-12-10)
+  - Analysenliste ist `GET /getPatientAnalyses?patient_id=<uuid>`, ein Patient je Aufruf (2026-12-10)
   - SQL bleibt zentral als eigene Dateien unter `sql/` (R-API-4), nicht im Code (2026-12-10)
 - References: Spec STORY-008_spec.md; `/loadSnvData` in `docs/development/interfaces/snv-load.md`; `TASK-007`, `TASK-047` (zurückgewiesen, ersetzt)
 
-State confirmed after entry 2026-12-10 — GET bestätigt; ein Patient oder Liste (bda8b4e950a1)
+State confirmed after entry 2026-12-10 — Ein Patient je Aufruf (111c0aa1fc95)
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -121,4 +120,10 @@ State confirmed after entry 2026-12-10 — GET bestätigt; ein Patient oder List
 
 ### Open
 
-- Einzeln oder Liste.
+- Siehe Kopf.
+
+## 2026-12-10 — Ein Patient je Aufruf
+
+### Decided
+
+- `GET /getPatientAnalyses?patient_id=<uuid>` fragt genau einen Patienten ab; Familien rufen ihn je Patient auf (Projektinhaber, Empfehlung angenommen).
