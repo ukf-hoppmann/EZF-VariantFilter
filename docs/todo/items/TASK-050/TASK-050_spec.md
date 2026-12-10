@@ -47,10 +47,10 @@ Hintergrund und Entscheidungswege: Notizen von `STORY-008`.
 
 `detail` nennt Patient und Analyse nur als Datenbank-UUIDs (R-SEC-2).
 
-Wo die Prüfungen 3 und 4 laufen, legt der Umsetzungsplan fest. Empfehlung: im
-selben SQL wie das Laden (`snv_loaded.sql` liefert je Auswahl, ob die Analyse
-zum Patienten gehört und SNVs hat; die Anwendung bildet das auf die Fehler
-ab). Das ist ein Datenbankaufruf und dieselbe Abgrenzung wie beim Laden.
+Wo die Prüfungen 3 und 4 laufen, ist mit dem Projektinhaber noch zu klären:
+im selben SQL wie das Laden (`snv_loaded.sql` liefert je Auswahl, ob die
+Analyse zum Patienten gehört und SNVs hat) oder in einer eigenen, kleinen
+Prüfabfrage in `sql/` vor dem Laden. Zeitlich kaum ein Unterschied.
 
 ## SQL
 
@@ -61,23 +61,29 @@ Analysen. Die Unterabfrage `TOP (1) … ORDER BY a.id` entfällt. SQL bleibt in
 
 ## Antwort
 
-Der Vertrag (`status`, `load_id`, `generation`, `patients` mit `analysis_id`
-und Anzeigefeldern, `variant_count`, `annotation_names`, `duration_ms`,
+Das Feld `status` entfällt aus der Ladeantwort (Projektinhaber, 2026-12-10;
+die UI wird angepasst). Mit expliziter Auswahl gibt es keinen Fall „nicht
+geladen“ mehr: `SnvLoadStatus::NotLoaded`, `build_not_loaded_response` und
+die Warnung `NO_ANALYSIS_FOUND` fallen weg; `load_id` und `generation` sind
+immer gesetzt. Ein Patient ohne passende Analyse ist der Fehler aus Prüfung 3.
+
+Der übrige Vertrag (`load_id`, `generation`, `patients` mit `analysis_id` und
+Anzeigefeldern, `variant_count`, `annotation_names`, `duration_ms`,
 `warnings`) und der Sitzungsstand (`state`, `GET /getSnvState`) bleiben. Die
-`analysis_id` in `patients` ist die gewählte.
+`analysis_id` in `patients` ist die gewählte. Ob `GET /getSnvState` ein
+eigenes `status`-Feld hat (`none`/`loaded`), ist davon nicht betroffen.
 
-Entfällt:
-
-- Warnung `TEMPORARY_ANALYSIS_AUTO_SELECTION` (Code und
-  `Application/load.rs::selection_warnings()`).
-- Der Fall „Patient ohne Analyse“ mit `200`, `status: "not_loaded"` und
-  Warnung `NO_ANALYSIS_FOUND`: mit expliziter Auswahl wird daraus der Fehler
-  aus Prüfung 3. Ob `status: "not_loaded"` danach noch einen Fall hat, prüft
-  der Umsetzungsplan; bleibt keiner, wird es mit den Codes entfernt und in der
-  Doku benannt. Die Oberfläche ist informiert, dass sich der Vertrag hier
-  ändert.
+Entfällt außerdem die Warnung `TEMPORARY_ANALYSIS_AUTO_SELECTION` (Code und
+`Application/load.rs::selection_warnings()`).
 
 Bleiben: `GENERAL_ANNOTATION_MISMATCH`, `PATIENT_SPECIFIC_ANNOTATIONS_EMPTY`.
+
+## Fehlerdarstellung
+
+Die neuen Fehler bekommen voraussichtlich `display_handling` (SDK-Vertrag 12:
+`severity` info|warning|error, `behavior` transient|dismissable|permanent).
+Code, Meldung, Status und `display_handling` werden neu geplant, sobald die
+Regeln dafür in der Architektur stehen.
 
 ## Demo-Modus
 

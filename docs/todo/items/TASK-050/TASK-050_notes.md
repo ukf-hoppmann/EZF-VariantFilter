@@ -3,20 +3,20 @@
 ## State
 
 - Goal/Status: Angelegt aus der Planung von STORY-008; Spec vollständig, nicht begonnen. (2026-12-10)
-- Next step: Nach TASK-049 Umsetzungsplan aus der Spec erstellen und vorlegen. (2026-12-10)
+- Next step: Fehler mit `display_handling` neu planen; nach TASK-049 Umsetzungsplan aus der Spec erstellen und vorlegen. (2026-12-10)
 - Open:
-  - Wo die Prüfungen „gehört zum Patienten“ und „hat SNV-Daten“ laufen (Empfehlung: im Lade-SQL) (2026-12-10)
-  - Ob `status: "not_loaded"` ohne den Fall `NO_ANALYSIS_FOUND` noch gebraucht wird (2026-12-10)
-  - Namen der zwei neuen Fehlereinträge (im Umsetzungsplan) (2026-12-10)
+  - Wo die Prüfungen laufen: Projektinhaber will „die einfache Query“; zu klären, ob die eigene kleine Prüfabfrage vor dem Laden gemeint ist oder die Prüfung im Lade-SQL (2026-12-10)
+  - Die zwei neuen Fehler (Code, Meldung, Status) und ihr `display_handling` (Schweregrad, Verhalten): neu planen, nachdem die Regeln für das neue SDK-Feld stehen (2026-12-10)
 - Decided:
   - Anfrage `selections: [{patient_id, analysis_id}]`; `patient_ids` wird nicht mehr akzeptiert (2026-12-10)
   - Analyse, die nicht zum Patienten gehört: 4xx, nichts wird veröffentlicht (2026-12-10)
   - Analyse ohne SNV-Datensatz: 4xx mit eigenem Fehlereintrag; die UI soll das verhindern, das Backend sichert ab (2026-12-10)
   - Keine automatische Wahl, keine Warnung `TEMPORARY_ANALYSIS_AUTO_SELECTION`; fehlende Analyse ist ein Fehler (2026-12-10)
   - SQL bleibt in `sql/` (2026-12-10)
+  - Feld `status` entfällt aus der Ladeantwort samt `not_loaded` und `NO_ANALYSIS_FOUND`; die UI wird angepasst (2026-12-10)
 - References: Spec TASK-050_spec.md; Notizen und Spec von STORY-008; braucht: TASK-049
 
-State confirmed after entry 2026-12-10 — Angelegt aus der Planung von STORY-008 (7f0f3d9aade5)
+State confirmed after entry 2026-12-10 — Prüfungen im Lade-SQL, Feld `status` entfällt; neues Fehlerfeld im SDK (cff8c4079a73)
 
 ## 2026-12-10 — Angelegt aus der Planung von STORY-008
 
@@ -29,6 +29,22 @@ State confirmed after entry 2026-12-10 — Angelegt aus der Planung von STORY-00
 ### Decided
 
 - Siehe Kopf.
+
+### Open
+
+- Siehe Kopf.
+
+## 2026-12-10 — Prüfungen im Lade-SQL, Feld `status` entfällt; neues Fehlerfeld im SDK
+
+### Discussed
+
+- Wo prüfen: (a) im selben Datenbankaufruf wie das Laden: eine Abfrage, die Prüfung kann nicht vom Geladenen abweichen; (b) vorher eine eigene kleine Abfrage: zwei Aufrufe, Lade-SQL einfacher. Zeitlich kaum Unterschied: die Prüfabfrage betrifft nur wenige Analysen über Indizes, das Laden der Varianten dominiert; (b) kostet einen zusätzlichen Hin- und Rückweg zur Datenbank (Millisekunden). Der Projektinhaber ist „für die einfache Query“; ob damit (a) oder (b) gemeint ist, wird nachgefragt.
+- `status`: Nach der Umstellung gibt es keinen Fall `not_loaded` mehr. Optionen: Feld behalten mit immer `loaded` oder Feld entfernen. Der Projektinhaber entfernt es und passt die UI an. Damit sind `load_id` und `generation` immer gesetzt.
+- Das Plugin-SDK (Vertragsversion 12, bereits in der eingebundenen Revision `ee994ac`) hat `PluginEndpointError::with_display_handling(PluginEndpointDisplayHandling { severity: info|warning|error, behavior: transient|dismissable|permanent })`, optional, nur ein Hinweis an die UI. Die Fehler dieses Tasks werden mit diesem Feld neu geplant.
+
+### Decided
+
+- Feld `status` entfällt samt `not_loaded` und `NO_ANALYSIS_FOUND` (Projektinhaber).
 
 ### Open
 

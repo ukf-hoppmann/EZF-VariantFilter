@@ -5,7 +5,8 @@
 - Goal/Status: Angelegt aus der Planung von STORY-008; Spec vollständig, nicht begonnen. (2026-12-10)
 - Next step: Umsetzungsplan aus der Spec erstellen und dem Projektinhaber vorlegen. (2026-12-10)
 - Open:
-  - Namen der zwei neuen Fehlereinträge und der Antworttypen (im Umsetzungsplan) (2026-12-10)
+  - Die zwei neuen Fehler (Code, Meldung, Status) und ihr `display_handling`: neu planen, nachdem die Regeln für das neue SDK-Feld stehen (2026-12-10)
+  - Namen der Antworttypen (im Umsetzungsplan) (2026-12-10)
 - Decided:
   - `GET /getPatientAnalyses?patient_id=<uuid>`, genau ein Patient je Aufruf, nur lesend (2026-12-10)
   - Felder: drei Datumsfelder, Pipeline-Name und -Version, Referenzgenom-Name, Proben (`sample_id`, `sample_type`, `tissue_type`, `tumor_cell_content`), `has_snv_data` (2026-12-10)
@@ -16,7 +17,7 @@
   - Demo-Modus liefert eine aus der `patient_id` abgeleitete Analyse (2026-12-10)
 - References: Spec TASK-049_spec.md; Notizen und Spec von STORY-008; folgt: TASK-050
 
-State confirmed after entry 2026-12-10 — Angelegt aus der Planung von STORY-008 (59eb74c6e451)
+State confirmed after entry 2026-12-10 — Neues Fehlerfeld im SDK (da7970991fd8)
 
 ## 2026-12-10 — Angelegt aus der Planung von STORY-008
 
@@ -32,3 +33,13 @@ State confirmed after entry 2026-12-10 — Angelegt aus der Planung von STORY-00
 ### Open
 
 - Namen der neuen Fehlereinträge und Typen im Umsetzungsplan.
+
+## 2026-12-10 — Neues Fehlerfeld im SDK
+
+### Discussed
+
+- Vorgeschlagene Fehler: `invalid_patient_id` (400) und `variant_filter_analysis_list_failed` (500). Das Plugin-SDK (Vertragsversion 12, in der eingebundenen Revision `ee994ac` schon enthalten) bietet jetzt `display_handling` (`severity` info|warning|error, `behavior` transient|dismissable|permanent) als Hinweis an die UI. Der Projektinhaber will die Fehler damit neu planen, eventuell auch die Architekturregeln und den übrigen Code anpassen.
+
+### Open
+
+- Siehe Kopf.

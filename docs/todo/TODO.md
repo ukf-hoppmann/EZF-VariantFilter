@@ -367,7 +367,8 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
        abgelehnt.
     6. Die automatische Wahl in `sql/snv_loaded.sql`, die Warnung
        `TEMPORARY_ANALYSIS_AUTO_SELECTION` und der Fall `NO_ANALYSIS_FOUND`
-       sind entfernt; der übrige Antwortvertrag bleibt.
+       sind entfernt; das Feld `status` entfällt aus der Ladeantwort; der
+       übrige Antwortvertrag bleibt.
     7. Der Demo-Modus lädt die Analysen, die seine Analysenliste anbietet.
     8. Schnittstellen-Doku, technische Doku, Manifest-Beispiel und Tests
        (Unit, Fake-Host, Ladetests, funktionaler Filtertest) sind

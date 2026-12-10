@@ -3,9 +3,9 @@
 ## State
 
 - Goal/Status: Alle fachlichen Entscheidungen getroffen; in zwei Tasks geteilt, beide mit Spec. (2026-12-10)
-- Next step: Umsetzungsplan für TASK-049 erstellen und vorlegen. (2026-12-10)
+- Next step: Regeln für `display_handling` mit dem Projektinhaber klären, dann Umsetzungsplan für TASK-049. (2026-12-10)
 - Open:
-  - Nichts auf Story-Ebene; offene Umsetzungsfragen stehen in den Tasks (2026-12-10)
+  - Fehler mit dem neuen SDK-Feld `display_handling`: Regeln für alle Fehler des Plugins festlegen (Architektur, Fehler-Doku), dann die neuen Fehler von TASK-049 und TASK-050 neu planen (2026-12-10)
 - Decided:
   - Ablauf: Patient suchen, Analysen abfragen und wählen (bei einer vorausgewählt), mit Patient und Analyse laden, danach aus dem Cache lesen (2026-12-09)
   - Die Prüfung auf genetische Daten gehört in die Analysenliste, nicht in eine Patientenliste; `POST /checkSnvAvailability` entfällt (2026-12-09)
@@ -24,7 +24,7 @@
   - SQL bleibt als eigene, einzeln prüfbare Dateien flach unter `sql/` (R-API-4), nicht im Code; Unterordner erst, wenn es mehr Dateien werden (2026-12-10)
 - References: Spec STORY-008_spec.md; Tasks TASK-049, TASK-050; `/loadSnvData` in `docs/development/interfaces/snv-load.md`; `TASK-007`, `TASK-047` (zurückgewiesen, ersetzt)
 
-State confirmed after entry 2026-12-10 — Teilung in zwei Tasks (9cf3e6659c16)
+State confirmed after entry 2026-12-10 — Neues Fehlerfeld im SDK betrifft alle Fehler (5773dbc8554d)
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -175,3 +175,14 @@ State confirmed after entry 2026-12-10 — Teilung in zwei Tasks (9cf3e6659c16)
 ### Open
 
 - Keine auf Story-Ebene.
+
+## 2026-12-10 — Neues Fehlerfeld im SDK betrifft alle Fehler
+
+### Discussed
+
+- Der Core hat `PluginEndpointError` um das optionale `display_handling` erweitert (SDK-Vertrag 12; `with_display_handling`, `severity` info|warning|error, `behavior` transient|dismissable|permanent; fehlt das Feld, gilt die Standarddarstellung der UI). Die eingebundene SDK-Revision `ee994ac` ist der aktuelle Stand von `main` und `Development` des SDK und enthält es bereits; kein Versionssprung nötig. Gefunden in `EZF-Backend` (Branch `Development`) `docs/REST_API_ARCHITECTURE.md` und `docs/DOMAIN_PLUGIN_COOKBOOK.md`, Code in `EZF-Plugin-SDK` `PluginContracts/src/ApiContract.rs`.
+- Das betrifft nicht nur die neuen Fehler dieser Story, sondern die eine Abbildung `Api::error_response` (R-ERR-1) für alle Einträge. Der Projektinhaber will den Fehler neu planen und eventuell die Architekturregeln und den übrigen Code anpassen.
+
+### Open
+
+- Siehe Kopf.
