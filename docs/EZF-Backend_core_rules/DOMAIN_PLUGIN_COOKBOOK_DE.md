@@ -1,6 +1,6 @@
 # Cookbook: Domain-Plugins entwickeln
 
-> Quellstand: 9. November 2026. Diese Anleitung folgt der aktuellen SDK- und Host-Implementierung. Der logische Plugin-Vertrag hat aktuell Version 9; die binäre ABI ist V2.
+> Quellstand: 4. Dezember 2026. Diese Anleitung folgt der aktuellen SDK- und Host-Implementierung. Der logische Plugin-Vertrag hat aktuell Version 12; die binäre ABI ist V2.
 
 ## 1. Was ist ein Domain-Plugin?
 
@@ -14,7 +14,7 @@ Aktuelle Beispiele:
 |---|---|---|
 | `PatientMaster` | Patientenstammdaten und Persistierung | `GET /getTableRowCount`, `GET /getPatientList`, `POST /persistPatient` |
 | `ProcessTracker` | Prozessvorlagen, Prozess-/Formulardaten und Datensätze | `GET /getTreeByProcessId`, `GET /getTreeByProcessValueId`, `GET /getProcessListById`, `GET /getProcessById`, `GET /getFormById`, `GET /getRecursiveFormById`, `GET /getFieldExtension`, `GET /getViewByProcessIdRowCount`, `GET /getViewByProcessId`, `POST /persistProcessTemplate`, `POST /persistProcessForm`, `POST /persistRecursiveProcessForm`, `GET /exportDataset`, `POST /importDataset` |
-| `VariantFilter` | Sitzungsbezogenes Laden und Filtern von SNV-Daten | `POST /filterSnvData`, `POST /loadSnvData` |
+| `VariantFilter` | Sitzungsbezogenes Laden und Filtern von SNV-Daten | `GET /getSnvState`, `GET /getSnvTable`, `POST /filterSnvData`, `POST /loadSnvData` |
 
 ## 2. Repository- und Crate-Struktur
 
@@ -40,7 +40,7 @@ Die `Cargo.toml` eines Plugins muss `PluginContracts` aus derselben aufgelösten
 
 `Plugin-Platform` ist bereits ein Git-Submodul mit eigenem Cargo-Workspace. Es enthält `PluginHost`, `PluginExecutionCore`, `PluginIpc`, `PluginWorker`, `PluginTestHost` sowie das verschachtelte `Plugin-SDK`-Submodul. Die SDK-Packages bilden einen eigenen Cargo-Workspace. `PluginTestHost` kann Plugins ohne Start von `BackendSrv` inspizieren und ausführen.
 
-Das verschachtelte SDK-Submodul und die in `Plugins/VariantFilter/Cargo.toml` gepinnte Git-Revision stehen beide auf `f7ba132b2da273675d695984d947644cbb5a1d96`. Das Backend-Root-`Cargo.toml` patcht diese Git-Quelle auf das lokale `PluginContracts`-Crate; dessen Geschwisterpfadabhängigkeiten sorgen dafür, dass auch `DatabaseContracts` und `PluginAbi` lokal aufgelöst werden. Damit entfallen doppelte SDK-Paketidentitäten im integrierten Backend-Build, während VariantFilter weiterhin eigenständig gegen den unveränderlichen Git-Pin gebaut werden kann. Bei SDK-Änderungen müssen das verschachtelte Submodul und der VariantFilter-Pin gemeinsam fortgeschrieben, die Root-Lockdatei neu erzeugt und `cargo tree -d` geprüft werden.
+Das verschachtelte SDK-Submodul und die in `Plugins/VariantFilter/Cargo.toml` gepinnte Git-Revision stehen beide auf `ee994ace5f8f032edd3502354b949d148bfb5e54`. Das Backend-Root-`Cargo.toml` patcht diese Git-Quelle auf das lokale `PluginContracts`-Crate; dessen Geschwisterpfadabhängigkeiten sorgen dafür, dass auch `DatabaseContracts` und `PluginAbi` lokal aufgelöst werden. Damit entfallen doppelte SDK-Paketidentitäten im integrierten Backend-Build, während VariantFilter weiterhin eigenständig gegen den unveränderlichen Git-Pin gebaut werden kann. Bei SDK-Änderungen müssen das verschachtelte Submodul und der VariantFilter-Pin gemeinsam fortgeschrieben, die Root-Lockdatei neu erzeugt und `cargo tree -d` geprüft werden.
 
 ## 3. Wesentliche Cargo-Einstellungen
 
@@ -131,7 +131,7 @@ Das Beispiel zeigt die Form; `Clone`, `Send`/`Sync`, State-Ownership und Fehlerb
 
 ## 5. Endpoints im Manifest beschreiben
 
-Ein API-Plugin liefert ein `PluginManifest` mit `PluginKind::Domain` und einer Liste von `PluginEndpointDescriptor`s. Die aktuelle Manifest-Vertragskonstante ist `PLUGIN_CONTRACT_VERSION = 8`.
+Ein API-Plugin liefert ein `PluginManifest` mit `PluginKind::Domain` und einer Liste von `PluginEndpointDescriptor`s. Die aktuelle Manifest-Vertragskonstante ist `PLUGIN_CONTRACT_VERSION = 12`.
 
 Beispiel:
 
@@ -164,6 +164,17 @@ Endpoint-IDs sind stabile Kennungen im Plugin-Vertrag. Pfade werden durch den Ka
 
 Manifest-Metadaten steuern die dynamische Routenregistrierung und OpenAPI-Erzeugung. Für Plugin-Endpoints darf keine zweite unabhängige Routentabelle in `UserApi` gepflegt werden.
 
+### Endpoint-Autorisierung
+
+Wenn ein Endpoint mehr als die standardmäßige Ressourcen-/Scope-Prüfung benötigt, wird die Autorisierungspolitik explizit gewählt:
+
+- `.permission_checked()` (Standard) prüft Ressource und HTTP-Scope über UMA ohne Prozess-Claim.
+- `.authenticated_only()` erfordert eine authentifizierte Backend-Session und überspringt die zusätzliche UMA-Prüfung (Contract v10).
+- `.process_scoped()` ergänzt die Prozess-ID aus dem Query-Parameter `pid` im UMA-Claim.
+- `.template_scoped()` verwendet `pid` bei `template=true` direkt; andernfalls löst das Backend den zugehörigen Prozess anhand der übergebenen Prozesswert-ID auf.
+
+Die prozess- und vorlagenbezogenen Policies erfordern Contract v11. Ein fehlendes oder nicht auflösbares `pid` wird abgewiesen; die Autorisierung wird nicht aus einer zentralen Endpoint-Blacklist abgeleitet.
+
 ## 6. Requests und Responses verarbeiten
 
 Der Host übergibt `PluginEndpointRequest` mit Endpoint-ID, HTTP-Methode, Pfad-/Base-Path-Information, Raw-Query-String, Content-Type, Body-Bytes und `PluginPrincipal`. Ein Rocket-Request oder Browser-Cookie ist darin nicht enthalten.
@@ -180,7 +191,7 @@ PluginEndpointResponse::redirect(location)  // HTTP 303 mit Location
 
 Für erfolgreiche Mutationen ohne Rückgaberepräsentation ist `no_content()` zu verwenden. Ein Anwendungsfehler darf nicht als HTTP 200 mit `null` oder als fehlerförmiger Success-Payload transportiert werden. Fehler werden als `PluginEndpointError` mit HTTP-Status 4xx/5xx zurückgegeben. Host/API validieren die Response anhand des Endpoint-Descriptors: Erfolg ist 2xx oder 303; bei 204 muss der Body leer sein; bei anderen Erfolgsstatus muss der Content-Type zum deklarierten `produces` passen; Fehlerstatus müssen im Bereich 400–599 liegen.
 
-Benutzertext und interne Diagnose sollten getrennt bleiben. Der Fehlervertrag unterstützt stabilen Code, User-Message und optionale Detailinformation.
+Benutzertext und interne Diagnose sollten getrennt bleiben. Der Fehlervertrag unterstützt stabilen Code, User-Message und optionale Detailinformation. Optional kann `PluginEndpointError::with_display_handling` eine Frontend-Darstellungshilfe ergänzen. `PluginEndpointDisplayHandling` enthält `severity` (`Info`, `Warning`, `Error`) und `behavior` (`Transient`, `Dismissable`, `Permanent`); serialisiert werden die Werte in snake_case. Das Feld fehlt in älteren Payloads und wird weggelassen, wenn es nicht gesetzt ist. Die konkrete Darstellung, Farben, Icons, Interaktion und Timeout-Dauer bleiben Aufgabe des Frontends.
 
 ## 7. Datenbank-Capability verwenden
 
@@ -222,7 +233,7 @@ Aktuelle Defaultwerte von `PluginRuntimeConfig`:
 | Maximal zugelassene Calls | 32 |
 | Queue-Kapazität | 24 |
 
-Im In-Process-Modus wird die effektive Parallelität durch Worker-Threads und Admission begrenzt. Prozessausführung verwendet aktuell einen Single-Flight-IPC-Gate. Mehr Worker-Threads oder größere Concurrent-Call-Werte führen daher nicht zu mehreren parallelen Top-Level-Operationen in einem Child-Prozess.
+Im In-Process-Modus wird die effektive Parallelität durch Worker-Threads und Admission begrenzt. Im Process-Modus verarbeitet jeder Worker-Prozess genau einen Top-Level-IPC-Aufruf gleichzeitig; mehrere Worker-Prozesse können parallel arbeiten. `EZF_PLUGIN_PROCESS_WORKERS` legt das Prozess-Minimum fest (Default `1`); `EZF_PLUGIN_PROCESS_MAX_WORKERS` setzt die Obergrenze und entspricht ohne explizite Konfiguration dem Minimum. Ein Wert oberhalb des Minimums ermöglicht automatisches Scale-up. Leerlaufende Worker ohne Session-Affinity-Zuordnung können nach der konfigurierten Idle-Zeit entfernt werden. Requests mit derselben nichtleeren Session-ID bleiben bis zum Session-Close demselben Prozess zugeordnet. Jeder Prozess besitzt eine unabhängige Plugin-Instanz; prozesslokaler Zustand wird nicht geteilt. Ein abgestürzter Worker wird ersetzt; der fehlgeschlagene In-flight-Request wird nicht erneut ausgeführt.
 
 ## 10. Bauen, laden und testen
 
@@ -253,11 +264,11 @@ Für Prozessmodus müssen Worker-Binary und passendes Sandbox-Profil gebaut/konf
 
 | Versionskennung | Aktueller Wert | Ebene |
 |---|---:|---|
-| `PLUGIN_CONTRACT_VERSION` | 9 | Logischer Manifest-/API-Vertrag |
+| `PLUGIN_CONTRACT_VERSION` | 12 | Logischer Manifest-/API-Vertrag |
 | `PLUGIN_ABI_VERSION_V2` | 2 | Binäre Plugin-ABI |
 | PluginIpc-Protokoll | 1.0 | Wire-Protokoll zwischen Host und Worker |
 
-Diese Versionsnummern sind unabhängig. Sie dürfen nicht gleichgesetzt oder als austauschbar beschrieben werden. Die SDK-Paketversion `1.0.2` ist die Cargo-Paketversion und nicht die logische Vertragsversion.
+Diese Versionsnummern sind unabhängig. Sie dürfen nicht gleichgesetzt oder als austauschbar beschrieben werden. Die SDK-Paketversion `1.0.8` ist die Cargo-Paketversion und nicht die logische Vertragsversion.
 
 Primäre Referenzen:
 

@@ -1,9 +1,9 @@
 # REST API architecture
 
-> Source snapshot: 9 November 2026. This document describes the current Rocket API and dynamic plugin routing in this repository.
+> Source snapshot: 4 December 2026. This document describes the current Rocket API and dynamic plugin routing in this repository.
 
 
-> **Dependency source policy:** The nested `Plugin-Platform/Plugin-SDK` submodule and the immutable Git revision pinned by `Plugins/VariantFilter` both point to `f7ba132b2da273675d695984d947644cbb5a1d96`. The root `Cargo.toml` patches the SDK Git URL to the local `PluginContracts` package. Its `DatabaseContracts` and `PluginAbi` dependencies are local sibling paths, so the backend root dependency graph resolves one source identity per SDK crate. The root `Cargo.lock` is the single authoritative lockfile for the backend workspace.
+> **Dependency source policy:** The nested `Plugin-Platform/Plugin-SDK` submodule and the immutable Git revision pinned by `Plugins/VariantFilter` both point to `ee994ace5f8f032edd3502354b949d148bfb5e54`. The root `Cargo.toml` patches the SDK Git URL to the local `PluginContracts` package. Its `DatabaseContracts` and `PluginAbi` dependencies are local sibling paths, so the backend root dependency graph resolves one source identity per SDK crate. The root `Cargo.lock` is the single authoritative lockfile for the backend workspace.
 
 ## 1. Architectural boundary
 
@@ -61,45 +61,26 @@ Swagger UI (when enabled) is mounted under `<baseUrlExtension>/docs`; the OpenAP
 2. Loads Domain/API libraries from the configured plugin root using `PluginLoadPolicy::optional_all()` and the host's typed runtime configuration.
 3. Loads DataSource plugins from `<plugin_root>/database/<child-directory>`.
 4. Requires that exactly one DataSource plugin can be selected. A missing or ambiguous data source is treated as a startup composition error.
-5. Checks the required API endpoint set and health state of the owning plugins.
-6. Builds the catalog and dynamic Rocket routes from the validated manifests.
-7. Mounts static and dynamic routes and starts Rocket on its API thread.
+5. Builds the active Domain API snapshot from successfully loaded Domain plugin manifests. PluginHost rebuilds this immutable snapshot under the same manager lock as its endpoint route index.
+6. Verifies that every endpoint declared by an active Domain plugin has a route-index entry and that every endpoint-owning Domain plugin is healthy.
+7. Builds the catalog and dynamic Rocket routes from the validated manifests.
+8. Mounts static and dynamic routes and starts Rocket on its API thread.
 
-Optional plugin load failures are reported; they do not by themselves replace the required endpoint and health checks. The startup gate is the actual required API surface, not a hard-coded expectation that every optional library loaded successfully.
+There is no centrally maintained list of API paths. The PluginHost snapshot is the source of truth for the active Domain API surface. DataSource plugins and Domain plugins without endpoints are excluded. An empty or internally inconsistent active API snapshot blocks startup and `/readyz`.
 
-The current required API set is:
-
-```text
-GET  /getTableRowCount
-GET  /getPatientList
-POST /persistPatient
-GET  /getProcessListById
-GET  /getProcessById
-GET  /getFormById
-GET  /getRecursiveFormById
-GET  /getFieldExtension
-GET  /getViewByProcessIdRowCount
-GET  /getViewByProcessId
-GET /exportDataset
-POST /importDataset
-POST /persistProcessTemplate
-POST /persistProcessForm
-POST /persistRecursiveProcessForm
-POST /filterSnvData
-POST /loadSnvData
-```
-
-The route owner and health state are resolved through the plugin catalog/runtime. The required list is maintained in `UserApi/src/ApiHelper/ApiStartUp.rs`; update the tests and documentation when the application contract changes.
+Optional plugin load failures are reported. A plugin that fails before its manifest is accepted cannot contribute endpoints to the active snapshot; whether such a failure blocks startup is governed separately by `PluginLoadPolicy` (required versus optional). This distinction is intentional: the active snapshot describes what is loaded, not what was merely discovered on disk.
 
 ## 4. Dynamic endpoint contract
 
-The current `PLUGIN_CONTRACT_VERSION` is **8**. It is distinct from:
+The current `PLUGIN_CONTRACT_VERSION` is **12**. It is distinct from:
 
 - `PLUGIN_ABI_VERSION_V2 = 2` — binary dynamic-library ABI;
 - PluginIpc protocol version `1.0` — host/worker message framing;
-- SDK Cargo package version `1.0.2` — package release metadata.
+- SDK Cargo package version `1.0.8` — package release metadata.
 
-A manifest includes plugin name, plugin package version, `PluginKind` (`Domain` or `DataSource`) and endpoint descriptors. An endpoint descriptor declares at least a stable ID, HTTP method, path, response media type and metadata used for request-body/query handling and OpenAPI. The catalog validates contract version, normalized paths, duplicate plugin names, endpoint IDs and collisions by HTTP method plus path.
+A manifest includes plugin name, plugin package version, `PluginKind` (`Domain` or `DataSource`) and endpoint descriptors. An endpoint descriptor declares at least a stable ID, HTTP method, path, response media type and metadata used for request-body/query handling and OpenAPI. The host currently accepts manifest contract versions 8 through 12. The catalog validates contract version, normalized paths, duplicate plugin names, endpoint IDs and collisions by HTTP method plus path.
+
+Endpoint authorization is declared on each `PluginEndpointDescriptor`: `permission_checked` performs the resource/scope UMA check without a process claim; `authenticated_only` requires a valid backend session and skips the additional UMA check (contract v10); `process_scoped` adds a claim from `pid`; and `template_scoped` uses `pid` as a template ID when `template=true`, otherwise resolves the process owning the process-value ID (contract v11). Optional endpoint-error display guidance (`display_handling`) is introduced in contract v12. Missing or unresolvable process IDs on scoped endpoints are denied; there is no configuration-based blacklist fallback.
 
 Supported plugin HTTP methods are GET, POST, PUT, PATCH and DELETE. The current helper functions include `get` and `post`; endpoint descriptors can provide explicit query parameter and request-body metadata. A GET helper can describe the conventional `query` parameter. Special parameters such as `pid` are declared explicitly. The `post` helper defaults to `application/json` and a 2 MiB JSON body limit.
 
@@ -122,10 +103,10 @@ For a dynamic plugin route, the effective request sequence is:
 3. The route checks the endpoint's declared content type and body limit. The plugin receives raw body bytes only within the declared bound.
 4. The route builds `PluginPrincipal` and `PluginEndpointRequest` from the authenticated context and HTTP request metadata.
 5. The API dispatch admission gate tries to acquire a permit before starting a blocking task. Saturation is rejected immediately rather than spawning a task that waits for capacity.
-6. The blocking dispatch calls `PluginHostInstance::handle_endpoint` and validates the plugin response against the descriptor.
+6. The blocking dispatch calls `PluginHostInstance::handle_loaded_endpoint` and validates the plugin response against the descriptor. This path uses the startup-loaded registry only; it does not initiate plugin discovery.
 7. The neutral response is translated into a Rocket HTTP response.
 
-The route adapter is in `UserApi/src/RestApi/DynamicApi/mod.rs`. Static authentication and routing code is in `UserApi/src/RestApi/StaticApi/mod.rs` and `UserApi/src/ApiHelper/RequestGuards/`.
+The route adapter is in `UserApi/src/RestApi/DynamicApi/mod.rs`. Static authentication and routing code is in `UserApi/src/RestApi/StaticApi/mod.rs` and `UserApi/src/ApiHelper/RequestGuards/`. The authorization guard's internal process lookup and backend operations such as dataset transfer also use `handle_loaded_endpoint`; no request-execution path invokes plugin discovery.
 
 ### API dispatch admission versus runtime admission
 
@@ -144,7 +125,7 @@ These values are not aliases. A request may be admitted by the API gate and subs
 - `no_content()` for HTTP 204 with an empty body;
 - `redirect(location)` for HTTP 303 with `Location`.
 
-A successful plugin response must use an accepted 2xx status or 303. A `204` must not contain a body. For other success responses, the content type must match the manifest's `produces` value. Plugin endpoint errors must use a 4xx or 5xx status and the structured `PluginEndpointError` contract.
+A successful plugin response must use an accepted 2xx status or 303. A `204` must not contain a body. For other success responses, the content type must match the manifest's `produces` value. Plugin endpoint errors must use a 4xx or 5xx status and the structured `PluginEndpointError` contract. The optional `display_handling` object can provide frontend presentation guidance: `severity` is `info`, `warning` or `error`; `behavior` is `transient`, `dismissable` or `permanent`. The field is omitted when unset, and older error payloads without it remain readable. It is a semantic hint only; the frontend owns the popup implementation, interaction and timeout.
 
 Do not represent failures as HTTP 200 with `null`, or with a successful response body that merely contains an error object. Use an actual HTTP error status and stable error code/message fields. The transport layer owns HTTP status mapping; plugin business logic should not depend on Rocket response types.
 
@@ -162,11 +143,11 @@ On logout/session expiry, `PluginHostInstance::notify_session_closed` broadcasts
 
 `GET /healthz` is a lightweight liveness endpoint and returns `ok`. It does not prove that plugins or the database are ready.
 
-`GET /readyz` is the full readiness signal. It returns HTTP `503` while shutdown is in progress, required endpoints are missing, a required endpoint's owner plugin is unhealthy, or the database probe fails. Once the API composition is valid, readiness calls `PluginHostInstance::check_database_readiness`, which issues `SELECT 1` through the single selected DataSource and requires exactly one row.
+`GET /readyz` is the full readiness signal. It consumes the immutable active-Domain-API snapshot maintained by PluginHost. It returns HTTP `503` while shutdown is in progress, the active API registry is empty or inconsistent, an endpoint-owning Domain plugin is unhealthy, or the database probe fails. Once the API composition is valid, readiness calls `PluginHostInstance::check_database_readiness`, which issues `SELECT 1` through the single selected DataSource and requires exactly one row.
 
 Database connectivity is intentionally not checked as a hard startup condition. The DataSource plugin must be loadable and unambiguous at startup, but SQL Server may become reachable later; `/readyz` remains `503` until the live query succeeds.
 
-The readiness response reports `status`, missing required endpoint names, unhealthy required plugin names and database state. Do not use `/healthz` as a readiness probe.
+The readiness response reports `status`, `api_registry` (`ok`, `empty` or `inconsistent`), the active API endpoints with their owning plugin, missing route-index registrations, unhealthy active Domain plugins and database state. A plugin that fails before its manifest is accepted is not part of the active snapshot; required-versus-optional load policy handles that separate case. Do not use `/healthz` as a readiness probe.
 
 ## 9. OpenAPI
 
@@ -180,7 +161,7 @@ Swagger UI is optional; the route and OpenAPI generation are implemented in `Use
 |---|---|---|
 | `PatientMaster` | Domain | `GET /getTableRowCount`, `GET /getPatientList`, `POST /persistPatient` |
 | `ProcessTracker` | Domain | `GET /getTreeByProcessId`, `GET /getTreeByProcessValueId`, `GET /getProcessListById`, `GET /getProcessById`, `GET /getFormById`, `GET /getRecursiveFormById`, `GET /getFieldExtension`, `GET /getViewByProcessIdRowCount`, `GET /getViewByProcessId`, `POST /persistProcessTemplate`, `POST /persistProcessForm`, `POST /persistRecursiveProcessForm`, `GET /exportDataset`, `POST /importDataset` |
-| `VariantFilter` | Domain | `POST /filterSnvData`, `POST /loadSnvData` |
+| `VariantFilter` | Domain | `GET /getSnvState`, `GET /getSnvTable`, `POST /filterSnvData`, `POST /loadSnvData` |
 | `MolgenDB` | DataSource | No REST endpoints |
 
 This table describes the checked-in plugin manifests; endpoint ownership is not inferred from a legacy static route map.
@@ -203,7 +184,7 @@ Test names/targets may evolve; the source test modules are authoritative. API in
 
 Primary source references:
 
-- `UserApi/src/ApiHelper/ApiStartUp.rs` — plugin loading, required endpoint set and route construction.
+- `Plugin-Platform/PluginHost/src/PluginManager/mod.rs` — atomic active Domain API snapshot and route-index rebuild; `UserApi/src/ApiHelper/ApiStartUp.rs` — plugin loading and route construction.
 - `UserApi/src/ApiHelper/AppState.rs` — injected state and API dispatch gate.
 - `UserApi/src/RestApi/DynamicApi/mod.rs` — dynamic route adapter.
 - `UserApi/src/RestApi/StaticApi/mod.rs` — static routes and readiness.

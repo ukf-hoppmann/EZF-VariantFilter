@@ -96,7 +96,7 @@ Startup distinguishes plugin composition from live database connectivity:
 1. API/domain plugins are loaded with the current optional-load policy.
 2. DataSource plugins are loaded from `<plugin_root>/database`.
 3. Startup requires exactly one DataSource plugin to be selectable. Missing or multiple DataSources are composition errors.
-4. Startup validates that the required API endpoint set exists and its owning plugins are healthy.
+4. PluginHost builds an immutable snapshot of every endpoint declared by successfully loaded Domain plugins and verifies that the route index contains each endpoint. Startup requires a non-empty, consistent snapshot and healthy endpoint-owning plugins.
 5. Startup deliberately does **not** run the SQL connectivity probe. This allows the backend process to start while SQL Server is still initializing.
 6. `/readyz` calls `PluginHostInstance::check_database_readiness`, which executes `SELECT 1` and expects exactly one result row. Until the query succeeds, `/readyz` returns `503`.
 
@@ -126,7 +126,7 @@ The host must provide the capability before plugin load. Plugin implementations 
 
 ## 8. SDK source identity in the backend workspace
 
-The backend root workspace uses one resolved source for each SDK crate. The nested `Plugin-Platform/Plugin-SDK` submodule and the immutable Git revision in `Plugins/VariantFilter/Cargo.toml` both point to `f7ba132b2da273675d695984d947644cbb5a1d96`. The root `[patch]` entry redirects the VariantFilter Git dependency to the local `PluginContracts` package; its `DatabaseContracts` and `PluginAbi` dependencies resolve through sibling paths. This prevents duplicate Rust crate identities in the integrated backend build. Independent builds of the VariantFilter repository still use the immutable Git pin. The backend root `Cargo.lock` is the single lockfile for the combined root workspace.
+The backend root workspace uses one resolved source for each SDK crate. The nested `Plugin-Platform/Plugin-SDK` submodule and the immutable Git revision in `Plugins/VariantFilter/Cargo.toml` both point to `ee994ace5f8f032edd3502354b949d148bfb5e54`. The root `[patch]` entry redirects the VariantFilter Git dependency to the local `PluginContracts` package; its `DatabaseContracts` and `PluginAbi` dependencies resolve through sibling paths. This prevents duplicate Rust crate identities in the integrated backend build. Independent builds of the VariantFilter repository still use the immutable Git pin. The backend root `Cargo.lock` is the single lockfile for the combined root workspace.
 
 ## 9. Source references
 
