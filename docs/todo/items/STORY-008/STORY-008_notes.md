@@ -2,10 +2,10 @@
 
 ## State
 
-- Goal/Status: Zweistufiger Ablauf festgelegt; die meisten Entscheidungen getroffen, Spec aktuell. (2026-12-10)
-- Next step: Angezeigtes Datum klären, dann in Tasks teilen und Umsetzung planen. (2026-12-10)
+- Goal/Status: Alle fachlichen Entscheidungen getroffen; Spec vollständig. (2026-12-10)
+- Next step: In Tasks teilen (Vorschlag an den Projektinhaber), dann Umsetzung planen. (2026-12-10)
 - Open:
-  - Angezeigtes Datum der Analyse: `created_at`, `start_of_analysis` oder `date_of_report` (2026-12-10)
+  - Nichts; als Nächstes Teilung in Tasks (2026-12-10)
 - Decided:
   - Ablauf: Patient suchen, Analysen abfragen und wählen (bei einer vorausgewählt), mit Patient und Analyse laden, danach aus dem Cache lesen (2026-12-09)
   - Die Prüfung auf genetische Daten gehört in die Analysenliste, nicht in eine Patientenliste; `POST /checkSnvAvailability` entfällt (2026-12-09)
@@ -17,12 +17,13 @@
   - Laden einer Analyse ohne SNV-Daten wird mit 4xx und eigenem Fehlereintrag abgelehnt; die UI soll das verhindern, das Backend sichert ab (2026-12-10)
   - Ladeanfrage `selections: [{patient_id, analysis_id}]`; `patient_ids` wird nicht mehr akzeptiert (2026-12-10)
   - Fehlgeschlagenes Lesen der Analysenliste: eigener Eintrag im Fehler-Enum, mit Logeintrag (2026-12-10)
+  - Alle drei Datumsfelder der Analyse werden geliefert; die Oberfläche wählt, welches sie zeigt (2026-12-10)
   - Anzeigefelder: Pipeline-Name und -Version aus `pipelines`, Referenzgenom-Name aus `reference_genomes`; Proben mit Nummer, Art, Gewebe, Tumoranteil (2026-12-10)
   - Analysenliste ist `GET /getPatientAnalyses?patient_id=<uuid>`, ein Patient je Aufruf (2026-12-10)
   - SQL bleibt als eigene, einzeln prüfbare Dateien flach unter `sql/` (R-API-4), nicht im Code; Unterordner erst, wenn es mehr Dateien werden (2026-12-10)
 - References: Spec STORY-008_spec.md; `/loadSnvData` in `docs/development/interfaces/snv-load.md`; `TASK-007`, `TASK-047` (zurückgewiesen, ersetzt)
 
-State confirmed after entry 2026-12-10 — Anzeigefelder anhand des Datenbankschemas (4fca7f1416ca)
+State confirmed after entry 2026-12-10 — Datum (2253d74a8764)
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -153,3 +154,9 @@ State confirmed after entry 2026-12-10 — Anzeigefelder anhand des Datenbanksch
 ### Open
 
 - Angezeigtes Datum.
+
+## 2026-12-10 — Datum
+
+### Decided
+
+- Die Analysenliste liefert `created_at`, `start_of_analysis` und `date_of_report`; die Oberfläche entscheidet die Anzeige (Projektinhaber, Empfehlung angenommen: kostet nichts, Backend muss später nicht geändert werden).
