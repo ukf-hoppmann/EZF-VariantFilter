@@ -3,10 +3,11 @@
 ## State
 
 - Goal/Status: Umgesetzt und geprüft (508 Tests grün); wartet auf Bestätigung des Projektinhabers. (2026-12-10)
-- Next step: Projektinhaber prüft und merged `claude/keen-bell-5mgvja`; danach Release (Empfehlung Minor) und TASK-049/TASK-050. (2026-12-10)
+- Next step: Projektinhaber bestätigt und merged `claude/keen-bell-5mgvja` (Version 0.14.0 schon gesetzt, Tag nicht gepusht); danach TASK-049 und TASK-050. (2026-12-10)
 - Open:
   - Bestätigung der UI, dass `dismissable` „bleibt bis zum Wegklicken“ bedeutet (2026-12-10)
 - Decided:
+  - R-ERR-5 ist eine Faustregel, Kombination je Fehler individuell; SDK-eigene Fehler bleiben ohne Hinweis (außerhalb des Plugins) (2026-12-10)
   - Durchsetzung (c): die eine Übersetzung liefert je Eintrag Status, Code, Meldung, Schweregrad und Verhalten; ein Eintrag ohne alle fünf baut nicht (2026-12-10)
   - `plugin_cancelled` und `plugin_endpoint_not_supported` werden Einträge des Fehler-Enums; R-ERR-1 wird angepasst; Hinweise info/transient und error/dismissable (2026-12-10)
   - Jeder Eintrag des Fehler-Enums bekommt Schweregrad und Verhalten; neue Architekturregel (2026-12-10)
@@ -18,6 +19,8 @@
 - References: Spec TASK-051_spec.md; STORY-006; STORY-008 (Notizen 2026-12-10); TASK-049, TASK-050; SDK `PluginContracts/src/ApiContract.rs`
 
 State updated after entry 2026-12-10 — Umsetzung
+
+State confirmed after entry 2026-12-10 — Prüfung der Umsetzung durch die Planungssitzung (92f4c550159e)
 
 ## 2026-12-10 — Entstehung
 
@@ -87,3 +90,22 @@ State updated after entry 2026-12-10 — Umsetzung
 
 - Bestätigung der UI zu `dismissable` (unverändert offen).
 - SemVer: Empfehlung Minor (neues optionales Feld in der Fehlerantwort); nicht umgesetzt, da Versionsänderungen nicht in Änderungs-Commits gehören.
+
+## 2026-12-10 — Prüfung der Umsetzung durch die Planungssitzung
+
+### Discussed
+
+- Die Umsetzung (Sonnet-Sitzung, Commits 1f4c3c1 bis 5275334 auf `claude/keen-bell-5mgvja`) entspricht dem Plan; `cargo test` nachgeprüft: 508 bestanden, 0 fehlgeschlagen, 5 übersprungen.
+- R-ERR-5 war streng formuliert (`warning` → `transient`, `error` → `dismissable`) und widersprach damit der Vorgabe in TASK-050 (`warning` + `dismissable` für „Analyse gehört nicht zum Patienten“). Optionen: Regel als Faustregel oder TASK-050 ändern.
+- Lücke: Das SDK baut in `PluginEndpointResponse::json` bei einem Serialisierungsfehler selbst `plugin_response_serialization_failed` ohne Hinweis. Option: im Plugin auf `ResponseSerializationFailed` umleiten.
+- Ein abgebrochener Aufruf hat jetzt eine Detailangabe („cancelled before the endpoint started“), vorher keine.
+
+### Decided
+
+- R-ERR-5 ist eine Faustregel; jede Kombination wird je Fehler individuell überlegt (Projektinhaber). Regel und Fehler-Doku entsprechend umformuliert; TASK-050 bleibt bei `warning` + `dismissable`.
+- Fehler, die das SDK selbst baut, liegen außerhalb des Plugins; wir halten uns an die SDK-Regeln und leiten nichts um (Projektinhaber, R-EXT-2). In der Fehler-Doku vermerkt.
+- Der abgebrochene Aufruf behält seine Detailangabe (Projektinhaber).
+
+### Open
+
+- Bestätigung durch den Projektinhaber; UI-Bestätigung zu `dismissable`.

@@ -26,6 +26,8 @@ of the plugin SDK): `{"severity": "warning", "behavior": "transient"}`, values i
 itself), `dismissable` (stays until the user clicks it away), or `permanent` (cannot be clicked
 away). The UI decides colors, icons, and duration; it shows its default when the field is missing.
 The hint depends only on the `code`, so the endpoint tables below do not repeat it.
+Errors that the SDK builds itself (for example `plugin_response_serialization_failed` when a success
+response cannot be serialized) carry no hint; the UI shows them with its default.
 
 | Status | Code | Meaning | Display hint (severity / behavior) | Suggested UI reaction |
 |---|---|---|---|---|

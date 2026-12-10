@@ -229,11 +229,13 @@ The host may call one plugin instance from several threads at the same time.
   (`info`, `warning`, `error`) and a behavior (`transient`, `dismissable`,
   `permanent`) in `Api::error_response`, which the SDK sends as
   `display_handling`. The row helper `answer` takes both as required
-  arguments, so an entry without them does not compile. `transient` is for
-  `info` and `warning`, `dismissable` for `error`; `permanent` only in an
-  extreme exception with a reason in the spec of the entry (today only
-  `ConfigurationInvalid`). Added by the project owner on 2026-12-10
-  (TASK-051).
+  arguments, so an entry without them does not compile. The combination is
+  chosen for each entry on its own merits. Rule of thumb: `info` and
+  `warning` are `transient`, `error` is `dismissable`; any combination is
+  allowed where it makes more sense for the user (for example a `warning`
+  that stays until clicked away). `permanent` only in an extreme exception
+  with a reason in the spec of the entry (today only `ConfigurationInvalid`).
+  Added by the project owner on 2026-12-10 (TASK-051).
   Enforced by: `tests/implementation/integration/error_translation.rs`
   (`every_entry_has_its_message_and_display_handling_on_the_wire`,
   `only_the_configuration_error_is_permanent`).

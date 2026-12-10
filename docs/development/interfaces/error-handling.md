@@ -86,6 +86,12 @@ host contract (`Cancelled`, `EndpointNotSupported`) are entries; only lifecycle
 errors (`PluginLifecycleError`, for example in `on_session_closed`) are not,
 because they are no endpoint answers.
 
+Errors that the SDK builds itself are outside this plugin's scope and carry
+no display hint; the UI shows them with its default. The known case is
+`plugin_response_serialization_failed` from `PluginEndpointResponse::json`
+when a success response cannot be serialized. The plugin does not wrap or
+rebuild SDK errors (R-EXT-2).
+
 Adding an entry (R-ERR-4):
 
 1. Reuse an existing entry if the caller gets the same status and message;
@@ -95,11 +101,13 @@ Adding an entry (R-ERR-4):
    entry fits.
 3. Give the entry a doc comment that states when it applies, and add its row
    to `error_response` and to the table above.
-   Choose severity and behavior (R-ERR-5): `info` or `warning` is `transient`
-   (it disappears by itself); a not very serious `error` is `dismissable`
-   (it stays until clicked away); `permanent` (cannot be clicked away) only in
-   an extreme exception, with the reason in the spec of the task. The values
-   are not combinable.
+   Choose severity and behavior (R-ERR-5) for the entry on its own merits.
+   Rule of thumb: `info` or `warning` is `transient` (it disappears by
+   itself); a not very serious `error` is `dismissable` (it stays until
+   clicked away). Deviate where another combination makes more sense for the
+   user. `permanent` (cannot be clicked away) only in an extreme exception,
+   with the reason in the spec of the task. `behavior` takes exactly one
+   value; the values cannot be combined.
 4. Entry names must not contain `SnvFilter` or `SnvLoad`; the architecture test
    for R-LAYER-3 treats such lines in `Domain` model files as contract-type use.
 
