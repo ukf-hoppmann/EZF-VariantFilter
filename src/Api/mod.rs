@@ -387,6 +387,24 @@ pub fn error_response(error: &VariantFilterError) -> PluginEndpointError {
                 Behavior::Transient,
                 detail
             ),
+        VariantFilterError::InvalidPatientId { .. } =>
+            answer(
+                400,
+                "invalid_patient_id",
+                "A valid patient ID is required",
+                Severity::Warning,
+                Behavior::Transient,
+                detail
+            ),
+        VariantFilterError::AnalysisListFailed { .. } =>
+            answer(
+                500,
+                "variant_filter_analysis_list_failed",
+                "The analyses of the patient could not be read",
+                Severity::Error,
+                Behavior::Dismissable,
+                detail
+            ),
         VariantFilterError::ResponseSerializationFailed { .. } =>
             answer(
                 500,

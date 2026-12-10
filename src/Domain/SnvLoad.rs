@@ -167,3 +167,45 @@ pub enum SnvStateResponse {
         filter: Option<AppliedFilterState>,
     },
 }
+
+/// The answer of `GET /getPatientAnalyses`: the analyses of one patient, newest first. Dates are
+/// text as the database delivers them; missing values are `null`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PatientAnalysesResponse {
+    pub patient_id: Uuid,
+    pub analyses: Vec<PatientAnalysis>,
+}
+
+/// One analysis of a patient with the facts the UI shows to choose it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PatientAnalysis {
+    pub analysis_id: Uuid,
+    pub created_at: Option<String>,
+    pub start_of_analysis: Option<String>,
+    pub date_of_report: Option<String>,
+    pub pipeline: Option<AnalysisPipeline>,
+    pub reference_genome: Option<AnalysisReferenceGenome>,
+    pub samples: Vec<AnalysisSample>,
+    /// True if the analysis has at least one SNV occurrence (a variant with a `simple_variants`
+    /// record), the same delimitation as the SNV load.
+    pub has_snv_data: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AnalysisPipeline {
+    pub name: Option<String>,
+    pub version: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AnalysisReferenceGenome {
+    pub name: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AnalysisSample {
+    pub sample_id: Option<String>,
+    pub sample_type: Option<String>,
+    pub tissue_type: Option<String>,
+    pub tumor_cell_content: Option<f64>,
+}

@@ -27,6 +27,12 @@ fn every_entry_has_its_fixed_status_and_code() {
         (VariantFilterError::InvalidFilterRequest { detail: detail() }, 400, "invalid_filter_request"),
         (VariantFilterError::InvalidFilterBody { detail: detail() }, 400, "invalid_filter_settings"),
         (VariantFilterError::InvalidTableQuery { detail: detail() }, 400, "invalid_table_query"),
+        (VariantFilterError::InvalidPatientId { detail: detail() }, 400, "invalid_patient_id"),
+        (
+            VariantFilterError::AnalysisListFailed { detail: detail() },
+            500,
+            "variant_filter_analysis_list_failed",
+        ),
         (
             VariantFilterError::ResponseSerializationFailed { detail: detail() },
             500,
@@ -75,6 +81,8 @@ fn every_entry_has_its_message_and_display_handling_on_the_wire() {
         (VariantFilterError::InvalidFilterRequest { detail: detail() }, 400, "invalid_filter_request", "The filter request could not be evaluated", "warning", "transient"),
         (VariantFilterError::InvalidFilterBody { detail: detail() }, 400, "invalid_filter_settings", "The filter settings are invalid", "warning", "transient"),
         (VariantFilterError::InvalidTableQuery { detail: detail() }, 400, "invalid_table_query", "The table query is invalid", "warning", "transient"),
+        (VariantFilterError::InvalidPatientId { detail: detail() }, 400, "invalid_patient_id", "A valid patient ID is required", "warning", "transient"),
+        (VariantFilterError::AnalysisListFailed { detail: detail() }, 500, "variant_filter_analysis_list_failed", "The analyses of the patient could not be read", "error", "dismissable"),
         (VariantFilterError::SnvCacheNotFound { detail: detail() }, 404, "snv_cache_not_found", "No SNV cache exists for the current session", "warning", "transient"),
         (VariantFilterError::CacheCapacity { detail: detail() }, 503, "variant_filter_cache_capacity", "The cache is temporarily at capacity", "warning", "transient"),
         (VariantFilterError::OwnerMismatch { detail: detail() }, 403, "variant_filter_owner_mismatch", "The session data does not belong to the authenticated user", "error", "dismissable"),

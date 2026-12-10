@@ -74,6 +74,17 @@ pub enum VariantFilterError {
     InvalidTableQuery {
         detail: String,
     },
+    /// `GET /getPatientAnalyses` names no usable patient: `patient_id` is missing, empty, or not a
+    /// UUID. A client error.
+    InvalidPatientId {
+        detail: String,
+    },
+    /// The analyses of a patient could not be read: the query failed, the SQL asset is missing, or
+    /// the result is unreadable. `detail` names the cause. `LoadFailed` does not fit because its
+    /// message speaks of loading SNV data.
+    AnalysisListFailed {
+        detail: String,
+    },
     /// The filtered result could not be serialized into the response body.
     ResponseSerializationFailed {
         detail: String,
@@ -113,6 +124,8 @@ impl VariantFilterError {
             | Self::InvalidFilterRequest { detail }
             | Self::InvalidFilterBody { detail }
             | Self::InvalidTableQuery { detail }
+            | Self::InvalidPatientId { detail }
+            | Self::AnalysisListFailed { detail }
             | Self::ResponseSerializationFailed { detail }
             | Self::ConfigurationInvalid { detail }
             | Self::Cancelled { detail }
@@ -134,6 +147,8 @@ impl VariantFilterError {
             Self::InvalidFilterRequest { .. } => "invalid filter request",
             Self::InvalidFilterBody { .. } => "invalid filter body",
             Self::InvalidTableQuery { .. } => "invalid table query",
+            Self::InvalidPatientId { .. } => "invalid patient ID",
+            Self::AnalysisListFailed { .. } => "analysis list failed",
             Self::ResponseSerializationFailed { .. } => "response serialization failed",
             Self::ConfigurationInvalid { .. } => "configuration invalid",
             Self::Cancelled { .. } => "call cancelled",
