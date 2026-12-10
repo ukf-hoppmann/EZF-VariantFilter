@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Offen; Klärung liegt vor (2026-11-23), Umsetzung kann geplant werden.
-- Next step: Prüfstellen festlegen (Phasengrenzen, ggf. in Schleifen der Filterengine) und Umsetzungsplan vorlegen. (2026-11-23)
+- Goal/Status: Laden erledigt über TASK-050 (Port `CancellationProbe`, vier Prüfstellen, Tests); Filtern offen. (2026-12-10)
+- Next step: Prüfstellen für das Filtern festlegen (vor Lauf, vor Speichern; ggf. Schleifen der Filterengine) und Umsetzungsplan vorlegen; den vorhandenen Port wiederverwenden. (2026-12-10)
 - Open:
   - Prüfstellen: nur Phasengrenzen oder zusätzlich in Schleifen der Filterengine (2026-11-12)
 - Decided:
@@ -12,7 +12,9 @@
   - Nach erkanntem Abbruch wird nichts veröffentlicht; laufender Load endet mit abort_load, der vorherige Session-Stand bleibt nutzbar; Antwort 499 plugin_cancelled (2026-11-12)
   - Application erhält den Merker über einen eigenen Port (z. B. trait CancellationCheck), nicht als SDK-Typ (2026-11-12)
   - Umsetzung nur, wenn sie mit minimalem Aufwand wieder rückbaubar ist (2026-11-12)
-- References: TASK-014 (Notizen 2026-11-12, Thema 3 und R-CONC-5); docs/development/architecture.md R-CONC-5; Memo new-klaerung-plugin-core.md; docs/EZF-Backend_core_rules/DOMAIN_PLUGIN_COOKBOOK.md Abschnitt 9
+- References: TASK-050 (Abbruch beim Laden umgesetzt); TASK-014 (Notizen 2026-11-12, Thema 3 und R-CONC-5); docs/development/architecture.md R-CONC-5; Memo new-klaerung-plugin-core.md; docs/EZF-Backend_core_rules/DOMAIN_PLUGIN_COOKBOOK.md Abschnitt 9
+
+State confirmed after entry 2026-12-10 — Laden durch TASK-050 erledigt (0a80f2f49f55)
 
 
 ## 2026-11-12 — Übernahme aus TASK-014
@@ -47,3 +49,14 @@
 ### Open
 
 - Prüfstellen im Detail (Phasengrenzen vs. Schleifen der Filterengine).
+
+## 2026-12-10 — Laden durch TASK-050 erledigt
+
+### Discussed
+
+- TASK-050 hat den Port `CancellationProbe` (`src/Application/cancellation.rs`) eingeführt; `lib.rs` reicht `PluginCancellation` an `Api`, `Api` passt ihn an (Variante (a), Phasengrenzen). Das Laden prüft vor der Prüfabfrage, vor dem Ticket, nach dem Lesen und direkt vor `cache.publish`; nach dem Ticket endet ein Abbruch mit `abort_load` und 499. Tests in `tests/implementation/unit/load.rs`.
+- Offen für diesen Task: das Filtern (`filter_snv_data`, `get_snv_table` beim Neuaufbau) und die Frage, ob in Schleifen der Filterengine geprüft wird.
+
+### Decided
+
+- Nichts Neues; Stand festgehalten.

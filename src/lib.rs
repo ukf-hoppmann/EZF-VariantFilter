@@ -150,12 +150,7 @@ impl IPlugin for VariantFilter {
         cancellation: &PluginCancellation
     ) -> Result<PluginEndpointResponse, PluginEndpointError> {
         if cancellation.is_cancelled() {
-            return Err(PluginEndpointError::new(
-                499,
-                "plugin_cancelled",
-                "plugin call cancelled",
-                None
-            ));
+            return Err(Api::cancelled_response());
         }
         PluginContracts::ApiContract::with_database_executor(self.database_executor, ||
             Api::handle(
@@ -166,7 +161,8 @@ impl IPlugin for VariantFilter {
                 &self.session_cache.state(),
                 &self.settings.filter,
                 &self.settings.patient_specific,
-                self.settings.data_source
+                self.settings.data_source,
+                cancellation
             )
         )
     }

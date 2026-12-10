@@ -60,7 +60,9 @@ flowchart LR
     Filter --> Info
 ```
 
-1. `POST /loadSnvData`: Api validates the patient IDs, Application opens a
+1. `POST /loadSnvData`: Api reads the chosen (patient, analysis) pairs, Application validates them
+   and has the adapter check them in one small query (a faulty pair is a 400 and nothing else
+   happens), opens a
    load ticket, the adapter queries MolgenDB through the host's database
    capability, Application normalizes and validates the payload and publishes
    it to the `raw` sub-cache of the session cache. A failed load leaves the previous dataset untouched.

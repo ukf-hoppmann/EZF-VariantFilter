@@ -21,3 +21,6 @@ Items:
 - VariantFilter:TASK-046
 - VariantFilter:TASK-047
 - VariantFilter:TASK-048
+- VariantFilter:TASK-049
+- VariantFilter:TASK-050
+- VariantFilter:TASK-051

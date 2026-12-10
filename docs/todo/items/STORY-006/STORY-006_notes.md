@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Abgeschlossen; vom Projektinhaber am 2026-11-16 bestätigt und archiviert.
-- Next step: Keiner.
+- Goal/Status: Abgeschlossen; erneut vom Projektinhaber am 2026-12-10 bestätigt und archiviert. (2026-12-10)
+- Next step: Keiner. (2026-12-10)
 - Open:
   - „Required for parent: Yes“ gegenüber EPIC-001 von der KI gesetzt; Projektinhaber kann es auf No ändern (2026-11-13)
 - Decided:
@@ -16,9 +16,10 @@
   - Die 403-Korrektur wird nicht einzeln umgesetzt, sondern durch das Enum abgelöst (2026-11-13)
   - Verankerung in der Architektur: R-ERR-1 neu, R-ERR-4 neu, Architekturtest, Pflichtlektüre für PluginEndpointError (2026-11-13)
   - Zuschnitt: Story unter EPIC-001 mit drei Tasks; TASK-017 ist der erste (2026-11-13)
-- References: Spec STORY-006_spec.md; TASK-017 (Notizen mit dem vollständigen Diskussionsverlauf), TASK-018, TASK-019; R-ERR-1, R-ERR-2, R-ERR-4, R-LAYER-1, R-SEC-2 in docs/development/architecture.md; docs/techdocs/interfaces.md; src/Api/mod.rs
+  - Wieder geöffnet für TASK-051: jeder Fehler bekommt Schweregrad und Verhalten (2026-12-10)
+- References: Spec STORY-006_spec.md; TASK-051 (abgeschlossen); TASK-017 (Notizen mit dem vollständigen Diskussionsverlauf), TASK-018, TASK-019; R-ERR-1, R-ERR-2, R-ERR-4, R-LAYER-1, R-SEC-2 in docs/development/architecture.md; docs/techdocs/interfaces.md; src/Api/mod.rs
 
-State confirmed after entry 2026-11-16 — Bestätigung (08243a227c25)
+State confirmed after entry 2026-12-10 — Erneute Bestätigung (021bc077b5c2)
 
 ## 2026-11-13 — Entstehung und Entscheidungen
 
@@ -60,3 +61,39 @@ State confirmed after entry 2026-11-16 — Bestätigung (08243a227c25)
 ### Decided
 
 - Der Projektinhaber hat die Story bestätigt; sie ist abgeschlossen und archiviert.
+
+## 2026-12-10 — Wieder geöffnet für `display_handling`
+
+### Discussed
+
+- Das Plugin-SDK (Vertrag 12) erlaubt, jedem `PluginEndpointError` einen Darstellungshinweis für die UI mitzugeben (`display_handling`: Schweregrad und Verhalten). Das gehört zu dieser Story, weil es an der einen Übersetzung `Api::error_response` ansetzt. Entstanden in der Planung von STORY-008; Verlauf in den Notizen von TASK-051.
+
+### Decided
+
+- STORY-006 wird wieder geöffnet; neue Task TASK-051 darunter, Pflicht für die Story (Projektinhaber, 2026-12-10).
+- Ziel und Abschlusskriterien der Story bleiben; die Task bringt eigene Kriterien mit.
+
+### Open
+
+- Keine.
+
+## 2026-12-10 — TASK-051 abgeschlossen, Story wartet auf Bestätigung
+
+### Discussed
+
+- TASK-051 ist vom Projektinhaber bestätigt. Damit sind alle Pflicht-Tasks (TASK-017, TASK-018, TASK-019, TASK-051) abgeschlossen.
+- Abschlusskriterien der Story geprüft: ein Fehler-Enum in Domain, eine Übersetzung ohne Pauschalzweig (jetzt mit Hinweis je Eintrag), 403 bei fremdem Cache-Eintrag, Codes erhalten und dokumentiert, Architekturtest vorhanden, Übergangsklausel entfernt, `cargo test` grün (508 bestanden, 2026-12-10). Neu und stimmig: auch die Fehler des Host-Vertrags sind Einträge.
+
+### Decided
+
+- Status `Awaiting confirmation`.
+
+### Open
+
+- Bestätigung durch den Projektinhaber.
+
+## 2026-12-10 — Erneute Bestätigung
+
+### Decided
+
+- Vom Projektinhaber bestätigt; Status `Completed`, archiviert.

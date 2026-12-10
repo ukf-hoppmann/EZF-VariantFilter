@@ -3,9 +3,9 @@
 Unchanged copies of the EZF-Backend plugin documentation. They are the binding
 plugin specification for VariantFilter (see `docs/development/architecture.md`).
 
-- Source: repository `ukf-hoppmann/EZF-Backend`, branch `DynamicRestAPI`,
-  commit `9750cde` (2026-11-10), folder `docs/`.
-- Copied: 2026-11-12.
+- Source: repository `ukf-hoppmann/EZF-Backend`, branch `Development`,
+  commit `cde254e` (2026-12-10), folder `docs/`.
+- Copied: 2026-12-10.
 - Files: `DOMAIN_PLUGIN_COOKBOOK.md`, `REST_API_ARCHITECTURE.md`,
   `DATABASE_PLUGIN_ARCHITECTURE.md`, each with its German version `*_DE.md`.
 
@@ -17,6 +17,8 @@ Rules for these files:
   source commit and date above.
 - Paths inside the documents (`UserApi/…`, `Plugin-Platform/…`, `Plugins/…`)
   refer to the EZF-Backend repository, not to this one.
-- Known deviations of the copied state: the documents name the SDK pin
-  `f7ba132b` for VariantFilter, VariantFilter pins `e7053b0`; the cookbook
-  names `PLUGIN_CONTRACT_VERSION` once as 9 and once as 8.
+- Known deviations of the copied state: none in substance. The documents name
+  the SDK pin `ee994ace` for VariantFilter, which is the pin of this
+  repository, and `PLUGIN_CONTRACT_VERSION = 12` throughout. The English
+  cookbook repeats the paragraph on `display_handling` (section on errors);
+  the German version has it once.

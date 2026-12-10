@@ -24,6 +24,10 @@
 /// - `error_response()` - The one translation from the shared error enum to a plugin endpoint error
 ///   (public so that it can be tested from `tests/`)
 use PluginContracts::ApiContract::{
+    PluginCancellation,
+    PluginEndpointDisplayBehavior as Behavior,
+    PluginEndpointDisplayHandling,
+    PluginEndpointDisplaySeverity as Severity,
     PluginEndpointError,
     PluginEndpointRequest,
     PluginEndpointResponse,
@@ -36,11 +40,16 @@ pub mod table_request;
 
 use crate::{
     Adapters::{
-        Reading::{ Demo::DemoSnvSource, Molgen::MolgenSnvSource },
+        Reading::{
+            Demo::{ DemoPatientAnalysesSource, DemoSnvSource },
+            Molgen::{ MolgenPatientAnalysesSource, MolgenSnvSource },
+        },
         Settings::FileSettingsSource,
     },
     Application::{
+        analyses::{ PatientAnalysesSource, list_patient_analyses },
         cache::{ SnvCacheEntry, SnvCacheStore },
+        cancellation::CancellationProbe,
         filter_engine::{ FilterResponseView, run_filter_with },
         filter_tuning::FilterTuning,
         filtered_cache::{
@@ -65,7 +74,7 @@ use crate::{
     Domain::{
         PatientSpecificNames,
         SnvFilter::{ AppliedFilter, FilterSettings },
-        SnvLoad::LoadSnvDataRequest,
+        SnvLoad::{ AnalysisSelection, LoadSnvDataRequest },
         VariantFilterError,
     },
 };
@@ -74,16 +83,38 @@ use serde_json::{ json, Value };
 use std::sync::Arc;
 use uuid::Uuid;
 
+/// Adapter of the host's cancellation token to the `CancellationProbe` port of `Application`.
+struct HostCancellation<'a>(&'a PluginCancellation);
+
+impl CancellationProbe for HostCancellation<'_> {
+    fn is_cancelled(&self) -> bool {
+        self.0.is_cancelled()
+    }
+}
+
 const TITLE: &str = "Variant filtering";
 
-#[derive(Default, Debug, Deserialize, Serialize)]
+/// The body of `POST /loadSnvData`: the chosen analysis of each patient. Both ids of a pair are
+/// required; a body with other fields (for example the former `patient_ids`) is invalid.
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 struct LoadRequest {
-    patient_ids: Vec<Uuid>,
+    selections: Vec<LoadSelection>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct LoadSelection {
+    patient_id: Uuid,
+    analysis_id: Uuid,
 }
 
 fn load_snv_data_request_example() -> Value {
     json!(LoadRequest {
-        patient_ids: vec![Uuid::from_u128(1), Uuid::from_u128(2)],
+        selections: vec![
+            LoadSelection { patient_id: Uuid::from_u128(1), analysis_id: Uuid::from_u128(11) },
+            LoadSelection { patient_id: Uuid::from_u128(2), analysis_id: Uuid::from_u128(12) },
+        ],
     })
 }
 
@@ -119,6 +150,14 @@ pub(crate) fn manifest() -> PluginManifest {
             ),
             false
         ).authenticated_only(),
+        get(
+            TITLE,
+            "get-patient-analyses",
+            "/getPatientAnalyses",
+            "Returns the analyses of one patient (newest first) with pipeline, reference genome, samples, and whether SNV data exist, so that one can be chosen for loading",
+            Some("patient_id=<uuid>"),
+            false
+        ).authenticated_only(),
         post(
             TITLE,
             "filter-snv-data",
@@ -135,12 +174,12 @@ pub(crate) fn manifest() -> PluginManifest {
             TITLE,
             "load-snv-data",
             "/loadSnvData",
-            "Loads SNV data into the session-related plugin cache",
+            "Loads the chosen analysis of each given patient into the session-related plugin cache",
             None
         )
             .authenticated_only()
             .request_body_description(
-                "One or more unique patient UUIDs whose SNV data should be loaded into the current session cache"
+                "selections: one or more pairs of patient_id and analysis_id (both UUIDs, each patient once); the chosen analyses are loaded into the current session cache. Offer the analyses with GET /getPatientAnalyses"
             )
             .request_body_example(load_snv_data_request_example())
     ];
@@ -161,7 +200,8 @@ pub(crate) fn handle(
     state_cache: &dyn StateCacheStore,
     filter_tuning: &FilterTuning,
     patient_specific: &Result<PatientSpecificNames, String>,
-    data_source: DataSourceKind
+    data_source: DataSourceKind,
+    cancellation: &PluginCancellation
 ) -> Result<PluginEndpointResponse, PluginEndpointError> {
     // Without a usable list of patient-specific annotations no endpoint can give a correct
     // answer, so every endpoint reports the same configuration error until the file is fixed.
@@ -174,10 +214,12 @@ pub(crate) fn handle(
         }
     };
     match request.endpoint_id.as_str() {
-        "load-snv-data" => load_snv_data(&request, snv_cache, specific, data_source),
+        "load-snv-data" =>
+            load_snv_data(&request, snv_cache, specific, data_source, &HostCancellation(cancellation)),
         "filter-snv-data" =>
             filter_snv_data(&request, snv_cache, filtered_result_cache, state_cache, filter_tuning),
         "get-snv-state" => get_snv_state(&request, state_cache),
+        "get-patient-analyses" => get_patient_analyses(&request, data_source),
         "get-snv-table" =>
             get_snv_table(
                 &request,
@@ -187,7 +229,14 @@ pub(crate) fn handle(
                 state_cache,
                 filter_tuning
             ),
-        _ => Err(PluginEndpointError::not_supported(&request.endpoint_id)),
+        other =>
+            Err(
+                error_response(
+                    &(VariantFilterError::EndpointNotSupported {
+                        detail: format!("Unknown endpoint id '{other}'"),
+                    })
+                )
+            ),
     }
 }
 
@@ -205,11 +254,45 @@ fn get_snv_state(
     PluginEndpointResponse::json(200, &response)
 }
 
+/// The analyses of one patient (`TASK-049`). Read only: no cache is read or written. The only
+/// work before the one database call is reading the query parameter; the cancellation was checked
+/// before the handler ran (R-CONC-5).
+fn get_patient_analyses(
+    request: &PluginEndpointRequest,
+    data_source: DataSourceKind
+) -> Result<PluginEndpointResponse, PluginEndpointError> {
+    let patient_id = patient_id_from_query(request.raw_query.as_deref()).map_err(|error|
+        error_response(&error)
+    )?;
+    // Wiring of the `PatientAnalysesSource` port: the database, or the demo data.
+    let source: &dyn PatientAnalysesSource = match data_source {
+        DataSourceKind::Database => &MolgenPatientAnalysesSource,
+        DataSourceKind::Demo => &DemoPatientAnalysesSource,
+    };
+    let response = list_patient_analyses(source, &request.principal.user_id, patient_id).map_err(
+        |error| error_response(&error)
+    )?;
+    PluginEndpointResponse::json(200, &response)
+}
+
+/// The value of `patient_id` in the raw query: a UUID, else `InvalidPatientId`.
+fn patient_id_from_query(raw_query: Option<&str>) -> Result<Uuid, VariantFilterError> {
+    let invalid = |detail: &str| VariantFilterError::InvalidPatientId { detail: detail.to_owned() };
+    let value = raw_query
+        .unwrap_or("")
+        .split('&')
+        .find_map(|pair| pair.strip_prefix("patient_id="))
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| invalid("the query parameter 'patient_id' is missing or empty"))?;
+    Uuid::parse_str(value).map_err(|_| invalid("the query parameter 'patient_id' is not a UUID"))
+}
+
 fn load_snv_data(
     request: &PluginEndpointRequest,
     snv_cache: &dyn SnvCacheStore,
     specific: &PatientSpecificNames,
-    data_source: DataSourceKind
+    data_source: DataSourceKind,
+    cancel: &dyn CancellationProbe
 ) -> Result<PluginEndpointResponse, PluginEndpointError> {
     let input: LoadRequest = serde_json
         ::from_slice(&request.body)
@@ -220,7 +303,13 @@ fn load_snv_data(
     let load_request = LoadSnvDataRequest {
         session_key: request.principal.session_id.clone(),
         user_id: request.principal.user_id.clone(),
-        patient_ids: input.patient_ids,
+        selections: input.selections
+            .into_iter()
+            .map(|pair| AnalysisSelection {
+                patient_id: pair.patient_id,
+                analysis_id: pair.analysis_id,
+            })
+            .collect(),
     };
     // Wiring of the `SnvLoadSource` port: the database, or the demo data (`data_source.mode`).
     let source: &dyn SnvLoadSource = match data_source {
@@ -232,102 +321,222 @@ fn load_snv_data(
         snv_cache,
         &load_request,
         &request.principal.user_id,
-        specific
+        specific,
+        cancel
     ).map_err(|error| error_response(&error))?;
 
     PluginEndpointResponse::json(200, &response)
 }
 
-/// The one translation from the shared error enum to status, code, and user message
-/// (R-ERR-1). The match has no catch-all arm, so a new entry does not compile without a row.
-/// The status and code of every row are part of the API contract.
+/// One row of the translation: status, code, user message, severity, and behavior are all
+/// required, so an entry cannot be added without a display hint (R-ERR-5). `permanent` needs a
+/// reason in the spec of the entry.
+fn answer(
+    status: u16,
+    code: &str,
+    user_message: &str,
+    severity: Severity,
+    behavior: Behavior,
+    detail: String
+) -> PluginEndpointError {
+    PluginEndpointError::new(status, code, user_message, Some(detail)).with_display_handling(
+        PluginEndpointDisplayHandling { severity, behavior }
+    )
+}
+
+/// The answer for a call that the host cancelled before the endpoint started. `lib.rs` may not
+/// reference `Domain`, so it asks `Api`, which builds the entry and translates it (R-ERR-1).
+pub(crate) fn cancelled_response() -> PluginEndpointError {
+    error_response(
+        &(VariantFilterError::Cancelled { detail: "cancelled before the endpoint started".to_owned() })
+    )
+}
+
+/// The one translation from the shared error enum to status, code, user message, and display
+/// hint (R-ERR-1, R-ERR-5). The match has no catch-all arm and every row gives all five values
+/// through `answer`, so a new entry does not compile without a complete row. The status and code
+/// of every row are part of the API contract.
 pub fn error_response(error: &VariantFilterError) -> PluginEndpointError {
     let detail = error.detail().to_owned();
     match error {
         VariantFilterError::OwnerMismatch { .. } =>
-            PluginEndpointError::new(
+            answer(
                 403,
                 "variant_filter_owner_mismatch",
                 "The session data does not belong to the authenticated user",
-                Some(detail)
+                Severity::Error,
+                Behavior::Dismissable,
+                detail
             ),
         VariantFilterError::CacheCapacity { .. } =>
-            PluginEndpointError::new(
+            answer(
                 503,
                 "variant_filter_cache_capacity",
                 "The cache is temporarily at capacity",
-                Some(detail)
+                Severity::Warning,
+                Behavior::Transient,
+                detail
             ),
         VariantFilterError::SnvCacheFailed { .. } =>
-            PluginEndpointError::internal(
+            answer(
+                500,
                 "variant_filter_cache_failed",
                 "The SNV cache could not be read",
+                Severity::Error,
+                Behavior::Dismissable,
                 detail
             ),
         VariantFilterError::FilteredCacheFailed { .. } =>
-            PluginEndpointError::internal(
+            answer(
+                500,
                 "variant_filter_result_cache_failed",
                 "The filtered result could not be cached",
+                Severity::Error,
+                Behavior::Dismissable,
                 detail
             ),
         VariantFilterError::LoadFailed { .. } =>
-            PluginEndpointError::internal(
+            answer(
+                500,
                 "variant_filter_load_failed",
                 "The SNV data could not be loaded",
+                Severity::Error,
+                Behavior::Dismissable,
                 detail
             ),
         VariantFilterError::SnvCacheNotFound { .. } =>
-            PluginEndpointError::not_found(
+            answer(
+                404,
                 "snv_cache_not_found",
                 "No SNV cache exists for the current session",
+                Severity::Warning,
+                Behavior::Transient,
                 detail
             ),
         VariantFilterError::InvalidLoadRequest { .. } =>
-            PluginEndpointError::bad_request(
+            answer(
+                400,
                 "invalid_snv_request",
                 "The SNV load request is invalid",
+                Severity::Warning,
+                Behavior::Transient,
                 detail
             ),
         VariantFilterError::MissingPatientIds { .. } =>
-            PluginEndpointError::bad_request(
+            answer(
+                400,
                 "missing_patient_ids",
                 "At least one patient ID is required",
+                Severity::Warning,
+                Behavior::Transient,
                 detail
             ),
         VariantFilterError::DuplicatePatientIds { .. } =>
-            PluginEndpointError::bad_request(
+            answer(
+                400,
                 "duplicate_patient_ids",
                 "Patient IDs must not contain duplicates",
+                Severity::Warning,
+                Behavior::Transient,
+                detail
+            ),
+        VariantFilterError::AnalysisNotOfPatient { .. } =>
+            answer(
+                400,
+                "analysis_not_of_patient",
+                "The selected analysis does not belong to the patient",
+                Severity::Warning,
+                Behavior::Dismissable,
+                detail
+            ),
+        VariantFilterError::AnalysisWithoutSnvData { .. } =>
+            answer(
+                400,
+                "analysis_without_snv_data",
+                "The selected analysis has no SNV data",
+                Severity::Warning,
+                Behavior::Transient,
                 detail
             ),
         VariantFilterError::InvalidFilterRequest { .. } =>
-            PluginEndpointError::bad_request(
+            answer(
+                400,
                 "invalid_filter_request",
                 "The filter request could not be evaluated",
+                Severity::Warning,
+                Behavior::Transient,
                 detail
             ),
         VariantFilterError::InvalidFilterBody { .. } =>
-            PluginEndpointError::bad_request(
+            answer(
+                400,
                 "invalid_filter_settings",
                 "The filter settings are invalid",
+                Severity::Warning,
+                Behavior::Transient,
                 detail
             ),
         VariantFilterError::InvalidTableQuery { .. } =>
-            PluginEndpointError::bad_request(
+            answer(
+                400,
                 "invalid_table_query",
                 "The table query is invalid",
+                Severity::Warning,
+                Behavior::Transient,
+                detail
+            ),
+        VariantFilterError::InvalidPatientId { .. } =>
+            answer(
+                400,
+                "invalid_patient_id",
+                "A valid patient ID is required",
+                Severity::Warning,
+                Behavior::Transient,
+                detail
+            ),
+        VariantFilterError::AnalysisListFailed { .. } =>
+            answer(
+                500,
+                "variant_filter_analysis_list_failed",
+                "The analyses of the patient could not be read",
+                Severity::Error,
+                Behavior::Dismissable,
                 detail
             ),
         VariantFilterError::ResponseSerializationFailed { .. } =>
-            PluginEndpointError::internal(
+            answer(
+                500,
                 "variant_filter_response_serialization_failed",
                 "The filtered result could not be serialized",
+                Severity::Error,
+                Behavior::Dismissable,
                 detail
             ),
         VariantFilterError::ConfigurationInvalid { .. } =>
-            PluginEndpointError::internal(
+            answer(
+                500,
                 "variant_filter_configuration_invalid",
                 "The plugin configuration is invalid; the operator has to correct VariantFilter.config.json",
+                Severity::Error,
+                Behavior::Permanent,
+                detail
+            ),
+        VariantFilterError::Cancelled { .. } =>
+            answer(
+                499,
+                "plugin_cancelled",
+                "plugin call cancelled",
+                Severity::Info,
+                Behavior::Transient,
+                detail
+            ),
+        VariantFilterError::EndpointNotSupported { .. } =>
+            answer(
+                404,
+                "plugin_endpoint_not_supported",
+                "The plugin endpoint is not supported",
+                Severity::Error,
+                Behavior::Dismissable,
                 detail
             ),
     }

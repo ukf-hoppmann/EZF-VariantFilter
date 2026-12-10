@@ -57,6 +57,19 @@ pub enum VariantFilterError {
     DuplicatePatientIds {
         detail: String,
     },
+    /// `POST /loadSnvData` chose an analysis that does not belong to the patient of its pair: there
+    /// is no link from the patient through samples and sequences to the analysis, or the analysis
+    /// is unknown. A client error. `detail` names the affected pairs as database UUIDs only. It
+    /// wins over `AnalysisWithoutSnvData` when a request has both kinds of fault.
+    AnalysisNotOfPatient {
+        detail: String,
+    },
+    /// `POST /loadSnvData` chose an analysis that has no SNV data (no occurrence with a
+    /// `simple_variants` record). A client error: the UI should not offer such an analysis.
+    /// `detail` names the affected pairs as database UUIDs only.
+    AnalysisWithoutSnvData {
+        detail: String,
+    },
     /// The filter request cannot be evaluated: the settings are invalid
     /// ([`FilterSettingsError`] as text in `detail`), a filter needs data that is not loaded
     /// (gnomAD frequency column, CNV data), or the index or a parent patient is not part of the
@@ -74,6 +87,17 @@ pub enum VariantFilterError {
     InvalidTableQuery {
         detail: String,
     },
+    /// `GET /getPatientAnalyses` names no usable patient: `patient_id` is missing, empty, or not a
+    /// UUID. A client error.
+    InvalidPatientId {
+        detail: String,
+    },
+    /// The analyses of a patient could not be read: the query failed, the SQL asset is missing, or
+    /// the result is unreadable. `detail` names the cause. `LoadFailed` does not fit because its
+    /// message speaks of loading SNV data.
+    AnalysisListFailed {
+        detail: String,
+    },
     /// The filtered result could not be serialized into the response body.
     ResponseSerializationFailed {
         detail: String,
@@ -83,6 +107,16 @@ pub enum VariantFilterError {
     /// fixed and the plugin is restarted: an operator error, not a client error. `detail` names
     /// the entry, never a value.
     ConfigurationInvalid {
+        detail: String,
+    },
+    /// The host cancelled the endpoint call (the user left, a timeout). Answered the same way at
+    /// every endpoint. `detail` names the point at which the cancellation was noticed.
+    Cancelled {
+        detail: String,
+    },
+    /// The request names an endpoint id that this plugin does not offer. A programming error of
+    /// the caller. `detail` names the endpoint id.
+    EndpointNotSupported {
         detail: String,
     },
 }
@@ -100,11 +134,17 @@ impl VariantFilterError {
             | Self::InvalidLoadRequest { detail }
             | Self::MissingPatientIds { detail }
             | Self::DuplicatePatientIds { detail }
+            | Self::AnalysisNotOfPatient { detail }
+            | Self::AnalysisWithoutSnvData { detail }
             | Self::InvalidFilterRequest { detail }
             | Self::InvalidFilterBody { detail }
             | Self::InvalidTableQuery { detail }
+            | Self::InvalidPatientId { detail }
+            | Self::AnalysisListFailed { detail }
             | Self::ResponseSerializationFailed { detail }
-            | Self::ConfigurationInvalid { detail } => detail,
+            | Self::ConfigurationInvalid { detail }
+            | Self::Cancelled { detail }
+            | Self::EndpointNotSupported { detail } => detail,
         }
     }
 
@@ -119,11 +159,17 @@ impl VariantFilterError {
             Self::InvalidLoadRequest { .. } => "invalid load request",
             Self::MissingPatientIds { .. } => "missing patient IDs",
             Self::DuplicatePatientIds { .. } => "duplicate patient IDs",
+            Self::AnalysisNotOfPatient { .. } => "analysis not of patient",
+            Self::AnalysisWithoutSnvData { .. } => "analysis without SNV data",
             Self::InvalidFilterRequest { .. } => "invalid filter request",
             Self::InvalidFilterBody { .. } => "invalid filter body",
             Self::InvalidTableQuery { .. } => "invalid table query",
+            Self::InvalidPatientId { .. } => "invalid patient ID",
+            Self::AnalysisListFailed { .. } => "analysis list failed",
             Self::ResponseSerializationFailed { .. } => "response serialization failed",
             Self::ConfigurationInvalid { .. } => "configuration invalid",
+            Self::Cancelled { .. } => "call cancelled",
+            Self::EndpointNotSupported { .. } => "endpoint not supported",
         }
     }
 }

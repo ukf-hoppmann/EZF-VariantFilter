@@ -13,21 +13,24 @@ Die Prüfung, ob eine Analyse genetische Daten enthält, gehört in die Analysen
 
 ## Teil A: Analysen eines Patienten abfragen (neu)
 
-Endpunkt (Name offen, z. B. `POST /getPatientAnalyses`), nur lesend, ändert keinen Cache.
+Endpunkt `GET /getPatientAnalyses?patient_id=<uuid>` (entschieden 2026-12-10: GET, genau ein Patient je Aufruf), nur lesend, ändert keinen Cache.
 
 Ein eigener Endpunkt, weil er den Join `samples → sequences → seq_ana_maps` serverseitig kapselt. Anfrage: eine Patienten-ID. Antwort `200`: Liste der Analysen, neueste zuerst nach `analyses.created_at`, bei Gleichstand nach `id` (Regel des Projektinhabers vom 2026-11-26: ein erneuter Upload ist meist die korrigierte Fassung; die Analyse-IDs sind zufällige GUIDs, eine Reihenfolge nach `id` allein hat keine Bedeutung). Je Analyse:
 
 - `analysis_id`
-- Datum (Vorschlag: `analyses.created_at`)
-- Pipeline und Referenzgenom (Id; Anzeigename, soweit MolgenDB ihn führt, noch zu prüfen)
-- die Proben der Analyse zur Anzeige (über `seq_ana_maps → sequences → samples`; Felder noch festzulegen, z. B. `sample_id`, `sample_type`, `tissue_type`)
-- `has_snv_data`
+- die drei Datumsfelder `created_at`, `start_of_analysis`, `date_of_report`; welches sie anzeigt, entscheidet die Oberfläche (entschieden 2026-12-10)
+- Pipeline: `pipelines.pipeline_name` und `pipelines.pipeline_version` über `analyses.pipeline_id`
+- Referenzgenom: `reference_genomes.reference_genome_name` über `analyses.reference_genome_id`
+- die Proben der Analyse (über `seq_ana_maps → sequences → samples`): `sample_id`, `sample_type`, `tissue_type`, `tumor_cell_content` (entschieden 2026-12-10)
+- `has_snv_data`: wahr, wenn die Analyse mindestens einen SNV-Datensatz hat (entschieden 2026-12-10); in SQL: es gibt eine Zeile in `analysis_specific_variants` dieser Analyse, deren `variant_id` in `simple_variants` steht, gleiche Abgrenzung wie in `sql/snv_loaded.sql`
 
-Ein Patient ohne Analysen ergibt eine leere Liste. Eine ungültige Patienten-ID wird abgelehnt.
+Ein Patient ohne Analysen ergibt eine leere Liste. Eine ungültige Patienten-ID wird abgelehnt. Scheitert das Lesen in der Datenbank, antwortet der Endpunkt mit einem eigenen Eintrag des Fehler-Enums (Meldung passend zur Analysenliste, nicht die von `LoadFailed`) und schreibt einen Logeintrag ohne Patientendaten (R-SEC-2).
 
 ## Teil B: Gezielt laden
 
-`POST /loadSnvData` nimmt je Patient die gewählte Analyse. Die Form ist offen: eine Auswahl `{patient_id, analysis_id}` oder eine Liste solcher Paare (Familien brauchen mehrere Patienten; der Filter arbeitet mit Index und Elternteilen). Bisheriger Vorschlag: `selections: [{patient_id, analysis_id}]` statt `patient_ids`. Fehlt die Analyse, gibt es keinen Rückfall auf eine automatische Wahl, sondern einen Fehler.
+`POST /loadSnvData` nimmt `selections: [{patient_id, analysis_id}]` (Familien brauchen mehrere Patienten; der Filter arbeitet mit Index und Elternteilen). `patient_ids` wird nicht mehr akzeptiert; die Oberfläche ist der einzige Aufrufer (entschieden 2026-12-10). Fehlt die Analyse, gibt es keinen Rückfall auf eine automatische Wahl, sondern einen Fehler.
+
+- Eine gewählte Analyse ohne SNV-Datensatz wird mit 4xx und einem eigenen Eintrag des Fehler-Enums abgelehnt. Die Oberfläche soll das verhindern; das Backend sichert den Fall ab (entschieden 2026-12-10).
 
 - Das Backend prüft, dass die Analyse über `samples → sequences → seq_ana_maps` zum Patienten gehört.
 - Leere Auswahl und doppelte Patienten werden wie heute abgelehnt (`missing_patient_ids`, `duplicate_patient_ids` oder gleichwertige Einträge des Fehler-Enums).
@@ -36,11 +39,11 @@ Ein Patient ohne Analysen ergibt eine leere Liste. Eine ungültige Patienten-ID 
 
 ## Entscheidungen, die noch fehlen
 
-- Bedeutung von `has_snv_data` je Analyse: „Analyse hat mindestens eine SNV-Zeile“ (aussagekräftig, kostet eine Zählung je Analyse) oder nur „Analyse existiert“ (je Analyse immer wahr, also sinnlos). Die erste Lesart ist wohl die gemeinte.
-- Verhalten beim Laden einer Analyse ohne genetische Daten: ablehnen (Fehler), `not_loaded` mit Warnung oder leeren Datensatz laden.
-- Form der Ladeanfrage (Auswahl oder Paarliste) und ob `patient_ids` weiter akzeptiert wird (Empfehlung: nicht, die Oberfläche ist der einzige Aufrufer).
-- Endpunktname, Anzeigefelder der Proben, Namen von Pipeline und Referenzgenom.
-- Fehler bei einem fehlgeschlagenen Datenbanklesen der Analysenliste: `LoadFailed` wiederverwenden (Meldung „konnte nicht geladen werden“) oder eigener Eintrag mit eigener Meldung (R-ERR-4; ein neuer Eintrag wird im Umsetzungsplan mit Begründung genannt).
+- Keine. Alle Punkte sind entschieden (2026-12-10).
+
+## SQL-Ablage
+
+Alle SQL-Abfragen liegen zentral als eigene Dateien unter `sql/`, werden mit `rust_embed` eingebettet und über `Support::read_sql_asset` gelesen; kein SQL-Text im Rust-Code (R-API-4). Die neuen Abfragen dieser Story (Analysenliste; geändertes Laden mit Zuordnungs- und SNV-Prüfung) kommen ebenso dorthin. Jede Abfrage ist eine eigene, einzeln prüfbare Datei; vorerst flach in `sql/`, eine Ordnerstruktur erst, wenn es mehr werden (Projektinhaber, 2026-12-10).
 
 ## Heutiger Code (Fakten)
 
@@ -64,6 +67,11 @@ Ein Patient ohne Analysen ergibt eine leere Liste. Eine ungültige Patienten-ID 
 ## Betroffene Dateien (erwartet)
 
 `Api/mod.rs`, ein neuer Port in `Application/` für die Analysenliste, `Application/load.rs`, `Adapters/Reading/Molgen.rs`, ein neues Asset in `sql/` und Änderung von `sql/snv_loaded.sql`, `Domain/SnvLoad.rs`, `docs/development/interfaces/snv-load.md`, `docs/techdocs/interfaces.md`, Tests (Fake-Host wie bei den Ladetests, funktionaler Filtertest, der `/loadSnvData` benutzt).
+
+## Tasks
+
+- `TASK-049`: Teil A (Analysenliste).
+- `TASK-050`: Teil B (gezieltes Laden), nach Teil A.
 
 ## Abnahme
 

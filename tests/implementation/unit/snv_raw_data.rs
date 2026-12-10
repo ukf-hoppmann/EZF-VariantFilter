@@ -28,7 +28,7 @@ use VariantFilter::{
         annotation_kind,
         interpret_annotation,
     },
-    Domain::SnvLoad::LoadSnvDataRequest,
+    Domain::SnvLoad::{ AnalysisSelection, LoadSnvDataRequest },
 };
 use chrono::{ NaiveDate, NaiveDateTime };
 use serde_json::json;
@@ -191,12 +191,13 @@ fn load_and_cache_transport_contracts_are_typed() {
     let load = LoadSnvDataRequest {
         session_key: "session-a".to_owned(),
         user_id: "user-a".to_owned(),
-        patient_ids: vec![patient_id],
+        selections: vec![AnalysisSelection { patient_id, analysis_id: Uuid::from_u128(11) }],
     };
     let encoded = serde_json::to_value(load).unwrap();
     assert_eq!(encoded["session_key"], "session-a");
     assert_eq!(encoded["user_id"], "user-a");
-    assert_eq!(encoded["patient_ids"][0], serde_json::json!(patient_id));
+    assert_eq!(encoded["selections"][0]["patient_id"], serde_json::json!(patient_id));
+    assert_eq!(encoded["selections"][0]["analysis_id"], serde_json::json!(Uuid::from_u128(11)));
 }
 
 #[test]

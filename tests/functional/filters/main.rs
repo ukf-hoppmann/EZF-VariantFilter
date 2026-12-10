@@ -127,12 +127,23 @@ fn which_variants_does_my_filter_keep_through_the_endpoints() {
     let json = ui_filter_settings(family.index, family.father, family.mother);
     print_settings(&json);
 
-    fake_host::set_fake_payload(family_payload(&family));
+    let payload = family_payload(&family);
+    // Die gewählten Analysen stammen aus dem Payload der Familie.
+    let pairs: Vec<(uuid::Uuid, uuid::Uuid)> = serde_json::from_str::<serde_json::Value>(&payload)
+        .expect("Payload ist JSON")["selections"]
+        .as_array()
+        .expect("Payload hat selections")
+        .iter()
+        .map(|pair| (
+            pair["patient_id"].as_str().and_then(|id| id.parse().ok()).expect("patient_id"),
+            pair["analysis_id"].as_str().and_then(|id| id.parse().ok()).expect("analysis_id"),
+        ))
+        .collect();
+    fake_host::set_fake_payload(payload);
     let plugin = fake_host::plugin_with_fake_database();
-    let patients = [family.index, family.father, family.mother];
 
     let loaded = fake_host
-        ::load_patients(&*plugin, "tester", "session-1", &patients)
+        ::load_selections(&*plugin, "tester", "session-1", &pairs)
         .unwrap_or_else(|error| panic!("POST /loadSnvData schlug fehl: {error:?}"));
     println!("\nPOST /loadSnvData -> {}", loaded.status);
     println!("{}", String::from_utf8_lossy(&loaded.body));

@@ -5,12 +5,11 @@
 ///
 /// # Enums
 ///
-/// - `SnvLoadStatus`: Represents whether SNV data has been loaded or not.
 /// - `SnvLoadWarningCode`: Enum for different warning codes that can occur during SNV loading.
 ///
 /// # Request Structures
 ///
-/// - `LoadSnvDataRequest`: Request to load SNV data for specified patients.
+/// - `LoadSnvDataRequest`: Request to load the chosen analyses of the specified patients.
 ///
 /// # Response Structures
 ///
@@ -18,8 +17,9 @@
 ///
 /// # Internal Structures
 ///
-/// - `AnalysisSelection`: Represents a patient and optional analysis selection.
+/// - `AnalysisSelection`: A patient and the analysis chosen for it.
 /// - `SnvLoadWarning`: Warning information with code, patient ID, and description.
+/// - `SelectionCheck`: Verdict of the check of one chosen (patient, analysis) pair.
 /// - `LoadFacts`: Patients and warnings of a load, kept by the session (`state` sub-cache).
 /// - `SnvStateResponse`: What the session holds now: nothing, or the loaded patients and the applied filter.
 /// - `SnvLoadTicket`: Ticket tracking SNV load operations with retry attempts.
@@ -33,17 +33,8 @@ use serde_json::Value;
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum SnvLoadStatus {
-    Loaded,
-    NotLoaded,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum SnvLoadWarningCode {
-    TemporaryAnalysisAutoSelection,
-    NoAnalysisFound,
     /// Patients give different values for the same general annotation of a variant. One warning
     /// per load, with the number of variants and a few variant ids; it belongs to no patient.
     GeneralAnnotationMismatch,
@@ -56,8 +47,18 @@ pub enum SnvLoadWarningCode {
 pub struct AnalysisSelection {
     #[schemars(with = "String")]
     pub patient_id: Uuid,
-    #[schemars(with = "Option<String>")]
-    pub analysis_id: Option<Uuid>,
+    #[schemars(with = "String")]
+    pub analysis_id: Uuid,
+}
+
+/// The verdict of the check on one chosen pair before it is loaded: whether the analysis belongs
+/// to the patient (a link through samples and sequences) and whether it has SNV data.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SelectionCheck {
+    pub patient_id: Uuid,
+    pub analysis_id: Uuid,
+    pub belongs_to_patient: bool,
+    pub has_snv_data: bool,
 }
 
 /// A patient of a loaded dataset as the load and state responses show it: the ids of the
@@ -67,8 +68,8 @@ pub struct AnalysisSelection {
 pub struct LoadedPatient {
     #[schemars(with = "String")]
     pub patient_id: Uuid,
-    #[schemars(with = "Option<String>")]
-    pub analysis_id: Option<Uuid>,
+    #[schemars(with = "String")]
+    pub analysis_id: Uuid,
     pub primary_hospital_id: String,
     pub first_name: String,
     pub last_name: String,
@@ -89,7 +90,8 @@ pub struct SnvLoadWarning {
 pub struct LoadSnvDataRequest {
     pub session_key: String,
     pub user_id: String,
-    pub patient_ids: Vec<Uuid>,
+    /// The chosen analysis of each patient to load, in the order of the patients.
+    pub selections: Vec<AnalysisSelection>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -125,10 +127,9 @@ pub struct LoadFacts {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct SnvLoadResponse {
-    pub status: SnvLoadStatus,
-    #[schemars(with = "Option<String>")]
-    pub load_id: Option<Uuid>,
-    pub generation: Option<u64>,
+    #[schemars(with = "String")]
+    pub load_id: Uuid,
+    pub generation: u64,
     pub patients: Vec<LoadedPatient>,
     pub variant_count: usize,
     pub annotation_names: Vec<String>,
@@ -166,4 +167,46 @@ pub enum SnvStateResponse {
         /// `None` (JSON `null`) until a filter ran successfully since the last load.
         filter: Option<AppliedFilterState>,
     },
+}
+
+/// The answer of `GET /getPatientAnalyses`: the analyses of one patient, newest first. Dates are
+/// text as the database delivers them; missing values are `null`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PatientAnalysesResponse {
+    pub patient_id: Uuid,
+    pub analyses: Vec<PatientAnalysis>,
+}
+
+/// One analysis of a patient with the facts the UI shows to choose it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PatientAnalysis {
+    pub analysis_id: Uuid,
+    pub created_at: Option<String>,
+    pub start_of_analysis: Option<String>,
+    pub date_of_report: Option<String>,
+    pub pipeline: Option<AnalysisPipeline>,
+    pub reference_genome: Option<AnalysisReferenceGenome>,
+    pub samples: Vec<AnalysisSample>,
+    /// True if the analysis has at least one SNV occurrence (a variant with a `simple_variants`
+    /// record), the same delimitation as the SNV load.
+    pub has_snv_data: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AnalysisPipeline {
+    pub name: Option<String>,
+    pub version: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AnalysisReferenceGenome {
+    pub name: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AnalysisSample {
+    pub sample_id: Option<String>,
+    pub sample_type: Option<String>,
+    pub tissue_type: Option<String>,
+    pub tumor_cell_content: Option<f64>,
 }

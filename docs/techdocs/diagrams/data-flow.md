@@ -11,7 +11,7 @@ the session cache of the calling session (see [cache](cache.md)).
 flowchart LR
     Api[Api: load_snv_data] --> Load[load_snvs_with]
     Load -->|validate request,<br/>begin_load| Raw[(raw)]
-    Load -->|SnvLoadSource port| Molgen[Molgen adapter]
+    Load -->|SnvLoadSource port:<br/>check pairs, then load| Molgen[Molgen adapter]
     Molgen --> DB[(MolgenDB)]
     DB -->|JSON payload| Load
     Load --> Norm[normalize_snv_payload<br/>→ SnvRawData]
@@ -20,7 +20,8 @@ flowchart LR
     LK -->|publish: raw + state<br/>filtered, table_view cleared| Raw
 ```
 
-A failed load aborts its ticket; the previous dataset stays untouched.
+The check of the chosen pairs runs before the ticket; a refused selection takes none. A failed or
+cancelled load aborts its ticket; the previous dataset stays untouched.
 
 ## `POST /filterSnvData`
 

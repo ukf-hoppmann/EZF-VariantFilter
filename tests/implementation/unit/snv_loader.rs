@@ -1,5 +1,5 @@
 use VariantFilter::{
-    Application::snvloader::{ normalize_snv_payload, resolve_analysis_selections },
+    Application::snvloader::normalize_snv_payload,
     Domain::VariantFilterError,
 };
 use uuid::Uuid;
@@ -7,40 +7,6 @@ use uuid::Uuid;
 #[allow(unused)]
 fn id(value: u128) -> Uuid {
     Uuid::from_u128(value)
-}
-
-#[test]
-fn analysis_zero_is_selected_for_each_patient_in_request_order() {
-    let patient_one = id(1);
-    let patient_two = id(2);
-    let selections = resolve_analysis_selections(
-        &[patient_two, patient_one],
-        &[
-            (patient_one, vec![id(13), id(11), id(12)]),
-            (patient_two, vec![id(22), id(21)]),
-        ]
-    ).unwrap();
-
-    assert_eq!(selections[0].patient_id, patient_two);
-    assert_eq!(selections[0].analysis_id, Some(id(21)));
-    assert_eq!(selections[1].patient_id, patient_one);
-    assert_eq!(selections[1].analysis_id, Some(id(11)));
-}
-
-#[test]
-fn missing_analysis_is_a_not_loaded_selection_instead_of_a_technical_error() {
-    let patient_one = id(1);
-    let patient_two = id(2);
-    let selections = resolve_analysis_selections(
-        &[patient_one, patient_two],
-        &[
-            (patient_one, vec![id(11)]),
-            (patient_two, vec![]),
-        ]
-    ).unwrap();
-
-    assert_eq!(selections[0].analysis_id, Some(id(11)));
-    assert_eq!(selections[1].analysis_id, None);
 }
 
 #[test]
@@ -96,19 +62,16 @@ fn json_rows_are_normalized_to_id_maps_and_fixed_width_hashes() {
 }
 
 #[test]
-fn a_missing_analysis_stops_payload_publication() {
-    let patient_id = id(1);
-    let result = normalize_snv_payload(
-        &serde_json::json!({
-            "selections": [{
-                "patient_id": patient_id,
-                "analysis_id": null
-            }]
-        }).to_string()
-    ).unwrap();
+fn a_selection_without_an_analysis_is_an_unreadable_payload() {
+    for analysis in [serde_json::json!(null), serde_json::json!("not-a-uuid")] {
+        let error = normalize_snv_payload(
+            &serde_json::json!({
+                "selections": [{ "patient_id": id(1), "analysis_id": analysis }]
+            }).to_string()
+        ).unwrap_err();
 
-    assert!(result.raw_data.is_none());
-    assert_eq!(result.selections[0].patient_id, patient_id);
+        assert!(matches!(error, VariantFilterError::LoadFailed { .. }), "{error:?}");
+    }
 }
 
 #[test]

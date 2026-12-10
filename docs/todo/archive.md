@@ -8,6 +8,72 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
 
 ## Work items
 
+- `STORY-006` **Fehler einheitlich melden: ein Schlüssel-Enum, eine Übersetzung**
+  - Uid: b89d231e-dd80-4777-a1c4-01ac4631e95d.
+  - Type: Story.
+  - Parent: `EPIC-001`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-11-13.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: Dieselbe Fehlerursache bekommt an jedem Endpunkt dieselbe Antwort.
+    Alle Fehler des Plugins stehen als Schlüssel in einem gemeinsamen Enum
+    in Domain; wer einen Fehler feststellt, wählt den vorhandenen Schlüssel;
+    Api schlägt an genau einer Stelle Status, Code und Text dazu nach.
+  - Completion criteria: 1. Alle Fehler von Domain und Application sind Einträge des gemeinsamen
+       Fehler-Enums an einem Ort in Domain; die bisherigen Fehler-Enums je
+       Use Case sind entfernt oder dorthin überführt.
+    2. Api enthält genau eine Übersetzung Schlüssel → Status, Code, Text
+       ohne Pauschalzweig; die Übersetzer je Bereich sind entfernt.
+    3. Ein fremder Cache-Eintrag wird an allen Endpunkten mit 403 gemeldet.
+    4. Die bestehenden Codes aus docs/techdocs/interfaces.md bleiben
+       erhalten; geänderte Status sind dort dokumentiert.
+    5. Ein Architekturtest schlägt fehl, wenn ein Fehler-Enum außerhalb des
+       einen Orts entsteht oder die Übersetzung einen Pauschalzweig hat.
+    6. Die Übergangsklausel in R-ERR-1 ist entfernt.
+    7. cargo test läuft grün.
+  - Summary: Heute übersetzt jeder Bereich seine Fehler selbst in eine
+    Antwort; dieselbe Ursache wird deshalb je Endpunkt verschieden gemeldet
+    (403 oder 500). Künftig gibt es eine gemeinsame Fehlerliste und eine
+    einzige Übersetzung in der API.
+  - Resolution: Erneut vom Projektinhaber am 2026-12-10 bestätigt (nach Wiedereröffnung für TASK-051); erste Bestätigung am 2026-11-16.
+
+- `TASK-051` **Fehler mit Darstellungshinweis (`display_handling`) melden**
+  - Uid: 68399720-8b48-4ad4-9dd5-b1d987f35471.
+  - Type: Task.
+  - Parent: `STORY-006`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-12-10.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: Jeder Fehler des Plugins trägt einen Darstellungshinweis für die UI
+    (`display_handling` aus Vertrag 12 des Plugin-SDK: Schweregrad und
+    Verhalten). Die eine Übersetzung `Api::error_response` setzt ihn für
+    jeden Eintrag des Fehler-Enums; eine neue Architekturregel macht das
+    zur Pflicht. Die Zuordnung je Fehler steht in der Spec.
+  - Completion criteria: 1. Eine Architekturregel in `docs/development/architecture.md` verlangt
+       für jeden Eintrag des Fehler-Enums Schweregrad und Verhalten; ein
+       Eintrag ohne diese Angabe lässt sich nicht bauen.
+    2. `Api::error_response` setzt `display_handling` für alle 14
+       bestehenden Einträge und die zwei neuen Einträge „Aufruf
+       abgebrochen“ und „Endpunkt unbekannt“ nach der Zuordnung der Spec;
+       R-ERR-1 ist entsprechend angepasst.
+    3. Die Regel für neue Fehler ist dokumentiert: `transient` für Info und
+       Warnung, `dismissable` für Fehler, `permanent` nur in begründeten
+       Ausnahmen.
+    4. Tests prüfen je Eintrag Schweregrad und Verhalten auf dem Draht
+       (snake_case) und dass Status, Code und Meldungen unverändert sind.
+    5. `docs/development/interfaces/error-handling.md` und
+       `docs/techdocs/interfaces.md` nennen die Werte je Fehler.
+    6. Alle Tests laufen.
+  - Summary: Die UI erfährt bei jedem Fehler, wie ernst er ist und ob er von selbst
+    verschwindet, weggeklickt werden kann oder stehen bleibt. Die meisten
+    Hinweise verschwinden von selbst, Fehler sind wegklickbar, nur ein
+    unbrauchbares Plugin bleibt stehen.
+  - Resolution: Vom Projektinhaber am 2026-12-10 bestätigt.
+
 - `TASK-012` **Inline-Tests im VariantFilter nach tests/ verschieben**
   - Uid: e4bf0fd7-9a0e-4ad1-b597-a8fa50176680.
   - Type: Task.
@@ -517,38 +583,6 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Summary: Letzter Schritt: Auch die Filterfehler nutzen die gemeinsame
     Fehlerliste, die alten Übersetzungen entfallen, und ein Test verhindert,
     dass wieder eigene Fehlerlisten entstehen.
-  - Resolution: Vom Projektinhaber am 2026-11-16 bestätigt.
-
-- `STORY-006` **Fehler einheitlich melden: ein Schlüssel-Enum, eine Übersetzung**
-  - Uid: b89d231e-dd80-4777-a1c4-01ac4631e95d.
-  - Type: Story.
-  - Parent: `EPIC-001`.
-  - Required for parent: Yes.
-  - Status: Completed.
-  - Created: 2026-11-13.
-  - Area: VariantFilter / Api / Fehlerbehandlung.
-  - Priority: Normal.
-  - Dependencies: None.
-  - Goal: Dieselbe Fehlerursache bekommt an jedem Endpunkt dieselbe Antwort.
-    Alle Fehler des Plugins stehen als Schlüssel in einem gemeinsamen Enum
-    in Domain; wer einen Fehler feststellt, wählt den vorhandenen Schlüssel;
-    Api schlägt an genau einer Stelle Status, Code und Text dazu nach.
-  - Completion criteria: 1. Alle Fehler von Domain und Application sind Einträge des gemeinsamen
-       Fehler-Enums an einem Ort in Domain; die bisherigen Fehler-Enums je
-       Use Case sind entfernt oder dorthin überführt.
-    2. Api enthält genau eine Übersetzung Schlüssel → Status, Code, Text
-       ohne Pauschalzweig; die Übersetzer je Bereich sind entfernt.
-    3. Ein fremder Cache-Eintrag wird an allen Endpunkten mit 403 gemeldet.
-    4. Die bestehenden Codes aus docs/techdocs/interfaces.md bleiben
-       erhalten; geänderte Status sind dort dokumentiert.
-    5. Ein Architekturtest schlägt fehl, wenn ein Fehler-Enum außerhalb des
-       einen Orts entsteht oder die Übersetzung einen Pauschalzweig hat.
-    6. Die Übergangsklausel in R-ERR-1 ist entfernt.
-    7. cargo test läuft grün.
-  - Summary: Heute übersetzt jeder Bereich seine Fehler selbst in eine
-    Antwort; dieselbe Ursache wird deshalb je Endpunkt verschieden gemeldet
-    (403 oder 500). Künftig gibt es eine gemeinsame Fehlerliste und eine
-    einzige Übersetzung in der API.
   - Resolution: Vom Projektinhaber am 2026-11-16 bestätigt.
 
 - `TASK-025` **Restructure the filter engine around an IFilter trait**
@@ -1507,3 +1541,137 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Summary: Die vorübergehende Analyseauswahl nimmt die neueste statt einer
     zufälligen Analyse.
   - Resolution: Vom Projektinhaber am 2026-12-10 zurückgewiesen: ersetzt durch `STORY-008`; die dafür relevanten Inhalte sind dorthin übertragen.
+
+- `TASK-049` **Analysen eines Patienten abfragen (`GET /getPatientAnalyses`)**
+  - Uid: f41b6a06-baed-40d3-aff7-bf87c25c3167.
+  - Type: Task.
+  - Parent: `STORY-008`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-12-10.
+  - Priority: Important.
+  - Dependencies: `TASK-051`.
+  - Goal: Ein neuer, nur lesender Endpunkt `GET /getPatientAnalyses?patient_id=<uuid>`
+    liefert für genau einen Patienten seine Analysen mit den Angaben, die
+    die Oberfläche zur Auswahl braucht: drei Datumsfelder, Pipeline (Name,
+    Version), Referenzgenom (Name), die Proben und `has_snv_data`. Die
+    SQL-Abfrage liegt als eigene Datei in `sql/`. Das bestehende Laden
+    bleibt unverändert. Details in der Spec.
+  - Completion criteria: 1. Der Endpunkt ist im Manifest deklariert (GET, Query-Parameter
+       `patient_id`, nur authentifiziert) und antwortet mit 200 und der
+       Analysenliste, neueste zuerst nach `created_at`, bei Gleichstand
+       nach `id`.
+    2. Je Analyse: `analysis_id`, `created_at`, `start_of_analysis`,
+       `date_of_report`, Pipeline-Name und -Version, Referenzgenom-Name,
+       Proben (`sample_id`, `sample_type`, `tissue_type`,
+       `tumor_cell_content`) und `has_snv_data`.
+    3. `has_snv_data` ist genau dann wahr, wenn die Analyse mindestens eine
+       Variante mit Eintrag in `simple_variants` hat.
+    4. Ein Patient ohne Analysen ergibt 200 mit leerer Liste; ein fehlender
+       oder ungültiger `patient_id` ergibt 4xx mit einem Eintrag des
+       Fehler-Enums.
+    5. Ein fehlgeschlagenes Lesen ergibt einen eigenen 5xx-Eintrag des
+       Fehler-Enums mit passender Meldung und einen Logeintrag ohne
+       Patientendaten.
+    6. Der Aufruf ändert keinen Cache; der Demo-Modus liefert eine
+       passende Analysenliste.
+    7. SQL als eigene Datei in `sql/`; Tests (Unit, Fake-Host), Manifest,
+       Schnittstellen-Doku und technische Doku sind aktualisiert; alle
+       Tests laufen.
+  - Summary: Die Oberfläche kann für einen gewählten Patienten seine Analysen abrufen,
+    mit Datum, Pipeline, Referenzgenom, Proben und dem Hinweis, ob
+    SNV-Daten vorliegen. Erster Schritt von STORY-008.
+  - Resolution: Vom Projektinhaber am 2026-12-10 bestätigt. Die SQL-Dateien prüft er gegen MolgenDB, sobald die UI so weit ist, und meldet sich bei Fehlern.
+
+- `TASK-050` **Gezielt die gewählte Analyse laden (`POST /loadSnvData` mit `selections`)**
+  - Uid: 7344117a-6044-496a-984b-660681772878.
+  - Type: Task.
+  - Parent: `STORY-008`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-12-10.
+  - Priority: Important.
+  - Dependencies: `TASK-049`, `TASK-051`.
+  - Goal: `POST /loadSnvData` nimmt `selections: [{patient_id, analysis_id}]` statt
+    `patient_ids` und lädt genau diese Analysen in den Sitzungs-Cache. Das
+    Backend lehnt eine Analyse ab, die nicht zum Patienten gehört oder
+    keine SNV-Daten hat, ebenso leere Auswahl und doppelte Patienten. Die
+    automatische Analysewahl und ihre Warnung entfallen. Details in der
+    Spec.
+  - Completion criteria: 1. Die Ladeanfrage hat die Form `selections: [{patient_id, analysis_id}]`;
+       eine Anfrage mit `patient_ids` wird als ungültige Anfrage abgelehnt.
+    2. Geladen werden genau die gewählten Analysen; `patients` der Antwort
+       und der Sitzungsstand tragen die gewählte `analysis_id`.
+    3. Eine Analyse, die nicht über `samples → sequences → seq_ana_maps` zum
+       Patienten gehört, wird mit 4xx abgelehnt; nichts wird veröffentlicht.
+    4. Eine Analyse ohne SNV-Datensatz wird mit 4xx und einem eigenen
+       Eintrag des Fehler-Enums abgelehnt; nichts wird veröffentlicht.
+    5. Leere Auswahl und doppelte Patienten werden wie bisher mit 4xx
+       abgelehnt.
+    6. Die automatische Wahl in `sql/snv_loaded.sql`, die Warnung
+       `TEMPORARY_ANALYSIS_AUTO_SELECTION` und der Fall `NO_ANALYSIS_FOUND`
+       sind entfernt; das Feld `status` entfällt aus der Ladeantwort; der
+       übrige Antwortvertrag bleibt.
+    7. Der Demo-Modus lädt die Analysen, die seine Analysenliste anbietet.
+    8. Schnittstellen-Doku, technische Doku, Manifest-Beispiel und Tests
+       (Unit, Fake-Host, Ladetests, funktionaler Filtertest) sind
+       aktualisiert; alle Tests laufen.
+  - Summary: Die Oberfläche lädt genau die Analyse, die der Nutzer gewählt hat. Das
+    Backend prüft, dass sie zum Patienten gehört und SNV-Daten hat; die
+    vorläufige automatische Wahl verschwindet. Zweiter Schritt von
+    STORY-008.
+  - Resolution: Vom Projektinhaber am 2026-12-10 bestätigt. Die SQL-Dateien prüft er gegen MolgenDB, sobald die UI so weit ist, und meldet sich bei Fehlern.
+
+- `STORY-008` **Analysen eines Patienten anbieten und gezielt laden**
+  - Uid: 0c310a40-cdf7-4c91-bb6d-a3fa059e89f1.
+  - Type: Story.
+  - Parent: `EPIC-001`.
+  - Required for parent: Yes.
+  - Status: Completed.
+  - Created: 2026-11-25.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: Der Ladeablauf der Oberfläche wird zweistufig: Die Oberfläche wählt einen
+    Patienten über `PatientSearch`, fragt das Backend nach den Analysen dieses
+    Patienten (mit Hinweis, ob eine Analyse genetische Daten enthält), wählt
+    eine davon (bei nur einer ist sie vorausgewählt) und lädt dann mit
+    Patient und Analyse. `POST /loadSnvData` nimmt Patient und Analyse statt
+    nur `patient_ids` und legt die Varianten in den Sitzungs-Cache; das
+    Lesen aus dem Cache (`GET /getSnvTable`) bleibt unverändert und gehört
+    zur UI-Story `STORY-025`. Damit entfallen die automatische Analysewahl
+    und die Vorabprüfung über eine Patientenliste, die dieser Eintrag
+    bisher vorsah. Abgestimmt mit der Oberfläche.
+  - Completion criteria: 1. Ein Endpunkt zum Abfragen der Analysen eines Patienten (Name offen)
+       nimmt eine Patienten-ID und antwortet mit 200 und einer Liste in
+       festgelegter Reihenfolge. Je Analyse: `analysis_id`, Datum, Pipeline,
+       Referenzgenom, die zugehörigen Proben zur Anzeige und `has_snv_data`.
+    2. `has_snv_data` ist entschieden, dokumentiert und passt dazu, was das
+       Laden dieser Analyse liefert oder abbricht. Der Aufruf liest nur und
+       ändert keinen Cache.
+    3. Ein Patient ohne Analysen ergibt eine leere Liste; eine ungültige
+       Patienten-ID wird abgelehnt.
+    4. `POST /loadSnvData` nimmt je Patient die gewählte Analyse (Form der
+       Anfrage entschieden: eine Auswahl oder eine Liste von Paaren für
+       mehrere Patienten) und lädt genau diese Analysen in den
+       Sitzungs-Cache.
+    5. Das Backend weist eine Analyse zurück, die nicht über
+       `samples → sequences → seq_ana_maps` zum Patienten gehört, und
+       ebenso leere Auswahl und doppelte Patienten, mit Einträgen des
+       gemeinsamen Fehler-Enums.
+    6. Die automatische Analysewahl (`analyses[0]`) und die Warnung
+       `TEMPORARY_ANALYSIS_AUTO_SELECTION` sind entfernt. Für eine Analyse
+       ohne genetische Daten ist das Verhalten beim Laden entschieden und
+       getestet; der Antwortvertrag des Ladens (Patienten mit
+       `analysis_id`, Sitzungsstand) bleibt erhalten oder die Änderung ist
+       entschieden und dokumentiert.
+    7. Die Frage, ob die bisherige Anfrage mit `patient_ids` weiter
+       akzeptiert wird, ist entschieden und umgesetzt.
+    8. Schnittstellen-Doku, technische Doku, Manifest und Tests (auch
+       Fake-Host und der funktionale Filtertest) sind im selben Schritt
+       aktualisiert.
+  - Summary: Die Oberfläche sucht erst den Patienten, bekommt dessen Analysen mit dem
+    Hinweis auf vorhandene genetische Daten, wählt eine aus und lädt dann
+    genau diese. Ersetzt die bisherige Vorabprüfung für Patientenlisten und
+    die automatische Analysewahl; braucht eine neue, nur lesende
+    Datenbankabfrage und eine geänderte Ladeanfrage.
+  - Resolution: Vom Projektinhaber am 2026-12-10 bestätigt. Die SQL-Dateien prüft er gegen MolgenDB, sobald die UI so weit ist.

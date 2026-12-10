@@ -10,7 +10,7 @@ again below. The error handling, the load, and the filter contract have interfac
 backend adds authentication. All errors are `PluginEndpointError` values with
 a status, a stable `code`, a user message, and an optional diagnostic detail.
 Failures are named by the shared error enum `VariantFilterError`, and `Api`
-translates each entry once to status, code, and message; see
+translates each entry once to status, code, message, and display hint; see
 [error handling](../development/interfaces/error-handling.md).
 
 ## Error codes
@@ -20,24 +20,35 @@ variant data. The UI reacts to the `code`; the message may be reworded. The tabl
 the plugin sends in answer to a call; the endpoint sections below say which ones an endpoint can
 return.
 
-| Status | Code | Meaning | Suggested UI reaction |
-|---|---|---|---|
-| 400 | `invalid_snv_request` | Load body is not valid JSON of the expected shape | Programming error; show a generic error |
-| 400 | `missing_patient_ids` | Load request names no patient | Ask the user to select a patient |
-| 400 | `duplicate_patient_ids` | Load request names a patient twice | Remove the duplicate; programming error if the UI built the list |
-| 400 | `invalid_filter_settings` | Filter body is not valid `FilterSettings` JSON | Programming error; show a generic error |
-| 400 | `invalid_filter_request` | Settings are invalid or cannot be evaluated (data not loaded, patient not loaded); the detail names the cause | Show the message; the user changes the settings |
-| 400 | `invalid_table_query` | Table query cannot be used (base64, JSON, column, expression, sort, rows) | Programming error; show a generic error |
-| 403 | `variant_filter_owner_mismatch` | The session holds data of another user | Treat as a lost session; ask the user to sign in again |
-| 404 | `snv_cache_not_found` | Nothing is loaded for the session, or the data expired | Show the empty state; ask the user to load |
-| 404 | `not_supported` | The endpoint does not exist (answer of the SDK) | Programming error |
-| 499 | `plugin_cancelled` | The host cancelled the call | Ignore if the user cancelled; otherwise retry |
-| 503 | `variant_filter_cache_capacity` | All sessions are in use or an entry is too large | Retry later |
-| 500 | `variant_filter_load_failed` | The load failed (database, payload, inconsistent data); nothing was replaced | Show the message; the user may retry |
-| 500 | `variant_filter_cache_failed` | The SNV cache failed internally | Retry; report if it persists |
-| 500 | `variant_filter_result_cache_failed` | The filtered-result or table-view cache failed internally | Retry; report if it persists |
-| 500 | `variant_filter_response_serialization_failed` | The answer could not be built | Retry; report if it persists |
-| 500 | `variant_filter_configuration_invalid` | The settings file of the plugin is incomplete; every endpoint answers this way | Show that the system is misconfigured; contact the operator |
+Every error also carries `display_handling`, a hint for the UI on how to show it (contract version 12
+of the plugin SDK): `{"severity": "warning", "behavior": "transient"}`, values in snake_case.
+`severity` is `info`, `warning`, or `error`. `behavior` is exactly one of `transient` (disappears by
+itself), `dismissable` (stays until the user clicks it away), or `permanent` (cannot be clicked
+away). The UI decides colors, icons, and duration; it shows its default when the field is missing.
+The hint depends only on the `code`, so the endpoint tables below do not repeat it.
+Errors that the SDK builds itself (for example `plugin_response_serialization_failed` when a success
+response cannot be serialized) carry no hint; the UI shows them with its default.
+
+| Status | Code | Meaning | Display hint (severity / behavior) | Suggested UI reaction |
+|---|---|---|---|---|
+| 400 | `invalid_snv_request` | Load body is not valid JSON of the expected shape | warning / transient | Programming error; show a generic error |
+| 400 | `missing_patient_ids` | Load request names no patient | warning / transient | Ask the user to select a patient |
+| 400 | `duplicate_patient_ids` | Load request names a patient twice | warning / transient | Remove the duplicate; programming error if the UI built the list |
+| 400 | `analysis_not_of_patient` | A chosen analysis does not belong to its patient | warning / dismissable | Reload the analyses of the patient; the choice is out of date |
+| 400 | `analysis_without_snv_data` | A chosen analysis has no SNV data | warning / transient | Choose another analysis; the UI should not offer this one |
+| 400 | `invalid_filter_settings` | Filter body is not valid `FilterSettings` JSON | warning / transient | Programming error; show a generic error |
+| 400 | `invalid_filter_request` | Settings are invalid or cannot be evaluated (data not loaded, patient not loaded); the detail names the cause | warning / transient | Show the message; the user changes the settings |
+| 400 | `invalid_table_query` | Table query cannot be used (base64, JSON, column, expression, sort, rows) | warning / transient | Programming error; show a generic error |
+| 403 | `variant_filter_owner_mismatch` | The session holds data of another user | error / dismissable | Treat as a lost session; ask the user to sign in again |
+| 404 | `snv_cache_not_found` | Nothing is loaded for the session, or the data expired | warning / transient | Show the empty state; ask the user to load |
+| 404 | `plugin_endpoint_not_supported` | The endpoint does not exist | error / dismissable | Programming error |
+| 499 | `plugin_cancelled` | The host cancelled the call | info / transient | Ignore if the user cancelled; otherwise retry |
+| 503 | `variant_filter_cache_capacity` | All sessions are in use or an entry is too large | warning / transient | Retry later |
+| 500 | `variant_filter_load_failed` | The load failed (database, payload, inconsistent data); nothing was replaced | error / dismissable | Show the message; the user may retry |
+| 500 | `variant_filter_cache_failed` | The SNV cache failed internally | error / dismissable | Retry; report if it persists |
+| 500 | `variant_filter_result_cache_failed` | The filtered-result or table-view cache failed internally | error / dismissable | Retry; report if it persists |
+| 500 | `variant_filter_response_serialization_failed` | The answer could not be built | error / dismissable | Retry; report if it persists |
+| 500 | `variant_filter_configuration_invalid` | The settings file of the plugin is incomplete; every endpoint answers this way | error / permanent | Show that the system is misconfigured; contact the operator |
 
 Closing a session can also fail in the host (`variant_filter_session_id_missing`,
 `variant_filter_session_cache_cleanup_failed`); these are not answers to a UI call.
@@ -46,36 +57,44 @@ Closing a session can also fail in the host (`variant_filter_session_id_missing`
 
 | Interface | Kind | Purpose |
 |---|---|---|
-| `POST /loadSnvData` | REST endpoint | Load SNV data of patients into the session cache |
+| `POST /loadSnvData` | REST endpoint | Load the chosen analysis of each given patient into the session cache |
 | `POST /filterSnvData` | REST endpoint | Filter the cached dataset with `FilterSettings` |
 | `GET /getSnvState` | REST endpoint | Report what the session holds: the loaded patients, the applied filter, and whether a load is running |
+| `GET /getPatientAnalyses` | REST endpoint | List the analyses of one patient (newest first) with pipeline, reference genome, samples, and whether SNV data exist |
 | `GET /getSnvTable` | REST endpoint | Return one page of the UI table (one row per variant): all loaded variants, or the filtered ones, after the table's own filter and sort |
-| `SnvLoadSource` | Rust port (`Application::load`) | Source of the raw SNV payload; implemented by the Molgen adapter |
+| `PatientAnalysesSource` | Rust port (`Application::analyses`) | Source of the analyses of a patient; implemented by the Molgen and the demo adapter |
+| `SnvLoadSource` | Rust port (`Application::load`) | Check of the chosen (patient, analysis) pairs and source of the raw SNV payload; implemented by the Molgen and the demo adapter |
+| `CancellationProbe` | Rust port (`Application::cancellation`) | Asks whether the host cancelled the running call; `Api` adapts the host's token |
 | `IPlugin` lifecycle | Plugin contract | `on_load_with_host`, `on_session_closed`, `on_unload` as defined by the SDK |
 
 ## POST /loadSnvData
 
-- Purpose: load the SNV data of the given patients into the cache of the
+- Purpose: load the SNV data of the chosen analysis of each given patient into the cache of the
   caller's session. A failed load keeps the previously loaded dataset. Response fields, warnings,
   and the atomic publication are defined in the
   [load interface](../development/interfaces/snv-load.md).
-- Input: JSON `{ "patient_ids": [<uuid>, …] }`, not empty, no duplicates.
-- Output: `200` with `SnvLoadResponse` (status, variant count, annotation
-  names, warnings, duration). Patients without an analysis give status
-  "not loaded" instead of an error.
+- Input: JSON `{ "selections": [{ "patient_id": <uuid>, "analysis_id": <uuid> }, …] }`, not empty,
+  each patient once, both ids of a pair required; offer the analyses with `GET /getPatientAnalyses`.
+  Other fields (for example the former `patient_ids`) are rejected.
+- Output: `200` with `SnvLoadResponse` (load id, generation, patients with the chosen analysis,
+  variant count, annotation names, warnings, duration); there is no `status` field. Before
+  anything is loaded each pair is checked (the analysis belongs to the patient and has SNV data); a
+  faulty pair is a `400`.
 - Errors:
 
 | Status | Code | When |
 |---|---|---|
-| 400 | `invalid_snv_request` | Body is not valid JSON of the expected shape |
-| 400 | `missing_patient_ids` | `patient_ids` is empty |
-| 400 | `duplicate_patient_ids` | `patient_ids` contains duplicates |
+| 400 | `invalid_snv_request` | Body is not valid JSON of the expected shape: no `selections`, an unknown field, or a pair without a valid `patient_id` or `analysis_id` |
+| 400 | `missing_patient_ids` | `selections` is empty |
+| 400 | `duplicate_patient_ids` | `selections` names a patient more than once |
+| 400 | `analysis_not_of_patient` | A chosen analysis does not belong to its patient or does not exist (warning / dismissable; wins if several pairs are faulty in different ways); the detail names the pairs by UUIDs |
+| 400 | `analysis_without_snv_data` | A chosen analysis has no SNV data (warning / transient); the detail names the pairs by UUIDs |
 | 403 | `variant_filter_owner_mismatch` | The session already holds data of another user (or another user is loading in it) |
 | 503 | `variant_filter_cache_capacity` | The SNV cache is at capacity |
 | 500 | `variant_filter_load_failed` | Database, payload, or other internal load failure, an analysis in the loaded data that belongs to more than one patient (the diagnostic detail names the analysis and its patients), or two different values of a patient-specific annotation at one occurrence (the detail names the occurrence and the annotation); nothing is loaded |
 | 500 | `variant_filter_configuration_invalid` | The required entry `annotations.patient_specific` of the settings file is missing or unusable ([configuration](configuration.md)); every endpoint of the plugin answers this way until the file is fixed and the backend restarted |
 | 500 | `variant_filter_cache_failed` | The SNV cache failed internally while loading (lock, size estimate) |
-| 499 | `plugin_cancelled` | The host cancelled the call before it started |
+| 499 | `plugin_cancelled` | The host cancelled the call before it started or while it was loading; nothing is published |
 
 ## POST /filterSnvData
 
@@ -118,7 +137,7 @@ Closing a session can also fail in the host (`variant_filter_session_id_missing`
   "variant_count": 12345,
   "annotation_names": ["hugo_symbol", "…"],
   "loaded_at": "2026-11-25T10:15:00Z",
-  "warnings": [{ "code": "TEMPORARY_ANALYSIS_AUTO_SELECTION", "patient_id": "…", "analysis_id": "…", "message": "…" }, { "code": "GENERAL_ANNOTATION_MISMATCH", "patient_id": null, "analysis_id": null, "message": "…" }],
+  "warnings": [{ "code": "GENERAL_ANNOTATION_MISMATCH", "patient_id": null, "analysis_id": null, "message": "…" }],
   "filter": { "settings": { "…": "FilterSettings as sent to /filterSnvData" }, "kept_variant_count": 321, "applied_at": "2026-11-25T10:20:00Z" }
 }
 ```
@@ -142,6 +161,45 @@ Closing a session can also fail in the host (`variant_filter_session_id_missing`
 |---|---|---|
 | 403 | `variant_filter_owner_mismatch` | The session holds data or a load of another user; the details name no patient or variant |
 | 500 | `variant_filter_cache_failed` | Internal failure |
+
+## GET /getPatientAnalyses
+
+- Purpose: after the UI chose a patient, list the patient's analyses so that one can be chosen for
+  loading. Read only: no cache is read or written, nothing has to be loaded, and `session_id` is
+  not used.
+- Input: query parameter `patient_id=<uuid>`, exactly one patient per call.
+- Output: `200` with `patient_id` and `analyses`, newest first by `created_at` (analyses without
+  a date last, ties by `analysis_id`). Dates are text as the database delivers them; missing
+  values are `null`. A patient without analyses (or an unknown UUID) gives an empty list.
+
+```json
+{
+  "patient_id": "…",
+  "analyses": [{
+    "analysis_id": "…",
+    "created_at": "2026-11-03T10:12:00",
+    "start_of_analysis": "2026-11-01T08:00:00",
+    "date_of_report": "2026-11-05T00:00:00",
+    "pipeline": { "name": "…", "version": "…" },
+    "reference_genome": { "name": "GRCh38" },
+    "samples": [{ "sample_id": "…", "sample_type": "…", "tissue_type": "…", "tumor_cell_content": 60 }],
+    "has_snv_data": true
+  }]
+}
+```
+
+  - `pipeline` and `reference_genome` are `null` if the analysis has none.
+  - `has_snv_data` is true if the analysis has at least one SNV occurrence (same delimitation as
+    the load: copy-number variants and fusions do not count).
+  - With `data_source.mode = "demo"` the list has one made-up analysis per patient.
+  - The plugin does not check which patients the user may see (same as the load).
+- Errors:
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `invalid_patient_id` | `patient_id` is missing, empty, or not a UUID |
+| 500 | `variant_filter_analysis_list_failed` | The analyses could not be read (query failure, unreadable result, no database) |
+| 499 | `plugin_cancelled` | The host cancelled the call |
 
 ## GET /getSnvTable
 
@@ -177,8 +235,10 @@ Closing a session can also fail in the host (`variant_filter_session_id_missing`
 ## SnvLoadSource
 
 - Purpose: port through which the load use case reads the raw SNV payload.
-- Call: `fn load(&self, user_id: &str, patient_ids: &[Uuid]) -> Result<String, VariantFilterError>`.
-- Output: the JSON payload as text.
+- Calls: `fn check(&self, user_id: &str, selections: &[AnalysisSelection]) -> Result<Vec<SelectionCheck>, VariantFilterError>`
+  (one verdict per pair: the analysis belongs to the patient, it has SNV data) and
+  `fn load(&self, user_id: &str, selections: &[AnalysisSelection]) -> Result<String, VariantFilterError>`.
+- Output: the verdicts, or the JSON payload as text of exactly the chosen analyses.
 - Errors: `VariantFilterError::LoadFailed` for every failure (query cannot be
   prepared, host or database failed, no usable payload); the cause is in the
   detail. It maps to `500 variant_filter_load_failed`.

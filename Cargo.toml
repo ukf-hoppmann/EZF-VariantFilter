@@ -1,6 +1,6 @@
 [package]
 name = "VariantFilter"
-version = "0.13.4"
+version = "0.14.1"
 edition = "2024"
 authors = [
     "Anselm Hoppmann <anselm.hoppmann@uniklinik-freiburg.de>",
@@ -188,3 +188,27 @@ path = "tests/implementation/unit/session_cache.rs"
 [[test]]
 name = "state_cache"
 path = "tests/implementation/unit/state_cache.rs"
+
+[[test]]
+name = "host_contract_errors"
+path = "tests/implementation/integration/host_contract_errors.rs"
+
+[[test]]
+name = "patient_analyses_types"
+path = "tests/implementation/unit/patient_analyses_types.rs"
+
+[[test]]
+name = "patient_analyses"
+path = "tests/implementation/unit/patient_analyses.rs"
+
+[[test]]
+name = "patient_analyses_endpoint"
+path = "tests/implementation/integration/patient_analyses_endpoint.rs"
+
+[[test]]
+name = "demo_data_source"
+path = "tests/implementation/integration/demo_data_source.rs"
+
+[[test]]
+name = "selection_check_endpoint"
+path = "tests/implementation/integration/selection_check_endpoint.rs"
