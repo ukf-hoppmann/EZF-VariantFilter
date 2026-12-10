@@ -2,14 +2,12 @@
 
 ## State
 
-- Goal/Status: Story umgebaut zum zweistufigen Ablauf Analysen abfragen, dann gezielt laden; Spec aktuell, Entscheidungen offen. (2026-12-09)
-- Next step: Offene Punkte mit dem Projektinhaber entscheiden, dann Umsetzung planen und in Tasks teilen. (2026-12-09)
+- Goal/Status: Zweistufiger Ablauf festgelegt; die meisten Entscheidungen getroffen, Spec aktuell. (2026-12-10)
+- Next step: GET-Frage und Probenfelder klären, dann in Tasks teilen und Umsetzung planen. (2026-12-10)
 - Open:
-  - `has_snv_data` je Analyse: mindestens eine SNV-Zeile (Empfehlung) oder nur „Analyse existiert“ (2026-12-09)
-  - Laden einer Analyse ohne genetische Daten: Fehler, `not_loaded` mit Warnung oder leerer Datensatz (2026-12-09)
-  - Form der Ladeanfrage: eine Auswahl oder Liste von Paaren; `patient_ids` weiter akzeptieren oder nicht (2026-12-09)
-  - Endpunktname, Anzeigefelder der Proben, Namen von Pipeline und Referenzgenom (2026-12-09)
-  - Fehlereintrag bei fehlgeschlagenem Lesen der Analysenliste (2026-11-25)
+  - Endpunkt der Analysenliste: `GET /getPatientAnalyses?patient_id=<uuid>` statt POST (Empfehlung, Antwort des Projektinhabers ausstehend) (2026-12-10)
+  - Anzeigefelder der Proben, Namen von Pipeline und Referenzgenom (2026-12-09)
+  - Ablage der SQL-Dateien: Vorbild EZF-Backend klären (Unterordner, Benennung) (2026-12-10)
 - Decided:
   - Ablauf: Patient suchen, Analysen abfragen und wählen (bei einer vorausgewählt), mit Patient und Analyse laden, danach aus dem Cache lesen (2026-12-09)
   - Die Prüfung auf genetische Daten gehört in die Analysenliste, nicht in eine Patientenliste; `POST /checkSnvAvailability` entfällt (2026-12-09)
@@ -17,9 +15,14 @@
   - Analysenliste nur lesend, kein Cache wird geändert (2026-11-25)
   - Analysenliste: neueste zuerst nach `created_at`, bei Gleichstand nach `id`; übernommen aus `TASK-047` (2026-12-10)
   - Eigener Endpunkt für die Analysen; kein Rückfall auf automatische Wahl, fehlende Analyse ist ein Fehler; die explizite Auswahl kommt vor dem Livegang; übernommen aus `TASK-007` (2026-12-10)
+  - `has_snv_data`: wahr, wenn die Analyse mindestens einen SNV-Datensatz hat (2026-12-10)
+  - Laden einer Analyse ohne SNV-Daten wird mit 4xx und eigenem Fehlereintrag abgelehnt; die UI soll das verhindern, das Backend sichert ab (2026-12-10)
+  - Ladeanfrage `selections: [{patient_id, analysis_id}]`; `patient_ids` wird nicht mehr akzeptiert (2026-12-10)
+  - Fehlgeschlagenes Lesen der Analysenliste: eigener Eintrag im Fehler-Enum, mit Logeintrag (2026-12-10)
+  - SQL bleibt zentral als eigene Dateien unter `sql/` (R-API-4), nicht im Code (2026-12-10)
 - References: Spec STORY-008_spec.md; `/loadSnvData` in `docs/development/interfaces/snv-load.md`; `TASK-007`, `TASK-047` (zurückgewiesen, ersetzt)
 
-State confirmed after entry 2026-12-10 — TASK-007 und TASK-047 übernommen und zurückgewiesen (ded14e0a7564)
+State confirmed after entry 2026-12-10 — Planung: Entscheidungen zu den offenen Punkten (521777c311fc)
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -76,3 +79,28 @@ State confirmed after entry 2026-12-10 — TASK-007 und TASK-047 übernommen und
 ### Open
 
 - Weiter die Punkte im Kopf.
+
+## 2026-12-10 — Planung: Entscheidungen zu den offenen Punkten
+
+### Discussed
+
+- Frage des Projektinhabers: Wo liegen die SQL-Abfragen? Sie liegen zentral als eigene Dateien unter `sql/` (heute `snv_loaded.sql`), werden per `rust_embed` eingebettet und über `read_sql_asset` gelesen; R-API-4 verbietet SQL-Text im Code. Gewünscht ist die Sammlung wie im EZF-Backend; dessen genaue Ablage (Unterordner, Benennung) ist in dieser Sitzung nicht einsehbar und wird nachgefragt.
+- `has_snv_data`: „Analyse existiert“ ist je Analyse immer wahr, daher „mindestens ein SNV-Datensatz“.
+- Analyse ohne SNV-Daten laden: Optionen Fehler, `not_loaded` mit Warnung, leerer Datensatz. Die UI soll das gar nicht zulassen; das Backend sichert mit einem Fehler ab.
+- Ladeanfrage: Paarliste, weil Familien mehrere Patienten brauchen; `patient_ids` hat außer der Oberfläche keinen Aufrufer.
+- Endpunkt: Der Projektinhaber fragt, warum POST statt GET. Bewertung: Der Aufruf liest nur und hat einen einzigen Parameter; GET mit Query-Parameter passt besser und ist im Manifest schon üblich (`/getSnvState`, `/getSnvTable`). Die Patienten-ID im URL ist eine Datenbank-UUID, die R-SEC-2 erlaubt. Empfehlung: `GET /getPatientAnalyses?patient_id=<uuid>`.
+- Fehler beim Lesen der Analysenliste: Die Meldung von `LoadFailed` passt nicht; R-ERR-4 rechtfertigt einen eigenen Eintrag, weil der Aufrufer eine andere Meldung braucht.
+
+### Decided
+
+- `has_snv_data` = mindestens ein SNV-Datensatz (Projektinhaber).
+- Analyse ohne SNV-Daten beim Laden ablehnen, 4xx mit eigenem Fehlereintrag (Projektinhaber: UI soll es verhindern, Backend fängt den Fall ab).
+- `selections: [{patient_id, analysis_id}]`, `patient_ids` entfällt (Projektinhaber).
+- Eigener Fehlereintrag für fehlgeschlagenes Lesen der Analysenliste, mit Logeintrag (Projektinhaber).
+- SQL zentral als Dateien unter `sql/`, wie im EZF-Backend gesammelt (Projektinhaber).
+
+### Open
+
+- GET statt POST für die Analysenliste (Empfehlung GET).
+- Ablage der SQL-Dateien nach Vorbild EZF-Backend.
+- Probenfelder, Namen von Pipeline und Referenzgenom.
