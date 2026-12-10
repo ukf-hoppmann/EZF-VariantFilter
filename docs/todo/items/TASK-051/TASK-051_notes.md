@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Angelegt in der Planung von STORY-008; Spec mit Zuordnung aller Fehler, nicht begonnen. (2026-12-10)
-- Next step: Umsetzungsplan vorlegen; vor TASK-049. (2026-12-10)
+- Goal/Status: Umgesetzt und geprüft (508 Tests grün); wartet auf Bestätigung des Projektinhabers. (2026-12-10)
+- Next step: Projektinhaber prüft und merged `claude/keen-bell-5mgvja`; danach Release (Empfehlung Minor) und TASK-049/TASK-050. (2026-12-10)
 - Open:
   - Bestätigung der UI, dass `dismissable` „bleibt bis zum Wegklicken“ bedeutet (2026-12-10)
 - Decided:
@@ -17,7 +17,7 @@
   - Task unter wiedereröffneter STORY-006; Voraussetzung für TASK-049 und TASK-050 (2026-12-10)
 - References: Spec TASK-051_spec.md; STORY-006; STORY-008 (Notizen 2026-12-10); TASK-049, TASK-050; SDK `PluginContracts/src/ApiContract.rs`
 
-State confirmed after entry 2026-12-10 — Durchsetzung und Fehler des Host-Vertrags entschieden (ab7d58fb7e30)
+State updated after entry 2026-12-10 — Umsetzung
 
 ## 2026-12-10 — Entstehung
 
@@ -69,3 +69,21 @@ State confirmed after entry 2026-12-10 — Durchsetzung und Fehler des Host-Vert
 ### Open
 
 - Siehe Kopf.
+
+## 2026-12-10 — Umsetzung
+
+### Discussed
+
+- Die Spec nennt zwei von Hand gebaute 499-Stellen in `lib.rs`. Tatsächlich ist nur `handle_endpoint` ein Endpunkt-Fehler; die zweite (`on_session_closed`) ist ein `PluginLifecycleError` und bleibt nach R-ERR-1 außerhalb des Enums.
+- `lib.rs` darf `Domain` nicht referenzieren (R-LAYER-1); deshalb baut `Api::cancelled_response()` den Eintrag `Cancelled` und übersetzt ihn.
+- Die Techdocs nannten den Code der SDK-Antwort `not_supported`; der SDK-Code ist `plugin_endpoint_not_supported`. Tabelle korrigiert.
+- `plugin_cancelled` hat jetzt ein `detail` (vorher `None`); sonst unverändert.
+
+### Decided
+
+- Hilfsfunktion `answer(status, code, message, severity, behavior, detail)` in `Api`; alle fünf Werte sind Pflicht. Architekturregel R-ERR-5 mit den durchsetzenden Tests.
+
+### Open
+
+- Bestätigung der UI zu `dismissable` (unverändert offen).
+- SemVer: Empfehlung Minor (neues optionales Feld in der Fehlerantwort); nicht umgesetzt, da Versionsänderungen nicht in Änderungs-Commits gehören.
