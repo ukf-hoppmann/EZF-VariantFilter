@@ -2,10 +2,11 @@
 
 ## State
 
-- Goal/Status: In Arbeit; Umsetzung nach freigegebenem Plan in einer eigenen Session. (2026-12-10)
-- Next step: Umsetzung §1–§6, dann Abschlusskriterien prüfen. (2026-12-10)
+- Goal/Status: Umgesetzt, wartet auf Bestätigung; alle Tests laufen, das SQL ist nicht gegen MolgenDB geprüft. (2026-12-10)
+- Next step: Projektinhaber prüft `sql/patient_analyses.sql` manuell gegen MolgenDB, bestätigt den Task; Release und Tagesbericht nach dem Merge. (2026-12-10)
 - Open:
-  - Keine (2026-12-10)
+  - Manuelle Prüfung des SQL gegen MolgenDB (Reihenfolge, `has_snv_data`, Namen, Typ von `tumor_cell_content`) (2026-12-10)
+  - Release 0.15.0 (minor) und Tagesbericht erst nach dem Merge (Skills semver, daily) (2026-12-10)
 - Decided:
   - Umsetzungsplan freigegeben; Typen, Fehlereinträge `InvalidPatientId` und `AnalysisListFailed`, SQL-Form, Sortierung im Anwendungsfall, kein eigener Abbruch-Port (2026-12-10)
   - Die neuen Fehler bekommen `display_handling` nach der Vorgabe in der Spec von TASK-051; die Task ist Voraussetzung (2026-12-10)
@@ -18,7 +19,7 @@
   - Demo-Modus liefert eine aus der `patient_id` abgeleitete Analyse (2026-12-10)
 - References: Spec TASK-049_spec.md; Notizen und Spec von STORY-008; folgt: TASK-050
 
-State confirmed after entry 2026-12-10 — Umsetzungsplan freigegeben (cc73d3252c2d)
+State confirmed after entry 2026-12-10 — Umgesetzt (50d5c3044c45)
 
 ## 2026-12-10 — Angelegt aus der Planung von STORY-008
 
@@ -64,3 +65,16 @@ State confirmed after entry 2026-12-10 — Umsetzungsplan freigegeben (cc73d3252
 ### Decided
 
 - Plan wie vorgelegt, ohne eigenen Abbruch-Port (Projektinhaber). Umsetzung in einer neuen Session.
+
+## 2026-12-10 — Umgesetzt
+
+### Discussed
+
+- §1–§5 des Plans umgesetzt, Branch `claude/task-049-patient-analyses`; alle Abschlusskriterien 1–7 durch Tests belegt, ausgenommen die Richtigkeit des SQL.
+- Abweichungen vom Plan: `Adapters` ist nach außen privat, daher gibt es keinen Unit-Test des Demo-Adapters; er wird über den Endpunkt geprüft (deterministisch, die ID ist Patienten-ID XOR Konstante: die Konstante hebt sich zwischen zwei Patienten auf). Der bestehende Test `manifest_exports_only_the_public_snv_routes` zählte 4 Endpunkte und zählt jetzt 5.
+- Sortierung nach `created_at` vergleicht den Text; das passt, solange die Datenbank ISO-Zeitstempel liefert.
+- Release und Tagesbericht nicht geschrieben: nach den Skills semver und daily erst nach dem Merge.
+
+### Decided
+
+- Siehe Kopf.
