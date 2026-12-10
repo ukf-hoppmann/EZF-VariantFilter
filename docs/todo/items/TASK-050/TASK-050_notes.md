@@ -5,11 +5,12 @@
 - Goal/Status: Umgesetzt (§1–§7), alle Abschlusskriterien geprüft; wartet auf Bestätigung des Projektinhabers. SQL nicht gegen MolgenDB gelaufen. (2026-12-10)
 - Next step: Projektinhaber prüft `sql/snv_selection_check.sql` und das geänderte `sql/snv_loaded.sql` gegen MolgenDB und bestätigt; Merge, danach Release-Entscheidung (semver, Patch). (2026-12-10)
 - Open:
-  - SQL gegen echte MolgenDB prüfen (Prüfabfrage und Ladeabfrage mit Paaren, GUID-Schreibweise im JSON). (2026-12-10)
-  - Release (Patch) erst nach dem Merge laut Skill semver; nicht erfolgt. (2026-12-10)
+  - SQL gegen echte MolgenDB prüfen (Prüfabfrage und Ladeabfrage mit Paaren). (2026-12-10)
+  - Release (Patch, zusammen mit TASK-049) erst nach dem Merge laut Skill semver; nicht erfolgt. (2026-12-10)
 - Decided:
   - Umsetzungsplan freigegeben: Abbruch-Port, `check` am Port `SnvLoadSource`, Pflicht-`analysis_id`, Vorrang `AnalysisNotOfPatient` bei mehreren Fehlern; Einzelheiten in der Spec (2026-12-10)
-  - Version: Patch, weil vor dem ersten Release (2026-12-10)
+  - Version: Patch, weil vor dem ersten Release; gilt auch für TASK-049 (2026-12-10)
+  - Letzte Abbruchprüfung direkt vor `cache.publish` in `publish_loaded`, nach dem Aufbau von Datensatz und Nachschlagedaten (2026-12-10)
   - Anfrage `selections: [{patient_id, analysis_id}]`; `patient_ids` wird nicht mehr akzeptiert (2026-12-10)
   - Analyse, die nicht zum Patienten gehört: 400 `analysis_not_of_patient`, warning/dismissable; nichts wird veröffentlicht (2026-12-10)
   - Analyse ohne SNV-Datensatz: 400 `analysis_without_snv_data`, warning/transient; die UI soll das verhindern, das Backend sichert ab (2026-12-10)
@@ -18,7 +19,7 @@
   - Feld `status` entfällt aus der Ladeantwort samt `not_loaded` und `NO_ANALYSIS_FOUND`; die UI wird angepasst (2026-12-10)
 - References: Spec TASK-050_spec.md; Notizen und Spec von STORY-008; braucht: TASK-049
 
-State confirmed after entry 2026-12-10 — Umsetzung abgeschlossen (993b3e0459bf)
+State confirmed after entry 2026-12-10 — Prüfung der Umsetzung, Abbruch verschoben, Übernahme (f53bfe6f66d0)
 
 ## 2026-12-10 — Angelegt aus der Planung von STORY-008
 
@@ -101,3 +102,17 @@ State confirmed after entry 2026-12-10 — Umsetzung abgeschlossen (993b3e0459bf
 
 - Prüfung der Abschlusskriterien: 1 (Form, `patient_ids` → 400 `invalid_snv_request`): `load_endpoint_errors.rs`. 2 (genau die gewählten Analysen, Antwort und Zustand): `load.rs`, `state_endpoint.rs`, `demo_data_source.rs`. 3 und 4 (4xx, nichts veröffentlicht, vorheriger Datensatz bleibt): `selection_check_endpoint.rs`, `load.rs`. 5 (leer/doppelt): `load.rs`, `load_endpoint_errors.rs`. 6 (Auto-Wahl, Warnungen, `status` weg): `load.rs`, `state_endpoint.rs`, `snv_loader.rs`. 7 (Demo): `demo_data_source.rs`. 8 (Doku, Manifest, Tests): `cargo test` 554 bestanden, 0 fehlgeschlagen; funktionaler Filtertest grün.
 - Nicht geprüft: SQL gegen MolgenDB.
+
+## 2026-12-10 — Prüfung der Umsetzung, Abbruch verschoben, Übernahme
+
+### Discussed
+
+- Umsetzung aus der eigenen Session geprüft: entspricht dem Plan; `cargo test` 554 grün nachgeprüft, Build ohne Warnungen.
+- Die GUID-Schreibweise (SQL Server liefert Großbuchstaben) ist unkritisch: Prüfergebnisse und Paare werden als `Uuid`-Werte verglichen.
+- Lücke: Die letzte Abbruchprüfung lag direkt nach dem Lesen; Normalisieren, Datensatz- und Nachschlagedatenaufbau liefen danach ohne Prüfung, ein Abbruch dort hätte trotzdem veröffentlicht.
+
+### Decided
+
+- Branch `claude/task-050-selected-analysis-load` in `claude/sweet-cori-90tmky` übernommen (Projektinhaber).
+- Abbruchprüfung zusätzlich in `publish_loaded` direkt vor `cache.publish`; die Prüfung nach dem Lesen bleibt. Test `a_cancellation_while_the_dataset_is_built_publishes_nothing`; 555 Tests grün.
+- Version: Patch für TASK-049 und TASK-050 zusammen (Projektinhaber).

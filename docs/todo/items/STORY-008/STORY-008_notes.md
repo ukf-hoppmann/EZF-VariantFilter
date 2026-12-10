@@ -2,11 +2,12 @@
 
 ## State
 
-- Goal/Status: Alle Entscheidungen getroffen, auch die Fehlerdarstellung (TASK-051 abgeschlossen); bereit zur Umsetzung. (2026-12-10)
-- Next step: Umsetzungsplan für TASK-049 erstellen und vorlegen. (2026-12-10)
+- Goal/Status: Beide Tasks umgesetzt und übernommen; warten auf Bestätigung. (2026-12-10)
+- Next step: Projektinhaber prüft die SQL-Dateien gegen MolgenDB und bestätigt TASK-049 und TASK-050; danach Abschlusskriterien der Story prüfen, Merge, Patch-Release. (2026-12-10)
 - Open:
   - Keine auf Story-Ebene; Namen von Antworttypen und neuen Fehlereinträgen legt der jeweilige Umsetzungsplan fest (2026-12-10)
 - Decided:
+  - Release als Patch für TASK-049 und TASK-050 (2026-12-10)
   - `display_handling` der neuen Fehler nach R-ERR-5 und der Vorgabe aus TASK-051; in den Specs von TASK-049 und TASK-050 eingetragen (2026-12-10)
   - Ablauf: Patient suchen, Analysen abfragen und wählen (bei einer vorausgewählt), mit Patient und Analyse laden, danach aus dem Cache lesen (2026-12-09)
   - Die Prüfung auf genetische Daten gehört in die Analysenliste, nicht in eine Patientenliste; `POST /checkSnvAvailability` entfällt (2026-12-09)
@@ -25,7 +26,7 @@
   - SQL bleibt als eigene, einzeln prüfbare Dateien flach unter `sql/` (R-API-4), nicht im Code; Unterordner erst, wenn es mehr Dateien werden (2026-12-10)
 - References: Spec STORY-008_spec.md; Tasks TASK-049, TASK-050; `/loadSnvData` in `docs/development/interfaces/snv-load.md`; `TASK-007`, `TASK-047` (zurückgewiesen, ersetzt)
 
-State confirmed after entry 2026-12-10 — Prüfung vor der Umsetzung (ffe8e0e960bb)
+State confirmed after entry 2026-12-10 — Umsetzung beider Tasks übernommen; Version (d68b2b2cca42)
 
 ## 2026-11-25 — Anfrage der Oberfläche und Codeprüfung
 
@@ -199,3 +200,14 @@ State confirmed after entry 2026-12-10 — Prüfung vor der Umsetzung (ffe8e0e96
 ### Decided
 
 - Nichts Neues; der Kopf ist nachgezogen.
+
+## 2026-12-10 — Umsetzung beider Tasks übernommen; Version
+
+### Discussed
+
+- TASK-049 und TASK-050 sind umgesetzt, geprüft und in `claude/sweet-cori-90tmky` übernommen; beide warten auf Bestätigung. Offen ist die Prüfung der drei SQL-Dateien gegen MolgenDB.
+- Version: Vorgeschlagen war Minor (neuer Endpunkt, inkompatible Ladeanfrage).
+
+### Decided
+
+- Release als Patch für beide Tasks (Projektinhaber: vor dem ersten Release, das Feature wird erst aufgebaut, es bricht nichts).
