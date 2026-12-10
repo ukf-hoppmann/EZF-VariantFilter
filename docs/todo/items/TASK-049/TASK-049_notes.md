@@ -3,10 +3,10 @@
 ## State
 
 - Goal/Status: Umgesetzt, wartet auf Bestätigung; alle Tests laufen, das SQL ist nicht gegen MolgenDB geprüft. (2026-12-10)
-- Next step: Projektinhaber prüft `sql/patient_analyses.sql` manuell gegen MolgenDB, bestätigt den Task; Release und Tagesbericht nach dem Merge. (2026-12-10)
+- Next step: Projektinhaber prüft `sql/patient_analyses.sql` manuell gegen MolgenDB und bestätigt den Task; Release nach dem Merge. Umsetzung in `claude/sweet-cori-90tmky` übernommen, Tagesbericht geschrieben. (2026-12-10)
 - Open:
   - Manuelle Prüfung des SQL gegen MolgenDB (Reihenfolge, `has_snv_data`, Namen, Typ von `tumor_cell_content`) (2026-12-10)
-  - Release 0.15.0 (minor) und Tagesbericht erst nach dem Merge (Skills semver, daily) (2026-12-10)
+  - Release 0.15.0 (minor) nach dem Merge (2026-12-10)
 - Decided:
   - Umsetzungsplan freigegeben; Typen, Fehlereinträge `InvalidPatientId` und `AnalysisListFailed`, SQL-Form, Sortierung im Anwendungsfall, kein eigener Abbruch-Port (2026-12-10)
   - Die neuen Fehler bekommen `display_handling` nach der Vorgabe in der Spec von TASK-051; die Task ist Voraussetzung (2026-12-10)
@@ -19,7 +19,7 @@
   - Demo-Modus liefert eine aus der `patient_id` abgeleitete Analyse (2026-12-10)
 - References: Spec TASK-049_spec.md; Notizen und Spec von STORY-008; folgt: TASK-050
 
-State confirmed after entry 2026-12-10 — Umgesetzt (50d5c3044c45)
+State confirmed after entry 2026-12-10 — Prüfung der Umsetzung und Übernahme (0581ced902df)
 
 ## 2026-12-10 — Angelegt aus der Planung von STORY-008
 
@@ -78,3 +78,19 @@ State confirmed after entry 2026-12-10 — Umgesetzt (50d5c3044c45)
 ### Decided
 
 - Siehe Kopf.
+
+## 2026-12-10 — Prüfung der Umsetzung und Übernahme
+
+### Discussed
+
+- Umsetzung aus der eigenen Session geprüft: Code entspricht dem freigegebenen Plan; `cargo test` 525 grün, nachgeprüft; SQL schlüssig, aber nicht gegen MolgenDB gelaufen.
+- Tagesbericht hatte zwei abgetrennte Tabellenzeilen.
+
+### Decided
+
+- Branch `claude/task-049-patient-analyses` in `claude/sweet-cori-90tmky` übernommen, Tagesbericht korrigiert (Projektinhaber).
+
+### Open
+
+- SQL gegen MolgenDB prüfen; Bestätigung durch den Projektinhaber; Release 0.15.0 nach dem Merge.
+
