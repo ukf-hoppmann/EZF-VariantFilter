@@ -2,11 +2,10 @@
 
 ## State
 
-- Goal/Status: Zeilenform, Typregel und Endpunkt der Spaltendefinition (`getSnvColumns`) entschieden; Felder der Spaltendefinition offen. (2026-12-14)
-- Next step: Schlüssel und Anzeigename der Spaltendefinition entscheiden; danach Spec festschreiben und Tasks für die Endpunkte anlegen. (2026-12-14)
+- Goal/Status: Datendesign entschieden (Zeilenform, Spaltendefinition mit Pfad, Endpunkt `getSnvColumns`); Endpunkt-Tasks noch nicht angelegt. (2026-12-14)
+- Next step: Tasks für die Endpunkte anlegen (`getSnvColumns`, Zeilenform und Ladegeneration in `getSnvTable`, Spalten als Pfad in der Tabellenabfrage, `filterSnvData` ohne Zeilen); danach Spec festschreiben und Tasks für die Endpunkte anlegen. (2026-12-14)
 - Open:
-  - Spaltenschlüssel: Abfrageschlüssel des Backends plus Pfad als Liste (Vorschlag) oder Pfad als Schlüssel (2026-12-14)
-  - Anzeigename: woher (Name aus der DB, optional Zuordnung in der Konfiguration); bisher steht in `table-view.md`, er sei Sache der UI (2026-12-14)
+  - Zuordnung von Anzeigenamen über die Konfiguration: später, eigener Task (2026-12-14)
   - Abgeleitete Werte (MOI-Ergebnis, Lesetiefe) in der Zeile: in `TASK-033` (2026-12-14)
 - Decided:
   - Eine Zeile je Variante (2026-12-14)
@@ -18,15 +17,16 @@
   - `POST /filterSnvData` liefert keine Zeilen mehr, nur die Rückmeldung, dass der Filter fertig ist; Zeilen kommen nur über `GET /getSnvTable` (2026-12-14)
   - `TASK-033` von `EPIC-004` unter diese Story verschoben, Ziel auf die Zeilenform umgeschrieben (2026-12-14)
   - Zeile verschachtelt (`variant`, `general`, `specific.<patient>`) (2026-12-14)
-  - Das Backend behält seine Spaltenschlüssel der Abfrage (`general:<name>`, `specific:<patient>:<name>`); die UI bildet sie selbst ab (2026-12-14)
   - Eine Spaltendefinition wird getrennt von den Zeilen mitgeschickt, mit Typ je Spalte (2026-12-14)
-  - Spaltendefinition je Spalte: eindeutiger Schlüssel, Anzeigename, Typ (`number`, `text`, `boolean`, `enum`), bei `enum` die möglichen Werte (2026-12-14)
+  - Spaltendefinition je Spalte: `path` (Liste, eindeutig), `group`, Anzeigename, Typ (`number`, `text`, `boolean`, `enum`), bei `enum` die möglichen Werte; kein eigener `key` (2026-12-14)
+  - Die Tabellenabfrage benennt Spalten mit demselben `path`; die bisherigen Schlüssel mit `:` entfallen; die UI macht aus dem Pfad ihre Spalten-ID (2026-12-14)
+  - Anzeigename = Name aus der DB; eine Zuordnung über die Konfiguration kommt später (2026-12-14)
   - Je Patient und individueller Annotation ein eigener Eintrag (2026-12-14)
   - Feste Reihenfolge: `variant`, dann `general` alphabetisch, dann `specific` je Patient alphabetisch; Anzeige und Reihenfolge im Grid bestimmt die UI (2026-12-14)
   - Eigener Endpunkt `GET /getSnvColumns`; jede Seite von `getSnvTable` trägt die Ladegeneration, bei Abweichung holt die UI die Spalten neu (2026-12-14)
 - References: Spec STORY-012_spec.md; TASK-033; STORY-011, STORY-009, TASK-027, TASK-041, TASK-045; docs/development/interfaces/table-view.md
 
-State confirmed after entry 2026-12-14 — Felder der Spaltendefinition (3f44119e64e9)
+State confirmed after entry 2026-12-14 — Pfad statt Schlüssel, Gruppe, Anzeigename (52c7874b6df5)
 
 ## 2026-12-14 — Anlass und Anforderungen
 
@@ -144,3 +144,21 @@ State confirmed after entry 2026-12-14 — Felder der Spaltendefinition (3f44119
 ### Open
 
 - Siehe Kopf.
+
+## 2026-12-14 — Pfad statt Schlüssel, Gruppe, Anzeigename
+
+### Discussed
+
+- Der Schlüssel wäre nur der Pfad mit Trennzeichen. Der Projektinhaber schlägt vor, nur den Pfad zu liefern: Die UI macht daraus ihre Spalten-ID und schickt dem Backend beim Filtern und Sortieren den Pfad zurück. So wird nie ein Schlüssel zerlegt, und ein Name wie `blubber:blub` bleibt unbeschadet, weil der Pfad schon getrennt ist.
+- Das ersetzt die Entscheidung vom selben Tag, dass das Backend seine Abfrageschlüssel (`general:<name>`, `specific:<patient>:<name>`) behält: Die Tabellenabfrage (`pivot` in `table-view.md`) nimmt künftig den Pfad.
+
+### Decided
+
+- `group` bleibt in der Spaltendefinition (Spaltengruppen im Kopf des Grids).
+- Nur `path` als Liste, kein `key`; die Tabellenabfrage benennt Spalten mit demselben Pfad.
+- Anzeigename = `annotation_name` aus der DB; eine Zuordnung über die Konfiguration folgt später.
+
+### Rejected
+
+- `key` neben `path`: doppelt; ein Schlüssel mit Trennzeichen müsste zerlegt werden und bricht bei Namen mit dem Trennzeichen.
+- Abfrageschlüssel mit `:` beibehalten: aus demselben Grund.

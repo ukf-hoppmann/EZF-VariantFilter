@@ -1,6 +1,6 @@
 # STORY-012 — Spec: Datendesign der Variantentabelle
 
-Stand: 2026-12-14. Zeilenform und Endpunkt der Spaltendefinition entschieden; ihre Felder in Klärung.
+Stand: 2026-12-14. Datendesign entschieden; abgeleitete Felder in `TASK-033`.
 
 ## Zweck
 
@@ -31,17 +31,31 @@ Eine Form der Tabellenzeile, mit der die UI (AG Grid, Infinite Row Model, Blöck
 - Gemeinsamer Wert als Liste: bei Abweichung zwischen Patienten die Vereinigung, wie sie Filter und Sortierung verwenden.
 - Individueller Wert genau einer je Patient und Name (mehr verhindert der Ladefehler `AmbiguousAnnotation`). Trägt ein Patient die Variante nicht, fehlt sein Schlüssel.
 - Typen: Wo das Backend den Typ kennt (heute `annotation_kind` in `src/Domain/Annotation.rs`, Variantenfelder), wird der Wert typisiert geliefert; alles andere als Text.
-- Die Spaltenschlüssel der Tabellenabfrage bleiben unverändert (`variant:<name>`, `general:<name>`, `specific:<patient>:<name>`); die UI bildet Pfad in der Zeile und Abfrageschlüssel aufeinander ab.
+- Die Tabellenabfrage benennt eine Spalte mit ihrem Pfad in der Zeile als Liste (`["specific", "<patient_id>", "zygosity"]`); die bisherigen Schlüssel mit `:` (`pivot` in `table-view.md`) entfallen. Die UI bildet aus dem Pfad ihre Spalten-ID und schickt den Pfad zurück; kein Teil der Kette zerlegt Zeichenketten.
 - Nicht in der Zeile: Hashes, `created_*`/`changed_*`, Proben, Sequenzen, Analyse- und Vorkommenstabellen.
 
 ## Spaltendefinition
 
 - Entschieden: getrennt von den Zeilen, mit dem Typ je Spalte; sie nennt alle Spalten des geladenen Bestands, auch solche ohne Wert auf einer Seite.
 - Geliefert von einem eigenen Endpunkt `GET /getSnvColumns`, einmal je Ladevorgang gebaut und im `raw`-Eintrag gehalten (R-CACHE-4). Jede Antwort von `GET /getSnvTable` enthält die Ladegeneration; weicht sie von der der Spaltendefinition ab, holt die UI die Spalten neu.
-- Je Spalte: eindeutiger Schlüssel, Anzeigename, Typ (`number`, `text`, `boolean`, `enum`), bei `enum` die möglichen Werte. Wo das Backend den Typ nicht kennt: `text`.
+- Je Spalte:
+
+```json
+{ "path":  ["specific", "300bf466-…", "zygosity"],
+  "group": "specific",
+  "label": "zygosity",
+  "type":  "enum",
+  "values": ["het", "hom", "loh", "unk"] }
+```
+
+  - `path`: Liste, eindeutig; Ort des Werts in der Zeile und Spaltenname in der Tabellenabfrage.
+  - `group`: `variant`, `general` oder `specific` (Spaltengruppen im Kopf des Grids).
+  - `label`: Anzeigename = `annotation_name` aus der DB (Variantenfelder: ihr Feldname). Eine Zuordnung über die Konfiguration folgt später.
+  - `type`: `number`, `text`, `boolean` oder `enum`; wo das Backend den Typ nicht kennt, `text`.
+  - `values`: nur bei `enum`, die möglichen Werte für den Filter (zuerst die Zygosität).
 - Je Patient und individueller Annotation ein eigener Eintrag.
-- Reihenfolge: `variant`, dann `general` alphabetisch, dann `specific` je Patient alphabetisch.
-- Offen: Schlüssel (Vorschlag: `key` = Abfrageschlüssel des Backends, dazu `path` als Liste) und Herkunft des Anzeigenamens (Vorschlag: Name aus der DB, optional aus der Konfiguration).
+- Reihenfolge: `variant`, dann `general` alphabetisch, dann `specific` je Patient alphabetisch. Anzeige und Reihenfolge im Grid bestimmt die UI.
+- Antwort: `{ "generation": <Ladegeneration>, "columns": [ … ] }`.
 - Abgeleitete Felder (MOI-Ergebnis, Lesetiefe): `TASK-033`.
 
 ## Randbedingungen
