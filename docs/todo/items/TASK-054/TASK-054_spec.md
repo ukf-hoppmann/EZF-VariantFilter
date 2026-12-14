@@ -1,4 +1,4 @@
-# NEW-filter-no-rows — Spec: `POST /filterSnvData` ohne Zeilen
+# TASK-054 — Spec: `POST /filterSnvData` ohne Zeilen
 
 Stand: 2026-12-14. Grundlage: Notizen von `STORY-012`.
 
@@ -21,6 +21,6 @@ Sonst unverändert: Validierung, Fehlercodes, Cache-Verhalten, Reset mit `null`,
 
 ## Betroffen
 
-- `src/Application/filter_engine/response.rs` (`FilterResponseView`, `SurvivorsView`): entfernen, was danach niemand mehr nutzt (auch `getSnvTable` nach `NEW-snv-table-rows` nicht).
+- `src/Application/filter_engine/response.rs` (`FilterResponseView`, `SurvivorsView`): entfernen, was danach niemand mehr nutzt (auch `getSnvTable` nach `TASK-053` nicht).
 - `src/Api/mod.rs`, `src/Domain/SnvFilter.rs` (`FilterResultResponse`).
 - `docs/development/interfaces/filter-contract.md`, `docs/development/interfaces/table-view.md` (Abschnitt „Source“, Reset), `docs/techdocs/interfaces.md`; Tests unter `tests/`.

@@ -12,10 +12,6 @@ Items:
 - VariantFilter:STORY-011
 - VariantFilter:STORY-012
 - VariantFilter:TASK-033
-- VariantFilter:NEW-snv-columns
-- VariantFilter:NEW-snv-table-rows
-- VariantFilter:NEW-filter-no-rows
-- VariantFilter:NEW-column-labels-config
 - VariantFilter:TASK-038
 - VariantFilter:TASK-039
 - VariantFilter:TASK-040
@@ -30,3 +26,7 @@ Items:
 - VariantFilter:TASK-049
 - VariantFilter:TASK-050
 - VariantFilter:TASK-051
+- VariantFilter:TASK-052
+- VariantFilter:TASK-053
+- VariantFilter:TASK-054
+- VariantFilter:TASK-055

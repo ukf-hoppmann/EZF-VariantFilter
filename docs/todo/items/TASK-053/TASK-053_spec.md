@@ -1,4 +1,4 @@
-# NEW-snv-table-rows — Spec: Tabellenseite in Zeilenform (`GET /getSnvTable`)
+# TASK-053 — Spec: Tabellenseite in Zeilenform (`GET /getSnvTable`)
 
 Stand: 2026-12-14. Grundlage: Spec und Notizen von `STORY-012`.
 
@@ -20,7 +20,7 @@ Heute liefert `getSnvTable` in `raw_data` die Datensätze in Form der DB: Annota
 
 - `rows` in Tabellenreihenfolge (Array); `variant_ids` und `raw_data` entfallen. `variant_id` ist die Zeilenkennung (wie heute).
 - `generation`: Ladegeneration; die UI vergleicht sie mit der von `getSnvColumns` und holt bei Abweichung die Spalten neu.
-- Verschachtelt: `variant`, `general`, `specific.<patient_id>` (Entscheidung 2026-12-14). Die Pfade entsprechen genau `path` der Spaltendefinition (`NEW-snv-columns`).
+- Verschachtelt: `variant`, `general`, `specific.<patient_id>` (Entscheidung 2026-12-14). Die Pfade entsprechen genau `path` der Spaltendefinition (`TASK-052`).
 - `general`: je Name eine Liste. Weichen die Werte zwischen Patienten ab, die Vereinigung, wie sie Filter und Sortierung verwenden (`GENERAL_ANNOTATION_MISMATCH` beim Laden); keine Regel „erstes Vorkommen gewinnt“.
 - `specific`: je Patient und Name genau ein Wert (mehr verhindert der Ladefehler `AmbiguousAnnotation`). Trägt ein Patient die Variante nicht, fehlt sein Schlüssel; seine Zellen bleiben leer.
 - Werte typisiert, passend zum `type` der Spaltendefinition (`number`, `boolean`, `enum` als Text des Werts); sonst Text.

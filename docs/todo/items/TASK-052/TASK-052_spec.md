@@ -1,4 +1,4 @@
-# NEW-snv-columns — Spec: Spaltendefinition der Variantentabelle (`GET /getSnvColumns`)
+# TASK-052 — Spec: Spaltendefinition der Variantentabelle (`GET /getSnvColumns`)
 
 Stand: 2026-12-14. Grundlage: Spec und Notizen von `STORY-012`.
 
@@ -24,7 +24,7 @@ AG Grid (Infinite Row Model) braucht die Spalten, bevor es die erste Seite anfra
 - `generation`: Ladegeneration des Datensatzes (fortlaufende Nummer je Sitzung, steigt mit jedem erfolgreichen Ladevorgang; `generation` in `snv-load.md`). `getSnvTable` liefert sie ebenfalls; weicht sie ab, holt die UI die Spalten neu.
 - `path`: Liste, eindeutig; Ort des Werts in der Zeile von `getSnvTable` und Name der Spalte in der Tabellenabfrage. Kein eigener `key`: Die UI bildet ihre Spalten-ID selbst aus dem Pfad, und niemand zerlegt Zeichenketten; ein Name mit `:` oder `.` ist kein Problem.
 - `group`: `variant`, `general` oder `specific`; für Spaltengruppen im Kopf des Grids. Bei `specific` ist das zweite Pfadglied die `patient_id`.
-- `label`: Anzeigename = `annotation_name` aus der DB, bei Variantenfeldern der Feldname. Zuordnung über die Konfiguration: `NEW-column-labels-config`. Die Rolle (Index, Vater, Mutter) setzt die UI; sie kennt sie aus der Auswahl des Benutzers.
+- `label`: Anzeigename = `annotation_name` aus der DB, bei Variantenfeldern der Feldname. Zuordnung über die Konfiguration: `TASK-055`. Die Rolle (Index, Vater, Mutter) setzt die UI; sie kennt sie aus der Auswahl des Benutzers.
 - `type`: `number`, `text`, `boolean` oder `enum`. Wo das Backend den Typ kennt, wird er geliefert, sonst `text`. Heute bekannt: `annotation_kind` in `src/Domain/Annotation.rs` (zygosity → `enum`; `t_ref_count`, `t_alt_count`, `n_ref_count`, `n_alt_count` → `number`; `is_tumorsuppressor`, `is_oncogene`, `is_hotspot`, `is_flag`, `is_gene_positive_list` → `boolean`); Positionen → `number`; übrige Variantenfelder → `text`.
 - `values`: nur bei `enum`, die möglichen Werte für den Filter (Zygosität: `het`, `hom`, `loh`, `unk`).
 

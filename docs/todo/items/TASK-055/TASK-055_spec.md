@@ -1,4 +1,4 @@
-# NEW-column-labels-config — Spec: Anzeigenamen über die Konfiguration
+# TASK-055 — Spec: Anzeigenamen über die Konfiguration
 
 Stand: 2026-12-14. Grundlage: Notizen von `STORY-012`.
 
@@ -14,5 +14,5 @@ Stand: 2026-12-14. Grundlage: Notizen von `STORY-012`.
 
 ## Betroffen
 
-- `src/Application/settings.rs`, Bau der Spaltendefinition aus `NEW-snv-columns`.
+- `src/Application/settings.rs`, Bau der Spaltendefinition aus `TASK-052`.
 - `docs/techdocs/configuration.md`; Tests unter `tests/`.

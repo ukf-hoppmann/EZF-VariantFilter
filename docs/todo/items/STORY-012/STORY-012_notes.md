@@ -3,7 +3,7 @@
 ## State
 
 - Goal/Status: Datendesign entschieden; Tasks für die Endpunkte angelegt, Besprochenes in ihre Specs übertragen. (2026-12-14)
-- Next step: `NEW-snv-columns` umsetzen (Voraussetzung für `NEW-snv-table-rows`); `NEW-filter-no-rows` ist unabhängig; `TASK-033` wartet auf die Felderwahl. (2026-12-14)
+- Next step: `TASK-052` umsetzen (Voraussetzung für `TASK-053`); `TASK-054` ist unabhängig; `TASK-033` wartet auf die Felderwahl. (2026-12-14)
 - Open:
   - Abgeleitete Werte (MOI-Ergebnis, Lesetiefe) in der Zeile: in `TASK-033` (2026-12-14)
 - Decided:
@@ -23,7 +23,7 @@
   - Je Patient und individueller Annotation ein eigener Eintrag (2026-12-14)
   - Feste Reihenfolge: `variant`, dann `general` alphabetisch, dann `specific` je Patient alphabetisch; Anzeige und Reihenfolge im Grid bestimmt die UI (2026-12-14)
   - Eigener Endpunkt `GET /getSnvColumns`; jede Seite von `getSnvTable` trägt die Ladegeneration, bei Abweichung holt die UI die Spalten neu (2026-12-14)
-- References: Spec STORY-012_spec.md; NEW-snv-columns, NEW-snv-table-rows, NEW-filter-no-rows, NEW-column-labels-config, TASK-033; STORY-011, STORY-009, TASK-027, TASK-041, TASK-045; docs/development/interfaces/table-view.md
+- References: Spec STORY-012_spec.md; TASK-052, TASK-053, TASK-054, TASK-055, TASK-033; STORY-011, STORY-009, TASK-027, TASK-041, TASK-045; docs/development/interfaces/table-view.md
 
 State confirmed after entry 2026-12-14 — Tasks angelegt (035005eb9995)
 
@@ -166,10 +166,10 @@ State confirmed after entry 2026-12-14 — Tasks angelegt (035005eb9995)
 
 ### Decided
 
-- Vier Tasks unter dieser Story (Projektinhaber): `NEW-snv-columns` (`GET /getSnvColumns`), `NEW-snv-table-rows` (Zeilenform, Ladegeneration und Pfade in `GET /getSnvTable`, hängt von `NEW-snv-columns` ab), `NEW-filter-no-rows` (`POST /filterSnvData` ohne Zeilen), `NEW-column-labels-config` (Anzeigenamen über die Konfiguration, nicht erforderlich).
+- Vier Tasks unter dieser Story (Projektinhaber): `TASK-052` (`GET /getSnvColumns`), `TASK-053` (Zeilenform, Ladegeneration und Pfade in `GET /getSnvTable`, hängt von `TASK-052` ab), `TASK-054` (`POST /filterSnvData` ohne Zeilen), `TASK-055` (Anzeigenamen über die Konfiguration, nicht erforderlich).
 - Das Besprochene steht in den Specs der Tasks und in der Spec von `TASK-033`; die Spec dieser Story bleibt die Übersicht des Datendesigns.
 
 ### Open
 
-- Bei der Planung von `NEW-snv-table-rows`: ob das Abfrageformat von `ezf-ui` eine Liste als Spaltenname zulässt.
-- Vorschlag in `NEW-filter-no-rows`: Ladegeneration auch in der Filterantwort.
+- Bei der Planung von `TASK-053`: ob das Abfrageformat von `ezf-ui` eine Liste als Spaltenname zulässt.
+- Vorschlag in `TASK-054`: Ladegeneration auch in der Filterantwort.

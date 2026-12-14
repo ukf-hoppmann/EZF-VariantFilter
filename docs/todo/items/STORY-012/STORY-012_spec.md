@@ -65,10 +65,10 @@ Eine Form der Tabellenzeile, mit der die UI (AG Grid, Infinite Row Model, Blöck
 
 ## Umsetzung
 
-- `NEW-snv-columns`: `GET /getSnvColumns`.
-- `NEW-snv-table-rows`: Zeilenform, Ladegeneration und Pfade in `GET /getSnvTable`.
-- `NEW-filter-no-rows`: `POST /filterSnvData` ohne Zeilen.
-- `NEW-column-labels-config`: Anzeigenamen über die Konfiguration (nicht erforderlich).
+- `TASK-052`: `GET /getSnvColumns`.
+- `TASK-053`: Zeilenform, Ladegeneration und Pfade in `GET /getSnvTable`.
+- `TASK-054`: `POST /filterSnvData` ohne Zeilen.
+- `TASK-055`: Anzeigenamen über die Konfiguration (nicht erforderlich).
 - `TASK-033`: abgeleitete Felder.
 
 ## Betroffen (für die Folge-Tasks)

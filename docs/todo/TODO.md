@@ -307,7 +307,8 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     liefern die Endpunkte Rohdaten je Vorkommen; hier wird die Form
     festgelegt, mit der die Tabelle arbeitet.
 
-- `NEW-snv-columns` **Spaltendefinition der Variantentabelle ausliefern (`GET /getSnvColumns`)**
+- `TASK-052` **Spaltendefinition der Variantentabelle ausliefern (`GET /getSnvColumns`)**
+  - Uid: ad469d28-1d4f-42b8-aff0-ba93a6c63f19.
   - Type: Task.
   - Parent: `STORY-012`.
   - Required for parent: Yes.
@@ -336,14 +337,15 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     Tabelle hat, wie sie heißen und welchen Typ sie haben, damit AG Grid
     passende Filter anbieten kann.
 
-- `NEW-snv-table-rows` **Tabellenseite in Zeilenform ausliefern (`GET /getSnvTable`)**
+- `TASK-053` **Tabellenseite in Zeilenform ausliefern (`GET /getSnvTable`)**
+  - Uid: 9339e940-9283-4f89-a376-a3f68c7a348b.
   - Type: Task.
   - Parent: `STORY-012`.
   - Required for parent: Yes.
   - Status: Open.
   - Created: 2026-12-14.
   - Priority: Important.
-  - Dependencies: `NEW-snv-columns`.
+  - Dependencies: `TASK-052`.
   - Goal: `GET /getSnvTable` liefert die Zeilen einer Seite in der
     Zeilenform von `STORY-012` (`variant`, `general` als Listen,
     `specific` je Patient, typisierte Werte) statt `raw_data`, dazu die
@@ -367,7 +369,8 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     Annotationen einmal und den individuellen je Patient, in einer Form,
     die AG Grid direkt verwenden kann.
 
-- `NEW-filter-no-rows` **`POST /filterSnvData` meldet nur noch das Ergebnis, ohne Zeilen**
+- `TASK-054` **`POST /filterSnvData` meldet nur noch das Ergebnis, ohne Zeilen**
+  - Uid: 04f4fca5-5c08-40b4-a331-e63e3e1ad9cf.
   - Type: Task.
   - Parent: `STORY-012`.
   - Required for parent: Yes.
@@ -389,14 +392,15 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Summary: Filtern und Anzeigen werden sauber getrennt: Der Filter meldet
     nur, dass er fertig ist; die Tabelle holt ihre Zeilen selbst.
 
-- `NEW-column-labels-config` **Anzeigenamen der Spalten über die Konfiguration zuordnen**
+- `TASK-055` **Anzeigenamen der Spalten über die Konfiguration zuordnen**
+  - Uid: 7713bcdb-25d0-4464-9844-948b99470e8b.
   - Type: Task.
   - Parent: `STORY-012`.
   - Required for parent: No.
   - Status: Open.
   - Created: 2026-12-14.
   - Priority: Prospective.
-  - Dependencies: `NEW-snv-columns`.
+  - Dependencies: `TASK-052`.
   - Goal: Die Konfiguration kann einem Annotationsnamen der DB einen
     Anzeigenamen zuordnen, den `GET /getSnvColumns` als `label` liefert;
     ohne Zuordnung bleibt der Name aus der DB.
