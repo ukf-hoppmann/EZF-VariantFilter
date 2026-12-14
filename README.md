@@ -23,6 +23,7 @@
 | POST | `/loadSnvData` | load the chosen analysis of each patient (unique patient UUIDs) into the session cache |
 | POST | `/filterSnvData` | evaluate typed `FilterSettings` against the current session cache |
 | GET | `/getSnvState` | report what the session holds: loaded patients, applied filter, running load |
+| GET | `/getSnvColumns` | return the columns of the UI table (path, group, label, type) of the loaded data with the load generation |
 | GET | `/getSnvTable` | return one page of the UI table (one row per variant): all loaded variants, or the filtered ones, after the table's own filter and sort |
 
 ### Request behavior
@@ -32,6 +33,8 @@
 `/filterSnvData` accepts the typed filter contract from `src/Domain/SnvFilter.rs`. Active filters are combined with `AND`. Simple filters operate on the indexed variants; optional parent identifiers select the supported MOI evaluation modes.
 
 `/getSnvState` takes no parameter and always answers 200 (`status` `none` or `loaded`, with `loading`), except 403 for data of another user.
+
+`/getSnvColumns` takes no parameter and returns `generation` and `columns`; the UI asks once per load generation, before the first page. `404` if nothing is loaded, `403` for data of another user.
 
 `/getSnvTable` takes the table query of the UI (`ezf-ui` AG Grid table: filter, sort, and rows) as the base64 `filter` parameter and returns one page with the total row count and the `source` of the rows (`loaded` without an applied filter, `filtered` after `/filterSnvData`). A row is a variant; columns are named `variant:<name>`, `general:<annotation>`, or `specific:<patient uuid>:<annotation>`. The table filter and sort never change the source. `/filterSnvData` with the body `null` resets the session to `loaded`.
 

@@ -212,3 +212,11 @@ path = "tests/implementation/integration/demo_data_source.rs"
 [[test]]
 name = "selection_check_endpoint"
 path = "tests/implementation/integration/selection_check_endpoint.rs"
+
+[[test]]
+name = "snv_columns"
+path = "tests/implementation/unit/snv_columns.rs"
+
+[[test]]
+name = "snv_columns_endpoint"
+path = "tests/implementation/integration/snv_columns_endpoint.rs"

@@ -47,6 +47,7 @@ pub mod SnvFilter;
 pub mod SnvLoad;
 pub mod Moi;
 pub mod Lookups;
+pub mod Columns;
 pub(crate) mod RawData;
 pub(crate) mod Dataset;
 
@@ -83,4 +84,5 @@ pub use RawData::{
 };
 pub use Dataset::{ SnvDataset, VariantMap };
 pub use Lookups::{ SnvClass, SnvLookups };
+pub use Columns::{ ColumnGroup, ColumnType, SnvColumn, SnvColumns };
 pub use Error::{ FilterSettingsError, SnvModelError, VariantFilterError };

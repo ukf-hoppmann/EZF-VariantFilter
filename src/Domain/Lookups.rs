@@ -9,6 +9,7 @@
 //! to the dataset in the same entry. A request reads it and never builds or changes it.
 use super::{
     Annotation::PatientSpecificNames,
+    Columns::SnvColumns,
     Dataset::SnvDataset,
     Error::SnvModelError,
     Moi::SnvKey,
@@ -64,6 +65,8 @@ pub struct SnvLookups {
     rows: Vec<Uuid>,
     /// The patients that carry at least one variant, ordered by id.
     patients: Vec<Uuid>,
+    /// The column definition of the table (`TASK-052`), built once with the rest.
+    columns: SnvColumns,
 }
 
 impl SnvLookups {
@@ -247,6 +250,8 @@ impl SnvLookups {
         let mut patients: Vec<Uuid> = by_class.keys().copied().collect();
         patients.sort_unstable();
 
+        let columns = SnvColumns::build(&general_names, &specific_names, &patients);
+
         Ok(Self {
             simple_variant_of,
             class_of,
@@ -263,6 +268,7 @@ impl SnvLookups {
             row_of_class,
             rows,
             patients,
+            columns,
         })
     }
 
@@ -354,6 +360,12 @@ impl SnvLookups {
     /// The patients that carry at least one variant, ordered by id.
     pub fn patients(&self) -> &[Uuid] {
         &self.patients
+    }
+
+    /// The columns of the table: variant fields, general annotations, and the patient-specific
+    /// annotations of each patient (`GET /getSnvColumns`).
+    pub fn columns(&self) -> &SnvColumns {
+        &self.columns
     }
 
     /// The first occurrence of the row's SNV in `patient_id`, if the patient carries it.
