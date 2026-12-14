@@ -11,6 +11,9 @@ Eine Form der Tabellenzeile, mit der die UI (AG Grid, Infinite Row Model, Blöck
 - Eine Zeile je Variante (SNV-Klasse: Chromosom, Position, Referenz, Alternative; Zeilenkennung ist die `variant_id` wie heute in `table-view.md`).
 - Annotationen getrennt in **gemeinsam** (für alle Patienten gültig, einmal je Zeile) und **patientenindividuell** (je Patient). Die Einteilung kommt aus `annotations.patient_specific` (`SnvLookups`, `TASK-045`); die UI braucht die Konfiguration nicht.
 - AG-Grid-tauglich: Spalten, Filter- und Sortiermodell der UI passen ohne Umrechnung auf die Spaltenschlüssel der Tabellenabfrage (`variant:<name>`, `general:<name>`, `specific:<patient>:<name>`).
+- Werte typisiert: Zahl, Text oder Wahrheitswert, passend zum Datentyp der Spalte.
+- Die Patientenrolle (Index, Vater, Mutter) steht nicht in der Antwort; die UI kennt sie aus der Auswahl des Benutzers.
+- Zeilen liefert nur `GET /getSnvTable`. `POST /filterSnvData` wendet den Filter an und meldet nur, dass er fertig ist (Quelle, Anzahl), ohne Zeilen.
 
 ## Vorschlag (offen)
 

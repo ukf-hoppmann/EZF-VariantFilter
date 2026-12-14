@@ -2,24 +2,23 @@
 
 ## State
 
-- Goal/Status: Angelegt; Anforderungen des Projektinhabers stehen, die Zeilenform ist als Entwurf in der Spec. (2026-12-14)
-- Next step: Offene Punkte zur Zeilenform mit dem Projektinhaber klären, dann Spec festschreiben; Endpunkte danach als Tasks. (2026-12-14)
+- Goal/Status: Anforderungen stehen; Typen, Patientenrolle und Aufgabenteilung der Endpunkte entschieden; Zeilenform noch offen. (2026-12-14)
+- Next step: Vor- und Nachteile verschachtelte/flache Zeile erklären und entscheiden; nach dem Sync prüfen, ob `TASK-033` unter diese Story wechselt. (2026-12-14)
 - Open:
   - Zeile verschachtelt (`general`/`specific`) oder flach mit den Spaltenschlüsseln als Feldnamen (2026-12-14)
-  - Wie die UI die Spalten erfährt (Spaltenkatalog mit Gruppe, Patient, Datentyp) und woher (2026-12-14)
-  - Werte typisiert ausliefern (Zahl, Text, Wahrheitswert) statt alles als Text (2026-12-14)
-  - Abgeleitete Werte je Patient oder Zeile (MOI-Ergebnis, Lesetiefe) in der Zeile; Bezug zu `TASK-033` (2026-12-14)
-  - Patientenrolle (Index, Vater, Mutter) in der Antwort oder aus der UI (2026-12-14)
+  - Spaltenkatalog: Inhalt und welcher Endpunkt ihn liefert (2026-12-14)
+  - Abgeleitete Werte (MOI-Ergebnis, Lesetiefe) in der Zeile; `TASK-033` unter diese Story ziehen (Vorschlag) (2026-12-14)
 - Decided:
   - Eine Zeile je Variante (2026-12-14)
   - Annotationen getrennt in gemeinsam (für alle gültig) und patientenindividuell (nur für den Patienten gültig) (2026-12-14)
   - Die Form muss AG Grid (Infinite Row Model) Filtern, Sortieren und Spaltenbildung direkt erlauben (2026-12-14)
   - Story unter `EPIC-001`; der Umbau der Endpunkte folgt als Tasks darunter (2026-12-14)
+  - Werte werden typisiert ausgeliefert (Zahl, Text, Wahrheitswert) (2026-12-14)
+  - Die Patientenrolle kennt die UI aus der Auswahl des Benutzers; sie steht nicht in der Antwort (2026-12-14)
+  - `POST /filterSnvData` liefert keine Zeilen mehr, nur die Rückmeldung, dass der Filter fertig ist; Zeilen kommen nur über `GET /getSnvTable` (2026-12-14)
 - References: Spec NEW-table-row-design_spec.md; STORY-011, STORY-009, TASK-033, TASK-041, TASK-045; docs/development/interfaces/table-view.md
 
-State confirmed after entry 2026-12-14 — Anlass und Anforderungen
-
-State confirmed after entry 2026-12-14 — Anlass und Anforderungen (5b7f555385b0)
+State confirmed after entry 2026-12-14 — Aufgabenteilung der Endpunkte, Typen, Rolle (a8e7cebb6521)
 
 ## 2026-12-14 — Anlass und Anforderungen
 
@@ -35,6 +34,24 @@ State confirmed after entry 2026-12-14 — Anlass und Anforderungen (5b7f555385b
 
 - Anforderungen des Projektinhabers: eine Zeile je Variante; gemeinsame und individuelle Annotationen getrennt; AG-Grid-tauglich (filterbar, sortierbar); Grundlage der Darstellung.
 - Eigene Story unter `EPIC-001`; Endpunkte als Tasks darunter.
+
+### Open
+
+- Siehe Kopf.
+
+## 2026-12-14 — Aufgabenteilung der Endpunkte, Typen, Rolle
+
+### Discussed
+
+- Aufgabenteilung: `filterSnvData` wendet den Filter an und ändert die Quelle der Tabelle; `getSnvTable` liest Seiten. Zeilen in beiden Antworten vermischen die Aufgaben.
+- Spaltenkatalog: Der Projektinhaber ging davon aus, dass die Spalten mit den Daten kommen. Die Zeilen tragen nur Werte; welche Spalten es gibt (auch solche ohne Wert auf der aktuellen Seite), mit welchem Typ und zu welchem Patienten, braucht AG Grid vor der ersten Seite. Erklärung an den Projektinhaber gegeben; Entscheidung offen.
+- Abgeleitete Werte: `TASK-033` (unter `EPIC-004`) behandelt die Felder je Zeile, die die UI zusätzlich braucht; Vorschlag, ihn unter diese Story zu ziehen, nach dem Sync.
+
+### Decided
+
+- `filterSnvData` liefert nur die Rückmeldung (Quelle, Anzahl), keine Zeilen; Zeilen nur über `getSnvTable`. Grund: klare Aufgabenteilung.
+- Werte typisiert (Zahl, Text, Wahrheitswert): passender AG-Grid-Filter und richtige Sortierung.
+- Patientenrolle nicht in der Antwort: Die UI kennt sie aus der Auswahl des Benutzers.
 
 ### Open
 
