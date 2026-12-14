@@ -3,9 +3,10 @@
 ## State
 
 - Goal/Status: Zeilenform, Typregel und Endpunkt der Spaltendefinition (`getSnvColumns`) entschieden; Felder der Spaltendefinition offen. (2026-12-14)
-- Next step: Felder der Spaltendefinition klären; danach Spec festschreiben und Tasks für die Endpunkte anlegen. (2026-12-14)
+- Next step: Schlüssel und Anzeigename der Spaltendefinition entscheiden; danach Spec festschreiben und Tasks für die Endpunkte anlegen. (2026-12-14)
 - Open:
-  - Aufbau der Spaltendefinition (Felder je Spalte) (2026-12-14)
+  - Spaltenschlüssel: Abfrageschlüssel des Backends plus Pfad als Liste (Vorschlag) oder Pfad als Schlüssel (2026-12-14)
+  - Anzeigename: woher (Name aus der DB, optional Zuordnung in der Konfiguration); bisher steht in `table-view.md`, er sei Sache der UI (2026-12-14)
   - Abgeleitete Werte (MOI-Ergebnis, Lesetiefe) in der Zeile: in `TASK-033` (2026-12-14)
 - Decided:
   - Eine Zeile je Variante (2026-12-14)
@@ -19,10 +20,13 @@
   - Zeile verschachtelt (`variant`, `general`, `specific.<patient>`) (2026-12-14)
   - Das Backend behält seine Spaltenschlüssel der Abfrage (`general:<name>`, `specific:<patient>:<name>`); die UI bildet sie selbst ab (2026-12-14)
   - Eine Spaltendefinition wird getrennt von den Zeilen mitgeschickt, mit Typ je Spalte (2026-12-14)
+  - Spaltendefinition je Spalte: eindeutiger Schlüssel, Anzeigename, Typ (`number`, `text`, `boolean`, `enum`), bei `enum` die möglichen Werte (2026-12-14)
+  - Je Patient und individueller Annotation ein eigener Eintrag (2026-12-14)
+  - Feste Reihenfolge: `variant`, dann `general` alphabetisch, dann `specific` je Patient alphabetisch; Anzeige und Reihenfolge im Grid bestimmt die UI (2026-12-14)
   - Eigener Endpunkt `GET /getSnvColumns`; jede Seite von `getSnvTable` trägt die Ladegeneration, bei Abweichung holt die UI die Spalten neu (2026-12-14)
 - References: Spec STORY-012_spec.md; TASK-033; STORY-011, STORY-009, TASK-027, TASK-041, TASK-045; docs/development/interfaces/table-view.md
 
-State confirmed after entry 2026-12-14 — Wo die Spaltendefinition herkommt (fd92fbb28a54)
+State confirmed after entry 2026-12-14 — Felder der Spaltendefinition (3f44119e64e9)
 
 ## 2026-12-14 — Anlass und Anforderungen
 
@@ -119,3 +123,24 @@ State confirmed after entry 2026-12-14 — Wo die Spaltendefinition herkommt (fd
 ### Rejected
 
 - (b) Spalten mit jeder Seite: wiederholt gleiche Daten je Block, kommt für AG Grid zu spät, vermischt Aufgaben.
+
+## 2026-12-14 — Felder der Spaltendefinition
+
+### Discussed
+
+- Ladegeneration erklärt: fortlaufende Nummer je Sitzung, die bei jedem erfolgreichen Ladevorgang steigt (`generation` in `snv-load.md`); Filter und Tabellenabfragen ändern sie nicht.
+- Der Projektinhaber braucht je Spalte: eindeutigen Schlüssel (könnte der Pfad in den Daten sein), Anzeigenamen, Typ, bei `enum` die möglichen Werte für den Filter. Frage, wozu `group` dient.
+- `group` (und `patient_id`) im Vorschlag: für Spaltengruppen je Patient im Kopf des Grids und um den Pfad in der Zeile zu bilden. Beides lässt sich aus einem Pfad ablesen; `group` ist dann überflüssig.
+- Schlüssel: Pfad als Text mit Punkten wäre bei Namen mit Punkt mehrdeutig. Vorschlag: `key` = Abfrageschlüssel des Backends (das schickt die UI beim Filtern und Sortieren zurück) und `path` als Liste (`["specific", "<patient>", "zygosity"]`) zum Lesen des Werts. Dann zerlegt die UI keine Zeichenketten.
+- Anzeigename: Das Backend kennt nur `annotation_name`. Vorschlag: Anzeigename = Name aus der DB, optional überschrieben durch eine Zuordnung in der Konfiguration. Die Rolle (Index, Vater, Mutter) setzt die UI als Gruppenkopf.
+
+### Decided
+
+- Typ `enum` mit möglichen Werten (zuerst für die Zygosität).
+- Je Patient und individueller Annotation ein eigener Eintrag.
+- Reihenfolge wie vorgeschlagen.
+- Felder je Spalte: Schlüssel, Anzeigename, Typ, bei `enum` die Werte.
+
+### Open
+
+- Siehe Kopf.

@@ -38,7 +38,10 @@ Eine Form der Tabellenzeile, mit der die UI (AG Grid, Infinite Row Model, Blöck
 
 - Entschieden: getrennt von den Zeilen, mit dem Typ je Spalte; sie nennt alle Spalten des geladenen Bestands, auch solche ohne Wert auf einer Seite.
 - Geliefert von einem eigenen Endpunkt `GET /getSnvColumns`, einmal je Ladevorgang gebaut und im `raw`-Eintrag gehalten (R-CACHE-4). Jede Antwort von `GET /getSnvTable` enthält die Ladegeneration; weicht sie von der der Spaltendefinition ab, holt die UI die Spalten neu.
-- Offen: Felder je Spalte (Vorschlag: Abfrageschlüssel, Pfad in der Zeile, Gruppe, Name, Patient bei individuell, Typ, ob Liste).
+- Je Spalte: eindeutiger Schlüssel, Anzeigename, Typ (`number`, `text`, `boolean`, `enum`), bei `enum` die möglichen Werte. Wo das Backend den Typ nicht kennt: `text`.
+- Je Patient und individueller Annotation ein eigener Eintrag.
+- Reihenfolge: `variant`, dann `general` alphabetisch, dann `specific` je Patient alphabetisch.
+- Offen: Schlüssel (Vorschlag: `key` = Abfrageschlüssel des Backends, dazu `path` als Liste) und Herkunft des Anzeigenamens (Vorschlag: Name aus der DB, optional aus der Konfiguration).
 - Abgeleitete Felder (MOI-Ergebnis, Lesetiefe): `TASK-033`.
 
 ## Randbedingungen
