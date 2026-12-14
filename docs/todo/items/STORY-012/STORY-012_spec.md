@@ -1,6 +1,6 @@
 # STORY-012 — Spec: Datendesign der Variantentabelle
 
-Stand: Entwurf (2026-12-14). Entschiedenes ist als solches markiert; der Rest ist Vorschlag.
+Stand: 2026-12-14. Zeilenform entschieden; Spaltendefinition in Klärung.
 
 ## Zweck
 
@@ -15,9 +15,7 @@ Eine Form der Tabellenzeile, mit der die UI (AG Grid, Infinite Row Model, Blöck
 - Die Patientenrolle (Index, Vater, Mutter) steht nicht in der Antwort; die UI kennt sie aus der Auswahl des Benutzers.
 - Zeilen liefert nur `GET /getSnvTable`. `POST /filterSnvData` wendet den Filter an und meldet nur, dass er fertig ist (Quelle, Anzahl), ohne Zeilen.
 
-## Vorschlag (offen)
-
-Zeile:
+## Zeilenform (entschieden)
 
 ```json
 {
@@ -29,13 +27,18 @@ Zeile:
 }
 ```
 
+- Verschachtelt: `variant`, `general`, `specific.<patient_id>`.
 - Gemeinsamer Wert als Liste: bei Abweichung zwischen Patienten die Vereinigung, wie sie Filter und Sortierung verwenden.
-- Individueller Wert genau einer je Patient und Name (mehr verhindert der Ladefehler `AmbiguousAnnotation`). Trägt ein Patient die Variante nicht, fehlt sein Schlüssel; seine Zellen bleiben leer.
-- Spaltenschlüssel = Pfad in der Zeile (`variant.chromosome`, `general.hugo_symbol`, `specific.<patient>.zygosity`), damit in AG Grid `field` = `colId` = Schlüssel der Abfrage; das ersetzt die heutigen Schlüssel mit `:`. Voraussetzung: Annotationsnamen ohne Punkt.
-- Alternative: flache Zeile mit den Spaltenschlüsseln als Feldnamen (`"general:hugo_symbol"`).
-- Spaltenkatalog, getrennt von den Zeilen, einmal je Ladevorgang: je Spalte Pfad, Gruppe, Name, Patient (bei individuell), Datentyp (`number`, `text`, `boolean`), ob Liste. Daraus baut die UI Spaltendefinitionen, Filtertypen und Spaltengruppen je Patient.
-- Abgeleitete Felder (MOI-Ergebnis, Lesetiefe): `TASK-033`.
+- Individueller Wert genau einer je Patient und Name (mehr verhindert der Ladefehler `AmbiguousAnnotation`). Trägt ein Patient die Variante nicht, fehlt sein Schlüssel.
+- Typen: Wo das Backend den Typ kennt (heute `annotation_kind` in `src/Domain/Annotation.rs`, Variantenfelder), wird der Wert typisiert geliefert; alles andere als Text.
+- Die Spaltenschlüssel der Tabellenabfrage bleiben unverändert (`variant:<name>`, `general:<name>`, `specific:<patient>:<name>`); die UI bildet Pfad in der Zeile und Abfrageschlüssel aufeinander ab.
 - Nicht in der Zeile: Hashes, `created_*`/`changed_*`, Proben, Sequenzen, Analyse- und Vorkommenstabellen.
+
+## Spaltendefinition
+
+- Entschieden: getrennt von den Zeilen, mit dem Typ je Spalte; sie nennt alle Spalten des geladenen Bestands, auch solche ohne Wert auf einer Seite.
+- Offen: Felder je Spalte (Vorschlag: Abfrageschlüssel, Gruppe, Name, Patient bei individuell, Typ `number`/`text`/`boolean`, ob Liste) und welcher Endpunkt sie liefert.
+- Abgeleitete Felder (MOI-Ergebnis, Lesetiefe): `TASK-033`.
 
 ## Randbedingungen
 

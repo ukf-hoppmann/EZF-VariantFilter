@@ -2,26 +2,27 @@
 
 ## State
 
-- Goal/Status: Anforderungen stehen; Typen, Patientenrolle und Aufgabenteilung der Endpunkte entschieden; `TASK-033` ist Kind dieser Story; Zeilenform und Spaltenkatalog in Klärung. (2026-12-14)
-- Next step: Projektinhaber entscheidet: verschachtelte Zeile mit Pfaden als Spaltenschlüssel, und eigener Spaltenkatalog mit Typen; danach Spec festschreiben. (2026-12-14)
+- Goal/Status: Zeilenform, Trennung der Spaltendefinition und Typregel entschieden; Aufbau der Spaltendefinition und ihr Endpunkt offen. (2026-12-14)
+- Next step: Aufbau der Spaltendefinition klären (Felder je Spalte) und welcher Endpunkt sie liefert; danach Spec festschreiben und Tasks für die Endpunkte anlegen. (2026-12-14)
 - Open:
-  - Verschachtelte Zeile; Spaltenschlüssel der Abfrage auf Punkt-Pfade umstellen (Vorschlag) oder `colId` in der UI abbilden (2026-12-14)
-  - Annotationsnamen mit Punkt: verboten, ersetzt oder abgebildet (2026-12-14)
-  - Spaltenkatalog getrennt von den Zeilen mit Typen (Vorschlag); welcher Endpunkt ihn liefert (2026-12-14)
-  - Woher der Typ einer Annotation kommt: heute fest im Code für wenige Namen (`annotation_kind`), sonst Text (2026-12-14)
+  - Aufbau der Spaltendefinition (Felder je Spalte) (2026-12-14)
+  - Welcher Endpunkt die Spaltendefinition liefert (`loadSnvData`, `getSnvState` oder eigener) (2026-12-14)
   - Abgeleitete Werte (MOI-Ergebnis, Lesetiefe) in der Zeile: in `TASK-033` (2026-12-14)
 - Decided:
   - Eine Zeile je Variante (2026-12-14)
   - Annotationen getrennt in gemeinsam (für alle gültig) und patientenindividuell (nur für den Patienten gültig) (2026-12-14)
   - Die Form muss AG Grid (Infinite Row Model) Filtern, Sortieren und Spaltenbildung direkt erlauben (2026-12-14)
   - Story unter `EPIC-001`; der Umbau der Endpunkte folgt als Tasks darunter (2026-12-14)
-  - Werte werden typisiert ausgeliefert (Zahl, Text, Wahrheitswert) (2026-12-14)
+  - Werte werden typisiert ausgeliefert, wo das Backend den Typ kennt; sonst Text (2026-12-14)
   - Die Patientenrolle kennt die UI aus der Auswahl des Benutzers; sie steht nicht in der Antwort (2026-12-14)
   - `POST /filterSnvData` liefert keine Zeilen mehr, nur die Rückmeldung, dass der Filter fertig ist; Zeilen kommen nur über `GET /getSnvTable` (2026-12-14)
   - `TASK-033` von `EPIC-004` unter diese Story verschoben, Ziel auf die Zeilenform umgeschrieben (2026-12-14)
+  - Zeile verschachtelt (`variant`, `general`, `specific.<patient>`) (2026-12-14)
+  - Das Backend behält seine Spaltenschlüssel der Abfrage (`general:<name>`, `specific:<patient>:<name>`); die UI bildet sie selbst ab (2026-12-14)
+  - Eine Spaltendefinition wird getrennt von den Zeilen mitgeschickt, mit Typ je Spalte (2026-12-14)
 - References: Spec STORY-012_spec.md; TASK-033; STORY-011, STORY-009, TASK-027, TASK-041, TASK-045; docs/development/interfaces/table-view.md
 
-State confirmed after entry 2026-12-14 — Verschachtelt oder flach; Spaltenkatalog (90a42df49826)
+State confirmed after entry 2026-12-14 — Entscheidung Zeilenform, Spaltendefinition, Typen (68ea8fb93b10)
 
 ## 2026-12-14 — Anlass und Anforderungen
 
@@ -74,6 +75,28 @@ State confirmed after entry 2026-12-14 — Verschachtelt oder flach; Spaltenkata
 ### Decided
 
 - `TASK-033` unter diese Story verschoben (Projektinhaber, 2026-12-14).
+
+### Open
+
+- Siehe Kopf.
+
+## 2026-12-14 — Entscheidung Zeilenform, Spaltendefinition, Typen
+
+### Discussed
+
+- Spaltenschlüssel: Vorschlag war, die Abfrageschlüssel auf Punkt-Pfade umzustellen. Der Projektinhaber will das nicht: Das Backend baut seinen Filter, wie es ihn braucht; die UI passt sich an und bildet Pfad und Abfrageschlüssel selbst ab. Damit stört auch ein Punkt in einem Annotationsnamen nicht.
+- „Katalog“ war mein Wort für die Spaltendefinition; ab hier heißt es Spaltendefinition.
+
+### Decided
+
+- Zeile verschachtelt; die Spaltenschlüssel der Abfrage bleiben (`variant:`, `general:`, `specific:<patient>:`); die UI übernimmt die Abbildung. Grund: klare Zuständigkeit, Backend-Format unabhängig von AG Grid.
+- Eine Spaltendefinition wird getrennt von den Zeilen mitgeschickt; ihr genauer Aufbau wird noch geklärt.
+- Typen: Wo das Backend den Typ kennt, wird er mitgegeben; alles andere ist Text.
+
+### Rejected
+
+- Abfrageschlüssel als Punkt-Pfade: Die UI passt sich an das Backend an, nicht umgekehrt.
+- Spalten aus den Zeilen ableiten: unzuverlässig im Infinite Row Model (Spalten fehlen auf einer Seite, Typ nicht erkennbar).
 
 ### Open
 
