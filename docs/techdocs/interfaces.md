@@ -105,7 +105,7 @@ Closing a session can also fail in the host (`variant_filter_session_id_missing`
   [filter contract](../development/interfaces/filter-contract.md).
 - Input: JSON `FilterSettings`, or `null` as the reset: the applied filter and the filtered
   result of the session are dropped and the table shows all loaded variants again (source `loaded`).
-- Output: `200` with `source` (`filtered`; `loaded` after the reset), `kept_variant_count` and `raw_data` (the records of the surviving variants, in the shape of the unfiltered data). The response is written from the cached dataset and the surviving ids.
+- Output: `200` with `source` (`filtered`; `loaded` after the reset), `kept_variant_count` and `generation` (the load generation of the dataset the result refers to). The response carries no data records; the rows of the result are read with `GET /getSnvTable`.
 - Errors: `400 invalid_filter_settings` when the body is not valid
   `FilterSettings` JSON; `400 invalid_filter_request` for invalid or not
   evaluable settings (including filter families whose source data is not

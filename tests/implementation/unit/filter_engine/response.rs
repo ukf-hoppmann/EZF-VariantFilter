@@ -1,14 +1,13 @@
-//! `SurvivorsView`: the response written from the cached dataset and the surviving ids has the
+//! `SurvivorsView`: the records written from the cached dataset and the surviving ids has the
 //! content of the trimmed copy the filter engine returned before.
 use crate::annotation_oracle::annotations_for_occurrence;
 use crate::common::{ FixtureBuilder, minimal_settings };
-use crate::response_shape::FilterResultResponse;
 use crate::trim_oracle::trim_to_occurrences;
 use std::collections::BTreeSet;
 use serde_json::Value;
 use uuid::Uuid;
 use VariantFilter::{
-    Application::{ filter_engine::{ FilterResponseView, SurvivorsView, run_filter }, table_view::TableSource },
+    Application::{ filter_engine::{ SurvivorsView, run_filter } },
     Domain::{
         Chromosome,
         SnvDataset,
@@ -152,19 +151,4 @@ fn an_id_that_is_not_in_the_dataset_is_an_error() {
         matches!(error, VariantFilterError::ResponseSerializationFailed { .. }),
         "unexpected error: {error:?}"
     );
-}
-
-#[test]
-fn the_response_has_the_shape_of_the_filter_result_response() {
-    let family = family();
-    let result = run_filter(&family.dataset, &crate::common::build_lookups(&family.dataset), &settings(&family, |_| {})).expect("filter");
-    let view = FilterResponseView::new(&family.dataset, &crate::common::build_lookups(&family.dataset), TableSource::Filtered, &result.occurrence_ids)
-        .expect("the ids belong to the dataset");
-    let bytes = serde_json::to_vec(&view).expect("serializes");
-
-    let response: FilterResultResponse = serde_json::from_slice(&bytes).expect("response shape");
-    assert_eq!(response.kept_variant_count, 3);
-    let kept: BTreeSet<Uuid> = result.occurrence_ids.iter().copied().collect();
-    let expected = serde_json::to_value(trim_to_occurrences(&family.dataset.raw_data, &kept)).unwrap();
-    assert_eq!(response.raw_data, expected);
 }

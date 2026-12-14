@@ -1,11 +1,10 @@
-//! The response of a filter request, written from the cached dataset and the surviving
-//! occurrence ids (R-CACHE-1).
+//! The response of a filter request ([`FilterOutcome`]: source, count, generation) and the view
+//! that writes the records of a table page from the cached dataset (R-CACHE-1).
 //!
-//! [`SurvivorsView`] borrows the records of the dataset that the surviving occurrences refer to
+//! [`SurvivorsView`] borrows the records of the dataset that the given occurrences refer to
 //! and serializes them with the shape of `SnvRawData` (same tables, same keys), without building
 //! a trimmed copy or a JSON tree. Records shared by several occurrences (analysis, sequence,
-//! sample, patient) are written once. A page of the result is the same view over a part of the
-//! ids.
+//! sample, patient) are written once. `GET /getSnvTable` uses it for its pages.
 use crate::Domain::{
     Dataset::SnvDataset,
     RawData::{
@@ -157,27 +156,13 @@ impl Serialize for SurvivorsView<'_> {
     }
 }
 
-/// The response of `POST /filterSnvData`: the number of surviving variants and their records
-/// (same fields as `Domain::SnvFilter::FilterResultResponse`).
+/// The response of `POST /filterSnvData`: the outcome of the filter action, without data records.
+/// The rows of the table are read through `GET /getSnvTable`.
 #[derive(Debug, Serialize)]
-pub struct FilterResponseView<'a> {
-    /// Where the answer comes from: `filtered` after a filter run, `loaded` after the reset.
+pub struct FilterOutcome {
+    /// Where the table reads from now: `filtered` after a filter run, `loaded` after the reset.
     pub source: TableSource,
     pub kept_variant_count: usize,
-    pub raw_data: SurvivorsView<'a>,
-}
-
-impl<'a> FilterResponseView<'a> {
-    pub fn new(
-        dataset: &'a SnvDataset,
-        lookups: &SnvLookups,
-        source: TableSource,
-        occurrence_ids: &[Uuid]
-    ) -> Result<Self, VariantFilterError> {
-        Ok(Self {
-            source,
-            kept_variant_count: occurrence_ids.len(),
-            raw_data: SurvivorsView::new(dataset, lookups, occurrence_ids)?,
-        })
-    }
+    /// Load generation of the dataset the outcome refers to.
+    pub generation: u64,
 }

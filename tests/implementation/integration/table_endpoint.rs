@@ -97,24 +97,26 @@ fn positions(family: &Family, page: &Value) -> Vec<i64> {
     ids(page).iter().map(|id| position(family, id)).collect()
 }
 
-/// The positions of the variants in the body of a complete filter response, ascending (the
-/// default order of the table on one chromosome), each variant once.
-fn kept_positions(family: &Family, complete: &Value) -> Vec<i64> {
-    let mut positions: Vec<i64> = complete["raw_data"]["analysis_specific_variants"]
-        .as_object()
-        .expect("occurrences")
-        .keys()
-        .map(|key| position(family, &variant_of(family, &key.parse().expect("uuid"))))
-        .collect();
-    positions.sort_unstable();
-    positions.dedup();
-    positions
+/// The positions of all variants of the table's current source, ascending (the default order of
+/// the table on one chromosome), each variant once. The rows come from the table, not from the
+/// filter answer (`POST /filterSnvData` carries no rows).
+fn table_positions(plugin: &dyn IPlugin, session: &str, family: &Family) -> Vec<i64> {
+    let all = page(plugin, session, json!({ "startrow": { "minimum": 0 }, "endrow": { "maximum": 1000 } }));
+    positions(family, &all)
+}
+
+/// Applies the index-only filter and returns the positions the table then shows.
+fn kept_after_filter(plugin: &dyn IPlugin, family: &Family) -> Vec<i64> {
+    filter_index_only(plugin, USER, SESSION, family);
+    table_positions(plugin, SESSION, family)
 }
 
 fn filter_positions(plugin: &dyn IPlugin, session: &str, family: &Family, settings: FilterSettings) -> Vec<i64> {
     let response = filter_with(plugin, USER, session, &serde_json::to_value(settings).expect("settings")).expect("filter succeeds");
-    let complete: Value = serde_json::from_slice(&response.body).expect("JSON");
-    kept_positions(family, &complete)
+    let answer: Value = serde_json::from_slice(&response.body).expect("JSON");
+    assert_eq!(answer["source"], "filtered");
+    assert!(answer.get("raw_data").is_none(), "the filter answer carries no rows");
+    table_positions(plugin, session, family)
 }
 
 fn error_of(result: Result<impl std::fmt::Debug, PluginEndpointError>) -> (u16, String) {
@@ -127,7 +129,7 @@ fn without_a_table_query_the_first_page_has_the_filtered_variants_in_the_default
     let (plugin, family) = ready();
     let response = get_table(&*plugin, USER, SESSION, None).expect("served");
     let page: Value = serde_json::from_slice(&response.body).expect("JSON");
-    let kept = kept_positions(&family, &filter_index_only(&*plugin, USER, SESSION, &family));
+    let kept = kept_after_filter(&*plugin, &family);
     assert!(kept.len() >= 6, "the family must have several surviving variants: {kept:?}");
     assert_eq!(page["total"], kept.len());
     assert_eq!(page["offset"], 0);
@@ -138,7 +140,7 @@ fn without_a_table_query_the_first_page_has_the_filtered_variants_in_the_default
 #[test]
 fn the_pages_of_the_grid_cover_the_result_exactly_once() {
     let (plugin, family) = ready();
-    let kept = kept_positions(&family, &filter_index_only(&*plugin, USER, SESSION, &family));
+    let kept = kept_after_filter(&*plugin, &family);
     let mut seen: Vec<i64> = Vec::new();
     // The blocks of the grid: rows 0 to 4, 4 to 8, and 8 to 12 become minimum 0, 5, 9.
     for (minimum, maximum) in [(0, 4), (5, 8), (9, 12)] {
@@ -157,9 +159,8 @@ fn the_pages_of_the_grid_cover_the_result_exactly_once() {
 #[test]
 fn the_page_of_the_whole_result_has_the_records_of_every_patient_that_carries_its_variants() {
     let (plugin, family) = ready();
-    let complete = filter_index_only(&*plugin, USER, SESSION, &family);
+    let kept = kept_after_filter(&*plugin, &family);
     let page = page(&*plugin, SESSION, json!({ "startrow": { "minimum": 0 }, "endrow": { "maximum": 1000 } }));
-    let kept = kept_positions(&family, &complete);
     assert_eq!(page["total"], kept.len());
     let in_page: BTreeSet<Uuid> = page["raw_data"]["analysis_specific_variants"]
         .as_object()
@@ -167,10 +168,6 @@ fn the_page_of_the_whole_result_has_the_records_of_every_patient_that_carries_it
         .keys()
         .map(|key| key.parse().expect("uuid"))
         .collect();
-    // Every occurrence of the filter response is there, and the occurrences of the parents too.
-    for key in complete["raw_data"]["analysis_specific_variants"].as_object().expect("occurrences").keys() {
-        assert!(in_page.contains(&key.parse::<Uuid>().expect("uuid")), "{key}");
-    }
     let expected: usize = crate::family_dataset::ROWS
         .iter()
         .filter(|row| row.index.is_some() && kept.contains(&row.pos))
@@ -190,7 +187,7 @@ fn a_page_of_a_sorted_view_has_the_records_of_exactly_its_rows() {
             "startrow": { "minimum": 3 }, "endrow": { "maximum": 5 }
         })
     );
-    let kept = kept_positions(&family, &filter_index_only(&*plugin, USER, SESSION, &family));
+    let kept = kept_after_filter(&*plugin, &family);
     // Rows 2 to 5 (zero-based) of the descending order.
     assert_eq!(positions(&family, &page), kept.iter().rev().skip(2).take(3).copied().collect::<Vec<_>>());
     let written: BTreeSet<Uuid> = page["raw_data"]["analysis_specific_variants"]
@@ -237,7 +234,7 @@ fn the_table_filter_and_sort_act_on_the_filtered_result_and_do_not_change_it() {
 
     // The filtered result itself is unchanged: asking again without a table query gives all rows.
     let all = page(&*plugin, SESSION, json!({}));
-    assert_eq!(positions(&family, &all), kept_positions(&family, &filter_index_only(&*plugin, USER, SESSION, &family)));
+    assert_eq!(positions(&family, &all), kept_after_filter(&*plugin, &family));
 }
 
 #[test]
@@ -245,7 +242,7 @@ fn another_table_query_replaces_the_view_and_asking_again_gives_the_same_answer(
     let (plugin, family) = ready();
     let first = json!({ "sorting": { "column": col("start_position"), "order": "desc" } });
     let second = json!({ "sorting": { "column": col("start_position"), "order": "asc" } });
-    let kept = kept_positions(&family, &filter_index_only(&*plugin, USER, SESSION, &family));
+    let kept = kept_after_filter(&*plugin, &family);
     let before = positions(&family, &page(&*plugin, SESSION, first.clone()));
     let other = positions(&family, &page(&*plugin, SESSION, second));
     let after = positions(&family, &page(&*plugin, SESSION, first));
@@ -271,7 +268,7 @@ fn a_new_filter_run_changes_what_the_table_shows() {
 #[test]
 fn the_views_of_two_sessions_do_not_interfere() {
     let (plugin, family) = ready();
-    let kept = kept_positions(&family, &filter_index_only(&*plugin, USER, SESSION, &family));
+    let kept = kept_after_filter(&*plugin, &family);
     // A second session of the same user with its own load and filter.
     load_patients(&*plugin, USER, "session-other", &[family.index, family.father, family.mother]).expect("load succeeds");
     let mut settings = FilterSettings { index_uuid: family.index, ..Default::default() };
@@ -309,7 +306,7 @@ fn a_new_load_drops_the_applied_filter_and_the_table_shows_the_loaded_variants_a
     let loaded = page(&*plugin, SESSION, json!({}));
     assert_eq!(loaded["source"], "loaded");
     assert_eq!(loaded["total"], crate::family_dataset::ROWS.len());
-    let kept = kept_positions(&family, &filter_index_only(&*plugin, USER, SESSION, &family));
+    let kept = kept_after_filter(&*plugin, &family);
     let filtered = page(&*plugin, SESSION, json!({}));
     assert_eq!(filtered["source"], "filtered");
     assert_eq!(filtered["total"], kept.len());
@@ -344,7 +341,7 @@ fn an_unusable_table_query_is_a_client_error() {
 #[test]
 fn a_range_past_the_end_gives_an_empty_page_that_still_reports_the_total() {
     let (plugin, family) = ready();
-    let kept = kept_positions(&family, &filter_index_only(&*plugin, USER, SESSION, &family));
+    let kept = kept_after_filter(&*plugin, &family);
     let page = page(&*plugin, SESSION, json!({ "startrow": { "minimum": 101 }, "endrow": { "maximum": 200 } }));
     assert_eq!(page["total"], kept.len());
     assert!(page["variant_ids"].as_array().expect("ids").is_empty());
@@ -425,7 +422,7 @@ fn switching_between_the_sources_gives_the_right_page_each_time() {
     assert_eq!(first_loaded, ALL.to_vec());
 
     let complete = filter_index_only(&*plugin, USER, SESSION, &family);
-    let kept = kept_positions(&family, &complete);
+    let kept = table_positions(&*plugin, SESSION, &family);
     let filtered = page(&*plugin, SESSION, json!({}));
     assert_eq!(filtered["source"], "filtered");
     assert_eq!(positions(&family, &filtered), kept);
@@ -446,7 +443,7 @@ fn switching_between_the_sources_gives_the_right_page_each_time() {
 }
 
 #[test]
-fn the_reset_answer_holds_the_first_occurrence_of_every_variant_of_every_patient() {
+fn the_reset_answer_reports_the_count_of_all_occurrences_and_carries_no_rows() {
     let (plugin, _) = ready();
     let reset = filter_with(&*plugin, USER, SESSION, &Value::Null).expect("the reset succeeds");
     let reset: Value = serde_json::from_slice(&reset.body).expect("JSON");
@@ -455,7 +452,9 @@ fn the_reset_answer_holds_the_first_occurrence_of_every_variant_of_every_patient
         .map(|row| [row.index, row.father, row.mother].iter().flatten().count())
         .sum();
     assert_eq!(reset["kept_variant_count"], occurrences);
-    assert_eq!(reset["raw_data"]["analysis_specific_variants"].as_object().expect("occurrences").len(), occurrences);
+    assert_eq!(reset["source"], "loaded");
+    assert_eq!(reset["generation"], 1);
+    assert!(reset.get("raw_data").is_none(), "the reset answer carries no rows");
 }
 
 #[test]

@@ -27,9 +27,12 @@ reports it in `source`.
 
 If the filtered result has expired while the settings are still held, it is built again from the
 settings in the same request. `POST /filterSnvData` with the body `null` is the reset: it drops
-the applied filter and the filtered result, so the table shows `loaded` again; the answer has the
-form of a filter run with `source: "loaded"` and the first occurrence of every variant of every
-loaded patient. A filter settings object without effective entries is not special: its source is
+the applied filter and the filtered result, so the table shows `loaded` again. The answer of
+`POST /filterSnvData` (a filter run or the reset) is `{ "source", "kept_variant_count", "generation" }`
+and carries no rows: `source` is `filtered` (`loaded` after the reset), `kept_variant_count` the
+count of surviving occurrences (after the reset the count of all loaded occurrences), and
+`generation` the load generation of the dataset the outcome refers to, so the UI can tell whether
+its columns still fit. The rows come only from `GET /getSnvTable`. A filter settings object without effective entries is not special: its source is
 `filtered`.
 
 Layers:

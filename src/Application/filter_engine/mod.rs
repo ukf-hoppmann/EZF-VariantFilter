@@ -21,8 +21,8 @@
 /// 4. `FilterMain` runs the filters: consecutive per-variant filters (simple, custom, DOM/REC) in one
 ///    pass over blocks of candidates, whole-set filters (COMP_HET) as their own stage. Parent
 ///    variants are only evidence for MOI and never have to pass simple/custom filters.
-/// 5. The result is the ordered list of surviving occurrence ids. `Api` writes the response
-///    from the cached dataset and these ids (`FilterResponseView`); no trimmed copy is built.
+/// 5. The result is the ordered list of surviving occurrence ids. `Api` answers with the
+///    outcome (`FilterOutcome`: source, count, generation); the rows are read through the table.
 pub mod comparators;
 mod complex;
 mod factory;
@@ -51,7 +51,7 @@ pub use custom::CustomColumnFilter;
 pub use parents::ParentIndex;
 pub use prepared::PreparedDataset;
 pub use projection::{ AnnotationProjection, ProjectedValue };
-pub use response::{ FilterResponseView, SurvivorsView };
+pub use response::{ FilterOutcome, SurvivorsView };
 pub use runner::FilterMain;
 pub use simple::{ ImpactFilter, LookupGeneFilter, PanelGeneFilter, ReadDepthFilter };
 

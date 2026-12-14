@@ -50,7 +50,7 @@ use crate::{
         analyses::{ PatientAnalysesSource, list_patient_analyses },
         cache::{ SnvCacheEntry, SnvCacheStore },
         cancellation::CancellationProbe,
-        filter_engine::{ FilterResponseView, run_filter_with },
+        filter_engine::{ FilterOutcome, run_filter_with },
         filter_tuning::FilterTuning,
         filtered_cache::{
             FilteredResultCacheStore,
@@ -577,7 +577,7 @@ fn owned_snv_entry(
 ///
 /// A body of `null` is the reset (`TASK-042`): the applied filter and the filtered result of the
 /// session are dropped, so the table shows the source `loaded` again, and the answer is the one
-/// of a filter run with `source: loaded` and the first occurrences of every loaded variant.
+/// of a filter run with `source: loaded`, the count of the loaded occurrences and the generation.
 fn filter_snv_data(
     request: &PluginEndpointRequest,
     snv_cache: &dyn SnvCacheStore,
@@ -601,15 +601,14 @@ fn filter_snv_data(
             .iter()
             .flat_map(|patient| cache_entry.lookups.occurrences_of_patient(patient))
             .collect();
-        let response = {
-            let view = FilterResponseView::new(
-                &cache_entry.dataset,
-                &cache_entry.lookups,
-                TableSource::Loaded,
-                &occurrences
-            ).map_err(|error| error_response(&error))?;
-            PluginEndpointResponse::json(200, &view)?
-        };
+        let response = PluginEndpointResponse::json(
+            200,
+            &(FilterOutcome {
+                source: TableSource::Loaded,
+                kept_variant_count: occurrences.len(),
+                generation: cache_entry.generation,
+            })
+        )?;
         state_cache.clear_applied_filter(session, user).map_err(|error| error_response(&error))?;
         filtered_result_cache.clear(session).map_err(|error| error_response(&error))?;
         return Ok(response);
@@ -617,18 +616,15 @@ fn filter_snv_data(
 
     let result = run_filter_with(&cache_entry.dataset, &cache_entry.lookups, &settings, filter_tuning).map_err(|error| error_response(&error))?;
 
-    // The response is built first: a run that fails here changes nothing in the session. It is
-    // written straight from the cached dataset and the surviving ids (R-CACHE-1): no trimmed copy
-    // and no intermediate JSON tree.
-    let response = {
-        let view = FilterResponseView::new(
-            &cache_entry.dataset,
-            &cache_entry.lookups,
-            TableSource::Filtered,
-            &result.occurrence_ids
-        ).map_err(|error| error_response(&error))?;
-        PluginEndpointResponse::json(200, &view)?
-    };
+    // The response is built first: a run that fails here changes nothing in the session.
+    let response = PluginEndpointResponse::json(
+        200,
+        &(FilterOutcome {
+            source: TableSource::Filtered,
+            kept_variant_count: result.kept_variant_count,
+            generation: cache_entry.generation,
+        })
+    )?;
 
     // Result and applied filter are published together, under one lock (R-CACHE-6).
     let applied_at = crate::Application::filtered_cache::now();
