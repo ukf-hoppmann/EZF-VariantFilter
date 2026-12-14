@@ -783,10 +783,11 @@ fn get_snv_table(
     let response = TablePageResponse::new(
         &cache_entry.dataset,
         &cache_entry.lookups,
+        cache_entry.generation,
         source,
         &view,
         query.range
-    ).map_err(|error| error_response(&error))?;
+    );
     PluginEndpointResponse::json(200, &response)
 }
 

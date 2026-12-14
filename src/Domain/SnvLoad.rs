@@ -42,6 +42,11 @@ pub enum SnvLoadWarningCode {
     /// The configured list of patient-specific annotations is empty, so no annotation is kept
     /// apart per patient. One warning per load; it belongs to no patient.
     PatientSpecificAnnotationsEmpty,
+    /// Annotation values do not fit the type of their column (a zygosity other than het, hom,
+    /// loh, unk; text in a number column). The table delivers them unchanged as text. One warning
+    /// per load, with the number of values and a few annotation names, never a value; it belongs
+    /// to no patient.
+    AnnotationValueTypeMismatch,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

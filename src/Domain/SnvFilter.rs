@@ -185,7 +185,9 @@ pub struct TableProperties {
 /// One sort column; `order` is `asc` or `desc`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TableSorting {
-    pub column: String,
+    /// The path of the column in the row, as `path` of `GET /getSnvColumns` (for example
+    /// `["specific", "<patient_id>", "zygosity"]`).
+    pub column: Vec<String>,
     pub order: String,
 }
 
@@ -199,12 +201,13 @@ pub struct TableFiltering {
     pub columns: Vec<TableFilterColumn>,
 }
 
-/// One column filter: the column is named by `pivot`; `type` and `table` only matter for the
+/// One column filter: the column is named by `pivot`, its path in the row (as `path` of
+/// `GET /getSnvColumns`); `type` and `table` only matter for the
 /// process tables of `EZF-Backend` and are ignored here. `expression` is the filter text, for
 /// example `contains+abc` or `greaterThanOrEqual+5+AND+lessThanOrEqual+9`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TableFilterColumn {
-    pub pivot: String,
+    pub pivot: Vec<String>,
     pub expression: String,
 }
 

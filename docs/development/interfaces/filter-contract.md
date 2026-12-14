@@ -232,12 +232,8 @@ list. `run_filter(dataset, lookups, settings)` is the single entry point (defaul
   column filter per `CustomFilter`, and the MOI filter of the selected mode
   (`MoiVariantFilter` for DOM/REC, `CompHetFilter` for COMP_HET). There is no add/remove API.
 - `FilterResult` has the surviving occurrence ids ordered by chromosome (1 to 22, X, Y), start
-  position, and occurrence id, and their count. `SurvivorsView` (used for the pages of `GET /getSnvTable`) borrows the
-  records those occurrences refer to (occurrence, variant, simple variant, analysis, sequences,
-  samples, patients, annotations) from the dataset and serialize them with the shape of
-  `SnvRawData`; records shared by several occurrences are written once. The annotations of an
-  occurrence are found through the occurrence index of the lookups, so building the view is
-  proportional to the surviving occurrences.
+  position, and occurrence id, and their count. It holds ids only; the rows of the table are read from the dataset by
+  lookup when a page of `GET /getSnvTable` is written ([table view](table-view.md)).
 - `FilterMain::new(filters, &FilterTuning)` sorts the list by `complexity()` (stable). Consecutive
   per-variant filters form one bundle: one pass over the candidates, in blocks of
   `FilterTuning::block_size`, each candidate going through the bundle in order and stopping at the

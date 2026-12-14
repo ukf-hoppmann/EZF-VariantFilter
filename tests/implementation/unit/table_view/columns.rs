@@ -90,7 +90,7 @@ fn a_value_that_is_not_in_the_dataset_is_missing() {
     assert_eq!(value(&reader, &Column::Chromosome, &Uuid::from_u128(u128::MAX)), Value::Missing);
 }
 
-fn kept(data: &Data, column: &str, expression: &str) -> Vec<Uuid> {
+fn kept(data: &Data, column: &serde_json::Value, expression: &str) -> Vec<Uuid> {
     let query = parse(filter_query(column, expression), &data.lookups).expect("valid query");
     let reader = Reader::new(&data.dataset.raw_data, &data.lookups);
     [data.first, data.second, data.bare]
@@ -245,4 +245,17 @@ fn the_sort_key_of_a_cell_with_several_values_is_its_values_in_alphabetical_orde
     assert_eq!(reader.key(&column, &one), Key::Text("synonymous_variant".into()));
     assert_eq!(reader.key(&column, &none), Key::Missing);
     assert_eq!(reader.key(&column, &two).compare(&reader.key(&column, &one), SortDirection::Asc), Ordering::Less);
+}
+
+#[test]
+fn the_variant_type_is_a_text_column_that_reads_like_the_raw_data() {
+    let data = data();
+    let reader = Reader::new(&data.dataset.raw_data, &data.lookups);
+    assert_eq!(value(&reader, &Column::VariantType, &data.first), Value::Text("germline"));
+    assert_eq!(kept(&data, &col("variant_type"), "equals+germline"), vec![data.first, data.second, data.bare]);
+    assert_eq!(kept(&data, &col("variant_type"), "equals+somatic"), Vec::<Uuid>::new());
+    assert_eq!(
+        reader.key(&Column::VariantType, &data.first),
+        Key::Text(std::borrow::Cow::Borrowed("germline"))
+    );
 }

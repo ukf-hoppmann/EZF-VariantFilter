@@ -241,15 +241,24 @@ Closing a session can also fail in the host (`variant_filter_session_id_missing`
   [table view interface](../development/interfaces/table-view.md).
 - Input: the query parameter `filter`, the table query as JSON
   `{"tablefilterquery": {"properties": {"sorting", "filtering", "startrow", "endrow"}}}`
-  encoded with base64, exactly as `ezf-ui` builds it. Columns are named by a key with a group:
-  `variant:<name>`, `general:<annotation>`, or `specific:<patient uuid>:<annotation>`. Other
+  encoded with base64, exactly as `ezf-ui` builds it. A column (`sorting.column`,
+  `filtering.columns[].pivot`) is named by its `path` from `GET /getSnvColumns` as a JSON list:
+  `["variant", <field>]`, `["general", <annotation>]`, or `["specific", <patient uuid>,
+  <annotation>]`; the former keys with `:` are not accepted. Other
   parameters (`table=...`) are ignored. Without a sort the order is chromosome, start position,
   alternate allele, reference allele, variant id.
 - Output: `200` with `source` (`loaded` or `filtered`), `total` (rows after the table filter),
-  `offset` (index of the first row of the page), `variant_ids` (the rows of the page in table
-  order), and `raw_data` (the records of the page: the first occurrence of each variant in every
-  patient that carries it, in the shape of the unfiltered data). A page past the end is empty and
-  still reports `total`. There is no separate row-count endpoint.
+  `offset` (index of the first row of the page), `generation` (the load generation of the rows;
+  the UI fetches the columns again when it differs from the one of `GET /getSnvColumns`), and
+  `rows` (the rows of the page in table order). A row is
+  `{ "variant_id", "variant": {chromosome, start_position, end_position, reference_allele,
+  alt_allele, variant_type}, "general": {name: [values]}, "specific": {patient_id: {name: value}} }`:
+  general annotations once per row as lists (the union if the patients differ), patient-specific
+  ones per patient that carries the variant. Values are typed like the column (`number`,
+  `boolean`, `enum`, `text`); a value that does not fit its type is written as text and the load
+  warns once (`ANNOTATION_VALUE_TYPE_MISMATCH`). A missing annotation is a missing key, not `null`.
+  A page past the end has no rows and still reports `total`. There is no separate row-count
+  endpoint.
 - Errors:
 
 | Status | Code | When |

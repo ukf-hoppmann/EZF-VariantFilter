@@ -51,7 +51,7 @@ pub use custom::CustomColumnFilter;
 pub use parents::ParentIndex;
 pub use prepared::PreparedDataset;
 pub use projection::{ AnnotationProjection, ProjectedValue };
-pub use response::{ FilterOutcome, SurvivorsView };
+pub use response::FilterOutcome;
 pub use runner::FilterMain;
 pub use simple::{ ImpactFilter, LookupGeneFilter, PanelGeneFilter, ReadDepthFilter };
 

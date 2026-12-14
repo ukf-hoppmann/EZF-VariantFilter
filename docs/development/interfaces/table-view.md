@@ -9,7 +9,7 @@ of a session. It asks for blocks of rows and sends its own filter and sort with 
 `GET /getSnvTable` answers one block: a page of the table's source after the table's own filter
 and sort, with the total row count. A row is a variant (one per SNV class: chromosome, position,
 reference, and alternate allele); the variant carries its general annotations once and the
-patient-specific annotations of every patient. Owner: `Application/table_view/` (query, columns,
+patient-specific annotations of every patient, in the nested form of the column definition. Owner: `Application/table_view/` (query, columns,
 build, page), `Application/table_view_cache.rs` (entry and port) with the `table_view` access in
 `Application/session_cache/`, `Api` (`src/Api/mod.rs` handler and manifest,
 `src/Api/table_request.rs` decoding), and `Domain/SnvFilter.rs` (the wire types of the table
@@ -44,7 +44,8 @@ writes it with the generation (`Domain::SnvLoad::SnvColumnsResponse`, borrowed f
   patient-specific name alphabetically.
 - Errors: `SnvCacheNotFound` (404, nothing loaded), `OwnerMismatch` (403); no new error entry.
   A request never builds anything, so it changes no timer other than the reading of the entry.
-- `variant_type` is defined here; the table query does not accept it as a column yet (`TASK-053`).
+- `variant_type` is a text column like the other variant fields; the table query accepts it for
+  filter and sort and a row carries it (`TASK-053`).
 
 ## Source
 
@@ -92,25 +93,30 @@ means the first page without filter and sort.
 
 ```json
 { "tablefilterquery": { "properties": {
-  "sorting":   { "column": "specific:<patient uuid>:n_alt_count", "order": "desc" },
+  "sorting":   { "column": ["specific", "<patient uuid>", "n_alt_count"], "order": "desc" },
   "filtering": { "conjunctions": ["AND"], "columns": [
-      { "pivot": "specific:<patient uuid>:n_alt_count", "expression": "greaterThanOrEqual+10+AND+lessThanOrEqual+30" },
-      { "pivot": "general:sequence_ontology", "expression": "contains+missense" } ] },
+      { "pivot": ["specific", "<patient uuid>", "n_alt_count"], "expression": "greaterThanOrEqual+10+AND+lessThanOrEqual+30" },
+      { "pivot": ["general", "sequence_ontology"], "expression": "contains+missense" } ] },
   "startrow":  { "minimum": 101 },
   "endrow":    { "maximum": 200 } } } }
 ```
 
-- **Columns** are named by `pivot` (`type` and `table` are ignored) with a column key made of a
-  group, for a patient-specific annotation the patient, and the name: `variant:<name>` for the
-  built-ins `chromosome`, `start_position`, `end_position`, `reference_allele`, `alt_allele`;
-  `general:<annotation name>` for an annotation that is the same for every patient (the variant
-  holds it once); `specific:<patient uuid>:<annotation name>` for a patient-specific annotation
-  (the names configured in `annotations.patient_specific`) of that patient. The name is the
-  `annotation_name` of the database; the display name is the UI's concern. So the zygosity of the
-  index, the mother, and the father are different columns, and a built-in column never collides
-  with an annotation of the same name. A key without a group, an unknown group, a name of the
-  other group, an unknown name, or a patient that is not loaded is `InvalidTableQuery`. A patient
-  that does not carry a variant has no value in its specific columns.
+- **Columns** are named by their `path` in the row, the one of `GET /getSnvColumns`, as a JSON
+  list: in `sorting.column` and in `filtering.columns[].pivot` (`type` and `table` are ignored).
+  `["variant", <field>]` for `chromosome`, `start_position`, `end_position`, `reference_allele`,
+  `alt_allele`, `variant_type`; `["general", <annotation name>]` for an annotation that is the
+  same for every patient (the variant holds it once); `["specific", <patient uuid>,
+  <annotation name>]` for a patient-specific annotation (the names configured in
+  `annotations.patient_specific`) of that patient. The name is the `annotation_name` of the
+  database; the display name is the UI's concern. So the zygosity of the index, the mother, and
+  the father are different columns, and a variant field never collides with an annotation of the
+  same name. No part of the plugin splits a text, so a name with `:` or `.` is one member of the
+  path. The former keys (`variant:<name>`, `general:<name>`, `specific:<patient>:<name>`) are not
+  accepted any more: a text instead of a list is not the shape of the query. An unusable path is
+  `InvalidTableQuery`: an empty one, one with another number of members than its group has, an
+  unknown group or name, a name of the other group, a patient that is not a UUID or not loaded.
+  The detail names the shape of the failure, never a member. A patient that does not carry a
+  variant has no value in its specific columns.
 - **Expressions** are `operator`, `operator+value`, or several joined by `+AND+` / `+OR+`,
   evaluated from left to right. A `+` inside a value is kept: a value ends only at `AND` or `OR`
   followed by an operator. Operators: `contains`, `notContains`, `startsWith`, `endsWith`,
@@ -118,7 +124,8 @@ means the first page without filter and sort.
   `blank`, `notBlank`.
 - **Typing by column:** positions and integer annotations are numbers (number operators; text
   operators are refused); boolean annotations take `equals`/`notEqual` with true, false, 1, 0;
-  the chromosome (`1` to `22`, `X`, `Y`, `MT`), alleles, and the zygosity are text; any other
+  the chromosome (`1` to `22`, `X`, `Y`, `MT`), alleles, the variant type (`somatic`, `germline`,
+  `tumor only`, `loh`), and the zygosity are text; any other
   annotation is text that may hold numbers, so number operators parse the stored text and a
   value that is not a number matches nothing. Text comparison ignores ASCII case and trims
   white space. `blank` means missing or only white space. There are no date columns and no set
@@ -139,12 +146,44 @@ means the first page without filter and sort.
   A missing end row means one default page (100 rows) from the start; a page is at most 1000
   rows; an empty or negative range is `InvalidTableQuery`.
 
-Response: `{ "source", "total", "offset", "variant_ids", "raw_data" }`. `source` is `loaded` or
-`filtered`, `total` the number of rows of the table view, `offset` the index of its first row on
-this page, `variant_ids` the page's rows (variant ids) in table order, and `raw_data` the records
-of the page in the shape of the unfiltered data: the first occurrence of each row's SNV in every
-loaded patient that carries it (tables keyed by id, so the order is in `variant_ids`). A start
-past the end gives an empty page with the total.
+Response (`TablePageResponse`, `src/Application/table_view/page.rs`):
+
+```json
+{ "source": "filtered", "total": 2, "offset": 0, "generation": 3,
+  "rows": [
+    { "variant_id": "a3779415-…",
+      "variant":  { "chromosome": "1", "start_position": 100001, "end_position": 100001,
+                    "reference_allele": "A", "alt_allele": "G", "variant_type": "germline" },
+      "general":  { "hugo_symbol": ["TESTGENE1"], "CChange": ["c.101A>G"], "is_hotspot": [false] },
+      "specific": { "300bf466-…": { "zygosity": "hom", "t_alt_count": 52, "t_ref_count": 0 } } } ] }
+```
+
+- `source` is `loaded` or `filtered`, `total` the number of rows of the table view, `offset` the
+  index of its first row on this page, `generation` the load generation of the dataset the rows
+  were read from (the UI compares it with the one of `GET /getSnvColumns` and fetches the columns
+  again when it differs), `rows` the rows of the page in table order. A start past the end gives an
+  empty `rows` with the total. There is no `variant_ids` and no `raw_data`.
+- `variant_id` is the row identity (see "Row identity"). `variant`, `general`, and
+  `specific.<patient_id>` follow the paths of the column definition: the value of a column sits
+  at its `path`, and a general value is a list.
+- `general`: per annotation name a list of values. If the patients' values differ, the list is the
+  union (the same text once, ordered by text), as filter and sort see it; the load reports it as
+  `GENERAL_ANNOTATION_MISMATCH`. An annotation the variant lacks has no key (no `null`).
+- `specific`: per patient that carries the variant, per patient-specific name exactly one value
+  (`AmbiguousAnnotation` stops a load with more). A patient that does not carry the variant has no
+  entry; a carrier without a value for a name has no key for it.
+- Types follow the `type` of the column definition (the one mapping `Domain::Cell::of_annotation`,
+  built on `interpret_annotation_ref`): `number` is a JSON integer, `boolean` a JSON boolean,
+  `enum` the canonical text of the value (`het`, `hom`, `loh`, `unk`, even if the data says
+  ` HOM `), `text` the raw text byte for byte. A value that does not fit its type (a zygosity
+  outside the four, text in a number or boolean column) is written unchanged as text; the load
+  reports it once as `ANNOTATION_VALUE_TYPE_MISMATCH` ([snv-load.md](snv-load.md)). The positions
+  are numbers; the other variant fields are text.
+- Not in a row: hashes, `created_*`/`changed_*`, samples, sequences, analyses, occurrences. Derived
+  fields (MOI outcome, read depth) come with `TASK-033`.
+- A row is read by lookup from the dataset of the `raw` sub-cache, for its page only: texts are
+  borrowed, nothing is built over the whole dataset, and the `table_view` sub-cache still holds
+  row ids only (R-CACHE-1, R-CACHE-4, R-CACHE-5).
 
 ## Behavior
 
@@ -183,7 +222,8 @@ past the end gives an empty page with the total.
 | `Application::table_view::Reader` | Values, filter test (`matches`), and sort key (`key`) of a column for a row, read through the lookups |
 | `Application::table_view::loaded_rows`, `filtered_rows` | The rows of the source `loaded`, and of the surviving occurrences of a filtered result |
 | `Application::table_view::build_table_view` | Rows of a source after the table filter and sort (default order without a sort) |
-| `Application::table_view::TablePageResponse` | A page: source, slice, total, offset, and the records written by `SurvivorsView` |
+| `Application::table_view::TablePageResponse`, `TableRow`, `VariantPart` | A page: source, slice, total, offset, generation, and its rows read by lookup from the dataset |
+| `Domain::Cell` | One typed value of a row (number, boolean, text); `Cell::of_annotation(name, raw)` gives it and whether the raw text fits the type |
 | `Domain::SnvLookups::columns`, `Domain::SnvColumns` | The column definition of the loaded dataset, built once with the lookups |
 | `Domain::SnvLookups::{rows, row_of, patients, row_occurrence, row_specific_ids}` | The rows of the table and their annotations per patient |
 | `Application::table_view_cache::TableViewCacheStore` | The per-session table view cache |

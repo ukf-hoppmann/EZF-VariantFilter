@@ -4,7 +4,14 @@
 //! The definition depends on the dataset alone, so it is built once when the dataset is loaded
 //! (as part of [`SnvLookups`](super::SnvLookups), R-CACHE-4) and only read afterwards. The UI asks
 //! for it once per load generation, before it asks for the first page of rows.
-use super::Annotation::{ AnnotationKind, ZYGOSITY_VALUES, annotation_kind };
+use super::Annotation::{
+    AnnotationKind,
+    TypedValueRef,
+    ZYGOSITY_VALUES,
+    Zygosity,
+    annotation_kind,
+    interpret_annotation_ref,
+};
 use serde::Serialize;
 use std::collections::BTreeSet;
 use uuid::Uuid;
@@ -67,6 +74,43 @@ fn annotation_column(name: &str) -> (ColumnType, Option<Vec<String>>) {
         AnnotationKind::Integer => (ColumnType::Number, None),
         AnnotationKind::Boolean => (ColumnType::Boolean, None),
         AnnotationKind::String => (ColumnType::Text, None),
+    }
+}
+
+/// One typed value of a table row (`TASK-053`): what a cell of a column of the type `number`,
+/// `boolean`, `enum`, or `text` holds. It serializes as the bare JSON value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(untagged)]
+pub enum Cell<'a> {
+    Number(i64),
+    Boolean(bool),
+    /// A text, an enum value (the canonical spelling, for example `hom`), or a value that does not
+    /// fit the type of its column and is delivered unchanged.
+    Text(&'a str),
+}
+
+impl<'a> Cell<'a> {
+    /// The value of the annotation `name` for the type of its column (`annotation_column`), and
+    /// whether the raw text fits that type. A value that does not fit is delivered unchanged as
+    /// text (decided 2026-12-14). It reads the type from `interpret_annotation_ref`, the one
+    /// mapping the column definition is built on.
+    pub fn of_annotation(name: &str, raw_value: &'a str) -> (Self, bool) {
+        match interpret_annotation_ref(name, raw_value) {
+            Some(TypedValueRef::Zygosity(zygosity)) =>
+                (
+                    Cell::Text(match zygosity {
+                        Zygosity::Het => ZYGOSITY_VALUES[0],
+                        Zygosity::Hom => ZYGOSITY_VALUES[1],
+                        Zygosity::Loh => ZYGOSITY_VALUES[2],
+                        Zygosity::Unk => ZYGOSITY_VALUES[3],
+                    }),
+                    true,
+                ),
+            Some(TypedValueRef::Integer(number)) => (Cell::Number(number), true),
+            Some(TypedValueRef::Boolean(flag)) => (Cell::Boolean(flag), true),
+            Some(TypedValueRef::Text(text)) => (Cell::Text(text), true),
+            None => (Cell::Text(raw_value), false),
+        }
     }
 }
 

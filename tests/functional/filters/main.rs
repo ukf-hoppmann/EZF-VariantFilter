@@ -162,9 +162,9 @@ fn which_variants_does_my_filter_keep_through_the_endpoints() {
         ::get_table(&*plugin, "tester", "session-1", Some(&raw_query))
         .unwrap_or_else(|error| panic!("GET /getSnvTable schlug fehl: {error:?}"));
     let table: serde_json::Value = serde_json::from_slice(&table.body).expect("Antwort ist JSON");
-    let kept: BTreeSet<i64> = table["raw_data"]["simple_variants"]
-        .as_object()
-        .map(|variants| variants.values().filter_map(|v| v["start_position"].as_i64()).collect())
+    let kept: BTreeSet<i64> = table["rows"]
+        .as_array()
+        .map(|rows| rows.iter().filter_map(|row| row["variant"]["start_position"].as_i64()).collect())
         .unwrap_or_default();
     show_table(&kept, response["kept_variant_count"].as_u64().unwrap_or(0) as usize);
 

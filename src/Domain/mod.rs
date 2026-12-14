@@ -84,5 +84,5 @@ pub use RawData::{
 };
 pub use Dataset::{ SnvDataset, VariantMap };
 pub use Lookups::{ SnvClass, SnvLookups };
-pub use Columns::{ ColumnGroup, ColumnType, SnvColumn, SnvColumns };
+pub use Columns::{ Cell, ColumnGroup, ColumnType, SnvColumn, SnvColumns };
 pub use Error::{ FilterSettingsError, SnvModelError, VariantFilterError };

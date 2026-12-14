@@ -53,7 +53,7 @@ flowchart LR
     Rows2 --> Build
     Q --> Build
     Build -->|ordered row ids| TV[(table_view)]
-    TV --> Page[TablePageResponse<br/>page written from dataset]
+    TV --> Page[TablePageResponse<br/>rows read by lookup + generation]
     Raw[(raw)] --> Page
 ```
 

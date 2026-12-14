@@ -149,3 +149,20 @@ fn the_lookups_of_a_loaded_dataset_carry_the_definition_of_its_patients_and_anno
     assert!(columns.iter().any(|column| column.path == ["general", "hugo_symbol"]));
     assert!(columns.iter().any(|column| column.path == ["general", "sequence_ontology"]));
 }
+
+/// `TASK-053`: the column definition and the rows of a page agree on the path of every value and
+/// the table query names a column with the same path.
+#[test]
+fn every_path_of_the_definition_is_a_column_of_the_table_query() {
+    use VariantFilter::Application::table_view::parse_table_query;
+    let family = build_family();
+    let lookups = common::build_lookups(&family.dataset);
+    assert!(!lookups.columns().as_slice().is_empty());
+    for column in lookups.columns().as_slice() {
+        let root = serde_json::from_value(json!({ "tablefilterquery": { "properties": {
+            "sorting": { "column": column.path, "order": "asc" },
+            "filtering": { "columns": [{ "pivot": column.path, "expression": "notBlank" }] }
+        } } })).expect("shape");
+        assert!(parse_table_query(&root, &lookups).is_ok(), "{:?}", column.path);
+    }
+}
