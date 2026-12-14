@@ -3,10 +3,10 @@
 ## State
 
 - Goal/Status: Zeilenform, Trennung der Spaltendefinition und Typregel entschieden; Aufbau der Spaltendefinition und ihr Endpunkt offen. (2026-12-14)
-- Next step: Aufbau der Spaltendefinition klären (Felder je Spalte) und welcher Endpunkt sie liefert; danach Spec festschreiben und Tasks für die Endpunkte anlegen. (2026-12-14)
+- Next step: Projektinhaber entscheidet über den Endpunkt der Spaltendefinition; dann ihre Felder klären; danach Spec festschreiben und Tasks für die Endpunkte anlegen. (2026-12-14)
 - Open:
   - Aufbau der Spaltendefinition (Felder je Spalte) (2026-12-14)
-  - Welcher Endpunkt die Spaltendefinition liefert (`loadSnvData`, `getSnvState` oder eigener) (2026-12-14)
+  - Welcher Endpunkt die Spaltendefinition liefert: eigener Endpunkt (Vorschlag) oder mit jeder Seite von `getSnvTable`; Seite trägt die Ladegeneration (2026-12-14)
   - Abgeleitete Werte (MOI-Ergebnis, Lesetiefe) in der Zeile: in `TASK-033` (2026-12-14)
 - Decided:
   - Eine Zeile je Variante (2026-12-14)
@@ -22,7 +22,7 @@
   - Eine Spaltendefinition wird getrennt von den Zeilen mitgeschickt, mit Typ je Spalte (2026-12-14)
 - References: Spec STORY-012_spec.md; TASK-033; STORY-011, STORY-009, TASK-027, TASK-041, TASK-045; docs/development/interfaces/table-view.md
 
-State confirmed after entry 2026-12-14 — Entscheidung Zeilenform, Spaltendefinition, Typen (68ea8fb93b10)
+State confirmed after entry 2026-12-14 — Wo die Spaltendefinition herkommt (1bdbdf088dd4)
 
 ## 2026-12-14 — Anlass und Anforderungen
 
@@ -101,3 +101,17 @@ State confirmed after entry 2026-12-14 — Entscheidung Zeilenform, Spaltendefin
 ### Open
 
 - Siehe Kopf.
+
+## 2026-12-14 — Wo die Spaltendefinition herkommt
+
+### Discussed
+
+- Ideen des Projektinhabers: (a) eigener Endpunkt (`getColumnDefinitions` o. ä.), (b) mit jeder Antwort von `getSnvTable`, weil dort der Zeitpunkt ist, an dem sie gebraucht wird.
+- Die Spalten ändern sich nur mit einem neuen Ladevorgang, nicht mit Filter, Sortierung oder Seite.
+- (b) Vorteil: kein zusätzlicher Aufruf, Zeilen und Spalten immer aus demselben Bestand. Nachteile: wird bei jedem Block (alle 100 Zeilen beim Scrollen) erneut geschickt, obwohl gleich; AG Grid braucht die Spalten, bevor es die erste Seite anfragt (die Anfrage enthält bereits Filter- und Sortiermodell der Spalten), und ein Setzen der Spalten während des Ladens leert den Zeilen-Cache des Grids; vermischt wieder zwei Aufgaben.
+- (a) Vorteil: einmal je Ladevorgang, klare Aufgabe (wie die Trennung Filter/Tabelle), auch nach Neuladen der Seite abrufbar. Nachteil: ein Aufruf mehr; die UI muss merken, wenn ein neuer Ladevorgang stattfand.
+- Empfehlung: (a), und jede Seite von `getSnvTable` trägt die Ladegeneration; weicht sie ab, holt die UI die Spaltendefinition neu. Die Spaltendefinition wird beim Laden einmal gebaut und gehört zum `raw`-Eintrag (R-CACHE-4).
+
+### Open
+
+- Entscheidung des Projektinhabers zu (a) oder (b).
