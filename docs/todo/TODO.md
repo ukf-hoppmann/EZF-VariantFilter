@@ -276,6 +276,36 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Summary: Die Oberfläche kann filtern, ohne einen Vererbungsmodus zu wählen. Das
     braucht sie, bevor die Familienrollen gesetzt sind.
 
+- `NEW-table-row-design` **Datendesign der Variantentabelle: eine Zeile je Variante, gemeinsame und patientenindividuelle Annotationen**
+  - Type: Story.
+  - Parent: `EPIC-001`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Created: 2026-12-14.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: Ein festgelegtes Datendesign für die Variantentabelle der UI: eine
+    Zeile je Variante, die Annotationen getrennt in gemeinsame (für alle
+    Patienten gültig, einmal je Zeile) und patientenindividuelle (je
+    Patient), so aufgebaut, dass AG Grid damit direkt filtern, sortieren und
+    Spalten bilden kann. Es ist die gemeinsame Grundlage für alle Endpunkte,
+    die Tabellenzeilen ausliefern; deren Umbau folgt als Tasks dieser Story.
+  - Completion criteria: 1. Die Zeilenform ist in einer Interface-Doku festgelegt: Kennung der
+       Zeile, Variantenfelder, gemeinsame und patientenindividuelle
+       Annotationen, Behandlung abweichender gemeinsamer Werte und fehlender
+       Patienten.
+    2. Festgelegt ist, wie die UI die Spalten kennt (Name, Gruppe, Patient,
+       Datentyp) und wie die Spaltenschlüssel der Zeile zu Filter- und
+       Sortiermodell von AG Grid passen.
+    3. Der Projektinhaber hat die Form bestätigt.
+    4. Für jeden Endpunkt, der Tabellenzeilen ausliefert, gibt es einen Task
+       unter dieser Story, der ihn auf die Form umstellt; alle sind
+       abgeschlossen, mit Tests und aktualisierter Doku.
+  - Summary: Die Tabelle der UI soll je Variante eine Zeile zeigen, mit den
+    gemeinsamen Annotationen einmal und den individuellen je Patient. Heute
+    liefern die Endpunkte Rohdaten je Vorkommen; hier wird die Form
+    festgelegt, mit der die Tabelle arbeitet.
+
 - `TASK-043` **Prüfen, dass Umlaute in der Tabellenabfrage ankommen**
   - Uid: 70fce2bc-63b4-4292-b53c-5efa5cb96648.
   - Type: Task.

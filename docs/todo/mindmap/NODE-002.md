@@ -18,6 +18,7 @@ Items:
 - VariantFilter:TASK-043
 - VariantFilter:TASK-044
 - VariantFilter:TASK-045
+- VariantFilter:NEW-table-row-design
 - VariantFilter:TASK-046
 - VariantFilter:TASK-047
 - VariantFilter:TASK-048
