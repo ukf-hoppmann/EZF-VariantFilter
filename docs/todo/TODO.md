@@ -307,6 +307,107 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     liefern die Endpunkte Rohdaten je Vorkommen; hier wird die Form
     festgelegt, mit der die Tabelle arbeitet.
 
+- `NEW-snv-columns` **Spaltendefinition der Variantentabelle ausliefern (`GET /getSnvColumns`)**
+  - Type: Task.
+  - Parent: `STORY-012`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Created: 2026-12-14.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: Ein neuer Endpunkt `GET /getSnvColumns` liefert die
+    Spaltendefinition des geladenen Bestands der Sitzung mit seiner
+    Ladegeneration: je Spalte Pfad, Gruppe, Anzeigename, Typ und bei `enum`
+    die möglichen Werte, wie in der Spec von `STORY-012` festgelegt. Die
+    Definition wird einmal beim Laden gebaut und mit dem Datensatz gehalten.
+  - Completion criteria: 1. `GET /getSnvColumns` ist im Manifest deklariert und liefert
+       `{ generation, columns }` in der Form der Spec.
+    2. Die Definition enthält alle Spalten des geladenen Bestands
+       (Variantenfelder, gemeinsame Annotationen, je Patient die
+       individuellen) in der festgelegten Reihenfolge, auch solche ohne Wert
+       auf einer Seite.
+    3. Sie wird beim Laden gebaut und gehört zum `raw`-Eintrag (R-CACHE-4);
+       eine Anfrage baut nichts.
+    4. Ohne geladenen Bestand, bei fremdem Besitzer und bei Abbruch antwortet
+       der Endpunkt mit den vorhandenen Fehlereinträgen.
+    5. Interface-Doku, technische Doku und Tests sind im selben Schritt
+       aktualisiert.
+  - Summary: Die UI erfährt hier einmal je Ladevorgang, welche Spalten die
+    Tabelle hat, wie sie heißen und welchen Typ sie haben, damit AG Grid
+    passende Filter anbieten kann.
+
+- `NEW-snv-table-rows` **Tabellenseite in Zeilenform ausliefern (`GET /getSnvTable`)**
+  - Type: Task.
+  - Parent: `STORY-012`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Created: 2026-12-14.
+  - Priority: Important.
+  - Dependencies: `NEW-snv-columns`.
+  - Goal: `GET /getSnvTable` liefert die Zeilen einer Seite in der
+    Zeilenform von `STORY-012` (`variant`, `general` als Listen,
+    `specific` je Patient, typisierte Werte) statt `raw_data`, dazu die
+    Ladegeneration; die Tabellenabfrage benennt Spalten mit ihrem Pfad
+    statt der Schlüssel mit `:`.
+  - Completion criteria: 1. Die Antwort enthält `source`, `total`, `offset`, `generation` und
+       `rows` in Tabellenreihenfolge in der Form der Spec; `raw_data` und
+       `variant_ids` entfallen.
+    2. Werte sind typisiert, wo das Backend den Typ kennt, und stimmen mit
+       dem Typ der Spaltendefinition überein; sonst Text.
+    3. Sortierung und Filter der Tabellenabfrage nehmen den Pfad einer
+       Spalte; die Schlüssel mit `:` werden nicht mehr angenommen; ein
+       unbekannter Pfad ist `InvalidTableQuery`.
+    4. Zeilen werden je Seite per Lookup aus dem Datensatz gelesen
+       (R-CACHE-1, R-CACHE-4, R-CACHE-5).
+    5. Tests belegen die Trennung von gemeinsamen und individuellen Werten
+       je Patient, die Vereinigung abweichender gemeinsamer Werte und die
+       fehlenden Schlüssel von Patienten ohne die Variante; Interface-Doku
+       und technische Doku sind aktualisiert.
+  - Summary: Die Tabelle bekommt je Variante eine Zeile mit den gemeinsamen
+    Annotationen einmal und den individuellen je Patient, in einer Form,
+    die AG Grid direkt verwenden kann.
+
+- `NEW-filter-no-rows` **`POST /filterSnvData` meldet nur noch das Ergebnis, ohne Zeilen**
+  - Type: Task.
+  - Parent: `STORY-012`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Created: 2026-12-14.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: `POST /filterSnvData` wendet den Filter an (oder setzt ihn mit
+    `null` zurück) und antwortet nur mit der Rückmeldung (Quelle, Anzahl
+    der verbleibenden Varianten, Ladegeneration), ohne `raw_data`. Zeilen
+    liefert allein `GET /getSnvTable`.
+  - Completion criteria: 1. Die Antwort enthält keine Datensätze mehr; ihre Felder sind in der
+       Interface-Doku festgelegt.
+    2. Das Filtern, das Zurücksetzen und die Fehlerfälle verhalten sich
+       sonst unverändert.
+    3. Nicht mehr gebrauchter Code für das Schreiben der Datensätze in der
+       Filterantwort ist entfernt, soweit ihn sonst niemand nutzt.
+    4. Filtervertrag, technische Doku und Tests sind aktualisiert.
+  - Summary: Filtern und Anzeigen werden sauber getrennt: Der Filter meldet
+    nur, dass er fertig ist; die Tabelle holt ihre Zeilen selbst.
+
+- `NEW-column-labels-config` **Anzeigenamen der Spalten über die Konfiguration zuordnen**
+  - Type: Task.
+  - Parent: `STORY-012`.
+  - Required for parent: No.
+  - Status: Open.
+  - Created: 2026-12-14.
+  - Priority: Prospective.
+  - Dependencies: `NEW-snv-columns`.
+  - Goal: Die Konfiguration kann einem Annotationsnamen der DB einen
+    Anzeigenamen zuordnen, den `GET /getSnvColumns` als `label` liefert;
+    ohne Zuordnung bleibt der Name aus der DB.
+  - Completion criteria: 1. Form und Ort der Zuordnung in der Konfiguration sind mit dem
+       Projektinhaber festgelegt.
+    2. `label` folgt der Zuordnung; ungenutzte oder doppelte Einträge werden
+       beim Einlesen der Einstellungen gemeldet.
+    3. Konfigurationsdoku und Tests sind aktualisiert.
+  - Summary: Später sollen Spalten lesbarere Namen bekommen können, etwa
+    „Gen“ statt `hugo_symbol`, ohne den Code zu ändern.
+
 - `TASK-043` **Prüfen, dass Umlaute in der Tabellenabfrage ankommen**
   - Uid: 70fce2bc-63b4-4292-b53c-5efa5cb96648.
   - Type: Task.

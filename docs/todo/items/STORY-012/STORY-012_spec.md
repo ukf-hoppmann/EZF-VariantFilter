@@ -63,6 +63,14 @@ Eine Form der Tabellenzeile, mit der die UI (AG Grid, Infinite Row Model, Blöck
 - Zeilen werden je Seite per Lookup aus dem Datensatz des `raw`-Teilcaches gelesen (R-CACHE-1, R-CACHE-4, R-CACHE-5); kein neuer Durchlauf über den ganzen Bestand, keine Kopie im Cache.
 - Logs enthalten keine Varianten- oder Patientendaten (R-SEC-2).
 
+## Umsetzung
+
+- `NEW-snv-columns`: `GET /getSnvColumns`.
+- `NEW-snv-table-rows`: Zeilenform, Ladegeneration und Pfade in `GET /getSnvTable`.
+- `NEW-filter-no-rows`: `POST /filterSnvData` ohne Zeilen.
+- `NEW-column-labels-config`: Anzeigenamen über die Konfiguration (nicht erforderlich).
+- `TASK-033`: abgeleitete Felder.
+
 ## Betroffen (für die Folge-Tasks)
 
 - `docs/development/interfaces/table-view.md`, `docs/techdocs/interfaces.md`

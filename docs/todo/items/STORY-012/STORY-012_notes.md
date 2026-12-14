@@ -2,10 +2,9 @@
 
 ## State
 
-- Goal/Status: Datendesign entschieden (Zeilenform, Spaltendefinition mit Pfad, Endpunkt `getSnvColumns`); Endpunkt-Tasks noch nicht angelegt. (2026-12-14)
-- Next step: Tasks für die Endpunkte anlegen (`getSnvColumns`, Zeilenform und Ladegeneration in `getSnvTable`, Spalten als Pfad in der Tabellenabfrage, `filterSnvData` ohne Zeilen); danach Spec festschreiben und Tasks für die Endpunkte anlegen. (2026-12-14)
+- Goal/Status: Datendesign entschieden; Tasks für die Endpunkte angelegt, Besprochenes in ihre Specs übertragen. (2026-12-14)
+- Next step: `NEW-snv-columns` umsetzen (Voraussetzung für `NEW-snv-table-rows`); `NEW-filter-no-rows` ist unabhängig; `TASK-033` wartet auf die Felderwahl. (2026-12-14)
 - Open:
-  - Zuordnung von Anzeigenamen über die Konfiguration: später, eigener Task (2026-12-14)
   - Abgeleitete Werte (MOI-Ergebnis, Lesetiefe) in der Zeile: in `TASK-033` (2026-12-14)
 - Decided:
   - Eine Zeile je Variante (2026-12-14)
@@ -24,9 +23,9 @@
   - Je Patient und individueller Annotation ein eigener Eintrag (2026-12-14)
   - Feste Reihenfolge: `variant`, dann `general` alphabetisch, dann `specific` je Patient alphabetisch; Anzeige und Reihenfolge im Grid bestimmt die UI (2026-12-14)
   - Eigener Endpunkt `GET /getSnvColumns`; jede Seite von `getSnvTable` trägt die Ladegeneration, bei Abweichung holt die UI die Spalten neu (2026-12-14)
-- References: Spec STORY-012_spec.md; TASK-033; STORY-011, STORY-009, TASK-027, TASK-041, TASK-045; docs/development/interfaces/table-view.md
+- References: Spec STORY-012_spec.md; NEW-snv-columns, NEW-snv-table-rows, NEW-filter-no-rows, NEW-column-labels-config, TASK-033; STORY-011, STORY-009, TASK-027, TASK-041, TASK-045; docs/development/interfaces/table-view.md
 
-State confirmed after entry 2026-12-14 — Pfad statt Schlüssel, Gruppe, Anzeigename (52c7874b6df5)
+State confirmed after entry 2026-12-14 — Tasks angelegt (035005eb9995)
 
 ## 2026-12-14 — Anlass und Anforderungen
 
@@ -162,3 +161,15 @@ State confirmed after entry 2026-12-14 — Pfad statt Schlüssel, Gruppe, Anzeig
 
 - `key` neben `path`: doppelt; ein Schlüssel mit Trennzeichen müsste zerlegt werden und bricht bei Namen mit dem Trennzeichen.
 - Abfrageschlüssel mit `:` beibehalten: aus demselben Grund.
+
+## 2026-12-14 — Tasks angelegt
+
+### Decided
+
+- Vier Tasks unter dieser Story (Projektinhaber): `NEW-snv-columns` (`GET /getSnvColumns`), `NEW-snv-table-rows` (Zeilenform, Ladegeneration und Pfade in `GET /getSnvTable`, hängt von `NEW-snv-columns` ab), `NEW-filter-no-rows` (`POST /filterSnvData` ohne Zeilen), `NEW-column-labels-config` (Anzeigenamen über die Konfiguration, nicht erforderlich).
+- Das Besprochene steht in den Specs der Tasks und in der Spec von `TASK-033`; die Spec dieser Story bleibt die Übersicht des Datendesigns.
+
+### Open
+
+- Bei der Planung von `NEW-snv-table-rows`: ob das Abfrageformat von `ezf-ui` eine Liste als Spaltenname zulässt.
+- Vorschlag in `NEW-filter-no-rows`: Ladegeneration auch in der Filterantwort.

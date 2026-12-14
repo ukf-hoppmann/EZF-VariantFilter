@@ -12,6 +12,10 @@ Items:
 - VariantFilter:STORY-011
 - VariantFilter:STORY-012
 - VariantFilter:TASK-033
+- VariantFilter:NEW-snv-columns
+- VariantFilter:NEW-snv-table-rows
+- VariantFilter:NEW-filter-no-rows
+- VariantFilter:NEW-column-labels-config
 - VariantFilter:TASK-038
 - VariantFilter:TASK-039
 - VariantFilter:TASK-040
