@@ -528,15 +528,6 @@ pub fn error_response(error: &VariantFilterError) -> PluginEndpointError {
                 Behavior::Dismissable,
                 detail
             ),
-        VariantFilterError::ResponseSerializationFailed { .. } =>
-            answer(
-                500,
-                "variant_filter_response_serialization_failed",
-                "The filtered result could not be serialized",
-                Severity::Error,
-                Behavior::Dismissable,
-                detail
-            ),
         VariantFilterError::ConfigurationInvalid { .. } =>
             answer(
                 500,

@@ -47,7 +47,6 @@ response cannot be serialized) carry no hint; the UI shows them with its default
 | 500 | `variant_filter_load_failed` | The load failed (database, payload, inconsistent data); nothing was replaced | error / dismissable | Show the message; the user may retry |
 | 500 | `variant_filter_cache_failed` | The SNV cache failed internally | error / dismissable | Retry; report if it persists |
 | 500 | `variant_filter_result_cache_failed` | The filtered-result or table-view cache failed internally | error / dismissable | Retry; report if it persists |
-| 500 | `variant_filter_response_serialization_failed` | The answer could not be built | error / dismissable | Retry; report if it persists |
 | 500 | `variant_filter_configuration_invalid` | The settings file of the plugin is incomplete; every endpoint answers this way | error / permanent | Show that the system is misconfigured; contact the operator |
 
 Closing a session can also fail in the host (`variant_filter_session_id_missing`,
@@ -113,8 +112,8 @@ Closing a session can also fail in the host (`variant_filter_session_id_missing`
   loaded yet and patients that are not in the cache); `403 variant_filter_owner_mismatch` when the cached
   data belongs to another user; `404 snv_cache_not_found` when nothing is
   cached; `503 variant_filter_cache_capacity` when the result cache is full;
-  `500 variant_filter_cache_failed`, `500 variant_filter_result_cache_failed` or
-  `500 variant_filter_response_serialization_failed` for internal failures.
+  `500 variant_filter_cache_failed` or `500 variant_filter_result_cache_failed` for internal
+  failures.
 
 ## GET /getSnvState
 
@@ -268,7 +267,7 @@ Closing a session can also fail in the host (`variant_filter_session_id_missing`
 | 403 | `variant_filter_owner_mismatch` | The cached data belongs to another user |
 | 404 | `snv_cache_not_found` | Nothing is cached for the session |
 | 503 | `variant_filter_cache_capacity` | The table view cache is full |
-| 500 | `variant_filter_cache_failed`, `variant_filter_result_cache_failed` or `variant_filter_response_serialization_failed` | Internal failure |
+| 500 | `variant_filter_cache_failed` or `variant_filter_result_cache_failed` | Internal failure |
 
 ## SnvLoadSource
 
