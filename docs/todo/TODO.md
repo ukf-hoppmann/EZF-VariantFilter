@@ -276,7 +276,8 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Summary: Die Oberfläche kann filtern, ohne einen Vererbungsmodus zu wählen. Das
     braucht sie, bevor die Familienrollen gesetzt sind.
 
-- `NEW-table-row-design` **Datendesign der Variantentabelle: eine Zeile je Variante, gemeinsame und patientenindividuelle Annotationen**
+- `STORY-012` **Datendesign der Variantentabelle: eine Zeile je Variante, gemeinsame und patientenindividuelle Annotationen**
+  - Uid: 11baea6b-f3be-4d52-b418-8b35b8ed7294.
   - Type: Story.
   - Parent: `EPIC-001`.
   - Required for parent: Yes.

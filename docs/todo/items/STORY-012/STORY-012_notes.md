@@ -1,4 +1,4 @@
-# NEW-table-row-design — Datendesign der Variantentabelle: eine Zeile je Variante, gemeinsame und patientenindividuelle Annotationen
+# STORY-012 — Datendesign der Variantentabelle: eine Zeile je Variante, gemeinsame und patientenindividuelle Annotationen
 
 ## State
 
@@ -16,7 +16,7 @@
   - Werte werden typisiert ausgeliefert (Zahl, Text, Wahrheitswert) (2026-12-14)
   - Die Patientenrolle kennt die UI aus der Auswahl des Benutzers; sie steht nicht in der Antwort (2026-12-14)
   - `POST /filterSnvData` liefert keine Zeilen mehr, nur die Rückmeldung, dass der Filter fertig ist; Zeilen kommen nur über `GET /getSnvTable` (2026-12-14)
-- References: Spec NEW-table-row-design_spec.md; STORY-011, STORY-009, TASK-033, TASK-041, TASK-045; docs/development/interfaces/table-view.md
+- References: Spec STORY-012_spec.md; STORY-011, STORY-009, TASK-033, TASK-041, TASK-045; docs/development/interfaces/table-view.md
 
 State confirmed after entry 2026-12-14 — Aufgabenteilung der Endpunkte, Typen, Rolle (a8e7cebb6521)
 

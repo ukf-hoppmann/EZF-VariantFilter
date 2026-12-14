@@ -1,4 +1,4 @@
-# NEW-table-row-design — Spec: Datendesign der Variantentabelle
+# STORY-012 — Spec: Datendesign der Variantentabelle
 
 Stand: Entwurf (2026-12-14). Entschiedenes ist als solches markiert; der Rest ist Vorschlag.
 
