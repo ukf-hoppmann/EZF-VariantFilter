@@ -68,8 +68,9 @@ flowchart LR
    it to the `raw` sub-cache of the session cache. A failed load leaves the previous dataset untouched.
 2. `POST /filterSnvData`: evaluates `FilterSettings` against the cached
    dataset. The result is the ordered list of surviving occurrence ids; it is
-   cached per session and settings (ids only, no records) and the response is
-   written from the cached dataset by these ids. The filter engine
+   cached per session and settings (ids only, no records). The response reports
+   only the outcome (`source`, `kept_variant_count`, `generation`); the rows are read
+   through `GET /getSnvTable`. The filter engine
    builds a list of independent filters from the settings, orders them by cost,
    and runs consecutive per-variant filters in one pass over blocks of
    candidates (on one thread, or on several when `filter.threads` is above 1). Each filter declares the annotations and parents it reads, so a
@@ -78,14 +79,18 @@ flowchart LR
 3. `GET /getSnvState`: reports what the session holds. One snapshot of the session cache
    (running load, dataset entry, and `state`, read under one lock) is turned into the answer by
    `Application::session_state`; no record is copied.
-4. `GET /getSnvTable`: returns one page of the UI table. A row is a variant (one per SNV class).
+4. `GET /getSnvColumns`: returns the column definition of the loaded dataset with its load
+   generation. The definition is built with the lookups when the data is loaded and belongs to
+   the `raw` entry; the request only reads it.
+5. `GET /getSnvTable`: returns one page of the UI table. A row is a variant (one per SNV class).
    The source follows the session state: without applied filter settings every loaded variant
    (`loaded`), otherwise the variants of the filtered result (`filtered`; built again from the
    settings if it expired). The table's own filter and sort are applied to the rows in
    one pass (all column filters together, then one sort; the default order without a sort); the
    resulting ordered row ids are the table view, kept per session in the `table_view`
-   sub-cache (ids only). A page is a slice of the table view; its records are written from the
-   cached dataset. A new table query or another source replaces the view; the source itself is
+   sub-cache (ids only). A page is a slice of the table view; its rows (`variant`, `general`,
+   `specific.<patient>`, typed like the columns) are read from the cached dataset by lookup and carry
+   the load generation. A new table query or another source replaces the view; the source itself is
    never changed (see the [table view interface](../development/interfaces/table-view.md)).
    `POST /filterSnvData` with the body `null` resets the session to the source `loaded`.
 
@@ -100,7 +105,7 @@ before it builds the index, so a dataset exists only complete and consistent;
 the load use case publishes it atomically. The lookup data that every filter
 request needs and that does not depend on the filter values (`SnvLookups`:
 variant to simple variant, SNV identity across patients, the variants each
-patient carries, the annotations of an occurrence, the distinct annotation
+patient carries, the annotations of an occurrence, the column definition of the table, the distinct annotation
 names) is built once during the load, before the publication, and kept with the
 dataset in the cache entry. It is dropped with the entry, and a request only
 reads it. Annotations are loaded by name

@@ -10,6 +10,8 @@ Items:
 - VariantFilter:STORY-009
 - VariantFilter:STORY-010
 - VariantFilter:STORY-011
+- VariantFilter:STORY-012
+- VariantFilter:TASK-033
 - VariantFilter:TASK-038
 - VariantFilter:TASK-039
 - VariantFilter:TASK-040
@@ -24,3 +26,7 @@ Items:
 - VariantFilter:TASK-049
 - VariantFilter:TASK-050
 - VariantFilter:TASK-051
+- VariantFilter:TASK-052
+- VariantFilter:TASK-053
+- VariantFilter:TASK-054
+- VariantFilter:TASK-055

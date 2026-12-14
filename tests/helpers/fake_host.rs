@@ -273,6 +273,11 @@ pub fn get_state(plugin: &dyn IPlugin, user_id: &str, session_id: &str) -> Resul
     Ok(serde_json::from_slice(&response.body).expect("the state is JSON"))
 }
 
+/// Calls `GET /getSnvColumns`.
+pub fn get_columns(plugin: &dyn IPlugin, user_id: &str, session_id: &str) -> Result<PluginEndpointResponse, PluginEndpointError> {
+    call(plugin, request("get-snv-columns", PluginHttpMethod::Get, "/getSnvColumns", Vec::new(), user_id, session_id))
+}
+
 /// Calls `GET /getPatientAnalyses` with the given raw query string (as the host passes it on).
 pub fn get_patient_analyses(plugin: &dyn IPlugin, user_id: &str, session_id: &str, raw_query: Option<&str>) -> Result<PluginEndpointResponse, PluginEndpointError> {
     let mut analyses_request = request("get-patient-analyses", PluginHttpMethod::Get, "/getPatientAnalyses", Vec::new(), user_id, session_id);

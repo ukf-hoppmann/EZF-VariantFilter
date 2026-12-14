@@ -35,7 +35,7 @@ flowchart LR
     Fac --> Main[FilterMain<br/>cheap filters first,<br/>blocks of candidates,<br/>COMP_HET as own stage]
     Main -->|surviving occurrence ids| Fil[(filtered)]
     Main -->|applied settings| State[(state)]
-    Main --> Resp[FilterResponseView<br/>JSON from dataset + ids]
+    Main --> Resp[FilterOutcome<br/>source, count, generation]
 ```
 
 ## `GET /getSnvTable`
@@ -53,7 +53,7 @@ flowchart LR
     Rows2 --> Build
     Q --> Build
     Build -->|ordered row ids| TV[(table_view)]
-    TV --> Page[TablePageResponse<br/>page written from dataset]
+    TV --> Page[TablePageResponse<br/>rows read by lookup + generation]
     Raw[(raw)] --> Page
 ```
 

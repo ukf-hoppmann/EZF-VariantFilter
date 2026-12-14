@@ -1,6 +1,6 @@
 //! The table query: the JSON the UI sends becomes a typed query; unusable input is reported as
 //! `InvalidTableQuery`.
-use crate::{ col, common::FixtureBuilder, filter_query, parse, sort_query };
+use crate::{ col, common::FixtureBuilder, filter_query, parse, path, sort_query };
 use serde_json::json;
 use uuid::Uuid;
 use VariantFilter::{
@@ -143,31 +143,82 @@ fn sort_order_is_asc_or_desc_in_any_case() {
 #[test]
 fn built_in_columns_and_annotation_names_are_known_and_other_names_are_not() {
     let lookups = lookups();
-    for name in ["chromosome", "start_position", "end_position", "reference_allele", "alt_allele", "zygosity", "score", "sequence_ontology"] {
+    for name in ["chromosome", "start_position", "end_position", "reference_allele", "alt_allele", "variant_type", "zygosity", "score", "sequence_ontology"] {
         assert!(parse(sort_query(&col(name), "asc"), &lookups).is_ok(), "{name}");
     }
-    let detail = invalid(parse(sort_query("general:no_such_column", "asc"), &lookups));
-    assert!(detail.contains("no_such_column"), "{detail}");
-    invalid(parse(filter_query("general:no_such_column", "equals+1"), &lookups));
+    let detail = invalid(parse(sort_query(&path(&["general", "no_such_column"]), "asc"), &lookups));
+    assert!(!detail.contains("no_such_column"), "the detail names the shape, not the members: {detail}");
+    invalid(parse(filter_query(&path(&["general", "no_such_column"]), "equals+1"), &lookups));
 }
 
 #[test]
-fn a_column_key_needs_a_group_a_known_name_and_for_a_specific_one_a_known_patient() {
+fn a_column_path_needs_a_group_a_known_name_and_for_a_specific_one_a_known_patient() {
     let lookups = lookups();
-    // No group, an unknown group, and the old bare names.
-    for key in ["chromosome", "n_alt_count", "other:chromosome", ":chromosome"] {
-        invalid(parse(sort_query(key, "asc"), &lookups));
+    let patient = Uuid::from_u128(1).to_string();
+    // No path, one member, an unknown group.
+    for members in [vec![], vec!["chromosome"], vec!["other", "chromosome"], vec!["", "chromosome"]] {
+        invalid(parse(sort_query(&path(&members), "asc"), &lookups));
     }
     // A built-in name needs the group `variant`, an annotation is not a built-in column.
-    invalid(parse(sort_query("general:chromosome", "asc"), &lookups));
-    invalid(parse(sort_query("variant:score", "asc"), &lookups));
+    invalid(parse(sort_query(&path(&["general", "chromosome"]), "asc"), &lookups));
+    invalid(parse(sort_query(&path(&["variant", "score"]), "asc"), &lookups));
     // A general name is not a specific column and the other way round.
-    invalid(parse(sort_query("general:score", "asc"), &lookups));
-    invalid(parse(sort_query(&format!("specific:{}:sequence_ontology", Uuid::from_u128(1)), "asc"), &lookups));
+    invalid(parse(sort_query(&path(&["general", "n_alt_count"]), "asc"), &lookups));
+    invalid(parse(sort_query(&path(&["specific", &patient, "sequence_ontology"]), "asc"), &lookups));
     // A patient that is not loaded, and a patient that is not a UUID.
-    invalid(parse(sort_query(&format!("specific:{}:score", Uuid::from_u128(99)), "asc"), &lookups));
-    invalid(parse(sort_query("specific:not-a-uuid:score", "asc"), &lookups));
-    invalid(parse(sort_query("specific:score", "asc"), &lookups));
+    let stranger = Uuid::from_u128(99).to_string();
+    invalid(parse(sort_query(&path(&["specific", &stranger, "n_alt_count"]), "asc"), &lookups));
+    invalid(parse(sort_query(&path(&["specific", "not-a-uuid", "n_alt_count"]), "asc"), &lookups));
+    // Too few and too many members.
+    invalid(parse(sort_query(&path(&["specific", "n_alt_count"]), "asc"), &lookups));
+    invalid(parse(sort_query(&path(&["variant", "chromosome", "x"]), "asc"), &lookups));
+    invalid(parse(sort_query(&path(&["general", "score", "x"]), "asc"), &lookups));
+}
+
+#[test]
+fn the_old_keys_with_a_colon_are_not_accepted_any_more() {
+    let lookups = lookups();
+    let patient = Uuid::from_u128(1);
+    for key in [
+        "variant:chromosome".to_owned(),
+        "general:score".to_owned(),
+        format!("specific:{patient}:n_alt_count"),
+    ] {
+        // A text instead of a list is not the shape of the query.
+        let sort = parse_text_column(serde_json::json!({ "sorting": { "column": key, "order": "asc" } }));
+        assert!(sort.is_err(), "{key}");
+        let filter = parse_text_column(serde_json::json!({
+            "filtering": { "columns": [{ "pivot": key, "expression": "equals+1" }] }
+        }));
+        assert!(filter.is_err(), "{key}");
+        // As one list member it names no column either.
+        invalid(parse(sort_query(&path(&[&key]), "asc"), &lookups));
+    }
+}
+
+fn parse_text_column(properties: serde_json::Value) -> Result<VariantFilter::Domain::SnvFilter::TableFilterRoot, serde_json::Error> {
+    serde_json::from_value(json!({ "tablefilterquery": { "properties": properties } }))
+}
+
+#[test]
+fn a_name_with_a_colon_is_one_member_of_the_path() {
+    let mut builder = FixtureBuilder::default();
+    let (_, analysis) = builder.add_patient_with_analysis();
+    let variant = builder.add_variant(Chromosome::One, 5, "A", "G");
+    builder.add_occurrence(variant, analysis, "het", &[("odd:name", "x"), ("a.b", "y")]);
+    let dataset = builder.build();
+    let lookups = crate::common::build_lookups(&dataset);
+    let query = parse(sort_query(&path(&["general", "odd:name"]), "asc"), &lookups).expect("valid");
+    assert!(matches!(&query.sort.expect("a sort").column, Column::General { name, .. } if name == "odd:name"));
+    assert!(parse(sort_query(&path(&["general", "a.b"]), "asc"), &lookups).is_ok());
+}
+
+#[test]
+fn the_variant_type_can_be_filtered_and_sorted() {
+    let lookups = lookups();
+    let query = parse(filter_query(&path(&["variant", "variant_type"]), "equals+germline"), &lookups).expect("valid");
+    assert_eq!(query.filters[0].column, Column::VariantType);
+    assert!(parse(sort_query(&path(&["variant", "variant_type"]), "desc"), &lookups).is_ok());
 }
 
 #[test]

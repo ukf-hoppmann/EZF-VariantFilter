@@ -47,7 +47,6 @@ response cannot be serialized) carry no hint; the UI shows them with its default
 | 500 | `variant_filter_load_failed` | The load failed (database, payload, inconsistent data); nothing was replaced | error / dismissable | Show the message; the user may retry |
 | 500 | `variant_filter_cache_failed` | The SNV cache failed internally | error / dismissable | Retry; report if it persists |
 | 500 | `variant_filter_result_cache_failed` | The filtered-result or table-view cache failed internally | error / dismissable | Retry; report if it persists |
-| 500 | `variant_filter_response_serialization_failed` | The answer could not be built | error / dismissable | Retry; report if it persists |
 | 500 | `variant_filter_configuration_invalid` | The settings file of the plugin is incomplete; every endpoint answers this way | error / permanent | Show that the system is misconfigured; contact the operator |
 
 Closing a session can also fail in the host (`variant_filter_session_id_missing`,
@@ -61,6 +60,7 @@ Closing a session can also fail in the host (`variant_filter_session_id_missing`
 | `POST /filterSnvData` | REST endpoint | Filter the cached dataset with `FilterSettings` |
 | `GET /getSnvState` | REST endpoint | Report what the session holds: the loaded patients, the applied filter, and whether a load is running |
 | `GET /getPatientAnalyses` | REST endpoint | List the analyses of one patient (newest first) with pipeline, reference genome, samples, and whether SNV data exist |
+| `GET /getSnvColumns` | REST endpoint | Return the columns of the UI table of the loaded data (path, group, label, type) with the load generation |
 | `GET /getSnvTable` | REST endpoint | Return one page of the UI table (one row per variant): all loaded variants, or the filtered ones, after the table's own filter and sort |
 | `PatientAnalysesSource` | Rust port (`Application::analyses`) | Source of the analyses of a patient; implemented by the Molgen and the demo adapter |
 | `SnvLoadSource` | Rust port (`Application::load`) | Check of the chosen (patient, analysis) pairs and source of the raw SNV payload; implemented by the Molgen and the demo adapter |
@@ -105,15 +105,15 @@ Closing a session can also fail in the host (`variant_filter_session_id_missing`
   [filter contract](../development/interfaces/filter-contract.md).
 - Input: JSON `FilterSettings`, or `null` as the reset: the applied filter and the filtered
   result of the session are dropped and the table shows all loaded variants again (source `loaded`).
-- Output: `200` with `source` (`filtered`; `loaded` after the reset), `kept_variant_count` and `raw_data` (the records of the surviving variants, in the shape of the unfiltered data). The response is written from the cached dataset and the surviving ids.
+- Output: `200` with `source` (`filtered`; `loaded` after the reset), `kept_variant_count` and `generation` (the load generation of the dataset the result refers to). The response carries no data records; the rows of the result are read with `GET /getSnvTable`.
 - Errors: `400 invalid_filter_settings` when the body is not valid
   `FilterSettings` JSON; `400 invalid_filter_request` for invalid or not
   evaluable settings (including filter families whose source data is not
   loaded yet and patients that are not in the cache); `403 variant_filter_owner_mismatch` when the cached
   data belongs to another user; `404 snv_cache_not_found` when nothing is
   cached; `503 variant_filter_cache_capacity` when the result cache is full;
-  `500 variant_filter_cache_failed`, `500 variant_filter_result_cache_failed` or
-  `500 variant_filter_response_serialization_failed` for internal failures.
+  `500 variant_filter_cache_failed` or `500 variant_filter_result_cache_failed` for internal
+  failures.
 
 ## GET /getSnvState
 
@@ -201,6 +201,34 @@ Closing a session can also fail in the host (`variant_filter_session_id_missing`
 | 500 | `variant_filter_analysis_list_failed` | The analyses could not be read (query failure, unreadable result, no database) |
 | 499 | `plugin_cancelled` | The host cancelled the call |
 
+## GET /getSnvColumns
+
+- Purpose: give the UI the columns of the table before it asks for the first page (AG Grid needs
+  them first). The columns change only with a new load, so the UI asks once per load generation.
+  The definition is built when the data is loaded and kept with it; a request only reads it.
+- Input: none. Session and user come from the principal.
+- Output: `200`.
+
+```json
+{ "generation": 3, "columns": [
+  { "path": ["variant", "chromosome"], "group": "variant", "label": "chromosome", "type": "text" },
+  { "path": ["general", "hugo_symbol"], "group": "general", "label": "hugo_symbol", "type": "text" },
+  { "path": ["specific", "<patient uuid>", "zygosity"], "group": "specific", "label": "zygosity",
+    "type": "enum", "values": ["het", "hom", "loh", "unk"] } ] }
+```
+
+  `path` is unique and is also the name of the column in the table query; `group` is `variant`,
+  `general`, or `specific` (the second path member is the patient id); `label` is the annotation
+  name; `type` is `number`, `text`, `boolean`, or `enum` (`values` only for `enum`). The order is:
+  variant fields, general annotations alphabetically, then each patient's patient-specific
+  annotations alphabetically. Details: [table view interface](../development/interfaces/table-view.md).
+
+| Status | Code | When |
+|---|---|---|
+| 404 | `snv_cache_not_found` | nothing is loaded for the session |
+| 403 | `variant_filter_owner_mismatch` | the cached data belongs to another user |
+| 499 | `plugin_cancelled` | the host cancelled the call |
+
 ## GET /getSnvTable
 
 - Purpose: return one page of the UI table (AG Grid, infinite row model). A row is a variant
@@ -212,15 +240,24 @@ Closing a session can also fail in the host (`variant_filter_session_id_missing`
   [table view interface](../development/interfaces/table-view.md).
 - Input: the query parameter `filter`, the table query as JSON
   `{"tablefilterquery": {"properties": {"sorting", "filtering", "startrow", "endrow"}}}`
-  encoded with base64, exactly as `ezf-ui` builds it. Columns are named by a key with a group:
-  `variant:<name>`, `general:<annotation>`, or `specific:<patient uuid>:<annotation>`. Other
+  encoded with base64, exactly as `ezf-ui` builds it. A column (`sorting.column`,
+  `filtering.columns[].pivot`) is named by its `path` from `GET /getSnvColumns` as a JSON list:
+  `["variant", <field>]`, `["general", <annotation>]`, or `["specific", <patient uuid>,
+  <annotation>]`; the former keys with `:` are not accepted. Other
   parameters (`table=...`) are ignored. Without a sort the order is chromosome, start position,
   alternate allele, reference allele, variant id.
 - Output: `200` with `source` (`loaded` or `filtered`), `total` (rows after the table filter),
-  `offset` (index of the first row of the page), `variant_ids` (the rows of the page in table
-  order), and `raw_data` (the records of the page: the first occurrence of each variant in every
-  patient that carries it, in the shape of the unfiltered data). A page past the end is empty and
-  still reports `total`. There is no separate row-count endpoint.
+  `offset` (index of the first row of the page), `generation` (the load generation of the rows;
+  the UI fetches the columns again when it differs from the one of `GET /getSnvColumns`), and
+  `rows` (the rows of the page in table order). A row is
+  `{ "variant_id", "variant": {chromosome, start_position, end_position, reference_allele,
+  alt_allele, variant_type}, "general": {name: [values]}, "specific": {patient_id: {name: value}} }`:
+  general annotations once per row as lists (the union if the patients differ), patient-specific
+  ones per patient that carries the variant. Values are typed like the column (`number`,
+  `boolean`, `enum`, `text`); a value that does not fit its type is written as text and the load
+  warns once (`ANNOTATION_VALUE_TYPE_MISMATCH`). A missing annotation is a missing key, not `null`.
+  A page past the end has no rows and still reports `total`. There is no separate row-count
+  endpoint.
 - Errors:
 
 | Status | Code | When |
@@ -230,7 +267,7 @@ Closing a session can also fail in the host (`variant_filter_session_id_missing`
 | 403 | `variant_filter_owner_mismatch` | The cached data belongs to another user |
 | 404 | `snv_cache_not_found` | Nothing is cached for the session |
 | 503 | `variant_filter_cache_capacity` | The table view cache is full |
-| 500 | `variant_filter_cache_failed`, `variant_filter_result_cache_failed` or `variant_filter_response_serialization_failed` | Internal failure |
+| 500 | `variant_filter_cache_failed` or `variant_filter_result_cache_failed` | Internal failure |
 
 ## SnvLoadSource
 

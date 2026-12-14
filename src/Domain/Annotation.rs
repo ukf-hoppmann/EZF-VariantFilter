@@ -84,6 +84,9 @@ pub struct AnnotationValue {
 
 pub type AnnotationValuesByName = HashMap<String, Vec<AnnotationValue>>;
 
+/// The values of a zygosity annotation, as the interpretation accepts them (`interpret_annotation_ref`).
+pub const ZYGOSITY_VALUES: [&str; 4] = ["het", "hom", "loh", "unk"];
+
 pub fn annotation_kind(name: &str) -> AnnotationKind {
     match name {
         "zygosity" => AnnotationKind::Zygosity,

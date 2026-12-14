@@ -20,6 +20,7 @@
 /// - `load_snv_data()` - Loads SNV data for specified patients into session cache
 /// - `filter_snv_data()` - Filters cached SNV data based on provided filter settings
 /// - `get_snv_state()` - Returns what the session holds: loaded patients, applied filter, loading
+/// - `get_snv_columns()` - Returns the columns of the UI table of the loaded data
 /// - `get_snv_table()` - Returns one page of the UI table: all loaded variants, or the filtered ones
 /// - `error_response()` - The one translation from the shared error enum to a plugin endpoint error
 ///   (public so that it can be tested from `tests/`)
@@ -50,7 +51,7 @@ use crate::{
         analyses::{ PatientAnalysesSource, list_patient_analyses },
         cache::{ SnvCacheEntry, SnvCacheStore },
         cancellation::CancellationProbe,
-        filter_engine::{ FilterResponseView, run_filter_with },
+        filter_engine::{ FilterOutcome, run_filter_with },
         filter_tuning::FilterTuning,
         filtered_cache::{
             FilteredResultCacheStore,
@@ -74,7 +75,7 @@ use crate::{
     Domain::{
         PatientSpecificNames,
         SnvFilter::{ AppliedFilter, FilterSettings },
-        SnvLoad::{ AnalysisSelection, LoadSnvDataRequest },
+        SnvLoad::{ AnalysisSelection, LoadSnvDataRequest, SnvColumnsResponse },
         VariantFilterError,
     },
 };
@@ -152,6 +153,14 @@ pub(crate) fn manifest() -> PluginManifest {
         ).authenticated_only(),
         get(
             TITLE,
+            "get-snv-columns",
+            "/getSnvColumns",
+            "Returns the columns of the SNV table of the loaded data (path, group, label, type) with the load generation; ask once per load generation, before the first page",
+            None,
+            false
+        ).authenticated_only(),
+        get(
+            TITLE,
             "get-patient-analyses",
             "/getPatientAnalyses",
             "Returns the analyses of one patient (newest first) with pipeline, reference genome, samples, and whether SNV data exist, so that one can be chosen for loading",
@@ -219,6 +228,7 @@ pub(crate) fn handle(
         "filter-snv-data" =>
             filter_snv_data(&request, snv_cache, filtered_result_cache, state_cache, filter_tuning),
         "get-snv-state" => get_snv_state(&request, state_cache),
+        "get-snv-columns" => get_snv_columns(&request, snv_cache),
         "get-patient-analyses" => get_patient_analyses(&request, data_source),
         "get-snv-table" =>
             get_snv_table(
@@ -251,6 +261,21 @@ fn get_snv_state(
         .snapshot(&request.principal.session_id, &request.principal.user_id)
         .map_err(|error| error_response(&error))?;
     let response = build_state_response(snapshot).map_err(|error| error_response(&error))?;
+    PluginEndpointResponse::json(200, &response)
+}
+
+/// The columns of the table (`TASK-052`). The definition was built when the dataset was loaded
+/// (R-CACHE-4); this only reads it from the cache entry and writes it. Errors: no dataset (404),
+/// a dataset of another user (403).
+fn get_snv_columns(
+    request: &PluginEndpointRequest,
+    snv_cache: &dyn SnvCacheStore
+) -> Result<PluginEndpointResponse, PluginEndpointError> {
+    let cache_entry = owned_snv_entry(request, snv_cache, "Load SNV data before asking for its columns")?;
+    let response = SnvColumnsResponse {
+        generation: cache_entry.generation,
+        columns: cache_entry.lookups.columns().as_slice(),
+    };
     PluginEndpointResponse::json(200, &response)
 }
 
@@ -503,15 +528,6 @@ pub fn error_response(error: &VariantFilterError) -> PluginEndpointError {
                 Behavior::Dismissable,
                 detail
             ),
-        VariantFilterError::ResponseSerializationFailed { .. } =>
-            answer(
-                500,
-                "variant_filter_response_serialization_failed",
-                "The filtered result could not be serialized",
-                Severity::Error,
-                Behavior::Dismissable,
-                detail
-            ),
         VariantFilterError::ConfigurationInvalid { .. } =>
             answer(
                 500,
@@ -577,7 +593,7 @@ fn owned_snv_entry(
 ///
 /// A body of `null` is the reset (`TASK-042`): the applied filter and the filtered result of the
 /// session are dropped, so the table shows the source `loaded` again, and the answer is the one
-/// of a filter run with `source: loaded` and the first occurrences of every loaded variant.
+/// of a filter run with `source: loaded`, the count of the loaded occurrences and the generation.
 fn filter_snv_data(
     request: &PluginEndpointRequest,
     snv_cache: &dyn SnvCacheStore,
@@ -601,15 +617,14 @@ fn filter_snv_data(
             .iter()
             .flat_map(|patient| cache_entry.lookups.occurrences_of_patient(patient))
             .collect();
-        let response = {
-            let view = FilterResponseView::new(
-                &cache_entry.dataset,
-                &cache_entry.lookups,
-                TableSource::Loaded,
-                &occurrences
-            ).map_err(|error| error_response(&error))?;
-            PluginEndpointResponse::json(200, &view)?
-        };
+        let response = PluginEndpointResponse::json(
+            200,
+            &(FilterOutcome {
+                source: TableSource::Loaded,
+                kept_variant_count: occurrences.len(),
+                generation: cache_entry.generation,
+            })
+        )?;
         state_cache.clear_applied_filter(session, user).map_err(|error| error_response(&error))?;
         filtered_result_cache.clear(session).map_err(|error| error_response(&error))?;
         return Ok(response);
@@ -617,18 +632,15 @@ fn filter_snv_data(
 
     let result = run_filter_with(&cache_entry.dataset, &cache_entry.lookups, &settings, filter_tuning).map_err(|error| error_response(&error))?;
 
-    // The response is built first: a run that fails here changes nothing in the session. It is
-    // written straight from the cached dataset and the surviving ids (R-CACHE-1): no trimmed copy
-    // and no intermediate JSON tree.
-    let response = {
-        let view = FilterResponseView::new(
-            &cache_entry.dataset,
-            &cache_entry.lookups,
-            TableSource::Filtered,
-            &result.occurrence_ids
-        ).map_err(|error| error_response(&error))?;
-        PluginEndpointResponse::json(200, &view)?
-    };
+    // The response is built first: a run that fails here changes nothing in the session.
+    let response = PluginEndpointResponse::json(
+        200,
+        &(FilterOutcome {
+            source: TableSource::Filtered,
+            kept_variant_count: result.kept_variant_count,
+            generation: cache_entry.generation,
+        })
+    )?;
 
     // Result and applied filter are published together, under one lock (R-CACHE-6).
     let applied_at = crate::Application::filtered_cache::now();
@@ -762,10 +774,11 @@ fn get_snv_table(
     let response = TablePageResponse::new(
         &cache_entry.dataset,
         &cache_entry.lookups,
+        cache_entry.generation,
         source,
         &view,
         query.range
-    ).map_err(|error| error_response(&error))?;
+    );
     PluginEndpointResponse::json(200, &response)
 }
 

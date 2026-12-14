@@ -36,11 +36,6 @@ fn every_entry_has_its_fixed_status_and_code() {
             "variant_filter_analysis_list_failed",
         ),
         (
-            VariantFilterError::ResponseSerializationFailed { detail: detail() },
-            500,
-            "variant_filter_response_serialization_failed",
-        ),
-        (
             VariantFilterError::ConfigurationInvalid { detail: detail() },
             500,
             "variant_filter_configuration_invalid",
@@ -93,7 +88,6 @@ fn every_entry_has_its_message_and_display_handling_on_the_wire() {
         (VariantFilterError::SnvCacheFailed { detail: detail() }, 500, "variant_filter_cache_failed", "The SNV cache could not be read", "error", "dismissable"),
         (VariantFilterError::FilteredCacheFailed { detail: detail() }, 500, "variant_filter_result_cache_failed", "The filtered result could not be cached", "error", "dismissable"),
         (VariantFilterError::LoadFailed { detail: detail() }, 500, "variant_filter_load_failed", "The SNV data could not be loaded", "error", "dismissable"),
-        (VariantFilterError::ResponseSerializationFailed { detail: detail() }, 500, "variant_filter_response_serialization_failed", "The filtered result could not be serialized", "error", "dismissable"),
         (
             VariantFilterError::ConfigurationInvalid { detail: detail() },
             500,

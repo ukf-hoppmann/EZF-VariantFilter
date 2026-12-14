@@ -341,11 +341,11 @@ fn table_view_costs_on_generated_trio_data() {
         let root: TableFilterRoot = serde_json
             ::from_value(
                 serde_json::json!({ "tablefilterquery": { "properties": {
-                "sorting": { "column": format!("specific:{index}:n_alt_count"), "order": "desc" },
+                "sorting": { "column": serde_json::json!(["specific", index.to_string(), "n_alt_count"]), "order": "desc" },
                 "filtering": { "conjunctions": [], "columns": [
-                    { "pivot": format!("specific:{index}:n_alt_count"), "expression": "greaterThanOrEqual+10" },
-                    { "pivot": "general:sequence_ontology", "expression": "startsWith+missense" },
-                    { "pivot": format!("specific:{index}:filler_10"), "expression": "lessThanOrEqual+0.8" }] } } } })
+                    { "pivot": serde_json::json!(["specific", index.to_string(), "n_alt_count"]), "expression": "greaterThanOrEqual+10" },
+                    { "pivot": serde_json::json!(["general", "sequence_ontology"]), "expression": "startsWith+missense" },
+                    { "pivot": serde_json::json!(["specific", index.to_string(), "filler_10"]), "expression": "lessThanOrEqual+0.8" }] } } } })
             )
             .expect("query shape");
         let query = parse_table_query(&root, &lookups).expect("valid query");
@@ -362,8 +362,7 @@ fn table_view_costs_on_generated_trio_data() {
         }
         let view = reference.expect("a view");
         let (page_time, bytes) = best(|| {
-            let page = TablePageResponse::new(&dataset, &lookups, TableSource::Loaded, &view, RowRange { start: 0, end: 100 })
-                .expect("page");
+            let page = TablePageResponse::new(&dataset, &lookups, 1, TableSource::Loaded, &view, RowRange { start: 0, end: 100 });
             serde_json::to_vec(&page).expect("serializes").len()
         });
         println!("page of 100 rows, written to JSON: {:.2} ms ({} KiB)", milliseconds(page_time), bytes / 1024);

@@ -133,30 +133,30 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Summary: Abbruch-Merker des Hosts während Laden und Filtern regelmäßig
     prüfen; zurückgestellt bis zur Klärung am 24.11.
 
-- `TASK-033` **Choose the per-occurrence fields of the filter response for the UI**
+- `TASK-033` **Choose the derived fields of a table row for the UI**
   - Uid: a58cde39-e449-4301-8547-a00352259617.
   - Type: Task.
-  - Parent: `EPIC-004`.
+  - Parent: `STORY-012`.
   - Required for parent: Yes.
   - Status: Open.
   - Created: 2026-11-18.
-  - Area: UserApi / VariantFilter.
   - Priority: Normal.
   - Dependencies: `TASK-022`.
-  - Goal: The fields and derived facts that the UI shows for each surviving
-    occurrence (for example the MOI outcome) are decided when the UI is built
-    and added to the filter response. Adding a field takes one lookup in the
-    response view, not a new pass over the dataset.
-  - Completion criteria: 1. The owner has named the fields and derived facts
-       the UI needs per surviving occurrence.
-    2. Each of them is read by lookup by occurrence id from the cached dataset
-       or stored next to the id in the filter result; none needs a pass over
-       the whole dataset.
-    3. The response shape, the filter contract, and the technical docs match;
-       a test covers each added field.
-  - Summary: The UI is not built yet, so it is open which data it shows per
-    variant. This task collects that decision and adds the fields cheaply once
-    it is made.
+  - Goal: The fields and derived facts that the UI shows in a table row
+    beyond the loaded annotations (for example the MOI outcome or the read
+    depth, per row or per patient) are decided and fit into the row form of
+    `STORY-012`, with a type in the column catalog. Adding a field takes one
+    lookup per row of a page, not a new pass over the dataset.
+  - Completion criteria: 1. The owner has named the derived fields the UI
+       needs per row or per patient.
+    2. Each of them is read by lookup from the cached dataset or stored next
+       to the id in the filter result; none needs a pass over the whole
+       dataset.
+    3. The row form, the column catalog, the table interface doc, and the
+       technical docs match; a test covers each added field.
+  - Summary: Besides the annotations, the table may show values the backend
+    derives (MOI outcome, read depth). This task decides which ones and adds
+    them to the table row of `STORY-012`.
 
 - `EPIC-004` **Work to do once the UI exists**
   - Uid: aebf3062-a91d-4aed-ac06-7d969811a0ea.
@@ -275,6 +275,142 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
        Schritt aktualisiert.
   - Summary: Die Oberfläche kann filtern, ohne einen Vererbungsmodus zu wählen. Das
     braucht sie, bevor die Familienrollen gesetzt sind.
+
+- `STORY-012` **Datendesign der Variantentabelle: eine Zeile je Variante, gemeinsame und patientenindividuelle Annotationen**
+  - Uid: 11baea6b-f3be-4d52-b418-8b35b8ed7294.
+  - Type: Story.
+  - Parent: `EPIC-001`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Created: 2026-12-14.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: Ein festgelegtes Datendesign für die Variantentabelle der UI: eine
+    Zeile je Variante, die Annotationen getrennt in gemeinsame (für alle
+    Patienten gültig, einmal je Zeile) und patientenindividuelle (je
+    Patient), so aufgebaut, dass AG Grid damit direkt filtern, sortieren und
+    Spalten bilden kann. Es ist die gemeinsame Grundlage für alle Endpunkte,
+    die Tabellenzeilen ausliefern; deren Umbau folgt als Tasks dieser Story.
+  - Completion criteria: 1. Die Zeilenform ist in einer Interface-Doku festgelegt: Kennung der
+       Zeile, Variantenfelder, gemeinsame und patientenindividuelle
+       Annotationen, Behandlung abweichender gemeinsamer Werte und fehlender
+       Patienten.
+    2. Festgelegt ist, wie die UI die Spalten kennt (Name, Gruppe, Patient,
+       Datentyp) und wie die Spaltenschlüssel der Zeile zu Filter- und
+       Sortiermodell von AG Grid passen.
+    3. Der Projektinhaber hat die Form bestätigt.
+    4. Für jeden Endpunkt, der Tabellenzeilen ausliefert, gibt es einen Task
+       unter dieser Story, der ihn auf die Form umstellt; alle sind
+       abgeschlossen, mit Tests und aktualisierter Doku.
+  - Summary: Die Tabelle der UI soll je Variante eine Zeile zeigen, mit den
+    gemeinsamen Annotationen einmal und den individuellen je Patient. Heute
+    liefern die Endpunkte Rohdaten je Vorkommen; hier wird die Form
+    festgelegt, mit der die Tabelle arbeitet.
+
+- `TASK-052` **Spaltendefinition der Variantentabelle ausliefern (`GET /getSnvColumns`)**
+  - Uid: ad469d28-1d4f-42b8-aff0-ba93a6c63f19.
+  - Type: Task.
+  - Parent: `STORY-012`.
+  - Required for parent: Yes.
+  - Status: Awaiting confirmation.
+  - Created: 2026-12-14.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: Ein neuer Endpunkt `GET /getSnvColumns` liefert die
+    Spaltendefinition des geladenen Bestands der Sitzung mit seiner
+    Ladegeneration: je Spalte Pfad, Gruppe, Anzeigename, Typ und bei `enum`
+    die möglichen Werte, wie in der Spec von `STORY-012` festgelegt. Die
+    Definition wird einmal beim Laden gebaut und mit dem Datensatz gehalten.
+  - Completion criteria: 1. `GET /getSnvColumns` ist im Manifest deklariert und liefert
+       `{ generation, columns }` in der Form der Spec.
+    2. Die Definition enthält alle Spalten des geladenen Bestands
+       (Variantenfelder, gemeinsame Annotationen, je Patient die
+       individuellen) in der festgelegten Reihenfolge, auch solche ohne Wert
+       auf einer Seite.
+    3. Sie wird beim Laden gebaut und gehört zum `raw`-Eintrag (R-CACHE-4);
+       eine Anfrage baut nichts.
+    4. Ohne geladenen Bestand, bei fremdem Besitzer und bei Abbruch antwortet
+       der Endpunkt mit den vorhandenen Fehlereinträgen.
+    5. Interface-Doku, technische Doku und Tests sind im selben Schritt
+       aktualisiert.
+  - Summary: Die UI erfährt hier einmal je Ladevorgang, welche Spalten die
+    Tabelle hat, wie sie heißen und welchen Typ sie haben, damit AG Grid
+    passende Filter anbieten kann.
+
+- `TASK-053` **Tabellenseite in Zeilenform ausliefern (`GET /getSnvTable`)**
+  - Uid: 9339e940-9283-4f89-a376-a3f68c7a348b.
+  - Type: Task.
+  - Parent: `STORY-012`.
+  - Required for parent: Yes.
+  - Status: Awaiting confirmation.
+  - Created: 2026-12-14.
+  - Priority: Important.
+  - Dependencies: `TASK-052`.
+  - Goal: `GET /getSnvTable` liefert die Zeilen einer Seite in der
+    Zeilenform von `STORY-012` (`variant`, `general` als Listen,
+    `specific` je Patient, typisierte Werte) statt `raw_data`, dazu die
+    Ladegeneration; die Tabellenabfrage benennt Spalten mit ihrem Pfad
+    statt der Schlüssel mit `:`.
+  - Completion criteria: 1. Die Antwort enthält `source`, `total`, `offset`, `generation` und
+       `rows` in Tabellenreihenfolge in der Form der Spec; `raw_data` und
+       `variant_ids` entfallen.
+    2. Werte sind typisiert, wo das Backend den Typ kennt, und stimmen mit
+       dem Typ der Spaltendefinition überein; sonst Text.
+    3. Sortierung und Filter der Tabellenabfrage nehmen den Pfad einer
+       Spalte; die Schlüssel mit `:` werden nicht mehr angenommen; ein
+       unbekannter Pfad ist `InvalidTableQuery`.
+    4. Zeilen werden je Seite per Lookup aus dem Datensatz gelesen
+       (R-CACHE-1, R-CACHE-4, R-CACHE-5).
+    5. Tests belegen die Trennung von gemeinsamen und individuellen Werten
+       je Patient, die Vereinigung abweichender gemeinsamer Werte und die
+       fehlenden Schlüssel von Patienten ohne die Variante; Interface-Doku
+       und technische Doku sind aktualisiert.
+  - Summary: Die Tabelle bekommt je Variante eine Zeile mit den gemeinsamen
+    Annotationen einmal und den individuellen je Patient, in einer Form,
+    die AG Grid direkt verwenden kann.
+
+- `TASK-054` **`POST /filterSnvData` meldet nur noch das Ergebnis, ohne Zeilen**
+  - Uid: 04f4fca5-5c08-40b4-a331-e63e3e1ad9cf.
+  - Type: Task.
+  - Parent: `STORY-012`.
+  - Required for parent: Yes.
+  - Status: Awaiting confirmation.
+  - Created: 2026-12-14.
+  - Priority: Normal.
+  - Dependencies: None.
+  - Goal: `POST /filterSnvData` wendet den Filter an (oder setzt ihn mit
+    `null` zurück) und antwortet nur mit der Rückmeldung (Quelle, Anzahl
+    der verbleibenden Varianten, Ladegeneration), ohne `raw_data`. Zeilen
+    liefert allein `GET /getSnvTable`.
+  - Completion criteria: 1. Die Antwort enthält keine Datensätze mehr; ihre Felder sind in der
+       Interface-Doku festgelegt.
+    2. Das Filtern, das Zurücksetzen und die Fehlerfälle verhalten sich
+       sonst unverändert.
+    3. Nicht mehr gebrauchter Code für das Schreiben der Datensätze in der
+       Filterantwort ist entfernt, soweit ihn sonst niemand nutzt.
+    4. Filtervertrag, technische Doku und Tests sind aktualisiert.
+  - Summary: Filtern und Anzeigen werden sauber getrennt: Der Filter meldet
+    nur, dass er fertig ist; die Tabelle holt ihre Zeilen selbst.
+
+- `TASK-055` **Anzeigenamen der Spalten über die Konfiguration zuordnen**
+  - Uid: 7713bcdb-25d0-4464-9844-948b99470e8b.
+  - Type: Task.
+  - Parent: `STORY-012`.
+  - Required for parent: No.
+  - Status: Open.
+  - Created: 2026-12-14.
+  - Priority: Prospective.
+  - Dependencies: `TASK-052`.
+  - Goal: Die Konfiguration kann einem Annotationsnamen der DB einen
+    Anzeigenamen zuordnen, den `GET /getSnvColumns` als `label` liefert;
+    ohne Zuordnung bleibt der Name aus der DB.
+  - Completion criteria: 1. Form und Ort der Zuordnung in der Konfiguration sind mit dem
+       Projektinhaber festgelegt.
+    2. `label` folgt der Zuordnung; ungenutzte oder doppelte Einträge werden
+       beim Einlesen der Einstellungen gemeldet.
+    3. Konfigurationsdoku und Tests sind aktualisiert.
+  - Summary: Später sollen Spalten lesbarere Namen bekommen können, etwa
+    „Gen“ statt `hugo_symbol`, ohne den Code zu ändern.
 
 - `TASK-043` **Prüfen, dass Umlaute in der Tabellenabfrage ankommen**
   - Uid: 70fce2bc-63b4-4292-b53c-5efa5cb96648.
