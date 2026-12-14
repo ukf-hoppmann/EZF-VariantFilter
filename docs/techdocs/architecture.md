@@ -78,7 +78,10 @@ flowchart LR
 3. `GET /getSnvState`: reports what the session holds. One snapshot of the session cache
    (running load, dataset entry, and `state`, read under one lock) is turned into the answer by
    `Application::session_state`; no record is copied.
-4. `GET /getSnvTable`: returns one page of the UI table. A row is a variant (one per SNV class).
+4. `GET /getSnvColumns`: returns the column definition of the loaded dataset with its load
+   generation. The definition is built with the lookups when the data is loaded and belongs to
+   the `raw` entry; the request only reads it.
+5. `GET /getSnvTable`: returns one page of the UI table. A row is a variant (one per SNV class).
    The source follows the session state: without applied filter settings every loaded variant
    (`loaded`), otherwise the variants of the filtered result (`filtered`; built again from the
    settings if it expired). The table's own filter and sort are applied to the rows in
@@ -100,7 +103,7 @@ before it builds the index, so a dataset exists only complete and consistent;
 the load use case publishes it atomically. The lookup data that every filter
 request needs and that does not depend on the filter values (`SnvLookups`:
 variant to simple variant, SNV identity across patients, the variants each
-patient carries, the annotations of an occurrence, the distinct annotation
+patient carries, the annotations of an occurrence, the column definition of the table, the distinct annotation
 names) is built once during the load, before the publication, and kept with the
 dataset in the cache entry. It is dropped with the entry, and a request only
 reads it. Annotations are loaded by name

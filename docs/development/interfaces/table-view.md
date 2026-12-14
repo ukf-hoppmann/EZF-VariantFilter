@@ -1,4 +1,4 @@
-# Interface: Table view and table page (`GET /getSnvTable`)
+# Interface: Table view, table columns, and table page (`GET /getSnvTable`, `GET /getSnvColumns`)
 
 <!-- Current state only. -->
 
@@ -14,6 +14,37 @@ build, page), `Application/table_view_cache.rs` (entry and port) with the `table
 `Application/session_cache/`, `Api` (`src/Api/mod.rs` handler and manifest,
 `src/Api/table_request.rs` decoding), and `Domain/SnvFilter.rs` (the wire types of the table
 query).
+
+## Columns: GET /getSnvColumns
+
+The UI asks for the columns once per load generation, before the first page. The definition
+depends on the dataset alone: `Domain::SnvColumns::build` (`src/Domain/Columns.rs`) builds it in
+`SnvLookups::build`, so it is part of the `raw` entry, built in the load before `publish` and
+outside any lock (R-CACHE-4, R-CONC-1). The handler only reads it (`SnvLookups::columns`) and
+writes it with the generation (`Domain::SnvLoad::SnvColumnsResponse`, borrowed from the entry).
+
+```json
+{ "generation": 3, "columns": [
+  { "path": ["variant", "chromosome"], "group": "variant", "label": "chromosome", "type": "text" },
+  { "path": ["specific", "<patient uuid>", "zygosity"], "group": "specific", "label": "zygosity",
+    "type": "enum", "values": ["het", "hom", "loh", "unk"] } ] }
+```
+
+- `generation`: the load generation of the dataset; `getSnvTable` is to report the same one, and
+  a difference means the UI fetches the columns again.
+- `path`: unique; the place of the value in a row and the name of the column in a table query
+  (`["variant", field]`, `["general", name]`, `["specific", patient_id, name]`).
+- `group`: `variant`, `general`, or `specific`. `label`: the annotation name, or the field name.
+- `type`: `number`, `text`, `boolean`, or `enum`, from `annotation_kind`; every name it does not
+  know is `text`. Positions are `number`, the other variant fields `text`. `values` only for
+  `enum` (zygosity: `het`, `hom`, `loh`, `unk`).
+- Content and order: the variant fields (`chromosome`, `start_position`, `end_position`,
+  `reference_allele`, `alt_allele`, `variant_type`), the general annotation names alphabetically,
+  then for each patient of `SnvLookups::patients()` (patients that carry a variant, by id) every
+  patient-specific name alphabetically.
+- Errors: `SnvCacheNotFound` (404, nothing loaded), `OwnerMismatch` (403); no new error entry.
+  A request never builds anything, so it changes no timer other than the reading of the entry.
+- `variant_type` is defined here; the table query does not accept it as a column yet (`TASK-053`).
 
 ## Source
 
@@ -150,6 +181,7 @@ past the end gives an empty page with the total.
 | `Application::table_view::loaded_rows`, `filtered_rows` | The rows of the source `loaded`, and of the surviving occurrences of a filtered result |
 | `Application::table_view::build_table_view` | Rows of a source after the table filter and sort (default order without a sort) |
 | `Application::table_view::TablePageResponse` | A page: source, slice, total, offset, and the records written by `SurvivorsView` |
+| `Domain::SnvLookups::columns`, `Domain::SnvColumns` | The column definition of the loaded dataset, built once with the lookups |
 | `Domain::SnvLookups::{rows, row_of, patients, row_occurrence, row_specific_ids}` | The rows of the table and their annotations per patient |
 | `Application::table_view_cache::TableViewCacheStore` | The per-session table view cache |
 | `Application::filter_engine::comparators` | Number, text (equals, contains, starts/ends with), and boolean comparisons shared with the filters |
@@ -158,4 +190,4 @@ past the end gives an empty page with the total.
 
 - [filter-contract.md](filter-contract.md): the filter whose result the table view reads and the cache layers
 - [error-handling.md](error-handling.md), [architecture.md](../architecture.md) rules R-CACHE-1 to R-CACHE-5, R-SEC-3
-- Tests: `tests/implementation/unit/table_view/` (query, columns, build, page), `tests/implementation/unit/table_view_cache.rs`, `tests/implementation/unit/table_request.rs`, `tests/implementation/integration/table_endpoint.rs`; benchmark `tests/implementation/integration/table_view_benchmark.rs`
+- Tests: `tests/implementation/unit/table_view/` (query, columns, build, page), `tests/implementation/unit/table_view_cache.rs`, `tests/implementation/unit/table_request.rs`, `tests/implementation/integration/table_endpoint.rs`; columns: `tests/implementation/unit/snv_columns.rs`, `tests/implementation/integration/snv_columns_endpoint.rs`; benchmark `tests/implementation/integration/table_view_benchmark.rs`

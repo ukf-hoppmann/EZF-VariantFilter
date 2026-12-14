@@ -20,6 +20,7 @@
 /// - `load_snv_data()` - Loads SNV data for specified patients into session cache
 /// - `filter_snv_data()` - Filters cached SNV data based on provided filter settings
 /// - `get_snv_state()` - Returns what the session holds: loaded patients, applied filter, loading
+/// - `get_snv_columns()` - Returns the columns of the UI table of the loaded data
 /// - `get_snv_table()` - Returns one page of the UI table: all loaded variants, or the filtered ones
 /// - `error_response()` - The one translation from the shared error enum to a plugin endpoint error
 ///   (public so that it can be tested from `tests/`)
@@ -74,7 +75,7 @@ use crate::{
     Domain::{
         PatientSpecificNames,
         SnvFilter::{ AppliedFilter, FilterSettings },
-        SnvLoad::{ AnalysisSelection, LoadSnvDataRequest },
+        SnvLoad::{ AnalysisSelection, LoadSnvDataRequest, SnvColumnsResponse },
         VariantFilterError,
     },
 };
@@ -152,6 +153,14 @@ pub(crate) fn manifest() -> PluginManifest {
         ).authenticated_only(),
         get(
             TITLE,
+            "get-snv-columns",
+            "/getSnvColumns",
+            "Returns the columns of the SNV table of the loaded data (path, group, label, type) with the load generation; ask once per load generation, before the first page",
+            None,
+            false
+        ).authenticated_only(),
+        get(
+            TITLE,
             "get-patient-analyses",
             "/getPatientAnalyses",
             "Returns the analyses of one patient (newest first) with pipeline, reference genome, samples, and whether SNV data exist, so that one can be chosen for loading",
@@ -219,6 +228,7 @@ pub(crate) fn handle(
         "filter-snv-data" =>
             filter_snv_data(&request, snv_cache, filtered_result_cache, state_cache, filter_tuning),
         "get-snv-state" => get_snv_state(&request, state_cache),
+        "get-snv-columns" => get_snv_columns(&request, snv_cache),
         "get-patient-analyses" => get_patient_analyses(&request, data_source),
         "get-snv-table" =>
             get_snv_table(
@@ -251,6 +261,21 @@ fn get_snv_state(
         .snapshot(&request.principal.session_id, &request.principal.user_id)
         .map_err(|error| error_response(&error))?;
     let response = build_state_response(snapshot).map_err(|error| error_response(&error))?;
+    PluginEndpointResponse::json(200, &response)
+}
+
+/// The columns of the table (`TASK-052`). The definition was built when the dataset was loaded
+/// (R-CACHE-4); this only reads it from the cache entry and writes it. Errors: no dataset (404),
+/// a dataset of another user (403).
+fn get_snv_columns(
+    request: &PluginEndpointRequest,
+    snv_cache: &dyn SnvCacheStore
+) -> Result<PluginEndpointResponse, PluginEndpointError> {
+    let cache_entry = owned_snv_entry(request, snv_cache, "Load SNV data before asking for its columns")?;
+    let response = SnvColumnsResponse {
+        generation: cache_entry.generation,
+        columns: cache_entry.lookups.columns().as_slice(),
+    };
     PluginEndpointResponse::json(200, &response)
 }
 

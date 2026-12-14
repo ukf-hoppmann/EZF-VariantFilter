@@ -61,6 +61,7 @@ Closing a session can also fail in the host (`variant_filter_session_id_missing`
 | `POST /filterSnvData` | REST endpoint | Filter the cached dataset with `FilterSettings` |
 | `GET /getSnvState` | REST endpoint | Report what the session holds: the loaded patients, the applied filter, and whether a load is running |
 | `GET /getPatientAnalyses` | REST endpoint | List the analyses of one patient (newest first) with pipeline, reference genome, samples, and whether SNV data exist |
+| `GET /getSnvColumns` | REST endpoint | Return the columns of the UI table of the loaded data (path, group, label, type) with the load generation |
 | `GET /getSnvTable` | REST endpoint | Return one page of the UI table (one row per variant): all loaded variants, or the filtered ones, after the table's own filter and sort |
 | `PatientAnalysesSource` | Rust port (`Application::analyses`) | Source of the analyses of a patient; implemented by the Molgen and the demo adapter |
 | `SnvLoadSource` | Rust port (`Application::load`) | Check of the chosen (patient, analysis) pairs and source of the raw SNV payload; implemented by the Molgen and the demo adapter |
@@ -200,6 +201,34 @@ Closing a session can also fail in the host (`variant_filter_session_id_missing`
 | 400 | `invalid_patient_id` | `patient_id` is missing, empty, or not a UUID |
 | 500 | `variant_filter_analysis_list_failed` | The analyses could not be read (query failure, unreadable result, no database) |
 | 499 | `plugin_cancelled` | The host cancelled the call |
+
+## GET /getSnvColumns
+
+- Purpose: give the UI the columns of the table before it asks for the first page (AG Grid needs
+  them first). The columns change only with a new load, so the UI asks once per load generation.
+  The definition is built when the data is loaded and kept with it; a request only reads it.
+- Input: none. Session and user come from the principal.
+- Output: `200`.
+
+```json
+{ "generation": 3, "columns": [
+  { "path": ["variant", "chromosome"], "group": "variant", "label": "chromosome", "type": "text" },
+  { "path": ["general", "hugo_symbol"], "group": "general", "label": "hugo_symbol", "type": "text" },
+  { "path": ["specific", "<patient uuid>", "zygosity"], "group": "specific", "label": "zygosity",
+    "type": "enum", "values": ["het", "hom", "loh", "unk"] } ] }
+```
+
+  `path` is unique and is also the name of the column in the table query; `group` is `variant`,
+  `general`, or `specific` (the second path member is the patient id); `label` is the annotation
+  name; `type` is `number`, `text`, `boolean`, or `enum` (`values` only for `enum`). The order is:
+  variant fields, general annotations alphabetically, then each patient's patient-specific
+  annotations alphabetically. Details: [table view interface](../development/interfaces/table-view.md).
+
+| Status | Code | When |
+|---|---|---|
+| 404 | `snv_cache_not_found` | nothing is loaded for the session |
+| 403 | `variant_filter_owner_mismatch` | the cached data belongs to another user |
+| 499 | `plugin_cancelled` | the host cancelled the call |
 
 ## GET /getSnvTable
 

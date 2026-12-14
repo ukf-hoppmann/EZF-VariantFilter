@@ -22,10 +22,11 @@
 /// - `SelectionCheck`: Verdict of the check of one chosen (patient, analysis) pair.
 /// - `LoadFacts`: Patients and warnings of a load, kept by the session (`state` sub-cache).
 /// - `SnvStateResponse`: What the session holds now: nothing, or the loaded patients and the applied filter.
+/// - `SnvColumnsResponse`: The column definition of the loaded dataset with its load generation.
 /// - `SnvLoadTicket`: Ticket tracking SNV load operations with retry attempts.
 /// - `SnvLoadReadResult`: Raw data and analysis selections from a load operation.
 /// - `SnvLoadCommand`: Command combining a ticket with data and selections for execution.
-use super::SnvFilter::FilterSettings;
+use super::{ Columns::SnvColumn, SnvFilter::FilterSettings };
 use chrono::{ DateTime, Utc };
 use schemars::JsonSchema;
 use serde::{ Deserialize, Serialize };
@@ -209,4 +210,12 @@ pub struct AnalysisSample {
     pub sample_type: Option<String>,
     pub tissue_type: Option<String>,
     pub tumor_cell_content: Option<f64>,
+}
+
+/// The answer of `GET /getSnvColumns` (`TASK-052`): the columns of the table of the dataset with
+/// the given load generation. Borrows the definition from the cached dataset (R-CACHE-1).
+#[derive(Debug, Serialize)]
+pub struct SnvColumnsResponse<'a> {
+    pub generation: u64,
+    pub columns: &'a [SnvColumn],
 }
