@@ -133,30 +133,30 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Summary: Abbruch-Merker des Hosts während Laden und Filtern regelmäßig
     prüfen; zurückgestellt bis zur Klärung am 24.11.
 
-- `TASK-033` **Choose the per-occurrence fields of the filter response for the UI**
+- `TASK-033` **Choose the derived fields of a table row for the UI**
   - Uid: a58cde39-e449-4301-8547-a00352259617.
   - Type: Task.
-  - Parent: `EPIC-004`.
+  - Parent: `STORY-012`.
   - Required for parent: Yes.
   - Status: Open.
   - Created: 2026-11-18.
-  - Area: UserApi / VariantFilter.
   - Priority: Normal.
   - Dependencies: `TASK-022`.
-  - Goal: The fields and derived facts that the UI shows for each surviving
-    occurrence (for example the MOI outcome) are decided when the UI is built
-    and added to the filter response. Adding a field takes one lookup in the
-    response view, not a new pass over the dataset.
-  - Completion criteria: 1. The owner has named the fields and derived facts
-       the UI needs per surviving occurrence.
-    2. Each of them is read by lookup by occurrence id from the cached dataset
-       or stored next to the id in the filter result; none needs a pass over
-       the whole dataset.
-    3. The response shape, the filter contract, and the technical docs match;
-       a test covers each added field.
-  - Summary: The UI is not built yet, so it is open which data it shows per
-    variant. This task collects that decision and adds the fields cheaply once
-    it is made.
+  - Goal: The fields and derived facts that the UI shows in a table row
+    beyond the loaded annotations (for example the MOI outcome or the read
+    depth, per row or per patient) are decided and fit into the row form of
+    `STORY-012`, with a type in the column catalog. Adding a field takes one
+    lookup per row of a page, not a new pass over the dataset.
+  - Completion criteria: 1. The owner has named the derived fields the UI
+       needs per row or per patient.
+    2. Each of them is read by lookup from the cached dataset or stored next
+       to the id in the filter result; none needs a pass over the whole
+       dataset.
+    3. The row form, the column catalog, the table interface doc, and the
+       technical docs match; a test covers each added field.
+  - Summary: Besides the annotations, the table may show values the backend
+    derives (MOI outcome, read depth). This task decides which ones and adds
+    them to the table row of `STORY-012`.
 
 - `EPIC-004` **Work to do once the UI exists**
   - Uid: aebf3062-a91d-4aed-ac06-7d969811a0ea.

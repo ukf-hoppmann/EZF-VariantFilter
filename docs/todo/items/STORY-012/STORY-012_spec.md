@@ -31,8 +31,10 @@ Zeile:
 
 - Gemeinsamer Wert als Liste: bei Abweichung zwischen Patienten die Vereinigung, wie sie Filter und Sortierung verwenden.
 - Individueller Wert genau einer je Patient und Name (mehr verhindert der Ladefehler `AmbiguousAnnotation`). Trägt ein Patient die Variante nicht, fehlt sein Schlüssel; seine Zellen bleiben leer.
-- Alternative: flache Zeile mit den Spaltenschlüsseln als Feldnamen (`"general:hugo_symbol"`, `"specific:<patient>:zygosity"`), damit `colId` = `field` = Schlüssel der Abfrage.
-- Spaltenkatalog je Sitzung: je Spalte Schlüssel, Gruppe, Patient (bei individuell), Datentyp (`number`, `text`, `boolean`) für den passenden AG-Grid-Filter und Spaltengruppen je Patient.
+- Spaltenschlüssel = Pfad in der Zeile (`variant.chromosome`, `general.hugo_symbol`, `specific.<patient>.zygosity`), damit in AG Grid `field` = `colId` = Schlüssel der Abfrage; das ersetzt die heutigen Schlüssel mit `:`. Voraussetzung: Annotationsnamen ohne Punkt.
+- Alternative: flache Zeile mit den Spaltenschlüsseln als Feldnamen (`"general:hugo_symbol"`).
+- Spaltenkatalog, getrennt von den Zeilen, einmal je Ladevorgang: je Spalte Pfad, Gruppe, Name, Patient (bei individuell), Datentyp (`number`, `text`, `boolean`), ob Liste. Daraus baut die UI Spaltendefinitionen, Filtertypen und Spaltengruppen je Patient.
+- Abgeleitete Felder (MOI-Ergebnis, Lesetiefe): `TASK-033`.
 - Nicht in der Zeile: Hashes, `created_*`/`changed_*`, Proben, Sequenzen, Analyse- und Vorkommenstabellen.
 
 ## Randbedingungen

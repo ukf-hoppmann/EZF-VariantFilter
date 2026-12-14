@@ -2,12 +2,14 @@
 
 ## State
 
-- Goal/Status: Anforderungen stehen; Typen, Patientenrolle und Aufgabenteilung der Endpunkte entschieden; Zeilenform noch offen. (2026-12-14)
-- Next step: Vor- und Nachteile verschachtelte/flache Zeile erklären und entscheiden; nach dem Sync prüfen, ob `TASK-033` unter diese Story wechselt. (2026-12-14)
+- Goal/Status: Anforderungen stehen; Typen, Patientenrolle und Aufgabenteilung der Endpunkte entschieden; `TASK-033` ist Kind dieser Story; Zeilenform und Spaltenkatalog in Klärung. (2026-12-14)
+- Next step: Projektinhaber entscheidet: verschachtelte Zeile mit Pfaden als Spaltenschlüssel, und eigener Spaltenkatalog mit Typen; danach Spec festschreiben. (2026-12-14)
 - Open:
-  - Zeile verschachtelt (`general`/`specific`) oder flach mit den Spaltenschlüsseln als Feldnamen (2026-12-14)
-  - Spaltenkatalog: Inhalt und welcher Endpunkt ihn liefert (2026-12-14)
-  - Abgeleitete Werte (MOI-Ergebnis, Lesetiefe) in der Zeile; `TASK-033` unter diese Story ziehen (Vorschlag) (2026-12-14)
+  - Verschachtelte Zeile; Spaltenschlüssel der Abfrage auf Punkt-Pfade umstellen (Vorschlag) oder `colId` in der UI abbilden (2026-12-14)
+  - Annotationsnamen mit Punkt: verboten, ersetzt oder abgebildet (2026-12-14)
+  - Spaltenkatalog getrennt von den Zeilen mit Typen (Vorschlag); welcher Endpunkt ihn liefert (2026-12-14)
+  - Woher der Typ einer Annotation kommt: heute fest im Code für wenige Namen (`annotation_kind`), sonst Text (2026-12-14)
+  - Abgeleitete Werte (MOI-Ergebnis, Lesetiefe) in der Zeile: in `TASK-033` (2026-12-14)
 - Decided:
   - Eine Zeile je Variante (2026-12-14)
   - Annotationen getrennt in gemeinsam (für alle gültig) und patientenindividuell (nur für den Patienten gültig) (2026-12-14)
@@ -16,9 +18,10 @@
   - Werte werden typisiert ausgeliefert (Zahl, Text, Wahrheitswert) (2026-12-14)
   - Die Patientenrolle kennt die UI aus der Auswahl des Benutzers; sie steht nicht in der Antwort (2026-12-14)
   - `POST /filterSnvData` liefert keine Zeilen mehr, nur die Rückmeldung, dass der Filter fertig ist; Zeilen kommen nur über `GET /getSnvTable` (2026-12-14)
-- References: Spec STORY-012_spec.md; STORY-011, STORY-009, TASK-033, TASK-041, TASK-045; docs/development/interfaces/table-view.md
+  - `TASK-033` von `EPIC-004` unter diese Story verschoben, Ziel auf die Zeilenform umgeschrieben (2026-12-14)
+- References: Spec STORY-012_spec.md; TASK-033; STORY-011, STORY-009, TASK-027, TASK-041, TASK-045; docs/development/interfaces/table-view.md
 
-State confirmed after entry 2026-12-14 — Aufgabenteilung der Endpunkte, Typen, Rolle (a8e7cebb6521)
+State confirmed after entry 2026-12-14 — Verschachtelt oder flach; Spaltenkatalog (90a42df49826)
 
 ## 2026-12-14 — Anlass und Anforderungen
 
@@ -52,6 +55,25 @@ State confirmed after entry 2026-12-14 — Aufgabenteilung der Endpunkte, Typen,
 - `filterSnvData` liefert nur die Rückmeldung (Quelle, Anzahl), keine Zeilen; Zeilen nur über `getSnvTable`. Grund: klare Aufgabenteilung.
 - Werte typisiert (Zahl, Text, Wahrheitswert): passender AG-Grid-Filter und richtige Sortierung.
 - Patientenrolle nicht in der Antwort: Die UI kennt sie aus der Auswahl des Benutzers.
+
+### Open
+
+- Siehe Kopf.
+
+## 2026-12-14 — Verschachtelt oder flach; Spaltenkatalog
+
+### Discussed
+
+- Korrektur einer früheren Aussage: AG Grid liest verschachtelte Felder selbst über Punkt-Pfade (`field: "specific.<patient>.zygosity"`); Bindestriche in UUIDs stören nicht. Ein `valueGetter` ist nicht nötig. Der Unterschied zur flachen Form ist nur die `colId`: Sie ist per Vorgabe der Pfad, das Backend erwartet heute `specific:<patient>:zygosity`.
+- Verschachtelt, Vorteile: passt zum Fachmodell (gemeinsam einmal, individuell je Patient), lesbar, kleiner (Patienten-Id nicht in jedem Schlüssel). Nachteil: Pfad und Abfrageschlüssel müssen gleich sein oder abgebildet werden; ein Annotationsname mit Punkt würde als Pfad zerlegt.
+- Flach, Vorteil: Feldname = `colId` = Abfrageschlüssel ohne Weiteres. Nachteil: lange Schlüssel, Gruppierung nur über Präfix, weniger nah am Fachmodell.
+- Empfehlung: verschachtelt, und das Backend nimmt die Pfade selbst als Spaltenschlüssel (`variant.chromosome`, `general.hugo_symbol`, `specific.<patient>.zygosity`). Dann ist auch keine Abbildungsfunktion nötig. Voraussetzung: Annotationsnamen enthalten keinen Punkt, oder die UI setzt `colId` aus dem Katalog.
+- Spalten aus den Daten ableiten: unzuverlässig. Eine Seite enthält nicht jede Spalte (seltene Annotationen, Patienten ohne Variante auf der Seite); im Infinite Row Model kämen Spalten beim Scrollen dazu, und nach einer nie gesehenen Spalte kann man nicht filtern. Der Typ ist aus einzelnen Werten nicht sicher erkennbar (leer, „52“).
+- Empfehlung: eigener Spaltenkatalog, getrennt von den Zeilen, einmal je Ladevorgang: Pfad, Gruppe, Name, Patient, Typ, ob Liste. Das Backend kennt Typen heute nur für wenige Namen fest im Code (`annotation_kind`: zygosity, Read-Zähler, `is_*`), alle übrigen sind Text.
+
+### Decided
+
+- `TASK-033` unter diese Story verschoben (Projektinhaber, 2026-12-14).
 
 ### Open
 

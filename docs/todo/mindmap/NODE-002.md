@@ -11,6 +11,7 @@ Items:
 - VariantFilter:STORY-010
 - VariantFilter:STORY-011
 - VariantFilter:STORY-012
+- VariantFilter:TASK-033
 - VariantFilter:TASK-038
 - VariantFilter:TASK-039
 - VariantFilter:TASK-040
