@@ -35,7 +35,7 @@ Heute liefert `getSnvTable` in `raw_data` die Datensätze in Form der DB: Annota
 - Sortierung (`sorting.column`) und Filter (`filtering.columns[].pivot`) benennen eine Spalte mit ihrem `path` als Liste, z. B. `["specific", "<patient_id>", "n_alt_count"]`. Die Schlüssel mit `:` (`variant:<name>`, `general:<name>`, `specific:<patient>:<name>`) entfallen (Entscheidung 2026-12-14; verworfen: Schlüssel mit Trennzeichen, weil sie zerlegt werden müssen und bei Namen mit dem Trennzeichen brechen).
 - Die UI bildet ihre Spalten-ID aus dem Pfad und schickt den Pfad aus ihrer Spaltendefinition zurück.
 - Unbekannter Pfad, falsche Gruppe, fremder Patient: `InvalidTableQuery` wie heute.
-- Zu klären bei der Planung: Ob das Abfrageformat von `ezf-ui` (`tablefilterquery`) eine Liste in `pivot`/`column` zulässt oder ein eigenes Feld braucht; sonst R-EXT-3.
+- Das Abfrageformat (`tablefilterquery` von `ezf-ui`) gehört zur UI im Aufbau und wird angepasst: `sorting.column` und `filtering.columns[].pivot` nehmen den Pfad als Liste; kein zusätzliches Feld (Projektinhaber 2026-12-14).
 
 ## Randbedingungen
 
