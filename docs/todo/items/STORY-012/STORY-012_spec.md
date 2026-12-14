@@ -1,6 +1,6 @@
 # STORY-012 — Spec: Datendesign der Variantentabelle
 
-Stand: 2026-12-14. Zeilenform entschieden; Spaltendefinition in Klärung.
+Stand: 2026-12-14. Zeilenform und Endpunkt der Spaltendefinition entschieden; ihre Felder in Klärung.
 
 ## Zweck
 
@@ -37,7 +37,8 @@ Eine Form der Tabellenzeile, mit der die UI (AG Grid, Infinite Row Model, Blöck
 ## Spaltendefinition
 
 - Entschieden: getrennt von den Zeilen, mit dem Typ je Spalte; sie nennt alle Spalten des geladenen Bestands, auch solche ohne Wert auf einer Seite.
-- Offen: Felder je Spalte (Vorschlag: Abfrageschlüssel, Gruppe, Name, Patient bei individuell, Typ `number`/`text`/`boolean`, ob Liste) und welcher Endpunkt sie liefert.
+- Geliefert von einem eigenen Endpunkt `GET /getSnvColumns`, einmal je Ladevorgang gebaut und im `raw`-Eintrag gehalten (R-CACHE-4). Jede Antwort von `GET /getSnvTable` enthält die Ladegeneration; weicht sie von der der Spaltendefinition ab, holt die UI die Spalten neu.
+- Offen: Felder je Spalte (Vorschlag: Abfrageschlüssel, Pfad in der Zeile, Gruppe, Name, Patient bei individuell, Typ, ob Liste).
 - Abgeleitete Felder (MOI-Ergebnis, Lesetiefe): `TASK-033`.
 
 ## Randbedingungen
