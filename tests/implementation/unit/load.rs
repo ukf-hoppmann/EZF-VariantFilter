@@ -388,6 +388,41 @@ fn equal_general_values_give_no_collective_warning() {
     assert!(without_patient(&response, SnvLoadWarningCode::PatientSpecificAnnotationsEmpty).is_empty());
 }
 
+// `TASK-053`: values that do not fit the type of their column.
+
+#[test]
+fn values_that_do_not_fit_their_column_type_give_one_collective_warning_without_values() {
+    // A zygosity outside het, hom, loh, unk (two records) and text in a number column.
+    let mut builder = FixtureBuilder::default();
+    let (patient_one, analysis_one) = builder.add_patient_with_analysis();
+    let (patient_two, analysis_two) = builder.add_patient_with_analysis();
+    let variant = builder.add_variant(VariantFilter::Domain::Chromosome::Seven, 100, "A", "G");
+    builder.add_occurrence(variant, analysis_one, "wt", &[("t_alt_count", "SECRETVALUE")]);
+    builder.add_occurrence(variant, analysis_two, "wt", &[]);
+    let selections = vec![
+        AnalysisSelection { patient_id: patient_one, analysis_id: analysis_one },
+        AnalysisSelection { patient_id: patient_two, analysis_id: analysis_two },
+    ];
+    let raw = builder.into_raw();
+    let (session_cache, result) = publish("session-w5", &raw, selections, &names());
+    let response = result.unwrap();
+
+    let messages = without_patient(&response, SnvLoadWarningCode::AnnotationValueTypeMismatch);
+    assert_eq!(messages.len(), 1, "one warning after the load, not one per value");
+    assert!(messages[0].contains("zygosity") && messages[0].contains("t_alt_count"), "{}", messages[0]);
+    assert!(messages[0].starts_with('3'), "the count of values: {}", messages[0]);
+    assert!(!messages[0].contains("SECRETVALUE") && !messages[0].contains("wt"), "no values in the message: {}", messages[0]);
+    let state = session_cache.state().current("session-w5", "user-w").unwrap().unwrap();
+    assert!(state.facts.warnings.iter().any(|w| w.code == SnvLoadWarningCode::AnnotationValueTypeMismatch));
+}
+
+#[test]
+fn values_that_fit_their_column_type_give_no_type_warning() {
+    let (raw, selections, _, _) = two_patients(["OMIM:1", "OMIM:1"], ["het", " HOM "]);
+    let (_, result) = publish("session-w6", &raw, selections, &names());
+    assert!(without_patient(&result.unwrap(), SnvLoadWarningCode::AnnotationValueTypeMismatch).is_empty());
+}
+
 #[test]
 fn an_empty_list_of_patient_specific_annotations_is_a_warning_of_the_load() {
     let (raw, selections, _, _) = two_patients(["OMIM:1", "OMIM:1"], ["het", "hom"]);

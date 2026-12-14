@@ -88,8 +88,9 @@ flowchart LR
    settings if it expired). The table's own filter and sort are applied to the rows in
    one pass (all column filters together, then one sort; the default order without a sort); the
    resulting ordered row ids are the table view, kept per session in the `table_view`
-   sub-cache (ids only). A page is a slice of the table view; its records are written from the
-   cached dataset. A new table query or another source replaces the view; the source itself is
+   sub-cache (ids only). A page is a slice of the table view; its rows (`variant`, `general`,
+   `specific.<patient>`, typed like the columns) are read from the cached dataset by lookup and carry
+   the load generation. A new table query or another source replaces the view; the source itself is
    never changed (see the [table view interface](../development/interfaces/table-view.md)).
    `POST /filterSnvData` with the body `null` resets the session to the source `loaded`.
 

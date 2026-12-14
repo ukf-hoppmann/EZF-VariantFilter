@@ -8,9 +8,9 @@ fn query_json() -> String {
         "tablefilterquery": {
             "type": "object",
             "properties": {
-                "sorting": { "type": "name", "column": "hugo_symbol", "order": "asc" },
+                "sorting": { "type": "name", "column": ["general", "hugo_symbol"], "order": "asc" },
                 "filtering": { "type": "object", "description": "", "conjunctions": [], "columns": [
-                    { "type": "name", "table": "patients", "pivot": "hugo_symbol", "expression": "contains+BRCA" }] },
+                    { "type": "name", "table": "patients", "pivot": ["general", "hugo_symbol"], "expression": "contains+BRCA" }] },
                 "startrow": { "type": "integer", "description": "", "minimum": 101 },
                 "endrow": { "type": "integer", "description": "", "maximum": 200 }
             },
@@ -22,7 +22,7 @@ fn query_json() -> String {
 fn assert_is_the_query(raw_query: &str) {
     let root = decode_table_query(Some(raw_query)).expect("the query decodes");
     let properties = root.tablefilterquery.properties;
-    assert_eq!(properties.sorting.expect("a sort").column, "hugo_symbol");
+    assert_eq!(properties.sorting.expect("a sort").column, vec!["general".to_owned(), "hugo_symbol".to_owned()]);
     assert_eq!(properties.filtering.expect("filters").columns[0].expression, "contains+BRCA");
     assert_eq!(properties.startrow.expect("start").minimum, 101);
     assert_eq!(properties.endrow.expect("end").maximum, 200);
@@ -73,7 +73,7 @@ fn the_transport_may_have_changed_the_encoding() {
 #[test]
 fn text_that_btoa_wrote_as_latin_1_is_read_as_latin_1() {
     let json = json!({ "tablefilterquery": { "properties": { "filtering": { "columns": [
-        { "pivot": "hugo_symbol", "expression": "equals+Größe" }] } } } }).to_string();
+        { "pivot": ["general", "hugo_symbol"], "expression": "equals+Größe" }] } } } }).to_string();
     // `btoa` writes every character as one byte: "ö" is 0xF6, not the two UTF-8 bytes.
     let latin_1: Vec<u8> = json.chars().map(|character| character as u8).collect();
     let root = decode_table_query(Some(&format!("filter={}", STANDARD.encode(latin_1)))).expect("decodes");

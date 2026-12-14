@@ -15,7 +15,7 @@ use crate::{
         compare_number,
         compare_text,
     },
-    Domain::{ Annotation::AnnotationKind, Chromosome, SnvLookups, SnvRawData },
+    Domain::{ Annotation::AnnotationKind, Chromosome, SnvLookups, SnvRawData, VariantType },
 };
 use std::{ borrow::Cow, cmp::Ordering };
 use uuid::Uuid;
@@ -140,6 +140,7 @@ impl<'a> Reader<'a> {
                     Column::EndPosition => Value::Number(simple_variant.end_position as f64),
                     Column::ReferenceAllele => Value::Text(&simple_variant.reference_allele),
                     Column::AltAllele => Value::Text(&simple_variant.alt_allele),
+                    Column::VariantType => Value::Text(variant_type_label(simple_variant.variant_type)),
                     Column::General { .. } | Column::Specific { .. } => {
                         return Values::None;
                     }
@@ -203,6 +204,16 @@ impl<'a> Reader<'a> {
             };
         }
         result
+    }
+}
+
+/// The text of a variant type as it appears in the raw data and in a row (`variant_type`).
+pub fn variant_type_label(variant_type: VariantType) -> &'static str {
+    match variant_type {
+        VariantType::Somatic => "somatic",
+        VariantType::Germline => "germline",
+        VariantType::TumorOnly => "tumor only",
+        VariantType::Loh => "loh",
     }
 }
 

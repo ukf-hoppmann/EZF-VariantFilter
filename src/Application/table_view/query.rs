@@ -31,11 +31,12 @@ pub const DEFAULT_PAGE_ROWS: usize = 100;
 /// The most rows one page holds; a larger request is shortened to this.
 pub const MAX_PAGE_ROWS: usize = 1000;
 
-/// A column of the table (a row is a variant). A column key has a group: `variant:<name>` for the
-/// built-in columns of the variant, `general:<name>` for a general annotation (one value set per
-/// variant), and `specific:<patient uuid>:<name>` for a patient-specific annotation of that
-/// patient. The name of an annotation is the `annotation_name` of the database; the display name
-/// is the UI's concern.
+/// A column of the table (a row is a variant). A column is named by its path in the row, as
+/// `path` of the column definition: `["variant", <field>]` for the built-in fields of the variant,
+/// `["general", <name>]` for a general annotation (one value set per variant), and
+/// `["specific", <patient uuid>, <name>]` for a patient-specific annotation of that patient. The
+/// name of an annotation is the `annotation_name` of the database; the display name is the UI's
+/// concern.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub enum Column {
     Chromosome,
@@ -43,6 +44,7 @@ pub enum Column {
     EndPosition,
     ReferenceAllele,
     AltAllele,
+    VariantType,
     General {
         name: String,
         kind: AnnotationKind,
@@ -180,32 +182,31 @@ pub fn parse_table_query(
     Ok(TableQuery { sort, filters, joins, range })
 }
 
-fn resolve_column(key: &str, lookups: &SnvLookups) -> Result<Column, VariantFilterError> {
-    let unknown = || invalid(format!("the column `{key}` does not exist in the loaded data"));
-    let (group, rest) = key.split_once(':').ok_or_else(|| {
-        invalid(format!("the column `{key}` is not written as `group:name`"))
-    })?;
-    Ok(match group {
-        "variant" =>
-            match rest {
+fn resolve_column(path: &[String], lookups: &SnvLookups) -> Result<Column, VariantFilterError> {
+    // The path may name a patient or a name; only its shape is reported, never the members.
+    let unknown = || invalid("the column path does not name a column of the loaded data");
+    let members: Vec<&str> = path.iter().map(String::as_str).collect();
+    Ok(match members.as_slice() {
+        ["variant", field] =>
+            match *field {
                 "chromosome" => Column::Chromosome,
                 "start_position" => Column::StartPosition,
                 "end_position" => Column::EndPosition,
                 "reference_allele" => Column::ReferenceAllele,
                 "alt_allele" => Column::AltAllele,
+                "variant_type" => Column::VariantType,
                 _ => {
                     return Err(unknown());
                 }
             }
-        "general" if lookups.general_names().contains(rest) =>
-            Column::General { name: rest.to_owned(), kind: annotation_kind(rest) },
-        "specific" => {
-            let (patient, name) = rest.split_once(':').ok_or_else(unknown)?;
+        ["general", name] if lookups.general_names().contains(*name) =>
+            Column::General { name: (*name).to_owned(), kind: annotation_kind(name) },
+        ["specific", patient, name] => {
             let patient = Uuid::parse_str(patient).map_err(|_| unknown())?;
-            if !lookups.patients().contains(&patient) || !lookups.specific_names().contains(name) {
+            if !lookups.patients().contains(&patient) || !lookups.specific_names().contains(*name) {
                 return Err(unknown());
             }
-            Column::Specific { patient, name: name.to_owned(), kind: annotation_kind(name) }
+            Column::Specific { patient, name: (*name).to_owned(), kind: annotation_kind(name) }
         }
         _ => {
             return Err(unknown());
@@ -269,7 +270,8 @@ enum Class {
 
 fn class_of(column: &Column) -> Class {
     match column {
-        Column::Chromosome | Column::ReferenceAllele | Column::AltAllele => Class::Text,
+        Column::Chromosome | Column::ReferenceAllele | Column::AltAllele | Column::VariantType =>
+            Class::Text,
         Column::StartPosition | Column::EndPosition => Class::Number,
         Column::General { kind, .. } | Column::Specific { kind, .. } =>
             match kind {
@@ -367,6 +369,7 @@ fn column_label(column: &Column) -> &str {
         Column::EndPosition => "end_position",
         Column::ReferenceAllele => "reference_allele",
         Column::AltAllele => "alt_allele",
+        Column::VariantType => "variant_type",
         Column::General { name, .. } | Column::Specific { name, .. } => name,
     }
 }

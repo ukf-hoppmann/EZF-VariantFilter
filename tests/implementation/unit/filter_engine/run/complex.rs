@@ -1,7 +1,7 @@
 use crate::common::{ FixtureBuilder, minimal_settings };
 use VariantFilter::{
-    Application::filter_engine::{ SurvivorsView, run_filter },
-    Domain::{ Chromosome, SnvRawData },
+    Application::filter_engine::run_filter,
+    Domain::Chromosome,
     Domain::SnvFilter::ModeOfInheritance,
 };
 
@@ -24,13 +24,6 @@ fn dom_index_only_keeps_a_heterozygous_variant() {
     let result = run_filter(&dataset, &crate::common::build_lookups(&dataset), &settings).expect("filter should succeed");
     assert_eq!(result.kept_variant_count, 1);
     assert!(result.occurrence_ids.contains(&occurrence_id));
-    // The written response (not a trimmed copy any more) must stay referentially valid.
-    let written: SnvRawData = serde_json
-        ::from_value(
-            serde_json::to_value(&SurvivorsView::new(&dataset, &crate::common::build_lookups(&dataset), &result.occurrence_ids).expect("view")).expect("serializes")
-        )
-        .expect("same shape as SnvRawData");
-    written.validate().expect("the written result must stay referentially valid");
 }
 
 #[test]

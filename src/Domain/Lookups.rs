@@ -9,7 +9,7 @@
 //! to the dataset in the same entry. A request reads it and never builds or changes it.
 use super::{
     Annotation::PatientSpecificNames,
-    Columns::SnvColumns,
+    Columns::{ Cell, SnvColumns },
     Dataset::SnvDataset,
     Error::SnvModelError,
     Moi::SnvKey,
@@ -25,6 +25,9 @@ pub struct SnvClass(u32);
 
 /// How many variant ids of the general-annotation mismatch are kept as examples.
 pub const MISMATCH_SAMPLE: usize = 3;
+
+/// How many annotation names of the values that do not fit their column type are kept.
+pub const TYPE_MISMATCH_NAMES: usize = 5;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SnvLookups {
@@ -52,6 +55,11 @@ pub struct SnvLookups {
     /// patient that has it, and the smallest ids of up to [`MISMATCH_SAMPLE`] of them.
     mismatch_count: usize,
     mismatch_sample: Vec<Uuid>,
+    /// How many annotation values do not fit the type of their column (`Cell::of_annotation`), and
+    /// up to [`TYPE_MISMATCH_NAMES`] of the names they belong to (`TASK-053`). Counted once, with
+    /// the lookups, so a table page does not have to look.
+    type_mismatch_count: usize,
+    type_mismatch_names: Vec<String>,
     /// The distinct annotation names of the dataset.
     annotation_names: BTreeSet<String>,
     /// The distinct annotation names of the dataset that are general (not patient-specific).
@@ -212,6 +220,21 @@ impl SnvLookups {
             ids.shrink_to_fit();
         }
 
+        let mut type_mismatch_count = 0;
+        let mut type_mismatch_names: BTreeSet<&str> = BTreeSet::new();
+        for annotation in raw.annotations.values() {
+            let (_, fits) = Cell::of_annotation(&annotation.annotation_name, &annotation.annotation_value);
+            if !fits {
+                type_mismatch_count += 1;
+                type_mismatch_names.insert(annotation.annotation_name.as_str());
+            }
+        }
+        let type_mismatch_names: Vec<String> = type_mismatch_names
+            .into_iter()
+            .take(TYPE_MISMATCH_NAMES)
+            .map(str::to_owned)
+            .collect();
+
         let annotation_names: BTreeSet<String> = raw.annotations
             .values()
             .map(|annotation| annotation.annotation_name.as_str())
@@ -262,6 +285,8 @@ impl SnvLookups {
             key_of,
             mismatch_count,
             mismatch_sample: mismatches,
+            type_mismatch_count,
+            type_mismatch_names,
             annotation_names,
             general_names,
             specific_names,
@@ -329,6 +354,12 @@ impl SnvLookups {
     /// patient that has it, and the smallest ids of a few of them.
     pub fn general_mismatches(&self) -> (usize, &[Uuid]) {
         (self.mismatch_count, &self.mismatch_sample)
+    }
+
+    /// How many annotation values do not fit the type of their column, and the names of a few of
+    /// the annotations they belong to. Such values are delivered unchanged as text.
+    pub fn type_mismatches(&self) -> (usize, &[String]) {
+        (self.type_mismatch_count, &self.type_mismatch_names)
     }
 
     /// The distinct annotation names of the dataset.

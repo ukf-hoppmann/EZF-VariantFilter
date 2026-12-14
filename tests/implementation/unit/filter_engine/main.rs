@@ -7,8 +7,6 @@ mod common;
 mod annotation_oracle;
 
 
-#[path = "../../../helpers/trim_oracle.rs"]
-mod trim_oracle;
 
 #[path = "../../../helpers/trio_generator.rs"]
 mod trio_generator;
@@ -23,6 +21,5 @@ mod parents;
 mod pipeline;
 mod projection;
 mod run;
-mod response;
 mod runner;
 mod tuning;

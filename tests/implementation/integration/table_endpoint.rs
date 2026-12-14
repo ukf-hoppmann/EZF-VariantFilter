@@ -56,27 +56,27 @@ fn page(plugin: &dyn IPlugin, session: &str, properties: Value) -> Value {
     serde_json::from_slice(&response.body).expect("JSON")
 }
 
-/// The key of the column `name` for the patient `patient` (the test configuration lists
+/// The path of the column `name` for the patient `patient` (the test configuration lists
 /// `zygosity`, `t_*`, and `n_*` as patient-specific).
-fn column(patient: Uuid, name: &str) -> String {
+fn column(patient: Uuid, name: &str) -> Value {
     match name {
-        "chromosome" | "start_position" | "end_position" | "reference_allele" | "alt_allele" => format!("variant:{name}"),
-        "zygosity" | "t_ref_count" | "t_alt_count" => format!("specific:{patient}:{name}"),
-        other => format!("general:{other}"),
+        "chromosome" | "start_position" | "end_position" | "reference_allele" | "alt_allele" | "variant_type" => json!(["variant", name]),
+        "zygosity" | "t_ref_count" | "t_alt_count" => json!(["specific", patient.to_string(), name]),
+        other => json!(["general", other]),
     }
 }
 
-/// The key of a column of the index patient of the family (the first patient).
-fn col(name: &str) -> String {
+/// The path of a column of the index patient of the family (the first patient).
+fn col(name: &str) -> Value {
     column(Uuid::from_u128(1), name)
 }
 
 fn ids(page: &Value) -> Vec<Uuid> {
-    page["variant_ids"]
+    page["rows"]
         .as_array()
-        .expect("ids")
+        .expect("rows")
         .iter()
-        .map(|id| serde_json::from_value(id.clone()).expect("uuid"))
+        .map(|row| serde_json::from_value(row["variant_id"].clone()).expect("uuid"))
         .collect()
 }
 
@@ -86,11 +86,6 @@ fn position(family: &Family, variant: &Uuid) -> i64 {
     raw.simple_variants.values().find(|simple| simple.variant_id == *variant)
         .expect("simple variant")
         .start_position
-}
-
-/// The variant of an occurrence of the family.
-fn variant_of(family: &Family, occurrence: &Uuid) -> Uuid {
-    family.dataset.raw_data.analysis_specific_variants[occurrence].variant_id
 }
 
 fn positions(family: &Family, page: &Value) -> Vec<i64> {
@@ -157,27 +152,106 @@ fn the_pages_of_the_grid_cover_the_result_exactly_once() {
 }
 
 #[test]
-fn the_page_of_the_whole_result_has_the_records_of_every_patient_that_carries_its_variants() {
-    let (plugin, family) = ready();
-    let kept = kept_after_filter(&*plugin, &family);
-    let page = page(&*plugin, SESSION, json!({ "startrow": { "minimum": 0 }, "endrow": { "maximum": 1000 } }));
-    assert_eq!(page["total"], kept.len());
-    let in_page: BTreeSet<Uuid> = page["raw_data"]["analysis_specific_variants"]
-        .as_object()
-        .expect("occurrences")
-        .keys()
-        .map(|key| key.parse().expect("uuid"))
-        .collect();
-    let expected: usize = crate::family_dataset::ROWS
-        .iter()
-        .filter(|row| row.index.is_some() && kept.contains(&row.pos))
-        .map(|row| [row.index, row.father, row.mother].iter().flatten().count())
-        .sum();
-    assert_eq!(in_page.len(), expected);
+fn a_page_carries_the_load_generation_and_no_raw_data() {
+    let (plugin, _) = ready();
+    let page = page(&*plugin, SESSION, json!({}));
+    assert_eq!(page["generation"], 1);
+    assert!(page.get("raw_data").is_none() && page.get("variant_ids").is_none(), "the old keys are gone");
+    let columns = get_columns(&*plugin, USER, SESSION);
+    assert_eq!(columns["generation"], page["generation"]);
+}
+
+fn get_columns(plugin: &dyn IPlugin, user: &str, session: &str) -> Value {
+    let response = fake_host::get_columns(plugin, user, session).expect("columns are served");
+    serde_json::from_slice(&response.body).expect("JSON")
 }
 
 #[test]
-fn a_page_of_a_sorted_view_has_the_records_of_exactly_its_rows() {
+fn a_row_separates_the_general_values_from_those_of_each_patient_that_carries_the_variant() {
+    let (plugin, family) = ready();
+    let page = page(&*plugin, SESSION, json!({ "startrow": { "minimum": 0 }, "endrow": { "maximum": 1000 } }));
+    let rows = page["rows"].as_array().expect("rows");
+    assert_eq!(rows.len(), page["total"].as_u64().expect("total") as usize);
+    for row in rows {
+        let position = row["variant"]["start_position"].as_i64().expect("a number");
+        let source = crate::family_dataset::ROWS.iter().find(|candidate| candidate.pos == position).expect("a row of the family");
+        // The variant: typed, with its type.
+        assert_eq!(row["variant"]["chromosome"], "7");
+        assert_eq!(row["variant"]["reference_allele"], "A");
+        assert_eq!(row["variant"]["alt_allele"], "G");
+        assert!(row["variant"]["variant_type"].is_string());
+        // General values are lists, once per row, not per patient; typed.
+        assert_eq!(row["general"]["hugo_symbol"], json!([source.gene]));
+        assert_eq!(row["general"]["clinvar_significance"], json!([source.clinvar]));
+        let consequences: BTreeSet<&str> = source.consequences.iter().copied().collect();
+        match row["general"].get("sequence_ontology") {
+            Some(found) => {
+                let found: BTreeSet<&str> = found.as_array().expect("a list").iter().filter_map(Value::as_str).collect();
+                assert_eq!(found, consequences);
+            }
+            None => assert!(consequences.is_empty(), "a missing annotation is a missing key"),
+        }
+        assert!(row["general"].get("zygosity").is_none() && row["general"].get("t_alt_count").is_none());
+        // Specific values: one entry per patient that carries the variant, one value per name.
+        let specific = row["specific"].as_object().expect("an object");
+        let carriers: Vec<(Uuid, &str)> = [
+            (family.index, source.index),
+            (family.father, source.father),
+            (family.mother, source.mother),
+        ]
+            .into_iter()
+            .filter_map(|(patient, zygosity)| zygosity.map(|zygosity| (patient, zygosity)))
+            .collect();
+        assert_eq!(specific.len(), carriers.len(), "position {position}");
+        for (patient, zygosity) in carriers {
+            let cells = &row["specific"][patient.to_string()];
+            assert_eq!(cells["zygosity"], zygosity);
+            match source.counts {
+                Some((reference, alt)) => {
+                    assert_eq!(cells["t_ref_count"], reference);
+                    assert_eq!(cells["t_alt_count"], alt);
+                }
+                None => assert!(cells.get("t_alt_count").is_none(), "a missing annotation is a missing key"),
+            }
+        }
+    }
+}
+
+#[test]
+fn the_cells_of_a_row_sit_exactly_where_the_column_definition_says() {
+    let (plugin, _) = loaded();
+    let columns = get_columns(&*plugin, USER, SESSION);
+    let page = page(&*plugin, SESSION, json!({ "startrow": { "minimum": 0 }, "endrow": { "maximum": 1000 } }));
+    let mut seen = BTreeSet::new();
+    for row in page["rows"].as_array().expect("rows") {
+        for column in columns["columns"].as_array().expect("columns") {
+            let path: Vec<&str> = column["path"].as_array().expect("path").iter().filter_map(Value::as_str).collect();
+            let mut cell = row;
+            for member in &path {
+                cell = &cell[*member];
+            }
+            if cell.is_null() {
+                continue;
+            }
+            seen.insert(path.clone());
+            // A general cell is a list of values of the column type.
+            let values: Vec<&Value> = if path[0] == "general" { cell.as_array().expect("a list").iter().collect() } else { vec![cell] };
+            for value in values {
+                match column["type"].as_str().expect("type") {
+                    "number" => assert!(value.is_number(), "{path:?}: {value}"),
+                    "boolean" => assert!(value.is_boolean(), "{path:?}: {value}"),
+                    "enum" => assert!(column["values"].as_array().expect("values").contains(value), "{path:?}: {value}"),
+                    _ => assert!(value.is_string(), "{path:?}: {value}"),
+                }
+            }
+        }
+    }
+    // Every column of the definition has a value in some row of the trio.
+    assert!(seen.len() >= 10, "{seen:?}");
+}
+
+#[test]
+fn a_page_of_a_sorted_view_has_exactly_its_rows() {
     let (plugin, family) = ready();
     let page = page(
         &*plugin,
@@ -190,13 +264,8 @@ fn a_page_of_a_sorted_view_has_the_records_of_exactly_its_rows() {
     let kept = kept_after_filter(&*plugin, &family);
     // Rows 2 to 5 (zero-based) of the descending order.
     assert_eq!(positions(&family, &page), kept.iter().rev().skip(2).take(3).copied().collect::<Vec<_>>());
-    let written: BTreeSet<Uuid> = page["raw_data"]["analysis_specific_variants"]
-        .as_object()
-        .expect("occurrences")
-        .keys()
-        .map(|key| variant_of(&family, &key.parse().expect("uuid")))
-        .collect();
-    assert_eq!(written, ids(&page).into_iter().collect::<BTreeSet<_>>());
+    assert_eq!(page["rows"].as_array().expect("rows").len(), 3);
+    assert_eq!(page["offset"], 2);
 }
 
 #[test]
@@ -323,9 +392,12 @@ fn the_table_of_another_user_is_not_served() {
 fn an_unusable_table_query_is_a_client_error() {
     let (plugin, _) = ready();
     let bad = [
-        raw_query(json!({ "sorting": { "column": "general:no_such_column", "order": "asc" } })),
-        // A column key needs its group; the old bare names no longer exist.
+        raw_query(json!({ "sorting": { "column": ["general", "no_such_column"], "order": "asc" } })),
+        // A column is named by its path; the old keys with a colon and bare names are refused.
+        raw_query(json!({ "sorting": { "column": ["start_position"], "order": "asc" } })),
+        raw_query(json!({ "sorting": { "column": "variant:start_position", "order": "asc" } })),
         raw_query(json!({ "sorting": { "column": "start_position", "order": "asc" } })),
+        raw_query(json!({ "filtering": { "columns": [{ "pivot": "general:hugo_symbol", "expression": "equals+BRCA1" }] } })),
         raw_query(json!({ "sorting": { "column": col("start_position"), "order": "sideways" } })),
         raw_query(json!({ "filtering": { "columns": [{ "pivot": col("t_alt_count"), "expression": "greaterThan+abc" }] } })),
         raw_query(json!({ "filtering": { "columns": [{ "pivot": col("t_alt_count"), "expression": "approximately+3" }] } })),
@@ -344,7 +416,7 @@ fn a_range_past_the_end_gives_an_empty_page_that_still_reports_the_total() {
     let kept = kept_after_filter(&*plugin, &family);
     let page = page(&*plugin, SESSION, json!({ "startrow": { "minimum": 101 }, "endrow": { "maximum": 200 } }));
     assert_eq!(page["total"], kept.len());
-    assert!(page["variant_ids"].as_array().expect("ids").is_empty());
+    assert!(page["rows"].as_array().expect("rows").is_empty());
 }
 
 /// The family is loaded and not filtered: the table shows every loaded variant.
@@ -405,13 +477,13 @@ fn a_general_column_with_several_values_filters_on_one_value_and_sorts_on_all() 
             &*plugin,
             SESSION,
             json!({ "filtering": { "conjunctions": [], "columns": [
-                { "pivot": "general:sequence_ontology", "expression": expression }] } })
+                { "pivot": ["general", "sequence_ontology"], "expression": expression }] } })
         ))
     };
     // 1009 has two consequence terms; one matching term is enough.
     assert_eq!(query("equals+missense_variant"), vec![1002, 1003, 1008, 1009]);
     assert_eq!(query("contains+synonymous"), vec![1004, 1009]);
-    let sorted = positions(&family, &page(&*plugin, SESSION, json!({ "sorting": { "column": "general:sequence_ontology", "order": "asc" } })));
+    let sorted = positions(&family, &page(&*plugin, SESSION, json!({ "sorting": { "column": ["general", "sequence_ontology"], "order": "asc" } })));
     assert_eq!(sorted, vec![1005, 1006, 1002, 1003, 1008, 1009, 1007, 1001, 9000, 1004, 1010]);
 }
 
