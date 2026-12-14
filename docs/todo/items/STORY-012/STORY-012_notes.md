@@ -3,9 +3,10 @@
 ## State
 
 - Goal/Status: Datendesign entschieden; Tasks für die Endpunkte angelegt, Besprochenes in ihre Specs übertragen. (2026-12-14)
-- Next step: `TASK-052` umsetzen (Voraussetzung für `TASK-053`); `TASK-054` ist unabhängig; `TASK-033` wartet auf die Felderwahl. (2026-12-14)
+- Next step: Frage zum Abfrageformat von `ezf-ui` beantworten (wer legt es fest); dann `TASK-052` umsetzen (Voraussetzung für `TASK-053`); `TASK-054` ist unabhängig; `TASK-033` wartet auf die Felderwahl. (2026-12-14)
 - Open:
   - Abgeleitete Werte (MOI-Ergebnis, Lesetiefe) in der Zeile: in `TASK-033` (2026-12-14)
+  - Wer das Abfrageformat von `ezf-ui` festlegt (Pfad als Liste in der Tabellenabfrage) (2026-12-14)
 - Decided:
   - Eine Zeile je Variante (2026-12-14)
   - Annotationen getrennt in gemeinsam (für alle gültig) und patientenindividuell (nur für den Patienten gültig) (2026-12-14)
@@ -23,9 +24,13 @@
   - Je Patient und individueller Annotation ein eigener Eintrag (2026-12-14)
   - Feste Reihenfolge: `variant`, dann `general` alphabetisch, dann `specific` je Patient alphabetisch; Anzeige und Reihenfolge im Grid bestimmt die UI (2026-12-14)
   - Eigener Endpunkt `GET /getSnvColumns`; jede Seite von `getSnvTable` trägt die Ladegeneration, bei Abweichung holt die UI die Spalten neu (2026-12-14)
+  - Werte, die nicht zu ihrem Typ passen: als Text, Warnung beim Laden (2026-12-14)
+  - Fehlende Annotation: Schlüssel fehlt in der Zeile (2026-12-14)
+  - `variant_type` gehört zu den Variantenfeldern (2026-12-14)
+  - `filterSnvData` liefert die Ladegeneration mit (2026-12-14)
 - References: Spec STORY-012_spec.md; TASK-052, TASK-053, TASK-054, TASK-055, TASK-033; STORY-011, STORY-009, TASK-027, TASK-041, TASK-045; docs/development/interfaces/table-view.md
 
-State confirmed after entry 2026-12-14 — Tasks angelegt (035005eb9995)
+State confirmed after entry 2026-12-14 — Offene Punkte vor der Umsetzung (1b4029a142d4)
 
 ## 2026-12-14 — Anlass und Anforderungen
 
@@ -173,3 +178,18 @@ State confirmed after entry 2026-12-14 — Tasks angelegt (035005eb9995)
 
 - Bei der Planung von `TASK-053`: ob das Abfrageformat von `ezf-ui` eine Liste als Spaltenname zulässt.
 - Vorschlag in `TASK-054`: Ladegeneration auch in der Filterantwort.
+
+## 2026-12-14 — Offene Punkte vor der Umsetzung
+
+### Decided
+
+- Werte außerhalb ihres Typs (z. B. Zygosität `wt`): unverändert als Text, mit Warnung beim Laden. Verworfen: auf `unk` abbilden (verfälscht), Ladevorgang abbrechen (zu hart).
+- Fehlende Annotation: Schlüssel fehlt in der Zeile. Verworfen: `null` (größer, für AG Grid gleich).
+- `variant_type` (aus `simple_variants`) kommt zu den Variantenfeldern.
+- `filterSnvData` liefert die Ladegeneration mit.
+- Specs von `TASK-052`, `TASK-053`, `TASK-054` angepasst.
+
+### Open
+
+- Wer das Abfrageformat von `ezf-ui` festlegt; einfacher erklärt an den Projektinhaber.
+- Abgeleitete Felder (`TASK-033`): wartet.

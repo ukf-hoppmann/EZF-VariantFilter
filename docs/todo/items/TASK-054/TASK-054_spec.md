@@ -14,7 +14,7 @@ Die beiden Endpunkte haben verschiedene Aufgaben: `POST /filterSnvData` ist eine
 
 - `source`: `filtered`, nach dem Reset `loaded`.
 - `kept_variant_count`: wie heute.
-- `generation`: Ladegeneration des Datensatzes, auf den sich das Ergebnis bezieht (Vorschlag; damit die UI erkennt, ob ihre Spalten noch passen).
+- `generation`: Ladegeneration des Datensatzes, auf den sich das Ergebnis bezieht; damit erkennt die UI, ob ihre Spalten noch passen (Projektinhaber 2026-12-14).
 - `raw_data` entfällt.
 
 Sonst unverändert: Validierung, Fehlercodes, Cache-Verhalten, Reset mit `null`, Sitzungsstand (`state`).

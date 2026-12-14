@@ -13,7 +13,7 @@ Heute liefert `getSnvTable` in `raw_data` die Datensätze in Form der DB: Annota
   "rows": [
     { "variant_id": "a3779415-…",
       "variant":  { "chromosome": "1", "start_position": 100001, "end_position": 100001,
-                    "reference_allele": "A", "alt_allele": "G" },
+                    "reference_allele": "A", "alt_allele": "G", "variant_type": "germline" },
       "general":  { "hugo_symbol": ["TESTGENE1"], "CChange": ["c.101A>G"], "is_hotspot": [false] },
       "specific": { "300bf466-…": { "zygosity": "hom", "t_alt_count": 52, "t_ref_count": 0 } } } ] }
 ```
@@ -24,6 +24,9 @@ Heute liefert `getSnvTable` in `raw_data` die Datensätze in Form der DB: Annota
 - `general`: je Name eine Liste. Weichen die Werte zwischen Patienten ab, die Vereinigung, wie sie Filter und Sortierung verwenden (`GENERAL_ANNOTATION_MISMATCH` beim Laden); keine Regel „erstes Vorkommen gewinnt“.
 - `specific`: je Patient und Name genau ein Wert (mehr verhindert der Ladefehler `AmbiguousAnnotation`). Trägt ein Patient die Variante nicht, fehlt sein Schlüssel; seine Zellen bleiben leer.
 - Werte typisiert, passend zum `type` der Spaltendefinition (`number`, `boolean`, `enum` als Text des Werts); sonst Text.
+- Ein Wert, der nicht zu seinem Typ passt (z. B. eine Zygosität außerhalb von `het`, `hom`, `loh`, `unk`, oder Text in einer Zahlenspalte), wird unverändert als Text geliefert; der Ladevorgang meldet dazu eine Warnung (Projektinhaber 2026-12-14).
+- Fehlt einer Variante eine Annotation, fehlt ihr Schlüssel in der Zeile (kein `null`) (Projektinhaber 2026-12-14).
+- `variant` enthält auch `variant_type` (aus `simple_variants`) (Projektinhaber 2026-12-14).
 - Nicht in der Zeile: Hashes, `created_*`/`changed_*`, Proben, Sequenzen, Analysen, Vorkommen.
 - Abgeleitete Felder (MOI-Ergebnis, Lesetiefe) kommen mit `TASK-033`.
 

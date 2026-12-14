@@ -26,11 +26,11 @@ AG Grid (Infinite Row Model) braucht die Spalten, bevor es die erste Seite anfra
 - `group`: `variant`, `general` oder `specific`; für Spaltengruppen im Kopf des Grids. Bei `specific` ist das zweite Pfadglied die `patient_id`.
 - `label`: Anzeigename = `annotation_name` aus der DB, bei Variantenfeldern der Feldname. Zuordnung über die Konfiguration: `TASK-055`. Die Rolle (Index, Vater, Mutter) setzt die UI; sie kennt sie aus der Auswahl des Benutzers.
 - `type`: `number`, `text`, `boolean` oder `enum`. Wo das Backend den Typ kennt, wird er geliefert, sonst `text`. Heute bekannt: `annotation_kind` in `src/Domain/Annotation.rs` (zygosity → `enum`; `t_ref_count`, `t_alt_count`, `n_ref_count`, `n_alt_count` → `number`; `is_tumorsuppressor`, `is_oncogene`, `is_hotspot`, `is_flag`, `is_gene_positive_list` → `boolean`); Positionen → `number`; übrige Variantenfelder → `text`.
-- `values`: nur bei `enum`, die möglichen Werte für den Filter (Zygosität: `het`, `hom`, `loh`, `unk`).
+- `values`: nur bei `enum`, die möglichen Werte für den Filter (Zygosität: `het`, `hom`, `loh`, `unk`). Werte außerhalb davon liefert die Zeile als Text, mit einer Warnung beim Laden (siehe `TASK-053`).
 
 Inhalt und Reihenfolge:
 
-- Alle Spalten des geladenen Bestands: die Variantenfelder (`chromosome`, `start_position`, `end_position`, `reference_allele`, `alt_allele`, wie die heutigen `variant:`-Spalten), alle gemeinsamen Annotationsnamen, und für jeden geladenen Patienten jeder individuelle Annotationsname (je Patient und Name ein eigener Eintrag).
+- Alle Spalten des geladenen Bestands: die Variantenfelder (`chromosome`, `start_position`, `end_position`, `reference_allele`, `alt_allele`, `variant_type`), alle gemeinsamen Annotationsnamen, und für jeden geladenen Patienten jeder individuelle Annotationsname (je Patient und Name ein eigener Eintrag).
 - Gemeinsam/individuell nach `annotations.patient_specific` (`SnvLookups::general_names` / `specific_names`, `TASK-045`).
 - Reihenfolge: `variant`, dann `general` alphabetisch, dann `specific` je Patient (Reihenfolge der Patienten wie `SnvLookups::patients`) alphabetisch. Anzeige und Reihenfolge im Grid bestimmt die UI.
 - Abgeleitete Spalten (MOI-Ergebnis, Lesetiefe) kommen mit `TASK-033` dazu.
