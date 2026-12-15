@@ -93,7 +93,8 @@
               "spliceai_max": 0.00023,
               "gene_pli": 0.906,
               "gene_loeuf": 0.131,
-              "internal_count": 8
+              "internal_count": 8,
+              "origin": "fixed"
             }
           },
           {
@@ -133,7 +134,8 @@
               "spliceai_max": 0.0032,
               "gene_pli": 0.0578,
               "gene_loeuf": 1.84,
-              "internal_count": 0
+              "internal_count": 0,
+              "origin": "fixed"
             }
           },
           {
@@ -173,7 +175,8 @@
               "spliceai_max": 0.0057,
               "gene_pli": 0.208,
               "gene_loeuf": 1.42,
-              "internal_count": 6
+              "internal_count": 6,
+              "origin": "fixed"
             }
           }
         ],

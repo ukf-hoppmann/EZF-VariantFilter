@@ -1,18 +1,12 @@
 #!/usr/bin/env python3
-"""Add filter annotations to the MolgenDB fixtures and generate large random fixtures.
+"""Annotations for the MolgenDB fixtures: values for the filter columns and random variants.
 
-Two commands (both deterministic: the same seed gives the same files, no real patient data):
+`enrich` adds the extended annotations (gnomAD, ClinVar, OMIM, ACMG, in silico scores, gene
+constraint, internal count) and `origin=fixed` to the hand-written fixtures 01-04 in place.
+Annotations that are already present are never changed, so the command can be run repeatedly.
 
-  enrich   add the extended annotations (gnomAD, ClinVar, OMIM, ACMG, in silico scores, gene
-           constraint, internal count) to the hand-written fixtures 01-04 in place. Annotations
-           that are already present are never changed, so the command can be run repeatedly.
-  bulk     write new fixtures with many variants into ./bulk/ (not committed): new patients
-           (--patients) and, optionally, additional analyses for the existing patients of the
-           hand-written fixtures (--extra-existing).
-
-The written files have the format of upload_test_fixtures.py and are loaded with it:
-
-  python3 upload_test_fixtures.py --directory bulk --validate-only
+The functions of this module are also used by `seed_molgen.py` to draw random variants. All of
+them are deterministic: the same seed gives the same values, no real patient data is used.
 
 Annotation values that belong to the variant itself (population frequency, ClinVar, scores) or to
 the gene (OMIM, pLI, LOEUF) are derived from the variant or gene, so the same variant has the same
@@ -28,6 +22,7 @@ import hashlib
 import json
 import random
 import sys
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -38,7 +33,6 @@ BASE_FIXTURES = (
     "03_first_patient_second_analysis.json",
     "04_multi_caller_analysis.json",
 )
-DEFAULT_OUTPUT = HERE / "bulk"
 
 # The extended annotation names, in the order they are written.
 EXTENDED_ANNOTATIONS = (
@@ -108,6 +102,12 @@ BASES = "ACGT"
 def digest_int(*parts: Any) -> int:
     text = "|".join(str(part) for part in parts)
     return int.from_bytes(hashlib.sha256(text.encode("utf-8")).digest()[:8], "big")
+
+
+def uuid_text(*parts: Any) -> str:
+    """A UUID that depends only on the given parts (same input, same id)."""
+    digest = hashlib.sha256("|".join(str(part) for part in parts).encode("utf-8")).digest()
+    return str(uuid.UUID(bytes=digest[:16], version=5))
 
 
 def stable_random(*parts: Any) -> random.Random:
@@ -210,7 +210,8 @@ def enrich_variant(seed: int, variant: dict[str, Any]) -> int:
     gene = annotations.get("hugo_symbol", "UNKNOWN")
     consequence = annotations.get("sequence_ontology", "missense_variant")
     added = 0
-    for name, value in extended_annotations(seed, variant_key(variant), gene, consequence).items():
+    values = {**extended_annotations(seed, variant_key(variant), gene, consequence), "origin": "fixed"}
+    for name, value in values.items():
         if name not in annotations:
             annotations[name] = value
             added += 1
@@ -300,108 +301,18 @@ def occurrence_annotations(rng: random.Random, seed: int, variant: dict[str, Any
         "localization": localization,
     }
     values.update(extended_annotations(seed, key, gene, consequence))
+    values["origin"] = "random"
     return values
-
-
-def build_document(
-    identity: dict[str, Any],
-    label: str,
-    variants: list[dict[str, Any]],
-    seed: int,
-    rng: random.Random,
-    template: dict[str, Any],
-) -> dict[str, Any]:
-    """A fixture for one patient and one new analysis with the given variants."""
-    analysis = json.loads(json.dumps(template["analysis"]))
-    analysis["file"]["path"] = f"/data/{label}.vcf"
-    analysis["qc"] = {
-        "status": "passed",
-        "fixture": label,
-        "expected_snv_count": len(variants),
-        "reload_strategy": "reset-test-database",
-    }
-    for index, sequence in enumerate(analysis["sequences"]):
-        sequence["file"]["path"] = f"/data/{label}-{index + 1}.bam"
-        sequence["seq_name"] = f"{label.upper()}-SEQ-{index + 1:03d}"
-        sequence["sample"]["sample_id"] = f"{label.upper()}-SAMPLE-{index + 1:03d}"
-    analysis["pipeline"]["pip_metadata"] = {"fixture": label}
-    caller = analysis["callers"][0]
-    caller["simple_variants"] = []
-    for variant in variants:
-        variant["annotations"] = occurrence_annotations(rng, seed, variant)
-        caller["simple_variants"].append(variant)
-    analysis["callers"] = [caller]
-    return {**identity, "analysis": analysis}
-
-
-def command_bulk(arguments: argparse.Namespace) -> int:
-    template = json.loads((HERE / BASE_FIXTURES[0]).read_text(encoding="utf-8"))
-    output = Path(arguments.output)
-    output.mkdir(parents=True, exist_ok=True)
-    seed = arguments.seed
-
-    pool_rng = stable_random(seed, "pool")
-    pool_used: set[str] = set()
-    pool = [random_variant(pool_rng, pool_used, [], 0.0) for _ in range(arguments.shared_pool)]
-
-    jobs: list[tuple[str, dict[str, Any], int]] = []
-    for number in range(1, arguments.patients + 1):
-        identity = {
-            "first_name": "Bulk",
-            "last_name": f"Patient{number:03d}",
-            "date_of_birth": f"{1950 + number % 60}-{number % 12 + 1:02d}-{number % 27 + 1:02d}",
-            "sex": ("f", "m", "u")[number % 3],
-            "piz": f"9{number:07d}",
-            "identifiers": [{"type": "master", "value": f"BULK-{number:03d}"}],
-        }
-        jobs.append((f"bulk-{number:03d}", identity, arguments.variants))
-    if arguments.extra_existing:
-        seen: set[str] = set()
-        for name in BASE_FIXTURES:
-            base = json.loads((HERE / name).read_text(encoding="utf-8"))
-            if base["piz"] in seen:  # fixtures 01 and 03 are the same patient
-                continue
-            seen.add(base["piz"])
-            identity = {
-                key: base[key]
-                for key in ("first_name", "last_name", "date_of_birth", "sex", "piz", "identifiers")
-            }
-            jobs.append((f"extra-{base['piz']}", identity, arguments.extra_existing))
-
-    for label, identity, count in jobs:
-        rng = stable_random(seed, "patient", label)
-        used: set[str] = set()
-        variants = [random_variant(rng, used, pool, arguments.shared_fraction) for _ in range(count)]
-        document = build_document(identity, label, variants, seed, rng, template)
-        path = output / f"{label}.json"
-        path.write_text(json.dumps(document, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8")
-        print(f"{path}: {count} variants, {path.stat().st_size / 1_000_000:.1f} MB")
-    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
 
-    enrich = commands.add_parser("enrich", help="add the extended annotations to fixtures 01-04")
+    enrich = commands.add_parser("enrich", help="add the extended annotations and origin=fixed to fixtures 01-04")
     enrich.add_argument("--seed", type=int, default=1)
     enrich.set_defaults(handler=command_enrich)
 
-    bulk = commands.add_parser("bulk", help="write random fixtures with many variants")
-    bulk.add_argument("--patients", type=int, default=3, help="number of new patients (default 3)")
-    bulk.add_argument("--variants", type=int, default=1000, help="variants per new patient (default 1000)")
-    bulk.add_argument(
-        "--extra-existing",
-        type=int,
-        default=0,
-        metavar="N",
-        help="also add one analysis with N random variants for every existing patient of fixtures 01-04",
-    )
-    bulk.add_argument("--shared-pool", type=int, default=2000, help="size of the variant pool shared by all patients (default 2000)")
-    bulk.add_argument("--shared-fraction", type=float, default=0.2, help="share of each patient's variants taken from the pool (default 0.2)")
-    bulk.add_argument("--seed", type=int, default=1)
-    bulk.add_argument("--output", default=str(DEFAULT_OUTPUT), help="output folder (default ./bulk)")
-    bulk.set_defaults(handler=command_bulk)
     return parser
 
 

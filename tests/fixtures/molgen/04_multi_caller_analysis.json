@@ -97,7 +97,8 @@
               "spliceai_max": 0.0017,
               "gene_pli": 0.249,
               "gene_loeuf": 1.27,
-              "internal_count": 0
+              "internal_count": 0,
+              "origin": "fixed"
             }
           },
           {
@@ -137,7 +138,8 @@
               "spliceai_max": 0.017,
               "gene_pli": 0.246,
               "gene_loeuf": 0.701,
-              "internal_count": 0
+              "internal_count": 0,
+              "origin": "fixed"
             }
           }
         ],
@@ -189,7 +191,8 @@
               "spliceai_max": 0.0017,
               "gene_pli": 0.249,
               "gene_loeuf": 1.27,
-              "internal_count": 0
+              "internal_count": 0,
+              "origin": "fixed"
             }
           },
           {
@@ -229,7 +232,8 @@
               "spliceai_max": 1.9e-05,
               "gene_pli": 0.255,
               "gene_loeuf": 1.31,
-              "internal_count": 26
+              "internal_count": 26,
+              "origin": "fixed"
             }
           }
         ],
