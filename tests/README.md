@@ -115,3 +115,49 @@ cargo test --test moi_matrix -- --mode comp_het --topology trio --out report.md
 In the report, `!` marks a result that differs from the contract, `(x)` an
 invalid option combination (no expectation) and `[x]` a case the contract
 leaves open. The code is in `tests/functional/filters/moi_matrix/`.
+
+## MolgenDB database fixtures
+
+`tests/fixtures/molgen/` holds test data that is loaded into the MolgenDB (SQL Server) itself, not
+into the plugin cache. Source: `EZF-Backend`, branch `Development`, `docs/TestCases/molgen/`
+(copied, loader and fixture format unchanged). They are not used by `cargo test`.
+
+| File | Content |
+|---|---|
+| `01_…json` to `04_…json` | Hand-written cases: 15 occurrences (12 distinct variants) in 4 patients and analyses, shared variants, two callers |
+| `05_edge_cases.sql` | Patient without analysis, unknown dynamic annotation, two values for one annotation |
+| `upload_test_fixtures.py` | Loader (`--file` / `--directory`, `--validate-only`, `--apply-edge-cases`) |
+| `generate_molgen_fixtures.py` | `enrich`: adds the extended annotations to `01`–`04`; `bulk`: random fixtures with many variants |
+
+Extended annotations (in addition to zygosity, read counts, gene, and consequence):
+`gnomad_af`, `gnomad_af_popmax`, `gnomad_hom_count`, `clinvar_significance`, `clinvar_review_status`,
+`omim_inheritance`, `omim_phenotype`, `acmg_class`, `cadd_phred`, `revel`, `spliceai_max`,
+`gene_pli`, `gene_loeuf`, `internal_count`. Variant and gene values are the same in every patient;
+some are missing on purpose (ClinVar for about 65 % of the variants, OMIM for about 45 % of the genes,
+REVEL for non-missense variants).
+
+Large amounts of data (generated, deterministic per `--seed`, written to `tests/fixtures/molgen/bulk/`,
+which is not committed):
+
+```bash
+python3 tests/fixtures/molgen/generate_molgen_fixtures.py bulk --patients 3 --variants 1000 --extra-existing 500
+```
+
+Options: `--patients` (new patients), `--variants` (per new patient), `--extra-existing N` (one extra
+analysis with N variants for each patient of `01`–`04`), `--shared-pool` / `--shared-fraction`
+(variants that several patients have in common), `--seed`, `--output`. Check and load:
+
+```bash
+python3 tests/fixtures/molgen/upload_test_fixtures.py --directory tests/fixtures/molgen/bulk --validate-only
+python3 tests/fixtures/molgen/upload_test_fixtures.py --directory tests/fixtures/molgen/bulk
+```
+
+The loader writes one SQL script with a lookup per annotation value: 1,000 variants give about
+25 MB of SQL, 10,000 variants about 250 MB (the batch limit of SQL Server). Use up to about 2,000
+variants per file, or several patients and analyses, until the loader has a bulk mode.
+
+Tests of the generator and the loader (needs `pytest`):
+
+```bash
+python3 -m pytest tests/fixtures/molgen/tests
+```
