@@ -2,8 +2,8 @@
 
 ## State
 
-- Goal/Status: Datendesign entschieden, keine Frage vor der Umsetzung offen; Tasks angelegt, Specs aktuell. (2026-12-14)
-- Next step: `TASK-052` umsetzen (Voraussetzung für `TASK-053`); `TASK-054` ist unabhängig; `TASK-033` wartet auf die Felderwahl. (2026-12-14)
+- Goal/Status: `TASK-052`, `TASK-053`, `TASK-054` umgesetzt und am 2026-12-15 bestätigt; offen ist nur noch `TASK-033` (erforderlich). (2026-12-15)
+- Next step: Projektinhaber nennt die abgeleiteten Felder für `TASK-033`; danach Abschlussprüfung der Story. (2026-12-15)
 - Open:
   - Abgeleitete Werte (MOI-Ergebnis, Lesetiefe) in der Zeile: in `TASK-033` (2026-12-14)
 - Decided:
@@ -30,7 +30,7 @@
   - Das Abfrageformat von `ezf-ui` gehört zur UI im Aufbau; `sorting.column` und `pivot` nehmen den Pfad als Liste (2026-12-14)
 - References: Spec STORY-012_spec.md; TASK-052, TASK-053, TASK-054, TASK-055, TASK-033; STORY-011, STORY-009, TASK-027, TASK-041, TASK-045; docs/development/interfaces/table-view.md
 
-State confirmed after entry 2026-12-14 — Abfrageformat von ezf-ui (080e949ff353)
+State confirmed after entry 2026-12-15 — Endpunkt-Tasks bestätigt (43da46a38b28)
 
 ## 2026-12-14 — Anlass und Anforderungen
 
@@ -200,3 +200,14 @@ State confirmed after entry 2026-12-14 — Abfrageformat von ezf-ui (080e949ff35
 
 - `ezf-ui` ist die UI im Aufbau; ihr Abfrageformat darf geändert werden. `sorting.column` und `filtering.columns[].pivot` nehmen den Pfad als Liste. Verworfen: zusätzliches Feld neben `pivot` (nur nötig, wenn andere Nutzer das Format teilen).
 - Punkt 6 der vorigen Fragen war ein Versehen; `TASK-033` bleibt unverändert offen.
+
+## 2026-12-15 — Endpunkt-Tasks bestätigt
+
+### Decided
+
+- `TASK-052` (`GET /getSnvColumns`), `TASK-053` (Zeilenform in `GET /getSnvTable`) und `TASK-054` (`POST /filterSnvData` ohne Zeilen) vom Projektinhaber bestätigt und archiviert. Ausgeliefert als Patch v0.14.2.
+- Der ungenutzte Fehlereintrag `ResponseSerializationFailed` wurde entfernt (Projektinhaber, 2026-12-14).
+
+### Open
+
+- `TASK-033` ist erforderlich und offen; die Story kann erst danach abgeschlossen werden.
