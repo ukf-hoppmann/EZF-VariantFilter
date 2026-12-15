@@ -115,3 +115,69 @@ cargo test --test moi_matrix -- --mode comp_het --topology trio --out report.md
 In the report, `!` marks a result that differs from the contract, `(x)` an
 invalid option combination (no expectation) and `[x]` a case the contract
 leaves open. The code is in `tests/functional/filters/moi_matrix/`.
+
+## MolgenDB database test data
+
+`tests/fixtures/molgen/` fills the MolgenDB (SQL Server) itself with fixed and random genetic test
+data, so that the running system (backend with plugin, Swagger UI, ezf-ui) can be tried against it.
+It is not used by `cargo test`. Source of the hand-written cases and of the loader: `EZF-Backend`,
+branch `Development`, `docs/TestCases/molgen/` (copied; EZF-Backend itself is not changed).
+
+Intended use: set up the database again, load the test data, start the backend, test in the UI.
+The database is reached like the old loader does it (`docker exec` into `ezf-dev-db-1`, database
+`molgendb`; options `--db-container` and `--database`).
+
+| File | Content |
+|---|---|
+| `01_…json` to `04_…json` | Hand-written cases: 15 occurrences (12 distinct variants) in 4 patients and analyses, shared variants, two callers |
+| `05_edge_cases.sql` | Patient without analysis, unknown dynamic annotation, two values for one annotation |
+| `seed_molgen.py` | The tool: `fixed` and `add` (below) |
+| `moi_cases.py` | Fixed variants of the MOI family (Father, Mother, Child) |
+| `generate_molgen_fixtures.py` | Annotation values and random variants; `enrich` adds the extended annotations and `origin=fixed` to `01`–`04` |
+| `upload_test_fixtures.py` | The loader of the backend (JSON → SQL), used by `fixed` |
+
+```bash
+python3 tests/fixtures/molgen/seed_molgen.py fixed --apply-edge-cases
+python3 tests/fixtures/molgen/seed_molgen.py add --piz 00700700 --fixed moi:child_f
+python3 tests/fixtures/molgen/seed_molgen.py add --piz 00700700 --random 5000 --share-fixed 0.1
+python3 tests/fixtures/molgen/seed_molgen.py add --piz 00700700 --fixed moi:father --random 2000
+python3 tests/fixtures/molgen/seed_molgen.py add --random-patient --random 20000 --seed 7
+```
+
+- `fixed` loads the cases 01–04 (patients Max, Erika, Mina; several callers; shared variants).
+  `--validate-only` only checks the files. The edge cases are not marked with `origin`.
+- `add` attaches a **new analysis** to one patient (`--piz`). A PIZ that does not exist is an
+  error; `--random-patient` creates a new random patient and prints its PIZ. Parameters:
+  `--fixed moi:<role>` (`father`, `mother`, `child_f`, `child_m`), `--random N` (at most 100,000),
+  `--share-fixed F` (share of the random variants that reuse a fixed variant, default 0.05),
+  `--analysis-name`, `--seed`, `--sql-out FILE` (write the SQL instead of loading it).
+- The analysis is named after its content: `moi-father`, `moi-mother`, `moi-child-f`, `moi-child-m`,
+  `random`. The name is in the file path (`/data/seed/<PIZ>/<name>.vcf`), in the `sample_id`
+  (`<name>-<PIZ>`), and in the `qc` JSON (`name`, `origin`), because the table `analyses` has no
+  name column.
+- Every variant has the annotation `origin` (`fixed` or `random`). Fixed variants of `add` belong
+  to the tool `MoiFixture`, random ones to `RandomGenerator`.
+- The MOI family has one variant for each genotype combination of child, father, and mother
+  (26, gene names like `MOI_Chet_Fwt_Mhom`) and 45 gene pairs for compound heterozygosity
+  (`MOI_CH_Fhet-Mwt_Fwt-Mhet`). Every role gets only the variants its person carries. The plugin
+  has no X-linked rule, so `child_f` and `child_m` carry the same data.
+- Running the same command again adds nothing twice; a larger `--random` with the same `--seed`
+  adds the missing variants. There is no delete: set up the database again.
+
+Extended annotations: `gnomad_af`, `gnomad_af_popmax`, `gnomad_hom_count`, `clinvar_significance`,
+`clinvar_review_status`, `omim_inheritance`, `omim_phenotype`, `acmg_class`, `cadd_phred`, `revel`,
+`spliceai_max`, `gene_pli`, `gene_loeuf`, `internal_count`, `origin`. Variant and gene values are
+the same in every patient. Random data leaves some values out on purpose (ClinVar for about 65 % of
+the variants, OMIM for about 45 % of the genes, REVEL for non-missense variants). The MOI variants
+have values that no frequency, ClinVar, or score filter removes, so only the genotype decides.
+
+The random data is generated in memory and sent in blocks of 1,000 rows (no data files); 100,000
+variants with about 33 annotations each give about 60 MB of SQL and take about 10 s to generate.
+**Not yet run against a real SQL Server**: the generated SQL is checked only for T-SQL syntax
+(`sqlglot`) and by the tests below.
+
+Tests of the generator and the loader (needs `pytest`; `sqlglot` is optional):
+
+```bash
+python3 -m pytest tests/fixtures/molgen/tests
+```
