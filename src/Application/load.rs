@@ -233,7 +233,9 @@ pub fn load_snvs_with(
 
 /// The warnings that belong to the whole load and to no patient: an empty list of
 /// patient-specific annotations, and general annotations whose values differ between patients
-/// (one warning with the number of variants and a few variant ids, no values: R-SEC-2).
+/// (one warning with the number of variants and a few variant ids, no values: R-SEC-2), and
+/// annotation values that do not fit their column type (one warning with the number and a few
+/// annotation names, no values).
 pub fn load_wide_warnings(lookups: &SnvLookups, specific: &PatientSpecificNames) -> Vec<SnvLoadWarning> {
     let mut warnings = Vec::new();
     if specific.is_empty() {
@@ -254,6 +256,19 @@ pub fn load_wide_warnings(lookups: &SnvLookups, specific: &PatientSpecificNames)
             analysis_id: None,
             message: format!(
                 "Bei {count} Varianten weichen allgemeine Annotationen zwischen den Patienten ab; die Zeile zeigt alle Werte. Beispiele (Varianten-IDs): {examples}."
+            ),
+        });
+    }
+    let (count, names) = lookups.type_mismatches();
+    if count > 0 {
+        log::warn!(target: "VariantFilter", "{count} annotation values do not fit the type of their column");
+        warnings.push(SnvLoadWarning {
+            code: SnvLoadWarningCode::AnnotationValueTypeMismatch,
+            patient_id: None,
+            analysis_id: None,
+            message: format!(
+                "{count} Annotationswerte passen nicht zum Typ ihrer Spalte (betroffene Annotationen: {}); die Tabelle liefert sie unverändert als Text.",
+                names.join(", ")
             ),
         });
     }

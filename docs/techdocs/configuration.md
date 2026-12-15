@@ -77,6 +77,10 @@ changing the code.
 - If patients have different values for the same general annotation of a variant, the load
   succeeds, the row shows all values, and one warning `GENERAL_ANNOTATION_MISMATCH` per load names
   the number of variants and a few variant ids.
+- An annotation value that does not fit the type of its column (a zygosity other than het, hom, loh,
+  unk; text in a number or boolean column) does not fail the load. The table shows it unchanged as
+  text and one warning `ANNOTATION_VALUE_TYPE_MISMATCH` per load names the number of values and a
+  few annotation names, never a value.
 - The settings file is JSON and has no comments. The key `annotations._comment` is ignored and
   holds the explanation in the template.
 

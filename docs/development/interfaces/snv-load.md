@@ -54,6 +54,7 @@ text is German and for display only; callers use `code`. `patient_id` and
 | Code | Patient | When |
 |---|---|---|
 | `GENERAL_ANNOTATION_MISMATCH` | no | Patients have different value sets for the same general annotation of a variant. At most one per load; the message names the number of variants and up to three variant ids, never a value |
+| `ANNOTATION_VALUE_TYPE_MISMATCH` | no | Annotation values do not fit the type of their column in the column definition (a zygosity other than het, hom, loh, unk; text in a number or boolean column). The table delivers them unchanged as text. At most one per load; the message names the number of values and up to five annotation names, never a value |
 | `PATIENT_SPECIFIC_ANNOTATIONS_EMPTY` | no | The configured list `annotations.patient_specific` is empty. One per load |
 
 A warning of the load is part of the `state` facts (`warnings`), so it is shown again after a reload.
@@ -116,6 +117,11 @@ Two different values of a patient-specific name at one occurrence fail the build
 published); a general name may have several values at an occurrence. If the set of values of a
 general name differs between the patients that have it, the variant counts for the collective
 warning `GENERAL_ANNOTATION_MISMATCH`.
+`SnvLookups::build` also counts, over the annotation records and with `Domain::Cell::of_annotation`,
+the values that do not fit the type of their column (`SnvLookups::type_mismatches`: the count and a
+few annotation names). `Application::load::load_wide_warnings` turns a count above zero into the
+collective warning `ANNOTATION_VALUE_TYPE_MISMATCH`; the count is made at load time, so a table
+page never has to look (R-CACHE-4).
 
 ### Atomicity, generations, and reset
 

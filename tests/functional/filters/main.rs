@@ -13,6 +13,7 @@ mod fake_host;
 mod ui_filter_settings;
 
 use family_dataset::{ ROWS, build_family, family_payload };
+use base64::Engine;
 use std::collections::BTreeSet;
 use ui_filter_settings::{ expected_kept_positions, ui_filter_settings };
 use VariantFilter::{
@@ -153,9 +154,17 @@ fn which_variants_does_my_filter_keep_through_the_endpoints() {
         .unwrap_or_else(|error| panic!("POST /filterSnvData schlug fehl: {error:?}"));
     println!("POST /filterSnvData -> {}", filtered.status);
     let response: serde_json::Value = serde_json::from_slice(&filtered.body).expect("Antwort ist JSON");
-    let kept: BTreeSet<i64> = response["raw_data"]["simple_variants"]
-        .as_object()
-        .map(|variants| variants.values().filter_map(|v| v["start_position"].as_i64()).collect())
+    // The filter answer carries no rows; the table shows what the filter kept.
+    let query = serde_json::json!({ "tablefilterquery": { "type": "object", "required": [], "properties": {
+        "startrow": { "minimum": 0 }, "endrow": { "maximum": 1000 } } } });
+    let raw_query = format!("table=patients&filter={}", base64::engine::general_purpose::STANDARD.encode(query.to_string()));
+    let table = fake_host
+        ::get_table(&*plugin, "tester", "session-1", Some(&raw_query))
+        .unwrap_or_else(|error| panic!("GET /getSnvTable schlug fehl: {error:?}"));
+    let table: serde_json::Value = serde_json::from_slice(&table.body).expect("Antwort ist JSON");
+    let kept: BTreeSet<i64> = table["rows"]
+        .as_array()
+        .map(|rows| rows.iter().filter_map(|row| row["variant"]["start_position"].as_i64()).collect())
         .unwrap_or_default();
     show_table(&kept, response["kept_variant_count"].as_u64().unwrap_or(0) as usize);
 

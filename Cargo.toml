@@ -1,6 +1,6 @@
 [package]
 name = "VariantFilter"
-version = "0.14.1"
+version = "0.14.2"
 edition = "2024"
 authors = [
     "Anselm Hoppmann <anselm.hoppmann@uniklinik-freiburg.de>",
@@ -212,3 +212,11 @@ path = "tests/implementation/integration/demo_data_source.rs"
 [[test]]
 name = "selection_check_endpoint"
 path = "tests/implementation/integration/selection_check_endpoint.rs"
+
+[[test]]
+name = "snv_columns"
+path = "tests/implementation/unit/snv_columns.rs"
+
+[[test]]
+name = "snv_columns_endpoint"
+path = "tests/implementation/integration/snv_columns_endpoint.rs"

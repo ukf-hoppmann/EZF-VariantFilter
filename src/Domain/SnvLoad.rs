@@ -22,10 +22,11 @@
 /// - `SelectionCheck`: Verdict of the check of one chosen (patient, analysis) pair.
 /// - `LoadFacts`: Patients and warnings of a load, kept by the session (`state` sub-cache).
 /// - `SnvStateResponse`: What the session holds now: nothing, or the loaded patients and the applied filter.
+/// - `SnvColumnsResponse`: The column definition of the loaded dataset with its load generation.
 /// - `SnvLoadTicket`: Ticket tracking SNV load operations with retry attempts.
 /// - `SnvLoadReadResult`: Raw data and analysis selections from a load operation.
 /// - `SnvLoadCommand`: Command combining a ticket with data and selections for execution.
-use super::SnvFilter::FilterSettings;
+use super::{ Columns::SnvColumn, SnvFilter::FilterSettings };
 use chrono::{ DateTime, Utc };
 use schemars::JsonSchema;
 use serde::{ Deserialize, Serialize };
@@ -41,6 +42,11 @@ pub enum SnvLoadWarningCode {
     /// The configured list of patient-specific annotations is empty, so no annotation is kept
     /// apart per patient. One warning per load; it belongs to no patient.
     PatientSpecificAnnotationsEmpty,
+    /// Annotation values do not fit the type of their column (a zygosity other than het, hom,
+    /// loh, unk; text in a number column). The table delivers them unchanged as text. One warning
+    /// per load, with the number of values and a few annotation names, never a value; it belongs
+    /// to no patient.
+    AnnotationValueTypeMismatch,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -209,4 +215,12 @@ pub struct AnalysisSample {
     pub sample_type: Option<String>,
     pub tissue_type: Option<String>,
     pub tumor_cell_content: Option<f64>,
+}
+
+/// The answer of `GET /getSnvColumns` (`TASK-052`): the columns of the table of the dataset with
+/// the given load generation. Borrows the definition from the cached dataset (R-CACHE-1).
+#[derive(Debug, Serialize)]
+pub struct SnvColumnsResponse<'a> {
+    pub generation: u64,
+    pub columns: &'a [SnvColumn],
 }

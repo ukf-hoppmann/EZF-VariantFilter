@@ -98,10 +98,6 @@ pub enum VariantFilterError {
     AnalysisListFailed {
         detail: String,
     },
-    /// The filtered result could not be serialized into the response body.
-    ResponseSerializationFailed {
-        detail: String,
-    },
     /// The plugin's settings file lacks a required entry or the entry cannot be used
     /// (`annotations.patient_specific`). It is the same answer at every endpoint until the file is
     /// fixed and the plugin is restarted: an operator error, not a client error. `detail` names
@@ -141,7 +137,6 @@ impl VariantFilterError {
             | Self::InvalidTableQuery { detail }
             | Self::InvalidPatientId { detail }
             | Self::AnalysisListFailed { detail }
-            | Self::ResponseSerializationFailed { detail }
             | Self::ConfigurationInvalid { detail }
             | Self::Cancelled { detail }
             | Self::EndpointNotSupported { detail } => detail,
@@ -166,7 +161,6 @@ impl VariantFilterError {
             Self::InvalidTableQuery { .. } => "invalid table query",
             Self::InvalidPatientId { .. } => "invalid patient ID",
             Self::AnalysisListFailed { .. } => "analysis list failed",
-            Self::ResponseSerializationFailed { .. } => "response serialization failed",
             Self::ConfigurationInvalid { .. } => "configuration invalid",
             Self::Cancelled { .. } => "call cancelled",
             Self::EndpointNotSupported { .. } => "endpoint not supported",
