@@ -28,7 +28,7 @@ impl PluginDirectory {
 
     fn configuration_directory(&self) -> PathBuf {
         self.services()
-            .plugin_configuration_directory("VariantFilter")
+            .plugin_configuration_directory(VariantFilter::PLUGIN_NAME)
             .expect("plugin configuration directory must be available")
     }
 }

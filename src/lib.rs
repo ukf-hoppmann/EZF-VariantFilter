@@ -35,7 +35,7 @@ use PluginContracts::{
     }, IPlugin::IPlugin, declare_plugin,
 };
 
-const PLUGIN_NAME: &str = "VariantFilter";
+pub const PLUGIN_NAME: &str = "VariantFilter";
 
 #[repr(C)]
 #[repr(align(1))]

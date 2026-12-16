@@ -172,7 +172,7 @@ fn plugin_with_host(config: Option<&str>, with_database: bool) -> Box<dyn IPlugi
     let services = PluginHostServices::from_abi(host).expect("host services decode");
     if let Some(text) = config {
         let configuration_directory = services
-            .plugin_configuration_directory("VariantFilter")
+            .plugin_configuration_directory(VariantFilter::PLUGIN_NAME)
             .expect("plugin configuration directory");
         std::fs::create_dir_all(&configuration_directory).expect("plugin configuration directory");
         std::fs::write(configuration_directory.join("config.json"), text).expect("settings file");
