@@ -92,7 +92,7 @@ fn every_entry_has_its_message_and_display_handling_on_the_wire() {
             VariantFilterError::ConfigurationInvalid { detail: detail() },
             500,
             "variant_filter_configuration_invalid",
-            "The plugin configuration is invalid; the operator has to correct plugins/_configuration/VariantFilter/VariantFilter.config.json",
+            "The plugin configuration is invalid; the operator has to correct plugins/_configuration/VariantFilter/config.json",
             "error",
             "permanent",
         ),

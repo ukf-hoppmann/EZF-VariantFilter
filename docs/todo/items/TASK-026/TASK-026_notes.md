@@ -2,7 +2,7 @@
 
 ## State
 
-- Goal/Status: Implemented and verified; waiting for the owner's confirmation. The plugin reads `VariantFilter.VariantFilter.config.json` from its directory when the host loads it; environment variables override it; the effective values and their source are logged. (2026-11-17)
+- Goal/Status: Implemented and verified; waiting for the owner's confirmation. The plugin reads `VariantFilter.config.json` from its directory when the host loads it; environment variables override it; the effective values and their source are logged. (2026-11-17)
 - Next step: Owner confirms; then `TASK-027`. (2026-11-17)
 - Open:
   - None (2026-11-17)

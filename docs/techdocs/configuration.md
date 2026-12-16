@@ -6,7 +6,7 @@ VariantFilter reads its settings from three sources. For every value the first o
 usable value wins:
 
 1. an **environment variable** of the backend process,
-2. the **settings file** `VariantFilter.config.json` in the reserved deployment directory
+2. the **settings file** `config.json` in the reserved deployment directory
    `plugins/_configuration/VariantFilter/` (the host provides the plugin root through the SDK),
 3. the **default** in the tables below.
 
@@ -24,8 +24,8 @@ came from (`default`, `file`, or `environment`).
 ## Settings file
 
 All keys are optional except `annotations.patient_specific`. The plugin-owned configuration file with the defaults is
-[config/VariantFilter.config.json](../../config/VariantFilter.config.json). The build copies it to
-`deployment/<profile>/plugins/_configuration/VariantFilter/VariantFilter.config.json`. Adapt the list of
+[config/config.json](../../config/config.json). The build copies it to
+`deployment/<profile>/plugins/_configuration/VariantFilter/config.json`. Adapt the list of
 patient-specific annotations in the plugin-owned file to your database and keep only the other
 keys you want to change.
 

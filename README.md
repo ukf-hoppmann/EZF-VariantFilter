@@ -134,4 +134,4 @@ VariantFilter/
 
 ## Configuration deployment
 
-The plugin owns its configuration at `config/VariantFilter.config.json`. The backend build deploys it to `deployment/debug/plugins/_configuration/VariantFilter/VariantFilter.config.json` or `deployment/release/plugins/_configuration/VariantFilter/VariantFilter.config.json`. At runtime the plugin resolves that directory through `PluginHostServices::plugin_configuration_directory("VariantFilter")`; the host provides the path but does not interpret the settings. See [configuration.md](docs/techdocs/configuration.md).
+The plugin owns its configuration at `config/config.json`. The backend build deploys it to `deployment/debug/plugins/_configuration/VariantFilter/config.json` or `deployment/release/plugins/_configuration/VariantFilter/config.json`. At runtime the plugin resolves that directory through `PluginHostServices::plugin_configuration_directory("VariantFilter")`; the host provides the path but does not interpret the settings. See [configuration.md](docs/techdocs/configuration.md).

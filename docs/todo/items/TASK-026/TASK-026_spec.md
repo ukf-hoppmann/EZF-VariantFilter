@@ -23,8 +23,8 @@ Environment variables stay as overrides, so existing setups keep working.
   (`PluginHostServices::plugin_directory() -> Option<PathBuf>`, revision
   `e7053b0`); no change of the SDK or host is needed (R-EXT-3).
 - The plugin root is shared by several plugins, so the file name is
-  plugin-specific (for example `VariantFilter.VariantFilter.config.json`), never a bare
-  `VariantFilter.config.json`. JSON, because `serde_json` is already a dependency.
+  plugin-specific (for example `VariantFilter.config.json`), never a bare
+  `config.json`. JSON, because `serde_json` is already a dependency.
 - Contents (all keys optional, positive integers):
   `filter.block_size`, `snv_cache.{ttl_secs, max_sessions, max_bytes}`,
   `filtered_cache.{ttl_secs, max_sessions, max_bytes}`. The thread count

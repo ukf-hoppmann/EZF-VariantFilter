@@ -1468,7 +1468,7 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     So lassen sich beide Teile ändern, ohne den Code zu ändern. Damit kann
     eine Zeile eine Variante mit ihren allgemeinen Annotationen und den
     spezifischen Annotationen je Patient sein.
-  - Completion criteria: 1. Die Konfiguration (`VariantFilter.VariantFilter.config.json`) nennt die
+  - Completion criteria: 1. Die Konfiguration (`VariantFilter.config.json`) nennt die
        patientenspezifischen Annotationsnamen (nur ausgeschriebene Namen)
        als Pflichteintrag; fehlt er, wird beim initialen Einlesen ein
        Konfigurationsfehler gemeldet, ist er leer, eine Warnung. Vorlage und

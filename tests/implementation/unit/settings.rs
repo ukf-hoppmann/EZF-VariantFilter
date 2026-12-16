@@ -427,7 +427,7 @@ fn a_comment_is_allowed_at_the_top_and_in_every_section() {
 
 #[test]
 fn the_plugin_owned_configuration_is_a_valid_settings_file() {
-    let template = include_str!("../../../config/VariantFilter.config.json");
+    let template = include_str!("../../../config/config.json");
     let settings = resolve(&text(template), &[]);
     assert!(settings.warnings.is_empty(), "{:?}", settings.warnings);
     assert_eq!(entries(&settings), ["zygosity", "t_*", "n_*"]);
