@@ -1,4 +1,4 @@
-//! The plugin reads `config.json` from the directory returned by the SDK configuration helper.
+//! The plugin reads `VariantFilter.config.json` from the directory returned by the SDK configuration helper.
 use PluginContracts::{
     ApiContract::PluginHostServices,
     IPlugin::IPlugin,

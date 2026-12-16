@@ -15,7 +15,7 @@ Die DB ist patientenzentriert („Patient hat Variante X mit Annotationen XYZ“
 
 ### Konfiguration (wo der Eintrag hinkommt)
 
-- Datei: `VariantFilter.config.json` im Plugin-Verzeichnis, gelesen beim Laden des Plugins durch `Application/settings.rs` (Port `SettingsFileSource`, Adapter `Adapters/Settings.rs`).
+- Datei: `VariantFilter.VariantFilter.config.json` im Plugin-Verzeichnis, gelesen beim Laden des Plugins durch `Application/settings.rs` (Port `SettingsFileSource`, Adapter `Adapters/Settings.rs`).
 - Vorlage: `docs/techdocs/VariantFilter.config.example.json`; Beschreibung: `docs/techdocs/configuration.md`.
 - Neu dort ein Abschnitt, `"annotations": { "patient_specific": ["zygosity", …] }`. Heute sind alle Schlüssel optional, und eine fehlende Datei ist kein Fehler; das gilt für die übrigen Schlüssel weiter. Für diesen Eintrag ändert sich das: Die Vorlage und `configuration.md` nennen ihn als Pflicht, und das Fehlen wird als Fehler gemeldet, ein leerer Eintrag als Warnung.
 - Der Fehler tritt beim initialen Einlesen der Konfiguration auf (Entscheidung). Im Plan zu klären: Form der Meldung (R-ERR-1, R-ERR-4 für die Warnung bei leerer Liste) Eine Umgebungsvariable gibt es nicht; der Eintrag kommt nur aus der Datei.

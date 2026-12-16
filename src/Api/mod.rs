@@ -533,7 +533,7 @@ pub fn error_response(error: &VariantFilterError) -> PluginEndpointError {
             answer(
                 500,
                 "variant_filter_configuration_invalid",
-                "The plugin configuration is invalid; the operator has to correct plugins/_configuration/VariantFilter/config.json",
+                "The plugin configuration is invalid; the operator has to correct plugins/_configuration/VariantFilter/VariantFilter.config.json",
                 Severity::Error,
                 Behavior::Permanent,
                 detail

@@ -69,7 +69,7 @@ The SQL parameter syntax and mapping must be supported by the selected DataSourc
 
 `Plugins/Database/MolgenDB` is the current DataSource implementation. Its manifest has `PluginKind::DataSource` and no HTTP endpoints. It owns the MSSQL connector and translates `DatabaseContracts` requests into driver calls and typed results.
 
-The deployed plugin directory is expected to contain the dynamic library together with `config.json` and `database.ini`. The plugin obtains its directory from host services and resolves the configured connection settings there. The configuration can reference the database ini placeholders `USERNAME`, `PASSWORD`, `DBSERVER` and `DATABASENAME`; connection details are not part of the Domain plugin contract.
+The deployed plugin directory is expected to contain the dynamic library together with `VariantFilter.config.json` and `database.ini`. The plugin obtains its directory from host services and resolves the configured connection settings there. The configuration can reference the database ini placeholders `USERNAME`, `PASSWORD`, `DBSERVER` and `DATABASENAME`; connection details are not part of the Domain plugin contract.
 
 The MSSQL connection pool is initialized lazily on the first database operation and reused by the plugin. On unload, the plugin closes the connector and drops its local Tokio runtime after the host has quiesced active calls. The pool is owned by MolgenDB, not shared as an application-global connection pool with Domain plugins.
 
@@ -85,7 +85,7 @@ plugins/
 └── database/
     └── MolgenDB/
         ├── MolgenDB.<shared-library-extension>
-        ├── config.json
+        ├── VariantFilter.config.json
         └── database.ini
 ```
 

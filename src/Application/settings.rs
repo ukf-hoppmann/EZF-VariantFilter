@@ -22,7 +22,7 @@ use serde_json::Value;
 use std::{ env, fmt, time::Duration };
 
 /// Name of the settings file inside the reserved VariantFilter configuration directory.
-pub const SETTINGS_FILE_NAME: &str = "config.json";
+pub const SETTINGS_FILE_NAME: &str = "VariantFilter.config.json";
 
 /// What reading the settings file gave.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -69,7 +69,7 @@ Die Parametrisierung und das Mapping müssen vom ausgewählten DataSource-Treibe
 
 `Plugins/Database/MolgenDB` ist die aktuelle DataSource-Implementierung. Das Manifest verwendet `PluginKind::DataSource` und enthält keine HTTP-Endpoints. Das Plugin besitzt den MSSQL-Connector und übersetzt `DatabaseContracts`-Requests in Treiberaufrufe und typisierte Ergebnisse.
 
-Das ausgelieferte Plugin-Verzeichnis enthält die dynamische Bibliothek zusammen mit `config.json` und `database.ini`. Das Plugin ermittelt sein Verzeichnis über Host-Services und löst die Verbindungskonfiguration dort auf. Die Konfiguration kann die Platzhalter `USERNAME`, `PASSWORD`, `DBSERVER` und `DATABASENAME` aus der Datenbank-INI verwenden. Verbindungsdetails gehören nicht in den Domain-Plugin-Vertrag.
+Das ausgelieferte Plugin-Verzeichnis enthält die dynamische Bibliothek zusammen mit `VariantFilter.config.json` und `database.ini`. Das Plugin ermittelt sein Verzeichnis über Host-Services und löst die Verbindungskonfiguration dort auf. Die Konfiguration kann die Platzhalter `USERNAME`, `PASSWORD`, `DBSERVER` und `DATABASENAME` aus der Datenbank-INI verwenden. Verbindungsdetails gehören nicht in den Domain-Plugin-Vertrag.
 
 Der MSSQL-Connection-Pool wird bei der ersten Datenbankoperation verzögert initialisiert und innerhalb des Plugins wiederverwendet. Beim Unload schließt das Plugin den Connector und gibt seine lokale Tokio-Runtime frei, nachdem der Host aktive Aufrufe beendet hat. Der Pool gehört MolgenDB; er ist kein an Domain-Plugins vererbter globaler Anwendungspool.
 
@@ -85,7 +85,7 @@ plugins/
 └── database/
     └── MolgenDB/
         ├── MolgenDB.<Shared-Library-Endung>
-        ├── config.json
+        ├── VariantFilter.config.json
         └── database.ini
 ```
 

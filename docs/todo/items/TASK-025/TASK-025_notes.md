@@ -111,7 +111,7 @@ State confirmed after entry 2026-11-17 — Implementation (4fcf6f7d9053)
 ### Discussed
 
 - Owner wants to see the settings in a file instead of exporting variables. Options: A load an environment file in the service (no code change, operations side), B a plugin file, C a plugin file with environment variables as overrides and a log of the effective values.
-- The plugin only receives the database capability from the host; whether it can learn its own directory is unverified (the DB plugin docs mention it for their `config.json`). R-EXT-2/3 forbid rebuilding host functions.
+- The plugin only receives the database capability from the host; whether it can learn its own directory is unverified (the DB plugin docs mention it for their `VariantFilter.config.json`). R-EXT-2/3 forbid rebuilding host functions.
 
 ### Decided
 

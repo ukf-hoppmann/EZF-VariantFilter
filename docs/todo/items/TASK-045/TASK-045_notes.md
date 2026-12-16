@@ -10,7 +10,7 @@
   - Abhängigkeit: `TASK-046` (2026-11-27)
   - Die `VariantMap` bildet die patientenzentrierten DB-Daten variantenzentriert ab: Variante X hat Annotationen XYZ und liegt bei Patient … so vor (2026-11-26)
   - Spezifisch sind die in der Konfiguration genannten Annotationsnamen (z. B. Zygosität, Lesetiefe); alles andere ist allgemein, so ändern sich beide Teile ohne Codeänderung (2026-11-26)
-  - Die Liste der spezifischen Annotationen ist ein Pflichteintrag in `VariantFilter.config.json` (Details siehe unten, 2026-11-27) (2026-11-26)
+  - Die Liste der spezifischen Annotationen ist ein Pflichteintrag in `VariantFilter.VariantFilter.config.json` (Details siehe unten, 2026-11-27) (2026-11-26)
   - Je Variante ein Satz allgemeiner Annotationen; spezifische Annotationen bleiben je Patient getrennt (2026-11-26)
   - Der Rohcache (`SnvRawData`, `VariantMap`) bleibt unverändert; neu sind nur Lookup-Maps aus Ids, beim Laden gebaut (R-CACHE-4) (2026-11-26)
   - Lookups: `general_of: variant_id -> [annotation_id]` (Vereinigung der ersten Vorkommen über alle geladenen Patienten, nicht vom Index) und `specific_of: (patient_id, variant_id) -> [annotation_id]`; Datensätze aus `annotations` (2026-11-26)
@@ -20,7 +20,7 @@
   - Der Upload verlinkt gemeinsame Werte (`annotations` eindeutig über Name und Wert), kopiert nicht (2026-11-26)
   - Liste der spezifischen Annotationen: ausgeschriebene Namen oder Muster mit `*` als einzigem Platzhalter; die fachliche Wahl liegt beim Nutzer; die Konfiguration erklärt die Anwendung in einem Kommentar (2026-11-27)
   - Schlüssel `annotations.patient_specific` (Abschnitt plus snake_case wie die übrigen); keine Umgebungsvariable, nur die Datei (2026-11-27)
-  - Der Eintrag muss in `VariantFilter.config.json` vorhanden sein, darf aber leer sein: leer gibt eine Warnung, fehlend ist ein Konfigurationsfehler beim initialen Einlesen (2026-11-27)
+  - Der Eintrag muss in `VariantFilter.VariantFilter.config.json` vorhanden sein, darf aber leer sein: leer gibt eine Warnung, fehlend ist ein Konfigurationsfehler beim initialen Einlesen (2026-11-27)
   - Abweichende allgemeine Werte zwischen Patienten: eine Sammelwarnung nach dem Laden, nicht je Variante (2026-11-27)
   - Die Filter-Engine wird von `annotations_of` auf die neuen Maps umgestellt; keine Rückwärtskompatibilität (2026-11-27)
   - Fehlender Eintrag `annotations.patient_specific`: Fehlerlog beim Start; das Plugin lädt, beantwortet aber alle Endpunkte mit einem Konfigurationsfehler (neuer Eintrag im gemeinsamen Fehler-Enum, eigener Code), solange der Eintrag fehlt. Kein neues Antwortfeld `issues`; dauerhaft sichtbar macht es die UI am Code (2026-11-27)
@@ -215,12 +215,12 @@ HAVING COUNT(DISTINCT ann.annotation_value) > 1;
 ### Discussed
 
 - Projektinhaber: Die Liste der spezifischen Annotationen wird ein Pflichteintrag; dort eintragen, wo die Konfiguration entsteht.
-- Fakten: Die Konfiguration ist `VariantFilter.config.json` im Plugin-Verzeichnis, gelesen beim Laden des Plugins in `Application/settings.rs` (Port `SettingsFileSource`, Adapter `Adapters/Settings.rs`); Vorlage `docs/techdocs/VariantFilter.config.example.json`, Beschreibung `docs/techdocs/configuration.md`. Heute sind alle Schlüssel optional und eine fehlende Datei ist kein Fehler.
+- Fakten: Die Konfiguration ist `VariantFilter.VariantFilter.config.json` im Plugin-Verzeichnis, gelesen beim Laden des Plugins in `Application/settings.rs` (Port `SettingsFileSource`, Adapter `Adapters/Settings.rs`); Vorlage `docs/techdocs/VariantFilter.config.example.json`, Beschreibung `docs/techdocs/configuration.md`. Heute sind alle Schlüssel optional und eine fehlende Datei ist kein Fehler.
 - Die Besprechung ist abgeschlossen; die Spec ist geschrieben. Zeitpunkt und Form des Konfigurationsfehlers sowie eine Umgebungsvariable dafür entscheidet der Umsetzungsplan.
 
 ### Decided
 
-- Pflichteintrag in `VariantFilter.config.json`; fehlt er oder ist er leer, ist das ein Konfigurationsfehler (Projektinhaber).
+- Pflichteintrag in `VariantFilter.VariantFilter.config.json`; fehlt er oder ist er leer, ist das ein Konfigurationsfehler (Projektinhaber).
 
 ### Open
 

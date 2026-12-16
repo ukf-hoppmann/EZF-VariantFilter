@@ -175,7 +175,7 @@ fn plugin_with_host(config: Option<&str>, with_database: bool) -> Box<dyn IPlugi
             .plugin_configuration_directory("VariantFilter")
             .expect("plugin configuration directory");
         std::fs::create_dir_all(&configuration_directory).expect("plugin configuration directory");
-        std::fs::write(configuration_directory.join("config.json"), text).expect("settings file");
+        std::fs::write(configuration_directory.join("VariantFilter.config.json"), text).expect("settings file");
     }
     let mut plugin = VariantFilter::CreatePlugin();
     assert!(plugin.on_load_with_host(&services));
