@@ -9,7 +9,7 @@
 | Eigenschaft | Aktueller Wert |
 | --- | --- |
 | Paket | `VariantFilter` |
-| Paketversion | `0.13.5` |
+| Paketversion | `0.13.6` |
 | Plugin-Typ | `Domain` |
 | Bibliothekstyp | Rust `cdylib` |
 | Laufzeitname | `VariantFilter` |
@@ -76,7 +76,7 @@ Das Plugin erhält niemals:
 
 ## Begrenzte In-Memory-Caches
 
-Alle Sitzungsdaten liegen in einem In-Memory-Session-Cache pro Plugin-Instanz: ein Eintrag je Session mit den Teilcaches `raw` (der geladene SNV-Datensatz), `filtered` (das Filterergebnis) und `table_view` (die Tabellensicht). Der Eintrag hat einen Session-Timer (Standard 30 Minuten Leerlauf), und jeder Teilcache kann einen eigenen Timer haben; `filtered` und `table_view` sind zusätzlich durch ein Memory-Budget begrenzt, `raw` hat keines (ein Load mit mehr als 10.000 Varianten wird mit einer Warnung protokolliert). Die Limits und ihre Umgebungsvariablen stehen in der [Konfiguration](docs/techdocs/configuration.md). Die Eviction erfolgt LRU-basiert unter Sessions ohne laufenden Load; aktive SNV-Loads werden nicht verdrängt. Jeder `VariantFilter` besitzt einen eigenen Session-Cache; PluginHost-Instanzen teilen daher keine SNV- oder Filterergebnisse. `on_session_closed` entfernt die Session, und `on_unload` leert den ganzen Cache.
+Alle Sitzungsdaten liegen in einem In-Memory-Session-Cache pro Plugin-Instanz: ein Eintrag je Session mit den Teilcaches `raw` (der geladene SNV-Datensatz), `filtered` (das Filterergebnis) und `table_view` (die Tabellensicht). Der Eintrag hat einen Session-Timer (Standard 30 Minuten Leerlauf), und jeder Teilcache kann einen eigenen Timer haben; `filtered` und `table_view` sind zusätzlich durch ein Memory-Budget begrenzt, `raw` hat keines (ein Load mit mehr als 10.000 Varianten wird mit einer Warnung protokolliert). Die Limits und ihre Umgebungsvariablen stehen in der [Konfiguration](docs/techdocs/configuration.md). Die Plugin-Konfiguration liegt im Plugin-Repository unter `config/config.json` und wird beim Build nach `deployment/debug/plugins/_configuration/VariantFilter/config.json` beziehungsweise `deployment/release/plugins/_configuration/VariantFilter/config.json` deployt. Der Host stellt diesen reservierten Pfad über `PluginHostServices::plugin_configuration_directory("VariantFilter")` bereit. Die Eviction erfolgt LRU-basiert unter Sessions ohne laufenden Load; aktive SNV-Loads werden nicht verdrängt. Jeder `VariantFilter` besitzt einen eigenen Session-Cache; PluginHost-Instanzen teilen daher keine SNV- oder Filterergebnisse. `on_session_closed` entfernt die Session, und `on_unload` leert den ganzen Cache.
 
 ## Lifecycle
 

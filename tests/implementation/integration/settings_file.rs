@@ -1,4 +1,4 @@
-//! The plugin reads `VariantFilter.config.json` from its directory when the host loads it.
+//! The plugin reads `config.json` from the directory returned by the SDK configuration helper.
 use PluginContracts::{
     ApiContract::PluginHostServices,
     IPlugin::IPlugin,
@@ -25,6 +25,12 @@ impl PluginDirectory {
         // `from_abi` copies the directory, so `directory` may be dropped afterwards.
         PluginHostServices::from_abi(host).expect("host services must decode")
     }
+
+    fn configuration_directory(&self) -> PathBuf {
+        self.services()
+            .plugin_configuration_directory("VariantFilter")
+            .expect("plugin configuration directory must be available")
+    }
 }
 
 impl Drop for PluginDirectory {
@@ -43,10 +49,11 @@ fn source_of(plugin: &VariantFilter::VariantFilter, key: &str) -> SettingSource 
 }
 
 #[test]
-fn a_settings_file_in_the_plugin_directory_is_applied_on_load() {
+fn a_settings_file_in_the_reserved_plugin_configuration_directory_is_applied_on_load() {
     let directory = PluginDirectory::new();
+    fs::create_dir_all(directory.configuration_directory()).expect("create configuration directory");
     fs::write(
-        directory.0.join(SETTINGS_FILE_NAME),
+        directory.configuration_directory().join(SETTINGS_FILE_NAME),
         r#"{ "filter": { "block_size": 77 }, "session": { "max_sessions": 3 } }"#
     ).expect("write settings file");
 
@@ -73,7 +80,8 @@ fn a_missing_settings_file_leaves_environment_and_defaults() {
 fn an_unreadable_settings_file_is_a_warning_and_does_not_stop_the_load() {
     let directory = PluginDirectory::new();
     // A directory with the file's name cannot be read as a file.
-    fs::create_dir(directory.0.join(SETTINGS_FILE_NAME)).expect("create directory");
+    fs::create_dir_all(directory.configuration_directory()).expect("create configuration directory");
+    fs::create_dir(directory.configuration_directory().join(SETTINGS_FILE_NAME)).expect("create directory");
 
     let mut plugin = VariantFilter::VariantFilter::default();
     assert!(plugin.on_load_with_host(&directory.services()));
@@ -83,7 +91,8 @@ fn an_unreadable_settings_file_is_a_warning_and_does_not_stop_the_load() {
 #[test]
 fn a_file_that_cannot_be_parsed_is_a_warning_and_does_not_stop_the_load() {
     let directory = PluginDirectory::new();
-    fs::write(directory.0.join(SETTINGS_FILE_NAME), "{ nope").expect("write settings file");
+    fs::create_dir_all(directory.configuration_directory()).expect("create configuration directory");
+    fs::write(directory.configuration_directory().join(SETTINGS_FILE_NAME), "{ nope").expect("write settings file");
 
     let mut plugin = VariantFilter::VariantFilter::default();
     assert!(plugin.on_load_with_host(&directory.services()));
@@ -93,7 +102,8 @@ fn a_file_that_cannot_be_parsed_is_a_warning_and_does_not_stop_the_load() {
 #[test]
 fn a_cloned_instance_keeps_the_resolved_settings() {
     let directory = PluginDirectory::new();
-    fs::write(directory.0.join(SETTINGS_FILE_NAME), r#"{ "filter": { "block_size": 55 } }"#)
+    fs::create_dir_all(directory.configuration_directory()).expect("create configuration directory");
+    fs::write(directory.configuration_directory().join(SETTINGS_FILE_NAME), r#"{ "filter": { "block_size": 55 } }"#)
         .expect("write settings file");
     let mut plugin = VariantFilter::VariantFilter::default();
     assert!(plugin.on_load_with_host(&directory.services()));

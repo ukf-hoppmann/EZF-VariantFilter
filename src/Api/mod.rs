@@ -196,7 +196,8 @@ pub(crate) fn manifest() -> PluginManifest {
     manifest
 }
 
-/// The settings file in the plugin's directory (wiring of the `SettingsFileSource` port).
+/// The settings file in the reserved, plugin-specific configuration directory (wiring of
+/// the `SettingsFileSource` port).
 pub(crate) fn settings_file_source(plugin_directory: std::path::PathBuf) -> Box<dyn SettingsFileSource> {
     Box::new(FileSettingsSource::new(plugin_directory.join(SETTINGS_FILE_NAME)))
 }
@@ -532,7 +533,7 @@ pub fn error_response(error: &VariantFilterError) -> PluginEndpointError {
             answer(
                 500,
                 "variant_filter_configuration_invalid",
-                "The plugin configuration is invalid; the operator has to correct VariantFilter.config.json",
+                "The plugin configuration is invalid; the operator has to correct plugins/_configuration/VariantFilter/config.json",
                 Severity::Error,
                 Behavior::Permanent,
                 detail

@@ -6,8 +6,8 @@ VariantFilter reads its settings from three sources. For every value the first o
 usable value wins:
 
 1. an **environment variable** of the backend process,
-2. the **settings file** `VariantFilter.config.json` in the plugin's own directory (the folder
-   that holds the plugin library; the host tells the plugin where it is),
+2. the **settings file** `config.json` in the reserved deployment directory
+   `plugins/_configuration/VariantFilter/` (the host provides the plugin root through the SDK),
 3. the **default** in the tables below.
 
 The settings are read once when the host loads the plugin, so a change takes effect after the
@@ -23,12 +23,13 @@ came from (`default`, `file`, or `environment`).
 
 ## Settings file
 
-All keys are optional except `annotations.patient_specific`. An example with all defaults is
-[VariantFilter.config.example.json](VariantFilter.config.example.json); copy it to
-`VariantFilter.config.json` next to the plugin library, adapt the list of patient-specific
-annotations to your database, and keep only the other keys you want to change.
+All keys are optional except `annotations.patient_specific`. The plugin-owned configuration file with the defaults is
+[config/config.json](../../config/config.json). The build copies it to
+`deployment/<profile>/plugins/_configuration/VariantFilter/config.json`. Adapt the list of
+patient-specific annotations in the plugin-owned file to your database and keep only the other
+keys you want to change.
 
-The example file explains itself: a `_comment` at the top is the legend (where the file goes, the
+The deployed file explains itself: a `_comment` at the top is the legend (where the file goes, the
 order of precedence, restart after a change), and every section has a `_comment` that says what its
 keys do, which values are allowed (for example `database` or `demo`, a number of minutes or the
 word `session`), the default, and the environment variable. JSON has no comments, so every key

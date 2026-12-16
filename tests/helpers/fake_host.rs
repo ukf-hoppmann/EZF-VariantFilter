@@ -162,9 +162,6 @@ fn plugin_with_host(config: Option<&str>, with_database: bool) -> Box<dyn IPlugi
         format!("variant_filter_fake_host_{}_{number}", std::process::id())
     );
     std::fs::create_dir_all(&directory).expect("plugin directory");
-    if let Some(text) = config {
-        std::fs::write(directory.join("VariantFilter.config.json"), text).expect("settings file");
-    }
     let directory_text = directory.to_string_lossy().into_owned();
     let host = PluginHostServicesV2::new(
         log,
@@ -173,6 +170,13 @@ fn plugin_with_host(config: Option<&str>, with_database: bool) -> Box<dyn IPlugi
         AbiSlice::from_bytes(directory_text.as_bytes()),
     );
     let services = PluginHostServices::from_abi(host).expect("host services decode");
+    if let Some(text) = config {
+        let configuration_directory = services
+            .plugin_configuration_directory("VariantFilter")
+            .expect("plugin configuration directory");
+        std::fs::create_dir_all(&configuration_directory).expect("plugin configuration directory");
+        std::fs::write(configuration_directory.join("config.json"), text).expect("settings file");
+    }
     let mut plugin = VariantFilter::CreatePlugin();
     assert!(plugin.on_load_with_host(&services));
     let _ = std::fs::remove_dir_all(&directory);

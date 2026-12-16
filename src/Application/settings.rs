@@ -21,9 +21,8 @@ use crate::Domain::PatientSpecificNames;
 use serde_json::Value;
 use std::{ env, fmt, time::Duration };
 
-/// Name of the settings file in the plugin's directory. Plugin-specific because the plugin root
-/// is shared by several plugins.
-pub const SETTINGS_FILE_NAME: &str = "VariantFilter.config.json";
+/// Name of the settings file inside the reserved VariantFilter configuration directory.
+pub const SETTINGS_FILE_NAME: &str = "config.json";
 
 /// What reading the settings file gave.
 #[derive(Debug, Clone, PartialEq, Eq)]

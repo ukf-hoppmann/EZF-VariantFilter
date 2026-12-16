@@ -35,6 +35,8 @@ use PluginContracts::{
     }, IPlugin::IPlugin, declare_plugin,
 };
 
+const PLUGIN_NAME: &str = "VariantFilter";
+
 #[repr(C)]
 #[repr(align(1))]
 pub struct VariantFilter {
@@ -81,7 +83,7 @@ impl IPlugin for VariantFilter {
     }
 
     fn name(&self) -> String {
-        "VariantFilter".to_owned()
+        PLUGIN_NAME.to_owned()
     }
 
     fn on_load(&mut self) -> bool {
@@ -91,7 +93,9 @@ impl IPlugin for VariantFilter {
 
     fn on_load_with_host(&mut self, host_services: &PluginHostServices) -> bool {
         self.database_executor = host_services.database;
-        let settings_file = host_services.plugin_directory().map(Api::settings_file_source);
+        let settings_file = host_services
+            .plugin_configuration_directory(PLUGIN_NAME)
+            .map(Api::settings_file_source);
         self.apply_settings(settings_file.as_deref());
         self.on_load()
     }
