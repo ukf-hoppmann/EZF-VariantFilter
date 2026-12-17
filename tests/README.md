@@ -140,6 +140,7 @@ The database is reached like the old loader does it (`docker exec` into `ezf-dev
 python3 tests/fixtures/molgen/seed_molgen.py fixed --apply-edge-cases
 python3 tests/fixtures/molgen/seed_molgen.py add --piz 00700700 --fixed moi:child_f
 python3 tests/fixtures/molgen/seed_molgen.py add --piz 00700700 --random 5000 --share-fixed 0.1
+python3 tests/fixtures/molgen/seed_molgen.py add --piz 00700700 --random 5000 --share-pool 0.5 --pool-size 10000
 python3 tests/fixtures/molgen/seed_molgen.py add --piz 00700700 --fixed moi:father --random 2000
 python3 tests/fixtures/molgen/seed_molgen.py add --random-patient --random 20000 --seed 7
 ```
@@ -159,7 +160,13 @@ python3 tests/fixtures/molgen/seed_molgen.py add --random-patient --random 20000
   (`<name>-<PIZ>`), and in the `qc` JSON (`name`, `origin`), because the table `analyses` has no
   name column.
 - Every variant has the annotation `origin` (`fixed` or `random`). Fixed variants of `add` belong
-  to the tool `MoiFixture`, random ones to `RandomGenerator`.
+  to the tool `MoiFixture`, random ones to `RandomGenerator`. A fixed variant that a random
+  analysis reuses (`--share-fixed`) keeps its annotations, `origin=fixed` included, so that the
+  variant has the same general annotations in every patient; only the tool tells the two apart.
+- Overlaps between patients come from `--share-fixed` and `--share-pool`. Without them every random
+  variant occurs in one patient only, which is not realistic. Random data is not added to an
+  existing database retroactively: set the database up again and repeat the seeding to get the
+  overlaps. A smaller `--pool-size` gives more overlap.
 - The MOI family has one variant for each genotype combination of child, father, and mother
   (26, gene names like `MOI_Chet_Fwt_Mhom`) and 45 gene pairs for compound heterozygosity
   (`MOI_CH_Fhet-Mwt_Fwt-Mhet`). Every role gets only the variants its person carries. The plugin
