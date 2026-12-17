@@ -1,4 +1,4 @@
-# NEW-lean-snv-load — Spec: SNV-Laden verschlanken
+# TASK-056 — Spec: SNV-Laden verschlanken
 
 Stand: 2026-12-17. Offene Punkte stehen in den Notizen; dieser Text beschreibt
 den Zielzustand, soweit er entschieden ist.

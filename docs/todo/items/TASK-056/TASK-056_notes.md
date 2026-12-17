@@ -1,4 +1,4 @@
-# NEW-lean-snv-load — SNV-Laden verschlanken: nur benötigte Daten, Annotationen als Werte
+# TASK-056 — SNV-Laden verschlanken: nur benötigte Daten, Annotationen als Werte
 
 ## State
 
@@ -15,7 +15,7 @@
   - Patientendaten nicht optimieren, sie fallen kaum ins Gewicht (2026-12-17)
   - Annotationen nur als Name und Wert übernehmen; allgemeine einmal je Variante (2026-12-17)
   - Kein Laden pro Patient als Notlösung (2026-12-17)
-- References: Spec NEW-lean-snv-load_spec.md; STORY-001, STORY-004, STORY-011, TASK-029, TASK-045; sql/snv_loaded.sql
+- References: Spec TASK-056_spec.md; STORY-001, STORY-004, STORY-011, TASK-029, TASK-045; sql/snv_loaded.sql
 
 State confirmed after entry 2026-12-17 — Ladefehler bei drei Patienten und Richtung der Korrektur (fd6a8eec5b0a)
 
