@@ -65,8 +65,6 @@ pub use Annotation::{
 pub use RawData::{
     AnalysisRecord,
     AnalysisSpecificVariantRecord,
-    AnnotationMapKey,
-    AnnotationMapRecord,
     AnnotationRecord,
     Chromosome,
     PatientRecord,

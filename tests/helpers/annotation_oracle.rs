@@ -16,10 +16,8 @@ pub fn annotations_for_occurrence(
     raw.validate().map_err(|error| error.to_string())?;
 
     let mut grouped = AnnotationValuesByName::new();
-    for annotation_map in raw.annotation_maps
-        .values()
-        .filter(|annotation_map| annotation_map.analysis_specific_variant_id == occurrence_id) {
-        let annotation = &raw.annotations[&annotation_map.annotation_id];
+    for annotation_id in raw.occurrence_annotation_ids(&occurrence_id) {
+        let annotation = &raw.annotations[&annotation_id];
         grouped
             .entry(annotation.annotation_name.clone())
             .or_default()

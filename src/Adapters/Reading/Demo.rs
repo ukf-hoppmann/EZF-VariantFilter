@@ -23,6 +23,7 @@ use crate::Domain::{
     VariantFilterError,
 };
 use serde_json::{ Value, json };
+use std::collections::HashMap;
 use uuid::Uuid;
 
 /// Number of variants of the index patient.
@@ -168,8 +169,11 @@ struct DemoBuilder {
     analyses: Vec<Value>,
     simple_variants: Vec<Value>,
     occurrences: Vec<Value>,
+    /// Each (name, value) once, with its number in the payload, as the query delivers it.
     annotations: Vec<Value>,
-    annotation_maps: Vec<Value>,
+    annotation_index: HashMap<(String, String), usize>,
+    /// The numbers of the annotations of each occurrence (all of them are its own here).
+    occurrence_annotations: Vec<Value>,
 }
 
 /// One demo variant before it is written to the tables.
@@ -197,7 +201,8 @@ impl DemoBuilder {
             simple_variants: Vec::new(),
             occurrences: Vec::new(),
             annotations: Vec::new(),
-            annotation_maps: Vec::new(),
+            annotation_index: HashMap::new(),
+            occurrence_annotations: Vec::new(),
         }
     }
 
@@ -234,7 +239,8 @@ impl DemoBuilder {
             "simple_variants": self.simple_variants,
             "analysis_specific_variants": self.occurrences,
             "annotations": self.annotations,
-            "annotation_maps": self.annotation_maps,
+            "variant_annotations": [],
+            "occurrence_annotations": self.occurrence_annotations,
         })
     }
 
@@ -326,17 +332,27 @@ impl DemoBuilder {
             ("clinvar_significance", variant.clinvar_significance.to_owned()),
             ("clinvar_review_status", variant.clinvar_review.to_owned()),
         ];
+        let mut ids: Vec<usize> = Vec::with_capacity(annotations.len());
         for (name, value) in annotations {
-            let annotation_id = self.next();
-            self.annotations.push(json!({
-                "id": annotation_id,
-                "annotation_name": name,
-                "annotation_value": value,
-            }));
-            self.annotation_maps.push(json!({
-                "annotation_id": annotation_id,
-                "analysis_specific_variant_id": occurrence_id,
-            }));
+            ids.push(self.annotation_number(name, value));
         }
+        self.occurrence_annotations.push(json!({ "occurrence_id": occurrence_id, "ids": ids }));
+    }
+
+    /// The number of the annotation (name, value); a new one gets the next number.
+    fn annotation_number(&mut self, name: &str, value: String) -> usize {
+        if let Some(index) = self.annotation_index.get(&(name.to_owned(), value.clone())) {
+            return *index;
+        }
+        let index = self.annotations.len();
+        let id = self.next();
+        self.annotations.push(json!({
+            "index": index,
+            "id": id,
+            "annotation_name": name,
+            "annotation_value": value,
+        }));
+        self.annotation_index.insert((name.to_owned(), value), index);
+        index
     }
 }

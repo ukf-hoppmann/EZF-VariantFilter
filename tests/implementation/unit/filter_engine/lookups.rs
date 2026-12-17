@@ -98,10 +98,10 @@ fn a_patient_lists_the_variants_it_carries_with_the_first_occurrence() {
 fn assert_matches_scan(dataset: &SnvDataset, lookups: &SnvLookups) {
     let raw = &dataset.raw_data;
     let specific = crate::common::test_patient_specific();
-    let mut by_occurrence: HashMap<Uuid, Vec<Uuid>> = HashMap::new();
-    for key in raw.annotation_maps.keys() {
-        by_occurrence.entry(key.analysis_specific_variant_id).or_default().push(key.annotation_id);
-    }
+    let by_occurrence: HashMap<Uuid, Vec<Uuid>> = raw.analysis_specific_variants
+        .keys()
+        .map(|occurrence_id| (*occurrence_id, raw.occurrence_annotation_ids(occurrence_id)))
+        .collect();
     let mut general: HashMap<Uuid, BTreeSet<Uuid>> = HashMap::new();
     for (variant_id, patients) in &dataset.variant_map.by_variant {
         for occurrences in patients.values() {

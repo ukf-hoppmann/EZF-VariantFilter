@@ -2,8 +2,6 @@ use VariantFilter::{
     Domain::{
         AnalysisRecord,
         AnalysisSpecificVariantRecord,
-        AnnotationMapKey,
-        AnnotationMapRecord,
         AnnotationRecord,
         Chromosome,
         PatientRecord,
@@ -133,14 +131,7 @@ impl FixtureBuilder {
             annotation_name: name.into(),
             annotation_value: value.into(),
         });
-        let key = AnnotationMapKey {
-            annotation_id,
-            analysis_specific_variant_id: occurrence_id,
-        };
-        self.raw.annotation_maps.insert(key, AnnotationMapRecord {
-            annotation_id,
-            analysis_specific_variant_id: occurrence_id,
-        });
+        link_annotation(&mut self.raw, occurrence_id, annotation_id);
     }
 
     /// Like `add_annotation`, but a record with the same name and value is reused, as in the
@@ -154,11 +145,7 @@ impl FixtureBuilder {
             self.add_annotation(occurrence_id, name, value);
             return;
         };
-        let key = AnnotationMapKey { annotation_id, analysis_specific_variant_id: occurrence_id };
-        self.raw.annotation_maps.insert(key, AnnotationMapRecord {
-            annotation_id,
-            analysis_specific_variant_id: occurrence_id,
-        });
+        link_annotation(&mut self.raw, occurrence_id, annotation_id);
     }
 
     /// Maps every sequence of `other_analysis` also to `analysis_id`. When the two analyses
@@ -229,4 +216,14 @@ pub fn test_patient_specific() -> PatientSpecificNames {
 /// The lookups of `dataset` with `test_patient_specific()`.
 pub fn build_lookups(dataset: &SnvDataset) -> SnvLookups {
     SnvLookups::build(dataset, &test_patient_specific()).expect("the test dataset has no ambiguous annotation")
+}
+
+/// Links `annotation_id` to `occurrence_id` (its own annotations), ordered by id, as the load
+/// delivers them.
+fn link_annotation(raw: &mut SnvRawData, occurrence_id: Uuid, annotation_id: Uuid) {
+    let ids = raw.occurrence_annotations.entry(occurrence_id).or_default();
+    if !ids.contains(&annotation_id) {
+        ids.push(annotation_id);
+        ids.sort_unstable();
+    }
 }

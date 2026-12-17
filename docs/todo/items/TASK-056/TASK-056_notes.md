@@ -2,22 +2,22 @@
 
 ## State
 
-- Goal/Status: Schritt 1 umgesetzt (ungenutzte Spalten und Tabelle `variants` raus, Tests grün); reicht laut Messung allein nicht, Schritt 2 (Annotationen flach) nötig. (2026-12-17)
-- Next step: Schritt 2 planen: allgemeine Annotationen einmal je Variante, patientenspezifische je Vorkommen, ohne `annotation_maps` in der Antwort. (2026-12-17)
+- Goal/Status: Schritt 1 und 2 umgesetzt; gegen einen lokalen SQL Server mit Seed-Daten (3 × 5.000 Varianten) gemessen: 12,9 MiB statt 80,6 MiB, inhaltlich identisch; Tests grün. Gegen die echte MolgenDB noch nicht geprüft. (2026-12-17)
+- Next step: Projektinhaber lädt Familie 2 im echten System; danach Abschluss prüfen. (2026-12-17)
 - Open:
-  - Wie eine abweichende allgemeine Annotation (`GENERAL_ANNOTATION_MISMATCH`) ohne Zuordnungszeilen erkannt wird (2026-12-17)
-  - Seitenweises Laden zusätzlich, damit auch 100k Varianten je Patient gehen (2026-12-17)
+  - Seitenweises Laden, damit auch 100k Varianten je Patient gehen (eigener Task?) (2026-12-17)
   - Ob die Anzeige von Pipeline, Referenzgenom und Probe mit dem Laden kommt oder aus `GET /getPatientAnalyses` (2026-12-17)
   - Rückmeldung an das SDK-Team: Fehlermeldung bei Überschreiten von 64 MiB verbessern (2026-12-17)
 - Decided:
   - Nur laden, was für Zuordnung, Filter und Anzeige gebraucht wird; ungenutzte Spalten raus, bei Bedarf zurückholen (2026-12-17)
   - Patientendaten nicht gezielt optimieren, sie fallen kaum ins Gewicht (2026-12-17)
   - `annotation_maps` bleibt nur als Join in der DB, wird nicht übertragen (2026-12-17)
-  - Allgemeine Annotationen einmal je Variante für alle Patienten, keine doppelte Datenhaltung; patientenspezifische bleiben je Vorkommen (2026-12-17)
+  - Jede Annotation einmal im Payload; was alle Vorkommen einer Variante haben, einmal je Variante, der Rest je Vorkommen; Details in der Spec (2026-12-17)
+  - Die Abfrage nimmt nur Vorkommen, deren Analyse über Probe, Sequenz und `seq_ana_maps` zum Patienten gehört (2026-12-17)
   - Kein Laden pro Patient als Notlösung (2026-12-17)
-- References: Spec TASK-056_spec.md; STORY-001, STORY-004, STORY-011, TASK-029, TASK-045; sql/snv_loaded.sql
+- References: Spec TASK-056_spec.md; STORY-001, STORY-004, STORY-011, TASK-029, TASK-045; sql/snv_loaded.sql; docs/development/interfaces/snv-load.md
 
-State confirmed after entry 2026-12-17 — Schritt 1 umgesetzt, Messung, Zuordnungstabelle (0e242f5b0ab5)
+State confirmed after entry 2026-12-17 — Schritt 2: Annotationen einmal, nach Variante und Vorkommen (907d2c9879d9)
 
 ## 2026-12-17 — Ladefehler bei drei Patienten und Richtung der Korrektur
 
@@ -71,6 +71,29 @@ State confirmed after entry 2026-12-17 — Schritt 1 umgesetzt, Messung, Zuordnu
 - Ungenutzte Spalten sind entfernt; sie kommen zurück, wenn sie gebraucht werden.
 - `annotation_maps` wird nicht mehr übertragen, nur noch im Join genutzt (Umsetzung in Schritt 2).
 - Allgemeine Annotationen werden einmal je Variante für alle Patienten geladen; patientenspezifische bleiben je Vorkommen (Umsetzung in Schritt 2).
+
+### Open
+
+- Siehe Kopf.
+
+## 2026-12-17 — Schritt 2: Annotationen einmal, nach Variante und Vorkommen
+
+### Discussed
+
+- Projektinhaber hat den Backlog gesynct (`NEW-lean-snv-load` → `TASK-056`); Schritt 1 ist auf `main` gemergt; Auftrag: Schritt 2 umsetzen.
+- Varianten für die Übertragung, mit dem Seed-Generator simuliert: Ids als UUID-Listen 29,3 MiB; Name/Wert direkt an Variante und Vorkommen 20,6 MiB; jede Annotation einmal mit Nummer, Listen verweisen auf Nummern 10,2 MiB. Gewählt: Nummern (kleinste Antwort; jede Annotation steht nur einmal, auch im Speicher des Plugins).
+- Aufteilung nach Variante und Vorkommen statt nach dem Namen (allgemein/patientenspezifisch) in der DB: Was alle geladenen Vorkommen einer Variante haben, steht einmal an der Variante, der Rest am Vorkommen. Vorteile: verlustfrei (die Annotationen eines Vorkommens sind beide Listen zusammen, genau die Zeilen aus `annotation_maps`), die DB braucht die Konfiguration `annotations.patient_specific` nicht, und die Warnung `GENERAL_ANNOTATION_MISMATCH` funktioniert unverändert (abweichende allgemeine Werte landen am Vorkommen). Ein Abweichungs-Flag aus der DB ist dadurch unnötig. Allgemeine Annotationen stehen damit einmal je Variante, wie gewünscht; patientenspezifische Werte, die alle Patienten teilen (z. B. dieselbe Zygosität), stehen ebenfalls nur einmal, gelten im Plugin aber weiter je Patient.
+- Umsetzung: `sql/snv_loaded.sql` mit Temp-Tabellen (Vorkommen, Verknüpfungen, geteilte Annotationen, Nummern); `SnvRawData` hat statt `annotation_maps` die Felder `variant_annotations` und `occurrence_annotations` (`occurrence_annotation_ids` fügt sie zusammen); `normalize_snv_payload` übersetzt Nummern in Ids; `SnvLookups` liest daraus; Demo-Datenquelle, Testhelfer, Tests und Doku angepasst.
+- Prüfung gegen einen lokalen SQL Server 2022 (Docker, Schema nach dem ERD, Familie mit `seed_molgen.py add --random-patient --fixed moi:<Rolle> --random 5000`, Seeds 1 bis 3: 15.264 Vorkommen, 460.975 Zeilen in `annotation_maps`):
+  - Antwort über `sp_executesql`: vorher 80,6 MiB (zu groß), nach Schritt 1 68,4 MiB (zu groß), jetzt 12,9 MiB; Laufzeit lokal ca. 4 s.
+  - Inhalt: gleiche Vorkommen und Varianten; jedes Vorkommen hat genau dieselben Annotationen wie in der alten Antwort.
+  - Plugin-Code mit der echten Antwort (Normalizer, Datensatz, Lookups): 15.008 Zeilen, 68 abweichende allgemeine Annotationen, gleiche patientenspezifische Werte wie die alte Antwort durch denselben Code.
+  - `cargo test` vollständig grün; Funktionstests grün, MOI-Matrix unverändert gegenüber dem Lauf vom 2026-11-19.
+
+### Decided
+
+- Übertragung mit Nummern statt Ids; Aufteilung nach Variante und Vorkommen (verlustfrei) statt nach Namen; kein Abweichungs-Flag aus der DB.
+- Die Abfrage erzwingt die Zuordnung Analyse → Patient selbst (Join über Probe, Sequenz, `seq_ana_maps`).
 
 ### Open
 

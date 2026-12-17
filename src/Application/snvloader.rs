@@ -22,6 +22,7 @@
 /// - `WeldsError::InsertFailed` if no payload is returned from the database query
 /// - `WeldsError::MigrationError` if payload normalization encounters invalid data format
 use serde_json::{ Map, Value };
+use std::collections::HashMap;
 
 use crate::Domain::{ SnvLoad::{ AnalysisSelection, SnvLoadReadResult }, VariantFilterError };
 
@@ -53,6 +54,87 @@ fn records_by_key(
     Ok(Value::Object(mapped))
 }
 
+/// The distinct annotations of the payload, keyed by id, and the id of every `index` the lists
+/// refer to. Each record is `{index, id, annotation_name, annotation_value}`.
+fn annotation_dictionary(
+    root: &mut Map<String, Value>
+) -> Result<(Value, HashMap<u64, String>), VariantFilterError> {
+    let records = match root.remove("annotations") {
+        None => Vec::new(),
+        Some(Value::Array(records)) => records,
+        Some(_) => {
+            return Err(invalid_payload("annotations must be an array".into()));
+        }
+    };
+    let mut by_id = Map::new();
+    let mut id_of_index: HashMap<u64, String> = HashMap::with_capacity(records.len());
+    for record in records {
+        let Value::Object(mut object) = record else {
+            return Err(invalid_payload("annotations record must be an object".into()));
+        };
+        let index = object
+            .remove("index")
+            .and_then(|value| value.as_u64())
+            .ok_or_else(|| invalid_payload("annotations.index is missing".into()))?;
+        let id = object
+            .get("id")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .ok_or_else(|| invalid_payload("record ID is missing".into()))?;
+        if id_of_index.insert(index, id.clone()).is_some() {
+            return Err(invalid_payload(format!("annotations.index {index} is not unique")));
+        }
+        by_id.insert(id, Value::Object(object));
+    }
+    Ok((Value::Object(by_id), id_of_index))
+}
+
+/// The annotation lists of `field` (`[{<key>, ids: [index, ...]}]`) as `{<key>: [annotation id,
+/// ...]}`, each list ordered by id. An index without an annotation, or a key given twice, is an
+/// invalid payload.
+fn annotation_lists(
+    root: &mut Map<String, Value>,
+    field: &str,
+    key: &str,
+    id_of_index: &HashMap<u64, String>
+) -> Result<Value, VariantFilterError> {
+    let records = match root.remove(field) {
+        None => Vec::new(),
+        Some(Value::Array(records)) => records,
+        Some(_) => {
+            return Err(invalid_payload(format!("{field} must be an array")));
+        }
+    };
+    let mut lists = Map::new();
+    for record in records {
+        let owner = record
+            .get(key)
+            .and_then(Value::as_str)
+            .ok_or_else(|| invalid_payload(format!("{field}.{key} is missing")))?;
+        let indexes = record
+            .get("ids")
+            .and_then(Value::as_array)
+            .ok_or_else(|| invalid_payload(format!("{field}.ids must be an array")))?;
+        let mut ids: Vec<&str> = Vec::with_capacity(indexes.len());
+        for index in indexes {
+            let id = index
+                .as_u64()
+                .and_then(|index| id_of_index.get(&index))
+                .ok_or_else(|| {
+                    invalid_payload(format!("{field}.ids refers to an unknown annotation index"))
+                })?;
+            ids.push(id);
+        }
+        ids.sort_unstable();
+        ids.dedup();
+        let ids = Value::Array(ids.into_iter().map(|id| Value::String(id.to_owned())).collect());
+        if lists.insert(owner.to_owned(), ids).is_some() {
+            return Err(invalid_payload(format!("{field}.{key} {owner} is given twice")));
+        }
+    }
+    Ok(Value::Object(lists))
+}
+
 pub fn normalize_snv_payload(payload: &str) -> Result<SnvLoadReadResult, VariantFilterError> {
     let mut root = serde_json
         ::from_str::<Value>(payload)
@@ -79,7 +161,6 @@ pub fn normalize_snv_payload(payload: &str) -> Result<SnvLoadReadResult, Variant
         "analyses",
         "simple_variants",
         "analysis_specific_variants",
-        "annotations",
     ] {
         normalized.insert(field.into(), records_by_key(&mut root, field, id_key)?);
     }
@@ -101,27 +182,15 @@ pub fn normalize_snv_payload(payload: &str) -> Result<SnvLoadReadResult, Variant
             Ok(format!("{analysis}:{sequence}"))
         })?
     );
+    let (annotations, id_of_index) = annotation_dictionary(&mut root)?;
+    normalized.insert("annotations".into(), annotations);
     normalized.insert(
-        "annotation_maps".into(),
-        records_by_key(&mut root, "annotation_maps", |record| {
-            let annotation = record
-                .get("annotation_id")
-                .and_then(Value::as_str)
-                .ok_or_else(|| {
-                    invalid_payload(
-                        "annotation_maps.annotation_id is missing".into()
-                    )
-                })?;
-            let occurrence = record
-                .get("analysis_specific_variant_id")
-                .and_then(Value::as_str)
-                .ok_or_else(|| {
-                    invalid_payload(
-                        "annotation_maps.analysis_specific_variant_id is missing".into()
-                    )
-                })?;
-            Ok(format!("{annotation}:{occurrence}"))
-        })?
+        "variant_annotations".into(),
+        annotation_lists(&mut root, "variant_annotations", "variant_id", &id_of_index)?
+    );
+    normalized.insert(
+        "occurrence_annotations".into(),
+        annotation_lists(&mut root, "occurrence_annotations", "occurrence_id", &id_of_index)?
     );
 
     Ok(SnvLoadReadResult {

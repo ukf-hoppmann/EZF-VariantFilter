@@ -6,8 +6,6 @@ use uuid::Uuid;
 use VariantFilter::Domain::{
     AnalysisRecord,
     AnalysisSpecificVariantRecord,
-    AnnotationMapKey,
-    AnnotationMapRecord,
     AnnotationRecord,
     Chromosome,
     PatientRecord,
@@ -190,10 +188,7 @@ impl Builder {
             annotation_name: name.into(),
             annotation_value: value,
         });
-        self.raw.annotation_maps.insert(
-            AnnotationMapKey { annotation_id, analysis_specific_variant_id: occurrence_id },
-            AnnotationMapRecord { annotation_id, analysis_specific_variant_id: occurrence_id }
-        );
+        link_annotation(&mut self.raw, occurrence_id, annotation_id);
     }
 }
 
@@ -228,4 +223,14 @@ pub fn generate_trio(parameters: TrioParameters) -> TrioRawData {
     }
 
     TrioRawData { raw: builder.raw, index, father, mother }
+}
+
+/// Links `annotation_id` to `occurrence_id` (its own annotations), ordered by id, as the load
+/// delivers them.
+fn link_annotation(raw: &mut SnvRawData, occurrence_id: Uuid, annotation_id: Uuid) {
+    let ids = raw.occurrence_annotations.entry(occurrence_id).or_default();
+    if !ids.contains(&annotation_id) {
+        ids.push(annotation_id);
+        ids.sort_unstable();
+    }
 }

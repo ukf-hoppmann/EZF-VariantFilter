@@ -79,7 +79,7 @@ pub struct SnvLookups {
 
 impl SnvLookups {
     /// Builds the lookups of `dataset`: one pass over the simple variants, one over the variant
-    /// map, one over the annotation map, and one over the annotations. `specific` decides which
+    /// map, one over the occurrences and their annotations, and one over the annotations. `specific` decides which
     /// annotations are kept per patient. Two different values of the same annotation name at one
     /// occurrence are an error (`SnvModelError::AmbiguousAnnotation`): the load fails and nothing
     /// is published.
@@ -138,12 +138,16 @@ impl SnvLookups {
         // The annotation ids of every occurrence, ordered by id. A patient-specific annotation
         // has one value per occurrence; a general one may have several (the consequence terms in
         // `sequence_ontology`).
-        let mut ids_of_occurrence: HashMap<Uuid, Vec<Uuid>> = HashMap::new();
-        for key in raw.annotation_maps.keys() {
-            ids_of_occurrence.entry(key.analysis_specific_variant_id).or_default().push(key.annotation_id);
+        let mut ids_of_occurrence: HashMap<Uuid, Vec<Uuid>> = HashMap::with_capacity(
+            raw.analysis_specific_variants.len()
+        );
+        for occurrence_id in raw.analysis_specific_variants.keys() {
+            let ids = raw.occurrence_annotation_ids(occurrence_id);
+            if !ids.is_empty() {
+                ids_of_occurrence.insert(*occurrence_id, ids);
+            }
         }
         for (occurrence_id, ids) in &mut ids_of_occurrence {
-            ids.sort_unstable();
             let mut values_by_name: HashMap<&str, &str> = HashMap::new();
             for id in ids.iter() {
                 let Some(annotation) = raw.annotations.get(id) else {

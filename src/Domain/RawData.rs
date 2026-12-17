@@ -13,8 +13,9 @@
 /// * `analyses` - Maps analysis UUIDs to the loaded analyses
 /// * `simple_variants` - Maps simple variant UUIDs to detailed SNV information including alleles and positions
 /// * `analysis_specific_variants` - Maps analysis-specific variant UUIDs to occurrences of variants in specific analyses
-/// * `annotations` - Maps annotation UUIDs to annotation name and value
-/// * `annotation_maps` - Maps composite keys to relationships between annotations and analysis-specific variants
+/// * `annotations` - Maps annotation UUIDs to annotation name and value; each record exists once
+/// * `variant_annotations` - The annotations that every loaded occurrence of a variant has, once per variant
+/// * `occurrence_annotations` - The annotations an occurrence has beyond those of its variant
 ///
 /// # Validation
 ///
@@ -224,18 +225,11 @@ macro_rules! composite_key {
 }
 
 composite_key!(SeqAnaMapKey, analysis_id, sequence_id);
-composite_key!(AnnotationMapKey, annotation_id, analysis_specific_variant_id);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SeqAnaMapRecord {
     pub analysis_id: Uuid,
     pub sequence_id: Uuid,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct AnnotationMapRecord {
-    pub annotation_id: Uuid,
-    pub analysis_specific_variant_id: Uuid,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -248,7 +242,13 @@ pub struct SnvRawData {
     pub simple_variants: HashMap<Uuid, SimpleVariantRecord>,
     pub analysis_specific_variants: HashMap<Uuid, AnalysisSpecificVariantRecord>,
     pub annotations: HashMap<Uuid, AnnotationRecord>,
-    pub annotation_maps: HashMap<AnnotationMapKey, AnnotationMapRecord>,
+    /// `variant_id -> annotation ids` that every loaded occurrence of the variant has (the
+    /// general annotations, and patient-specific values all patients share), ordered by id. Held
+    /// once per variant instead of once per occurrence.
+    pub variant_annotations: HashMap<Uuid, Vec<Uuid>>,
+    /// `occurrence_id -> annotation ids` the occurrence has beyond those of its variant, ordered
+    /// by id. The annotations of an occurrence are both lists together.
+    pub occurrence_annotations: HashMap<Uuid, Vec<Uuid>>,
 }
 
 impl SnvRawData {
@@ -361,38 +361,56 @@ impl SnvRawData {
             }
         }
 
-        for (key, record) in &self.annotation_maps {
-            let record_key = AnnotationMapKey {
-                annotation_id: record.annotation_id,
-                analysis_specific_variant_id: record.analysis_specific_variant_id,
-            };
-            if *key != record_key {
-                return Err(SnvModelError::CompositeKeyMismatch {
-                    table: "annotation_maps",
-                    key: format!("{}:{}", key.annotation_id, key.analysis_specific_variant_id),
-                    record_key: format!(
-                        "{}:{}",
-                        record.annotation_id,
-                        record.analysis_specific_variant_id
-                    ),
+        for (variant_id, ids) in &self.variant_annotations {
+            if !simple_variant_counts.contains_key(variant_id) {
+                return Err(SnvModelError::MissingReference {
+                    relationship: "variant_annotations.variant_id",
+                    source_id: ids.first().copied().unwrap_or_default(),
+                    target_id: *variant_id,
                 });
             }
-            if !self.annotations.contains_key(&record.annotation_id) {
+            if let Some(missing) = ids.iter().find(|id| !self.annotations.contains_key(id)) {
                 return Err(SnvModelError::MissingReference {
-                    relationship: "annotation_maps.annotation_id",
-                    source_id: record.analysis_specific_variant_id,
-                    target_id: record.annotation_id,
+                    relationship: "variant_annotations.annotation_id",
+                    source_id: *variant_id,
+                    target_id: *missing,
                 });
             }
-            if !self.analysis_specific_variants.contains_key(&record.analysis_specific_variant_id) {
+        }
+
+        for (occurrence_id, ids) in &self.occurrence_annotations {
+            if !self.analysis_specific_variants.contains_key(occurrence_id) {
                 return Err(SnvModelError::MissingReference {
-                    relationship: "annotation_maps.analysis_specific_variant_id",
-                    source_id: record.annotation_id,
-                    target_id: record.analysis_specific_variant_id,
+                    relationship: "occurrence_annotations.analysis_specific_variant_id",
+                    source_id: ids.first().copied().unwrap_or_default(),
+                    target_id: *occurrence_id,
+                });
+            }
+            if let Some(missing) = ids.iter().find(|id| !self.annotations.contains_key(id)) {
+                return Err(SnvModelError::MissingReference {
+                    relationship: "occurrence_annotations.annotation_id",
+                    source_id: *occurrence_id,
+                    target_id: *missing,
                 });
             }
         }
 
         Ok(())
+    }
+}
+
+impl SnvRawData {
+    /// The annotation ids of an occurrence: those of its variant and its own, ordered by id and
+    /// without doubles. Empty for an unknown occurrence.
+    pub fn occurrence_annotation_ids(&self, occurrence_id: &Uuid) -> Vec<Uuid> {
+        let Some(occurrence) = self.analysis_specific_variants.get(occurrence_id) else {
+            return Vec::new();
+        };
+        let shared = self.variant_annotations.get(&occurrence.variant_id).map_or(&[][..], Vec::as_slice);
+        let own = self.occurrence_annotations.get(occurrence_id).map_or(&[][..], Vec::as_slice);
+        let mut ids: Vec<Uuid> = shared.iter().chain(own).copied().collect();
+        ids.sort_unstable();
+        ids.dedup();
+        ids
     }
 }

@@ -25,33 +25,45 @@ die Anzeige gebraucht wird.
 | Analyse | `id` (Anzeigedaten: offen, siehe Notizen) |
 | Variante | `variant_id`, Chromosom, Start, Ende, Ref, Alt, Typ |
 | Vorkommen | Vorkommens-Id, `variant_id`, Analyse |
-| Allgemeine Annotation | je Variante einmal: Name, Wert |
-| Patientenspezifische Annotation | je Vorkommen: Name, Wert (Namen laut `annotations.patient_specific`) |
+| Annotation | einmal: Id, Name, Wert; Verweise je Variante bzw. je Vorkommen (siehe unten) |
+| Zuordnung | `samples`, `sequences`, `seq_ana_maps` nur als Schlüssel |
 
 Nicht mehr übertragen: alle `created_at`, `changed_at`, `created_by`; Allel-Hashes;
 `tool_id` (bis `STORY-004` es braucht); `qc`, `sequence_metadata`, `file_id`,
 `reference_genome_id`, `pipeline_id`, Datumsfelder der Analyse; Tabelle
-`variants`; Ids der Annotationen und Tabelle `annotation_maps`; `samples`,
-`sequences`, `seq_ana_maps`.
+`variants`; Tabelle `annotation_maps`.
 
 ## Stand der Umsetzung
 
-- Schritt 1 (erledigt): ungenutzte Spalten und Tabelle `variants` entfernt; gemessen
-  67,5 MiB, also noch über dem Limit.
-- Schritt 2 (offen): Annotationen flach wie in der Tabelle oben, ohne
-  `annotation_maps` in der Antwort; gemessen 18,0 MiB. Die Tabelle `annotation_maps`
-  bleibt nur als Join in der Abfrage. `samples`, `sequences`, `seq_ana_maps` werden
-  bis dahin als Schlüssel übertragen (Prüfung aus `TASK-046`).
-- Für deutlich größere Datenmengen (100k Varianten je Patient, flach ca. 360 MiB bei
-  drei Patienten) ist zusätzlich seitenweises Laden nötig.
+- Schritt 1 (erledigt): ungenutzte Spalten und Tabelle `variants` entfernt.
+- Schritt 2 (erledigt): Annotationen ohne `annotation_maps` in der Antwort, siehe
+  „Annotationen im Payload“; gemessen 12,9 MiB statt 80,6 MiB (lokaler SQL Server,
+  Seed-Daten 3 × 5.000 Varianten).
+- Für deutlich größere Datenmengen (100k Varianten je Patient) ist zusätzlich
+  seitenweises Laden nötig.
+
+## Annotationen im Payload
+
+- `annotations`: jede Annotation der Antwort einmal, `{index, id, annotation_name,
+  annotation_value}`; `index` gilt nur in dieser Antwort.
+- `variant_annotations`: `{variant_id, ids}` mit den Nummern, die alle geladenen
+  Vorkommen der Variante haben, einmal je Variante.
+- `occurrence_annotations`: `{occurrence_id, ids}` mit den Nummern, die ein
+  Vorkommen darüber hinaus hat.
+- Die Annotationen eines Vorkommens sind beide Listen zusammen (verlustfrei
+  gegenüber `annotation_maps`). Die Einteilung allgemein/patientenspezifisch
+  macht weiterhin das Plugin über `annotations.patient_specific`.
+- `SnvRawData` hält `annotations`, `variant_annotations`, `occurrence_annotations`;
+  `occurrence_annotation_ids` liefert die Annotationen eines Vorkommens.
 
 ## Zuordnung
 
 Das Paar Patient/Analyse kommt aus dem Request und wird von
 `snv_selection_check.sql` bestätigt. Die Ladeabfrage erzwingt dieselbe
-Bedingung (samples → sequences → seq_ana_maps) als Join in der DB, statt die
-Kette zu übertragen. `Domain/Dataset.rs` bildet die Zuordnung Analyse → Patient
-dann aus den Selections.
+Bedingung (samples → sequences → seq_ana_maps) beim Auswählen der Vorkommen.
+`samples`, `sequences`, `seq_ana_maps` werden noch als Schlüssel übertragen,
+weil `Domain/Dataset.rs` daraus die Zuordnung Analyse → Patient bildet und
+prüft (`TASK-046`); sie sind klein.
 
 ## Randbedingungen
 

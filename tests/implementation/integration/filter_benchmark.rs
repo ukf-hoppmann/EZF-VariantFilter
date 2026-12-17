@@ -165,7 +165,7 @@ fn run_size(index_variants: usize, annotations: usize) {
     let before_data = current_bytes();
     let generated = generate_trio(parameters);
     let occurrences = generated.raw.analysis_specific_variants.len();
-    let annotation_rows = generated.raw.annotation_maps.len();
+    let annotation_rows: usize = generated.raw.occurrence_annotations.values().map(Vec::len).sum();
     let settings = typical_settings(generated.index, generated.father, generated.mother);
 
     // Setup: build the dataset (validation and variant map).
@@ -232,7 +232,10 @@ fn generated_trio_is_a_valid_dataset_with_the_requested_shape() {
     assert_eq!(raw.patients.len(), 3);
     assert_eq!(raw.simple_variants.len(), 200);
     // Every occurrence carries exactly the requested number of annotations.
-    assert_eq!(raw.annotation_maps.len(), raw.analysis_specific_variants.len() * 12);
+    assert_eq!(
+        raw.occurrence_annotations.values().map(Vec::len).sum::<usize>(),
+        raw.analysis_specific_variants.len() * 12
+    );
     // The parents carry some, not all, of the index variants (they come in pairs).
     let index_analysis = raw.seq_ana_maps
         .keys()

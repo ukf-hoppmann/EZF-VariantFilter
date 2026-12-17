@@ -78,7 +78,8 @@ pub fn build_family() -> Family {
 }
 
 /// The family as the JSON text that the Molgen database query delivers to `/loadSnvData`
-/// (tables as arrays, one analysis selection per patient).
+/// (tables as arrays, one analysis selection per patient; each annotation once with a number,
+/// the lists of the variants and occurrences refer to the numbers).
 pub fn family_payload(family: &Family) -> String {
     use serde_json::{ Value, json };
     let raw = &family.dataset.raw_data;
@@ -94,6 +95,30 @@ pub fn family_payload(family: &Family) -> String {
             json!({ "patient_id": patient, "analysis_id": map.analysis_id })
         })
         .collect();
+    let mut annotation_ids: Vec<uuid::Uuid> = raw.annotations.keys().copied().collect();
+    annotation_ids.sort_unstable();
+    let index_of: std::collections::HashMap<uuid::Uuid, usize> = annotation_ids
+        .iter()
+        .enumerate()
+        .map(|(index, id)| (*id, index))
+        .collect();
+    let annotations: Vec<Value> = annotation_ids
+        .iter()
+        .map(|id| {
+            let mut record = serde_json::to_value(&raw.annotations[id]).expect("record serializes");
+            record["index"] = json!(index_of[id]);
+            record
+        })
+        .collect();
+    let lists = |lists: &std::collections::HashMap<uuid::Uuid, Vec<uuid::Uuid>>, key: &str| -> Vec<Value> {
+        lists
+            .iter()
+            .map(|(owner, ids)| {
+                let indexes: Vec<usize> = ids.iter().map(|id| index_of[id]).collect();
+                json!({ key: owner, "ids": indexes })
+            })
+            .collect()
+    };
     json!({
         "selections": selections,
         "patients": rows(&raw.patients),
@@ -103,7 +128,8 @@ pub fn family_payload(family: &Family) -> String {
         "analyses": rows(&raw.analyses),
         "simple_variants": rows(&raw.simple_variants),
         "analysis_specific_variants": rows(&raw.analysis_specific_variants),
-        "annotations": rows(&raw.annotations),
-        "annotation_maps": rows(&raw.annotation_maps),
+        "annotations": annotations,
+        "variant_annotations": lists(&raw.variant_annotations, "variant_id"),
+        "occurrence_annotations": lists(&raw.occurrence_annotations, "occurrence_id"),
     }).to_string()
 }

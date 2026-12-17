@@ -32,7 +32,7 @@ pub struct AnnotationProjection<'a> {
 impl<'a> AnnotationProjection<'a> {
     /// Projects `names` for `occurrences`. The annotations of an occurrence are found through
     /// the occurrence index of `lookups`, so the work is proportional to the occurrences and not
-    /// to the whole annotation map.
+    /// to all annotations of the dataset.
     pub fn build<'n>(
         raw: &'a SnvRawData,
         lookups: &SnvLookups,

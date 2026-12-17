@@ -7,8 +7,6 @@ use VariantFilter::{
         AnalysisRecord,
         AnalysisSpecificVariantRecord,
         AnnotationKind,
-        AnnotationMapKey,
-        AnnotationMapRecord,
         AnnotationRecord,
         Chromosome,
         PatientRecord,
@@ -119,14 +117,7 @@ fn fixture() -> (SnvRawData, Uuid, Uuid, Uuid) {
             annotation_name: name.into(),
             annotation_value: value.into(),
         });
-        let key = AnnotationMapKey {
-            annotation_id,
-            analysis_specific_variant_id: occurrence_one_id,
-        };
-        raw.annotation_maps.insert(key, AnnotationMapRecord {
-            annotation_id,
-            analysis_specific_variant_id: occurrence_one_id,
-        });
+        raw.occurrence_annotations.entry(occurrence_one_id).or_default().push(annotation_id);
     }
 
     (raw, variant_id, occurrence_one_id, occurrence_two_id)
@@ -228,7 +219,7 @@ fn analysis_shared_by_several_patients_is_a_load_error() {
 fn shared_analysis_without_occurrences_is_still_an_error() {
     let (mut raw, _, _, _) = fixture();
     raw.analysis_specific_variants.clear();
-    raw.annotation_maps.clear();
+    raw.occurrence_annotations.clear();
     let key = SeqAnaMapKey { analysis_id: id(31), sequence_id: id(22) };
     raw.seq_ana_maps.insert(key, SeqAnaMapRecord {
         analysis_id: key.analysis_id,
@@ -275,14 +266,7 @@ fn annotations_are_grouped_by_name_and_allow_multiple_values() {
         annotation_name: "t_alt_count".into(),
         annotation_value: "19".into(),
     });
-    let key = AnnotationMapKey {
-        annotation_id: extra_annotation_id,
-        analysis_specific_variant_id: occurrence_id,
-    };
-    raw.annotation_maps.insert(key, AnnotationMapRecord {
-        annotation_id: extra_annotation_id,
-        analysis_specific_variant_id: occurrence_id,
-    });
+    raw.occurrence_annotations.entry(occurrence_id).or_default().push(extra_annotation_id);
 
     let annotations = annotations_for_occurrence(&raw, occurrence_id).unwrap();
     assert_eq!(annotations["t_alt_count"].len(), 2);
@@ -320,21 +304,6 @@ fn validation_rejects_mismatched_primary_and_composite_keys() {
         mapping
     );
     assert!(raw.validate().unwrap_err().to_string().contains("seq_ana_maps map key"));
-
-    let (mut raw, _, occurrence_id, _) = fixture();
-    let key = AnnotationMapKey {
-        annotation_id: id(61),
-        analysis_specific_variant_id: occurrence_id,
-    };
-    let mapping = raw.annotation_maps.remove(&key).unwrap();
-    raw.annotation_maps.insert(
-        AnnotationMapKey {
-            annotation_id: id(61),
-            analysis_specific_variant_id: id(52),
-        },
-        mapping
-    );
-    assert!(raw.validate().unwrap_err().to_string().contains("annotation_maps map key"));
 }
 
 #[test]
@@ -397,7 +366,7 @@ fn validation_rejects_all_required_missing_references() {
 
     let (mut raw, _, _, _) = fixture();
     raw.annotations.remove(&id(61));
-    assert!(raw.validate().unwrap_err().to_string().contains("annotation_maps.annotation_id"));
+    assert!(raw.validate().unwrap_err().to_string().contains("occurrence_annotations.annotation_id"));
 
     let (mut raw, _, occurrence_id, _) = fixture();
     raw.analysis_specific_variants.remove(&occurrence_id);
@@ -406,8 +375,33 @@ fn validation_rejects_all_required_missing_references() {
             .validate()
             .unwrap_err()
             .to_string()
-            .contains("annotation_maps.analysis_specific_variant_id")
+            .contains("occurrence_annotations.analysis_specific_variant_id")
     );
+
+    let (mut raw, variant_id, _, _) = fixture();
+    raw.variant_annotations.insert(variant_id, vec![id(999)]);
+    assert!(raw.validate().unwrap_err().to_string().contains("variant_annotations.annotation_id"));
+
+    let (mut raw, _, _, _) = fixture();
+    raw.variant_annotations.insert(id(998), vec![id(61)]);
+    assert!(raw.validate().unwrap_err().to_string().contains("variant_annotations.variant_id"));
+}
+
+#[test]
+fn an_occurrence_has_the_annotations_of_its_variant_and_its_own() {
+    let (mut raw, variant_id, occurrence_one_id, occurrence_two_id) = fixture();
+    // Annotation 62 moves to the variant: both occurrences have it, occurrence one keeps 61.
+    raw.occurrence_annotations.insert(occurrence_one_id, vec![id(61)]);
+    raw.variant_annotations.insert(variant_id, vec![id(62)]);
+    assert!(raw.validate().is_ok());
+
+    assert_eq!(raw.occurrence_annotation_ids(&occurrence_one_id), vec![id(61), id(62)]);
+    assert_eq!(raw.occurrence_annotation_ids(&occurrence_two_id), vec![id(62)]);
+    assert!(raw.occurrence_annotation_ids(&id(999)).is_empty());
+
+    // An annotation in both lists counts once.
+    raw.occurrence_annotations.insert(occurrence_two_id, vec![id(62)]);
+    assert_eq!(raw.occurrence_annotation_ids(&occurrence_two_id), vec![id(62)]);
 }
 
 #[test]

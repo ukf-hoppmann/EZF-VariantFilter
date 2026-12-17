@@ -85,12 +85,29 @@ hold several.
 The payload holds only the columns the plugin reads: patients (id, first and last name, hospital
 id), samples, sequences and `seq_ana_maps` as keys only (they link an analysis to its patient),
 analyses (id), `simple_variants` (id, variant id, alleles, type, chromosome, start, end),
-occurrences (id, variant id, analysis id), annotations (id, name, value) and `annotation_maps`.
+occurrences (id, variant id, analysis id), and the annotations in three lists:
+
+- `annotations`: each annotation of the load once, `{index, id, annotation_name,
+  annotation_value}`; `index` is a number valid only in this payload;
+- `variant_annotations`: `{variant_id, ids: [index, ...]}`, the annotations every loaded
+  occurrence of the variant has, once per variant (general annotations, and patient-specific
+  values all loaded patients share);
+- `occurrence_annotations`: `{occurrence_id, ids: [index, ...]}`, the annotations an occurrence
+  has beyond those of its variant.
+
+The annotations of an occurrence are both lists together, exactly the rows of `annotation_maps`
+for it; `annotation_maps` is only joined in the query. `normalize_snv_payload` turns the numbers
+into annotation ids (an unknown or repeated number is `LoadFailed`), and `SnvRawData` keeps the
+two lists (`variant_annotations`, `occurrence_annotations`; `occurrence_annotation_ids` joins
+them). The query takes an occurrence only if its analysis belongs to its patient through samples,
+sequences and `seq_ana_maps`.
 No `created_at`, `changed_at`, `created_by`, allele hashes, tool, QC, or metadata, and no
 `variants` table (the variant id is in `simple_variants`; the variant count of a load is the
 number of `simple_variants`). A column comes back in the query and in `Domain/RawData.rs` when the
 plugin needs it. The whole payload is one database response, and the SDK refuses every ABI
-buffer above 64 MiB (`MAX_ABI_BUFFER_BYTES`); a larger response ends as `LoadFailed`.
+buffer above 64 MiB (`MAX_ABI_BUFFER_BYTES`); a larger response ends as `LoadFailed`. Measured
+on a local SQL Server with the seed script (3 patients, 5,000 random variants each, 30 annotations
+per occurrence): 12.9 MiB, before 80.6 MiB.
 
 ### Cancellation
 

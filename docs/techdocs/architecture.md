@@ -98,8 +98,9 @@ flowchart LR
 
 One load is held as two related structures (`src/Domain/`): `SnvRawData`, the
 authoritative record set aligned with the MolgenDB tables (patients, samples,
-sequences, analyses, simple variants, occurrences, annotations and their mapping
-tables, each with only the columns the plugin reads), and `VariantMap`, a derived index `variant → patient → occurrences`
+sequences, analyses, simple variants, occurrences, and the annotations, each
+annotation once and referenced by its variant when all loaded occurrences have it,
+otherwise by the occurrence; only the columns the plugin reads), and `VariantMap`, a derived index `variant → patient → occurrences`
 that holds IDs only. `SnvDataset::try_from_raw_data` validates the records
 before it builds the index, so a dataset exists only complete and consistent;
 the load use case publishes it atomically. The lookup data that every filter
