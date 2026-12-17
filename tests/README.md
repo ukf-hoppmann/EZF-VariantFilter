@@ -150,6 +150,9 @@ python3 tests/fixtures/molgen/seed_molgen.py add --random-patient --random 20000
   error; `--random-patient` creates a new random patient and prints its PIZ. Parameters:
   `--fixed moi:<role>` (`father`, `mother`, `child_f`, `child_m`), `--random N` (at most 100,000),
   `--share-fixed F` (share of the random variants that reuse a fixed variant, default 0.05),
+  `--share-pool F` and `--pool-size N` (share drawn from a common pool of random variants that is
+  the same for every patient and every `--seed`, default 0.3 and 20000; this makes patients overlap
+  like real data, and a variant has the same general annotations in every patient),
   `--analysis-name`, `--seed`, `--sql-out FILE` (write the SQL instead of loading it).
 - The analysis is named after its content: `moi-father`, `moi-mother`, `moi-child-f`, `moi-child-m`,
   `random`. The name is in the file path (`/data/seed/<PIZ>/<name>.vcf`), in the `sample_id`

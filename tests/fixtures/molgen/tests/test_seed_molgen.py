@@ -43,6 +43,7 @@ def test_the_random_patient_piz_depends_on_the_seed():
     (["--piz", "1", "--fixed", "moi:uncle"], "role"),
     (["--piz", "1", "--fixed", "other:father"], "moi:<role>"),
     (["--piz", "1", "--random", "5", "--share-fixed", "2"], "between 0 and 1"),
+    (["--piz", "1", "--random", "5", "--share-pool", "2"], "between 0 and 1"),
 ])
 def test_wrong_arguments_are_refused(args, message):
     with pytest.raises(seed.SeedError, match=message):
@@ -79,7 +80,24 @@ def test_random_variants_share_fixed_variants_according_to_the_share():
     many = plan("--piz", "1", "--random", "300", "--share-fixed", "0.5")
     shared = [v for v in many.random_variants if seed.gen.variant_key(v) in pool_keys]
     assert 80 < len(shared) < 220
-    assert {v["annotations"]["origin"] for v in shared} == {"random"}
+    assert {v["annotations"]["origin"] for v in shared} == {"fixed"}
+
+
+def test_patients_overlap_in_the_noise_pool_with_equal_general_annotations():
+    a = plan("--piz", "1", "--random", "2000", "--seed", "1", "--share-fixed", "0", "--pool-size", "3000")
+    b = plan("--piz", "2", "--random", "2000", "--seed", "2", "--share-fixed", "0", "--pool-size", "3000")
+    by_key = {seed.gen.variant_key(v): v["annotations"] for v in a.random_variants}
+    common = [(by_key[k], v["annotations"]) for v in b.random_variants if (k := seed.gen.variant_key(v)) in by_key]
+    assert len(common) > 100
+    specific = {"zygosity", "t_ref_count", "t_alt_count", "n_ref_count", "n_alt_count"}
+    for left, right in common:
+        assert {k: x for k, x in left.items() if k not in specific} == {k: x for k, x in right.items() if k not in specific}
+
+
+def test_no_pool_means_no_overlap_between_patients():
+    a = plan("--piz", "1", "--random", "500", "--share-pool", "0", "--share-fixed", "0")
+    b = plan("--piz", "2", "--random", "500", "--seed", "2", "--share-pool", "0", "--share-fixed", "0")
+    assert not {seed.gen.variant_key(v) for v in a.random_variants} & {seed.gen.variant_key(v) for v in b.random_variants}
 
 
 def test_a_larger_count_with_the_same_seed_extends_the_smaller_one():

@@ -14,7 +14,13 @@ Use it on a freshly set up database, before the backend is started. Two commands
 
 Every variant carries the annotation `origin` (`fixed` or `random`). The fixed variants are
 attached to the tool `MoiFixture`, the random ones to the tool `RandomGenerator`, so the two can
-be told apart in the database. The random data is generated in memory and sent straight to the
+be told apart in the database.
+
+Overlaps between patients (the "noise" a real filter has to deal with) come from two sources:
+fixed variants (--share-fixed) and a common pool of random variants (--share-pool, --pool-size).
+The pool does not depend on --seed, so every patient draws from the same variants. A variant that
+occurs in several patients has the same general annotations everywhere (only zygosity and read
+counts differ per patient); a shared fixed variant keeps its annotations, `origin` included. The random data is generated in memory and sent straight to the
 database; no data files are written.
 
 Examples:
@@ -32,6 +38,7 @@ missing variants. To start from scratch, set up the database again.
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import sys
 from pathlib import Path
@@ -45,6 +52,9 @@ import moi_cases  # noqa: E402
 import upload_test_fixtures as up  # noqa: E402
 
 MAX_RANDOM = 100_000
+POOL_SEED = 20240601  # the common variant pool is the same for every run and every --seed
+DEFAULT_POOL_SIZE = 20_000
+DEFAULT_SHARE_POOL = 0.3
 ROWS_PER_INSERT = 1_000  # the limit of one INSERT ... VALUES in SQL Server
 STATEMENTS_PER_BATCH = 100
 TOOL_FIXED = {"tool_name": "MoiFixture", "tool_version": "1.0.0", "tool_metadata": {}}
@@ -83,6 +93,14 @@ def fixed_pool() -> list[dict[str, Any]]:
     return list(pool.values())
 
 
+@functools.lru_cache(maxsize=4)
+def noise_pool(size: int) -> tuple[dict[str, Any], ...]:
+    """The common pool of random variants (without annotations); the same for every run."""
+    rng = gen.stable_random(POOL_SEED, "pool")
+    used: set[str] = set()
+    return tuple(gen.random_variant(rng, used, [], 0.0) for _ in range(size))
+
+
 def random_variants(
     count: int,
     seed: int,
@@ -90,22 +108,40 @@ def random_variants(
     pool: list[dict[str, Any]],
     share_fixed: float,
     exclude: set[str],
+    share_pool: float = 0.0,
+    pool_size: int = DEFAULT_POOL_SIZE,
 ) -> list[dict[str, Any]]:
-    """`count` random variants with annotations; part of them reuse a fixed variant.
+    """`count` random variants with annotations.
 
-    The result for a given seed is a prefix of the result for a larger count.
+    A part reuses a fixed variant (`share_fixed`), a part is drawn from the common noise pool
+    (`share_pool`), the rest is new. The result for a given seed is a prefix of the result for a
+    larger count.
     """
     rng = gen.stable_random(seed, "random", label)
+    noise = noise_pool(pool_size) if share_pool > 0 and pool_size > 0 else ()
     used = set(exclude)
     result: list[dict[str, Any]] = []
     while len(result) < count:
         variant = None
-        if pool and rng.random() < share_fixed:
+        draw = rng.random()
+        if pool and draw < share_fixed:
             for _ in range(5):
                 candidate = rng.choice(pool)
                 if gen.variant_key(candidate) not in used:
+                    # Same variant, same annotations (origin included) as in the fixed data.
                     variant = {key: value for key, value in candidate.items() if key != "annotations"}
-                    variant["annotations"] = {**candidate["annotations"], "origin": "random"}
+                    variant["annotations"] = dict(candidate["annotations"])
+                    used.add(gen.variant_key(candidate))
+                    break
+        elif noise and draw < share_fixed + share_pool:
+            for _ in range(5):
+                candidate = rng.choice(noise)
+                if gen.variant_key(candidate) not in used:
+                    variant = dict(candidate)
+                    # General values come from the pool seed (equal for every patient); only the
+                    # patient-specific values (zygosity, read counts) depend on this analysis.
+                    occurrence_rng = gen.stable_random(seed, "occurrence", label, gen.variant_key(variant))
+                    variant["annotations"] = gen.occurrence_annotations(occurrence_rng, POOL_SEED, variant)
                     used.add(gen.variant_key(candidate))
                     break
         if variant is None:
@@ -124,6 +160,10 @@ class AddPlan:
             raise SeedError(f"--random must be between 0 and {MAX_RANDOM}")
         if not 0.0 <= arguments.share_fixed <= 1.0:
             raise SeedError("--share-fixed must be between 0 and 1")
+        if not 0.0 <= arguments.share_pool <= 1.0:
+            raise SeedError("--share-pool must be between 0 and 1")
+        if arguments.pool_size < 0:
+            raise SeedError("--pool-size must not be negative")
         if not arguments.fixed and arguments.random == 0:
             raise SeedError("nothing to load: give --fixed and/or --random")
         if bool(arguments.piz) == bool(arguments.random_patient):
@@ -166,7 +206,8 @@ class AddPlan:
 
         exclude = {gen.variant_key(variant) for variant in self.fixed_variants}
         self.random_variants = random_variants(
-            arguments.random, self.seed, f"{self.piz}/{self.name}", fixed_pool(), arguments.share_fixed, exclude
+            arguments.random, self.seed, f"{self.piz}/{self.name}", fixed_pool(), arguments.share_fixed, exclude,
+            arguments.share_pool, arguments.pool_size,
         )
 
     def summary(self) -> str:
@@ -440,6 +481,8 @@ def build_parser() -> argparse.ArgumentParser:
     add.add_argument("--fixed", metavar="moi:ROLE", help=f"fixed variants of one MOI role: {', '.join('moi:' + r for r in moi_cases.ROLES)}")
     add.add_argument("--random", type=int, default=0, metavar="N", help=f"number of random variants (0 to {MAX_RANDOM})")
     add.add_argument("--share-fixed", type=float, default=0.05, metavar="F", help="share of the random variants that reuse a fixed variant (default 0.05)")
+    add.add_argument("--share-pool", type=float, default=DEFAULT_SHARE_POOL, metavar="F", help=f"share of the random variants drawn from the common noise pool, so that patients overlap (default {DEFAULT_SHARE_POOL})")
+    add.add_argument("--pool-size", type=int, default=DEFAULT_POOL_SIZE, metavar="N", help=f"size of the common noise pool (default {DEFAULT_POOL_SIZE}); smaller means more overlap")
     add.add_argument("--analysis-name", help="name of the analysis (default: moi-<role> or random)")
     add.add_argument("--seed", type=int, default=1, help="seed of the random data (default 1)")
     add.add_argument("--sql-out", metavar="FILE", help="write the SQL to a file instead of loading it")
