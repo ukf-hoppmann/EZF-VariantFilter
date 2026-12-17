@@ -376,11 +376,13 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
     Groß-/Kleinschreibung gilt nur für ASCII. Entscheiden, ob das für
     deutschen Text reicht.
 
-- `NEW-lean-snv-load` **SNV-Laden verschlanken: nur benötigte Daten, Annotationen als Werte**
+- `TASK-056` **SNV-Laden verschlanken: nur benötigte Daten, Annotationen als Werte**
+  - Uid: 44e7fec0-aab6-4243-9e1a-0c0b9b9f74db.
   - Type: Task.
   - Parent: `EPIC-001`.
   - Required for parent: Yes.
   - Status: In progress.
+  - Created: 2026-12-17.
   - Priority: Important.
   - Dependencies: None.
   - Goal: `POST /loadSnvData` lädt nur die Daten, die für die sichere Zuordnung

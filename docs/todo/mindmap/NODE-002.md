@@ -18,7 +18,6 @@ Items:
 - VariantFilter:TASK-041
 - VariantFilter:TASK-042
 - VariantFilter:TASK-043
-- VariantFilter:NEW-lean-snv-load
 - VariantFilter:TASK-044
 - VariantFilter:TASK-045
 - VariantFilter:TASK-046
@@ -31,3 +30,4 @@ Items:
 - VariantFilter:TASK-053
 - VariantFilter:TASK-054
 - VariantFilter:TASK-055
+- VariantFilter:TASK-056

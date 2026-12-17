@@ -1,4 +1,4 @@
-# NEW-lean-snv-load — SNV-Laden verschlanken: nur benötigte Daten, Annotationen als Werte
+# TASK-056 — SNV-Laden verschlanken: nur benötigte Daten, Annotationen als Werte
 
 ## State
 
@@ -15,7 +15,7 @@
   - `annotation_maps` bleibt nur als Join in der DB, wird nicht übertragen (2026-12-17)
   - Allgemeine Annotationen einmal je Variante für alle Patienten, keine doppelte Datenhaltung; patientenspezifische bleiben je Vorkommen (2026-12-17)
   - Kein Laden pro Patient als Notlösung (2026-12-17)
-- References: Spec NEW-lean-snv-load_spec.md; STORY-001, STORY-004, STORY-011, TASK-029, TASK-045; sql/snv_loaded.sql
+- References: Spec TASK-056_spec.md; STORY-001, STORY-004, STORY-011, TASK-029, TASK-045; sql/snv_loaded.sql
 
 State confirmed after entry 2026-12-17 — Schritt 1 umgesetzt, Messung, Zuordnungstabelle (0e242f5b0ab5)
 
