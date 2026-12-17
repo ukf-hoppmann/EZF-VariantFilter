@@ -23,10 +23,8 @@
 /// - [`PatientRecord`]: Patient information record
 /// - [`SampleRecord`]: Biological sample information
 /// - [`SequenceRecord`]: Sequence analysis data
-/// - [`VariantRecord`]: Genetic variant information
 /// - [`SimpleVariantRecord`]: Simplified variant representation
 /// - [`Chromosome`]: Chromosome identifiers
-/// - [`PatientSex`]: Patient biological sex
 /// - [`VariantType`]: Classification of genetic variants
 /// - [`SnvRawData`]: Single nucleotide variant raw data container
 /// - [`SnvModelError`]: Errors in SNV data modeling
@@ -72,14 +70,12 @@ pub use RawData::{
     AnnotationRecord,
     Chromosome,
     PatientRecord,
-    PatientSex,
     SampleRecord,
     SeqAnaMapKey,
     SeqAnaMapRecord,
     SequenceRecord,
     SimpleVariantRecord,
     SnvRawData,
-    VariantRecord,
     VariantType,
 };
 pub use Dataset::{ SnvDataset, VariantMap };

@@ -10,7 +10,7 @@ fn id(value: u128) -> Uuid {
 }
 
 #[test]
-fn json_rows_are_normalized_to_id_maps_and_fixed_width_hashes() {
+fn json_rows_are_normalized_to_id_maps() {
     let patient_id = id(1);
     let analysis_id = id(11);
     let simple_variant_id = id(21);
@@ -31,12 +31,7 @@ fn json_rows_are_normalized_to_id_maps_and_fixed_width_hashes() {
             "sequence_id": sequence_id
         }],
         "analyses": [{"id": analysis_id}],
-        "variants": [],
-        "simple_variants": [{
-            "id": simple_variant_id,
-            "reference_allele_hash": "0102",
-            "alt_allele_hash": "A0B0"
-        }],
+        "simple_variants": [{"id": simple_variant_id}],
         "analysis_specific_variants": [],
         "annotations": [],
         "annotation_maps": [{
@@ -50,13 +45,8 @@ fn json_rows_are_normalized_to_id_maps_and_fixed_width_hashes() {
 
     assert!(raw["patients"].get(patient_id.to_string()).is_some());
     assert!(raw["analyses"].get(analysis_id.to_string()).is_some());
-    assert_eq!(
-        raw["simple_variants"][simple_variant_id.to_string()]["reference_allele_hash"]
-            .as_array()
-            .unwrap()
-            .len(),
-        32
-    );
+    assert!(raw["simple_variants"].get(simple_variant_id.to_string()).is_some());
+    assert!(raw.get("variants").is_none());
     assert!(raw["seq_ana_maps"].get(format!("{analysis_id}:{sequence_id}")).is_some());
     assert!(raw["annotation_maps"].get(format!("{annotation_id}:{occurrence_id}")).is_some());
 }
@@ -71,22 +61,5 @@ fn a_selection_without_an_analysis_is_an_unreadable_payload() {
         ).unwrap_err();
 
         assert!(matches!(error, VariantFilterError::LoadFailed { .. }), "{error:?}");
-    }
-}
-
-#[test]
-fn malformed_variant_hashes_are_rejected() {
-    for invalid_hash in ["0".to_owned(), "GG".to_owned(), "AA".repeat(33)] {
-        let error = normalize_snv_payload(
-            &serde_json::json!({
-                "simple_variants": [{
-                    "id": id(21),
-                    "reference_allele_hash": invalid_hash,
-                    "alt_allele_hash": "00"
-                }]
-            }).to_string()
-        ).unwrap_err();
-
-        assert!(matches!(error, VariantFilterError::LoadFailed { .. }));
     }
 }

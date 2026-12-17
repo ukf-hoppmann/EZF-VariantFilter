@@ -1,5 +1,7 @@
 -- @p1: JSON text, an array of {"patient_id": <uuid>, "analysis_id": <uuid>} (the chosen analysis of
 -- each patient, in the order of the patients). Nothing is chosen here: exactly these pairs load.
+-- Only the columns the plugin reads are selected (no created_at, changed_at, created_by, hashes,
+-- tool, QC or metadata). Add a column back here and in Domain/RawData.rs when it is needed.
 DECLARE @selected TABLE (
     ordinal int NOT NULL,
     patient_id uniqueidentifier NOT NULL,
@@ -20,15 +22,13 @@ JSON_QUERY(COALESCE((
     SELECT patient_id, analysis_id FROM @selected ORDER BY ordinal FOR JSON PATH
 ), '[]')) AS selections,
 JSON_QUERY(COALESCE((
-    SELECT DISTINCT p.id, p.first_name, p.last_name, p.primary_hospital_id,
-        p.date_of_birth, p.sex, p.created_at, p.changed_at, p.created_by
+    SELECT DISTINCT p.id, p.first_name, p.last_name, p.primary_hospital_id
     FROM patients p
     INNER JOIN @selected selected ON selected.patient_id = p.id
     FOR JSON PATH
 ), '[]')) AS patients,
 JSON_QUERY(COALESCE((
-    SELECT DISTINCT s.id, s.patient_id, s.tissue_type, s.tumor_cell_content,
-        s.sample_id, s.sample_type, s.created_by, s.changed_at, s.created_at
+    SELECT DISTINCT s.id, s.patient_id
     FROM samples s
     INNER JOIN sequences seq ON seq.sample_id = s.id
     INNER JOIN seq_ana_maps sam ON sam.sequence_id = seq.id
@@ -37,10 +37,7 @@ JSON_QUERY(COALESCE((
     FOR JSON PATH
 ), '[]')) AS samples,
 JSON_QUERY(COALESCE((
-    SELECT DISTINCT seq.id, seq.sample_id, seq.file_id, seq.sequence_name,
-        JSON_QUERY(CASE WHEN ISJSON(seq.sequence_metadata) = 1
-            THEN seq.sequence_metadata ELSE '{}' END) AS sequence_metadata,
-        seq.created_at, seq.changed_at, seq.created_by
+    SELECT DISTINCT seq.id, seq.sample_id
     FROM sequences seq
     INNER JOIN samples s ON s.id = seq.sample_id
     INNER JOIN seq_ana_maps sam ON sam.sequence_id = seq.id
@@ -58,44 +55,28 @@ JSON_QUERY(COALESCE((
     FOR JSON PATH
 ), '[]')) AS seq_ana_maps,
 JSON_QUERY(COALESCE((
-    SELECT DISTINCT a.id, a.reference_genome_id, a.pipeline_id, a.file_id,
-        a.date_of_report, a.start_of_analysis,
-        JSON_QUERY(CASE WHEN ISJSON(a.qc) = 1 THEN a.qc ELSE '{}' END) AS qc,
-        a.changed_at, a.created_at, a.created_by
+    SELECT DISTINCT a.id
     FROM analyses a
     INNER JOIN @selected selected ON selected.analysis_id = a.id
     FOR JSON PATH
 ), '[]')) AS analyses,
 JSON_QUERY(COALESCE((
-    SELECT DISTINCT v.id, v.changed_at, v.created_at, v.created_by
-    FROM variants v
-    INNER JOIN simple_variants sv ON sv.variant_id = v.id
-    INNER JOIN analysis_specific_variants asv ON asv.variant_id = v.id
-    INNER JOIN @selected selected ON selected.analysis_id = asv.analysis_id
-    FOR JSON PATH
-), '[]')) AS variants,
-JSON_QUERY(COALESCE((
     SELECT DISTINCT sv.id, sv.variant_id, sv.reference_allele, sv.alt_allele,
-        sv.variant_type,
-        CONVERT(varchar(64), sv.reference_allele_hash, 2) AS reference_allele_hash,
-        CONVERT(varchar(64), sv.alt_allele_hash, 2) AS alt_allele_hash,
-        sv.chromosome, sv.start_position, sv.end_position, sv.created_at, sv.changed_at
+        sv.variant_type, sv.chromosome, sv.start_position, sv.end_position
     FROM simple_variants sv
     INNER JOIN analysis_specific_variants asv ON asv.variant_id = sv.variant_id
     INNER JOIN @selected selected ON selected.analysis_id = asv.analysis_id
     FOR JSON PATH
 ), '[]')) AS simple_variants,
 JSON_QUERY(COALESCE((
-    SELECT DISTINCT asv.id, asv.variant_id, asv.tool_id, asv.analysis_id,
-        asv.changed_at, asv.created_at, asv.created_by
+    SELECT DISTINCT asv.id, asv.variant_id, asv.analysis_id
     FROM analysis_specific_variants asv
     INNER JOIN simple_variants sv ON sv.variant_id = asv.variant_id
     INNER JOIN @selected selected ON selected.analysis_id = asv.analysis_id
     FOR JSON PATH
 ), '[]')) AS analysis_specific_variants,
 JSON_QUERY(COALESCE((
-    SELECT DISTINCT ann.id, ann.annotation_name, ann.annotation_value,
-        ann.changed_at, ann.created_at, ann.created_by
+    SELECT DISTINCT ann.id, ann.annotation_name, ann.annotation_value
     FROM annotations ann
     INNER JOIN annotation_maps am ON am.annotation_id = ann.id
     INNER JOIN analysis_specific_variants asv ON asv.id = am.analysis_specific_variant_id

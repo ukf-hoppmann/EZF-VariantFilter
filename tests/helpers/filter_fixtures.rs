@@ -7,7 +7,6 @@ use VariantFilter::{
         AnnotationRecord,
         Chromosome,
         PatientRecord,
-        PatientSex,
         SampleRecord,
         SeqAnaMapKey,
         SeqAnaMapRecord,
@@ -16,7 +15,6 @@ use VariantFilter::{
         PatientSpecificNames,
         SnvLookups,
         SnvRawData,
-        VariantRecord,
         SnvDataset,
         VariantType,
     },
@@ -27,8 +25,6 @@ use VariantFilter::{
         SimpleFilterParameter,
     },
 };
-use chrono::NaiveDate;
-use serde_json::json;
 use uuid::Uuid;
 
 /// Builds a minimal, referentially valid `SnvRawData` fixture, one patient/analysis at a
@@ -41,9 +37,6 @@ pub struct FixtureBuilder {
     next_id: u128,
 }
 
-pub fn timestamp() -> chrono::NaiveDateTime {
-    chrono::NaiveDateTime::parse_from_str("2026-08-20 12:00:00", "%Y-%m-%d %H:%M:%S").unwrap()
-}
 
 #[allow(unused)]
 impl FixtureBuilder {
@@ -59,11 +52,6 @@ impl FixtureBuilder {
             first_name: "Test".into(),
             last_name: "Patient".into(),
             primary_hospital_id: format!("H-{id}"),
-            date_of_birth: NaiveDate::from_ymd_opt(1980, 1, 1).unwrap(),
-            sex: PatientSex::Undefined,
-            created_at: timestamp(),
-            changed_at: timestamp(),
-            created_by: id,
         });
         id
     }
@@ -76,41 +64,15 @@ impl FixtureBuilder {
         self.raw.samples.insert(sample_id, SampleRecord {
             id: sample_id,
             patient_id,
-            tissue_type: "tumor".into(),
-            tumor_cell_content: 0.5,
-            sample_id: format!("sample-{sample_id}"),
-            sample_type: "DNA".into(),
-            created_by: patient_id,
-            changed_at: timestamp(),
-            created_at: timestamp(),
         });
         let sequence_id = self.next();
-        let sequence_file_id = self.next();
         self.raw.sequences.insert(sequence_id, SequenceRecord {
             id: sequence_id,
             sample_id,
-            file_id: sequence_file_id,
-            sequence_name: format!("sequence-{sequence_id}"),
-            sequence_metadata: json!({}),
-            created_at: timestamp(),
-            changed_at: timestamp(),
-            created_by: patient_id,
         });
         let analysis_id = self.next();
-        let reference_genome_id = self.next();
-        let pipeline_id = self.next();
-        let analysis_file_id = self.next();
         self.raw.analyses.insert(analysis_id, AnalysisRecord {
             id: analysis_id,
-            reference_genome_id,
-            pipeline_id,
-            file_id: analysis_file_id,
-            date_of_report: timestamp(),
-            start_of_analysis: timestamp(),
-            qc: json!({}),
-            changed_at: timestamp(),
-            created_at: timestamp(),
-            created_by: patient_id,
         });
         let key = SeqAnaMapKey { analysis_id, sequence_id };
         self.raw.seq_ana_maps.insert(key, SeqAnaMapRecord { analysis_id, sequence_id });
@@ -125,12 +87,6 @@ impl FixtureBuilder {
         alt: &str
     ) -> Uuid {
         let variant_id = self.next();
-        self.raw.variants.insert(variant_id, VariantRecord {
-            id: variant_id,
-            changed_at: timestamp(),
-            created_at: timestamp(),
-            created_by: variant_id,
-        });
         let simple_variant_id = self.next();
         self.raw.simple_variants.insert(simple_variant_id, SimpleVariantRecord {
             id: simple_variant_id,
@@ -138,13 +94,9 @@ impl FixtureBuilder {
             reference_allele: reference.into(),
             alt_allele: alt.into(),
             variant_type: VariantType::Germline,
-            reference_allele_hash: [0; 32],
-            alt_allele_hash: [0; 32],
             chromosome,
             start_position: position,
             end_position: position,
-            created_at: timestamp(),
-            changed_at: timestamp(),
         });
         variant_id
     }
@@ -159,17 +111,12 @@ impl FixtureBuilder {
         extra_annotations: &[(&str, &str)]
     ) -> Uuid {
         let occurrence_id = self.next();
-        let tool_id = self.next();
         self.raw.analysis_specific_variants.insert(
             occurrence_id,
             AnalysisSpecificVariantRecord {
                 id: occurrence_id,
                 variant_id,
-                tool_id,
                 analysis_id,
-                changed_at: timestamp(),
-                created_at: timestamp(),
-                created_by: occurrence_id,
             }
         );
         self.add_annotation(occurrence_id, "zygosity", zygosity);
@@ -185,9 +132,6 @@ impl FixtureBuilder {
             id: annotation_id,
             annotation_name: name.into(),
             annotation_value: value.into(),
-            changed_at: timestamp(),
-            created_at: timestamp(),
-            created_by: annotation_id,
         });
         let key = AnnotationMapKey {
             annotation_id,

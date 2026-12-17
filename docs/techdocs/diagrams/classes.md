@@ -125,7 +125,7 @@ classDiagram
     }
     class SnvRawData {
         patients, samples, sequences
-        analyses, variants, annotations
+        analyses, simple_variants, annotations
         validate()
     }
     class VariantMap {

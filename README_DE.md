@@ -91,7 +91,7 @@ Die VariantFilter-Tests decken ab:
 - Endpoint-/Manifest-Migration weg vom alten Protocol-Operation
 - Session-Ownership und Cleanup
 - SNV-Auswahl und Normalisierung
-- ungültige/missgebildete SNV-Relations und Hashes
+- ungültige/missgebildete SNV-Relations
 - TTL-, Session- und Memory-Limits des Caches
 - Reihenfolge paralleler Load-Publikationen
 - Cache für Filterergebnisse

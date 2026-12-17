@@ -6,15 +6,14 @@
 ///
 /// # Fields
 ///
-/// * `patients` - Maps patient UUIDs to their demographic and medical records
-/// * `samples` - Maps sample UUIDs to tissue sample information linked to patients
+/// * `patients` - Maps patient UUIDs to their id, name, and hospital id
+/// * `samples` - Maps sample UUIDs to the patient they belong to
 /// * `sequences` - Maps sequence UUIDs to sequencing data linked to samples
 /// * `seq_ana_maps` - Maps composite keys to relationships between sequences and analyses
-/// * `analyses` - Maps analysis UUIDs to variant analysis records and quality control data
-/// * `variants` - Maps variant UUIDs to base variant records
+/// * `analyses` - Maps analysis UUIDs to the loaded analyses
 /// * `simple_variants` - Maps simple variant UUIDs to detailed SNV information including alleles and positions
 /// * `analysis_specific_variants` - Maps analysis-specific variant UUIDs to occurrences of variants in specific analyses
-/// * `annotations` - Maps annotation UUIDs to metadata and interpretation data for variants
+/// * `annotations` - Maps annotation UUIDs to annotation name and value
 /// * `annotation_maps` - Maps composite keys to relationships between annotations and analysis-specific variants
 ///
 /// # Validation
@@ -29,22 +28,10 @@
 /// let raw_data = SnvRawData::default();
 /// raw_data.validate().expect("Data integrity check failed");
 /// ```
-use chrono::{ NaiveDate, NaiveDateTime };
 use serde::{ Deserialize, Deserializer, Serialize, Serializer, de::Error as DeError };
-use serde_json::Value;
 use std::collections::HashMap;
 use crate::Domain::Error::SnvModelError;
 use uuid::Uuid;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum PatientSex {
-    #[serde(rename = "f")]
-    Female,
-    #[serde(rename = "m")]
-    Male,
-    #[serde(rename = "u")]
-    Undefined,
-}
 
 /// Ordered like a genome listing: 1 to 22, X, Y, MT (the order of the variants below).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -144,77 +131,44 @@ pub enum VariantType {
     Loh,
 }
 
+/// The fields of a patient the plugin reads: the id and what the responses show.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PatientRecord {
     pub id: Uuid,
     pub first_name: String,
     pub last_name: String,
     pub primary_hospital_id: String,
-    pub date_of_birth: NaiveDate,
-    pub sex: PatientSex,
-    pub created_at: NaiveDateTime,
-    pub changed_at: NaiveDateTime,
-    pub created_by: Uuid,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// A sample only links its sequences to the patient.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SampleRecord {
     pub id: Uuid,
     pub patient_id: Uuid,
-    pub tissue_type: String,
-    pub tumor_cell_content: f64,
-    pub sample_id: String,
-    pub sample_type: String,
-    pub created_by: Uuid,
-    pub changed_at: NaiveDateTime,
-    pub created_at: NaiveDateTime,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// A sequence only links an analysis (through `seq_ana_maps`) to a sample.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SequenceRecord {
     pub id: Uuid,
     pub sample_id: Uuid,
-    pub file_id: Uuid,
-    pub sequence_name: String,
-    pub sequence_metadata: Value,
-    pub created_at: NaiveDateTime,
-    pub changed_at: NaiveDateTime,
-    pub created_by: Uuid,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// An analysis is loaded only by its id; its display fields come from `GET /getPatientAnalyses`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AnalysisRecord {
     pub id: Uuid,
-    pub reference_genome_id: Uuid,
-    pub pipeline_id: Uuid,
-    pub file_id: Uuid,
-    pub date_of_report: NaiveDateTime,
-    pub start_of_analysis: NaiveDateTime,
-    pub qc: Value,
-    pub changed_at: NaiveDateTime,
-    pub created_at: NaiveDateTime,
-    pub created_by: Uuid,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct VariantRecord {
-    pub id: Uuid,
-    pub changed_at: NaiveDateTime,
-    pub created_at: NaiveDateTime,
-    pub created_by: Uuid,
-}
-
+/// The occurrence of a variant in an analysis.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AnalysisSpecificVariantRecord {
     pub id: Uuid,
     pub variant_id: Uuid,
-    pub tool_id: Uuid,
     pub analysis_id: Uuid,
-    pub changed_at: NaiveDateTime,
-    pub created_at: NaiveDateTime,
-    pub created_by: Uuid,
 }
 
+/// Position and alleles of a variant; `variant_id` is the variant across patients.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SimpleVariantRecord {
     pub id: Uuid,
@@ -222,13 +176,9 @@ pub struct SimpleVariantRecord {
     pub reference_allele: String,
     pub alt_allele: String,
     pub variant_type: VariantType,
-    pub reference_allele_hash: [u8; 32],
-    pub alt_allele_hash: [u8; 32],
     pub chromosome: Chromosome,
     pub start_position: i64,
     pub end_position: i64,
-    pub created_at: NaiveDateTime,
-    pub changed_at: NaiveDateTime,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -236,9 +186,6 @@ pub struct AnnotationRecord {
     pub id: Uuid,
     pub annotation_name: String,
     pub annotation_value: String,
-    pub changed_at: NaiveDateTime,
-    pub created_at: NaiveDateTime,
-    pub created_by: Uuid,
 }
 
 macro_rules! composite_key {
@@ -298,7 +245,6 @@ pub struct SnvRawData {
     pub sequences: HashMap<Uuid, SequenceRecord>,
     pub seq_ana_maps: HashMap<SeqAnaMapKey, SeqAnaMapRecord>,
     pub analyses: HashMap<Uuid, AnalysisRecord>,
-    pub variants: HashMap<Uuid, VariantRecord>,
     pub simple_variants: HashMap<Uuid, SimpleVariantRecord>,
     pub analysis_specific_variants: HashMap<Uuid, AnalysisSpecificVariantRecord>,
     pub annotations: HashMap<Uuid, AnnotationRecord>,
@@ -336,7 +282,6 @@ impl SnvRawData {
         validate_record_keys!(&self.samples, "samples");
         validate_record_keys!(&self.sequences, "sequences");
         validate_record_keys!(&self.analyses, "analyses");
-        validate_record_keys!(&self.variants, "variants");
         validate_record_keys!(&self.simple_variants, "simple_variants");
         validate_record_keys!(&self.analysis_specific_variants, "analysis_specific_variants");
         validate_record_keys!(&self.annotations, "annotations");
@@ -389,16 +334,6 @@ impl SnvRawData {
             }
         }
 
-        for simple_variant in self.simple_variants.values() {
-            if !self.variants.contains_key(&simple_variant.variant_id) {
-                return Err(SnvModelError::MissingReference {
-                    relationship: "simple_variants.variant_id",
-                    source_id: simple_variant.id,
-                    target_id: simple_variant.variant_id,
-                });
-            }
-        }
-
         // Counted once, so the check per occurrence is a lookup.
         let mut simple_variant_counts: HashMap<Uuid, usize> = HashMap::new();
         for simple_variant in self.simple_variants.values() {
@@ -406,13 +341,6 @@ impl SnvRawData {
         }
 
         for occurrence in self.analysis_specific_variants.values() {
-            if !self.variants.contains_key(&occurrence.variant_id) {
-                return Err(SnvModelError::MissingReference {
-                    relationship: "analysis_specific_variants.variant_id",
-                    source_id: occurrence.id,
-                    target_id: occurrence.variant_id,
-                });
-            }
             if !self.analyses.contains_key(&occurrence.analysis_id) {
                 return Err(SnvModelError::MissingReference {
                     relationship: "analysis_specific_variants.analysis_id",

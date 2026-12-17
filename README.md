@@ -97,7 +97,7 @@ VariantFilter tests cover:
 - endpoint/manifest migration away from the old protocol operation
 - session ownership and cleanup
 - SNV load selection and normalization
-- invalid/malformed SNV relationships and hashes
+- invalid/malformed SNV relationships
 - session and sub-cache timers, session limits and (filtered and table view sub-caches) memory budget behavior
 - concurrent load publication ordering
 - filtered-result caching

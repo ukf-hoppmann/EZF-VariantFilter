@@ -30,32 +30,6 @@ fn invalid_payload(message: String) -> VariantFilterError {
     VariantFilterError::LoadFailed { detail: format!("invalid SNV payload: {message}") }
 }
 
-fn decode_hash(value: &str) -> Result<Value, VariantFilterError> {
-    if value.len() % 2 != 0 {
-        return Err(
-            invalid_payload(
-                "variant hash has an odd number of hexadecimal characters".into()
-            )
-        );
-    }
-    let mut bytes = Vec::with_capacity(value.len() / 2);
-    for offset in (0..value.len()).step_by(2) {
-        let byte = u8
-            ::from_str_radix(&value[offset..offset + 2], 16)
-            .map_err(|error| {
-                invalid_payload(
-                    format!("variant hash is not hexadecimal: {error}")
-                )
-            })?;
-        bytes.push(Value::from(byte));
-    }
-    if bytes.len() > 32 {
-        return Err(invalid_payload("variant hash exceeds 32 bytes".into()));
-    }
-    bytes.resize(32, Value::from(0));
-    Ok(Value::Array(bytes))
-}
-
 fn records_by_key(
     root: &mut Map<String, Value>,
     field: &str,
@@ -90,30 +64,6 @@ pub fn normalize_snv_payload(payload: &str) -> Result<SnvLoadReadResult, Variant
         ::from_value(root.remove("selections").unwrap_or_else(|| Value::Array(Vec::new())))
         .map_err(|error| invalid_payload(error.to_string()))?;
 
-    if let Some(simple_variants) = root.get_mut("simple_variants").and_then(Value::as_array_mut) {
-        for record in simple_variants {
-            let object = record
-                .as_object_mut()
-                .ok_or_else(|| {
-                    invalid_payload(
-                        "simple_variants record must be an object".into()
-                    )
-                })?;
-            for field in ["reference_allele_hash", "alt_allele_hash"] {
-                let encoded = object
-                    .get(field)
-                    .and_then(Value::as_str)
-                    .ok_or_else(|| {
-                        invalid_payload(
-                            format!("simple_variants.{field} must be hexadecimal text")
-                        )
-                    })?
-                    .to_owned();
-                object.insert(field.into(), decode_hash(&encoded)?);
-            }
-        }
-    }
-
     let id_key = |record: &Map<String, Value>| {
         record
             .get("id")
@@ -127,7 +77,6 @@ pub fn normalize_snv_payload(payload: &str) -> Result<SnvLoadReadResult, Variant
         "samples",
         "sequences",
         "analyses",
-        "variants",
         "simple_variants",
         "analysis_specific_variants",
         "annotations",

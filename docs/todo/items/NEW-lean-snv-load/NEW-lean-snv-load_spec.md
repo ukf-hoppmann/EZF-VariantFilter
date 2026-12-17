@@ -7,8 +7,10 @@ den Zielzustand, soweit er entschieden ist.
 
 `sql/snv_loaded.sql` liefert alle Tabellen der gewählten Analysen als einen
 JSON-Text in einer Zeile. Bei drei Patienten mit je ca. 5.000 Varianten
-überschreitet die Antwort ein Limit beim Transport (Host-Log:
-`plugin returned an invalid response buffer`), `POST /loadSnvData` endet mit 500.
+überschreitet die Antwort das Limit des SDK für einen ABI-Buffer von 64 MiB
+(`MAX_ABI_BUFFER_BYTES`; Host-Log: `plugin returned an invalid response buffer`),
+`POST /loadSnvData` endet mit 500. Gemessen mit dem Seed-Generator (30 Annotationen
+je Vorkommen): 80,2 MiB, davon 55 MiB `annotation_maps`.
 
 ## Ziel
 
@@ -31,6 +33,17 @@ Nicht mehr übertragen: alle `created_at`, `changed_at`, `created_by`; Allel-Has
 `reference_genome_id`, `pipeline_id`, Datumsfelder der Analyse; Tabelle
 `variants`; Ids der Annotationen und Tabelle `annotation_maps`; `samples`,
 `sequences`, `seq_ana_maps`.
+
+## Stand der Umsetzung
+
+- Schritt 1 (erledigt): ungenutzte Spalten und Tabelle `variants` entfernt; gemessen
+  67,5 MiB, also noch über dem Limit.
+- Schritt 2 (offen): Annotationen flach wie in der Tabelle oben, ohne
+  `annotation_maps` in der Antwort; gemessen 18,0 MiB. Die Tabelle `annotation_maps`
+  bleibt nur als Join in der Abfrage. `samples`, `sequences`, `seq_ana_maps` werden
+  bis dahin als Schlüssel übertragen (Prüfung aus `TASK-046`).
+- Für deutlich größere Datenmengen (100k Varianten je Patient, flach ca. 360 MiB bei
+  drei Patienten) ist zusätzlich seitenweises Laden nötig.
 
 ## Zuordnung
 

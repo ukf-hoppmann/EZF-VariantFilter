@@ -2,22 +2,22 @@
 
 ## State
 
-- Goal/Status: Ursache eingegrenzt (Antwort der Ladeabfrage zu groß); Richtung „nur Benötigtes, Annotationen als Werte“ besprochen, noch nicht umgesetzt. (2026-12-17)
-- Next step: Annotationszahl je Variante der Testdaten klären, offene Punkte entscheiden, dann Spec fertigstellen und umsetzen. (2026-12-17)
+- Goal/Status: Schritt 1 umgesetzt (ungenutzte Spalten und Tabelle `variants` raus, Tests grün); reicht laut Messung allein nicht, Schritt 2 (Annotationen flach) nötig. (2026-12-17)
+- Next step: Schritt 2 planen: allgemeine Annotationen einmal je Variante, patientenspezifische je Vorkommen, ohne `annotation_maps` in der Antwort. (2026-12-17)
 - Open:
+  - Wie eine abweichende allgemeine Annotation (`GENERAL_ANNOTATION_MISMATCH`) ohne Zuordnungszeilen erkannt wird (2026-12-17)
   - Seitenweises Laden zusätzlich, damit auch 100k Varianten je Patient gehen (2026-12-17)
   - Ob die Anzeige von Pipeline, Referenzgenom und Probe mit dem Laden kommt oder aus `GET /getPatientAnalyses` (2026-12-17)
-  - Wie allgemeine und patientenspezifische Annotationen in der Abfrage getrennt werden (2026-12-17)
-  - Ob das interne Rohmodell (`SnvRawData`) mit verschlankt wird (2026-12-17)
-  - Rückmeldung an das SDK-Team: Größenlimit dokumentieren, Fehlermeldung verbessern (2026-12-17)
+  - Rückmeldung an das SDK-Team: Fehlermeldung bei Überschreiten von 64 MiB verbessern (2026-12-17)
 - Decided:
-  - Nur laden, was für Zuordnung, Filter und Anzeige gebraucht wird; jedes Feld kritisch prüfen (2026-12-17)
-  - Patientendaten nicht optimieren, sie fallen kaum ins Gewicht (2026-12-17)
-  - Annotationen nur als Name und Wert übernehmen; allgemeine einmal je Variante (2026-12-17)
+  - Nur laden, was für Zuordnung, Filter und Anzeige gebraucht wird; ungenutzte Spalten raus, bei Bedarf zurückholen (2026-12-17)
+  - Patientendaten nicht gezielt optimieren, sie fallen kaum ins Gewicht (2026-12-17)
+  - `annotation_maps` bleibt nur als Join in der DB, wird nicht übertragen (2026-12-17)
+  - Allgemeine Annotationen einmal je Variante für alle Patienten, keine doppelte Datenhaltung; patientenspezifische bleiben je Vorkommen (2026-12-17)
   - Kein Laden pro Patient als Notlösung (2026-12-17)
 - References: Spec NEW-lean-snv-load_spec.md; STORY-001, STORY-004, STORY-011, TASK-029, TASK-045; sql/snv_loaded.sql
 
-State confirmed after entry 2026-12-17 — Ladefehler bei drei Patienten und Richtung der Korrektur (fd6a8eec5b0a)
+State confirmed after entry 2026-12-17 — Schritt 1 umgesetzt, Messung, Zuordnungstabelle (0e242f5b0ab5)
 
 ## 2026-12-17 — Ladefehler bei drei Patienten und Richtung der Korrektur
 
@@ -49,3 +49,30 @@ State confirmed after entry 2026-12-17 — Ladefehler bei drei Patienten und Ric
 ### Open
 
 - Siehe Kopf.
+
+## 2026-12-17 — Schritt 1 umgesetzt, Messung, Zuordnungstabelle
+
+### Discussed
+
+- Ursache bestätigt: Das SDK lehnt jeden ABI-Buffer über 64 MiB ab (`MAX_ABI_BUFFER_BYTES` in `PluginAbi/src/lib.rs` der gepinnten SDK-Revision); die Antwort der Datenbank-Capability ist so ein Buffer.
+- Auftrag des Projektinhabers: In der Abfrage alles entfernen, was gerade nicht gebraucht wird; bei Bedarf zurückholen.
+- Umgesetzt (Schritt 1): Abfrage und `Domain/RawData.rs` ohne `created_at`, `changed_at`, `created_by`, Allel-Hashes, `tool_id`, `qc`, `sequence_metadata`, `file_id`, Proben- und Analysefelder, Geburtsdatum, Geschlecht; Tabelle `variants` entfällt (Variantenzahl = Zahl der `simple_variants`). `samples`, `sequences`, `seq_ana_maps` bleiben nur als Schlüssel, weil die Prüfung „eine Analyse gehört genau einem Patienten“ (`TASK-046`) sie nutzt. Demo-Daten, Fixtures, Tests und Doku angepasst; alle Tests grün.
+- Messung mit dem Generator des Seed-Skripts (`tests/fixtures/molgen/seed_molgen.py`, Seed 1, 3 Patienten × 5.000 zufällige Varianten, 30 Annotationen je Vorkommen, davon 5 patientenspezifisch; Skript im Scratchpad der Sitzung):
+  - vorher: 80,2 MiB übertragen, davon `annotation_maps` 55 MiB. Zwei Patienten liegen bei ca. 53 MiB, passt zur Beobachtung.
+  - nach Schritt 1: 67,5 MiB (−16 %), weiterhin über 64 MiB. Schritt 1 behebt den Fehler allein nicht.
+  - flach (allgemeine Annotationen einmal je Variante, patientenspezifische je Vorkommen, keine Zuordnungstabelle): 18,0 MiB (−78 %).
+- Korrektur der früheren Schätzung: Nicht die Metadaten, sondern die Zuordnungszeilen (zwei UUIDs je Annotation und Vorkommen) machen den Großteil aus.
+- Frage des Projektinhabers: Kann `annotation_maps` durch Joins wegfallen? Antwort: In der DB ist sie die einzige Verbindung zwischen Annotation und Vorkommen und bleibt im Join; übertragen werden muss sie nicht. Die Zuordnung ist eindeutig: allgemeine Annotationen hängen an der Variante, patientenspezifische am Vorkommen, und das Vorkommen über die Analyse am Patienten.
+- Hochrechnung: 100k Varianten × 3 Patienten wären auch flach ca. 360 MiB; dafür bleibt seitenweises Laden nötig.
+- Offener Punkt für Schritt 2: Das Plugin erkennt heute eine abweichende allgemeine Annotation, indem es die Wertemengen je Patient vergleicht (`Domain/Lookups.rs`). Aus einer Liste je Variante allein ist nicht zu unterscheiden, ob zwei Werte von zwei Patienten stammen oder bei allen Patienten beide vorkommen.
+
+### Decided
+
+- Ungenutzte Spalten sind entfernt; sie kommen zurück, wenn sie gebraucht werden.
+- `annotation_maps` wird nicht mehr übertragen, nur noch im Join genutzt (Umsetzung in Schritt 2).
+- Allgemeine Annotationen werden einmal je Variante für alle Patienten geladen; patientenspezifische bleiben je Vorkommen (Umsetzung in Schritt 2).
+
+### Open
+
+- Siehe Kopf.
+

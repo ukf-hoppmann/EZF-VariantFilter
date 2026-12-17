@@ -50,9 +50,12 @@ fn a_variant_with_two_simple_variants_reports_count_two() {
 #[test]
 fn a_variant_without_occurrences_may_have_any_number_of_simple_variants() {
     let (mut raw, _) = valid_raw_data();
-    let mut builder_variant = raw.variants.values().next().expect("one variant").clone();
-    builder_variant.id = Uuid::from_u128(u128::MAX - 1);
-    let orphan = builder_variant.id;
-    raw.variants.insert(orphan, builder_variant);
+    let mut orphan = raw.simple_variants.values().next().expect("one simple variant").clone();
+    orphan.id = Uuid::from_u128(u128::MAX - 1);
+    orphan.variant_id = Uuid::from_u128(u128::MAX - 2);
+    let mut second = orphan.clone();
+    second.id = Uuid::from_u128(u128::MAX - 3);
+    raw.simple_variants.insert(orphan.id, orphan);
+    raw.simple_variants.insert(second.id, second);
     assert!(raw.validate().is_ok());
 }

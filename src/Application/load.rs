@@ -323,7 +323,7 @@ pub fn publish_loaded(
     let lookups = SnvLookups::build(&dataset, specific).map_err(|error|
         load_failed(format!("invalid SNV model: {error}"))
     )?;
-    let variant_count = dataset.raw_data.variants.len();
+    let variant_count = dataset.raw_data.simple_variants.len();
     let annotation_names: Vec<String> = lookups.annotation_names().iter().cloned().collect();
     let warnings = load_wide_warnings(&lookups, specific);
     // The response is built from the same data the session keeps (R-CACHE-6).

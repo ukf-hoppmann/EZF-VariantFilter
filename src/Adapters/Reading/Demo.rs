@@ -166,7 +166,6 @@ struct DemoBuilder {
     sequences: Vec<Value>,
     seq_ana_maps: Vec<Value>,
     analyses: Vec<Value>,
-    variants: Vec<Value>,
     simple_variants: Vec<Value>,
     occurrences: Vec<Value>,
     annotations: Vec<Value>,
@@ -195,7 +194,6 @@ impl DemoBuilder {
             sequences: Vec::new(),
             seq_ana_maps: Vec::new(),
             analyses: Vec::new(),
-            variants: Vec::new(),
             simple_variants: Vec::new(),
             occurrences: Vec::new(),
             annotations: Vec::new(),
@@ -233,7 +231,6 @@ impl DemoBuilder {
             "sequences": self.sequences,
             "seq_ana_maps": self.seq_ana_maps,
             "analyses": self.analyses,
-            "variants": self.variants,
             "simple_variants": self.simple_variants,
             "analysis_specific_variants": self.occurrences,
             "annotations": self.annotations,
@@ -249,68 +246,30 @@ impl DemoBuilder {
             2 => "Parent 2".to_owned(),
             other => format!("Relative {other}"),
         };
-        let creator = Uuid::nil();
         self.patients.push(json!({
             "id": patient_id,
             "first_name": label,
             "last_name": "Demo",
             "primary_hospital_id": format!("DEMO-{:04}", position + 1),
-            "date_of_birth": "2000-01-01",
-            "sex": "u",
-            "created_at": TIMESTAMP,
-            "changed_at": TIMESTAMP,
-            "created_by": creator,
         }));
         let sample_id = self.next();
         self.samples.push(json!({
             "id": sample_id,
             "patient_id": patient_id,
-            "tissue_type": "blood",
-            "tumor_cell_content": 0.0,
-            "sample_id": format!("demo-sample-{}", position + 1),
-            "sample_type": "DNA",
-            "created_by": creator,
-            "changed_at": TIMESTAMP,
-            "created_at": TIMESTAMP,
         }));
         let sequence_id = self.next();
-        let sequence_file_id = self.next();
         self.sequences.push(json!({
             "id": sequence_id,
             "sample_id": sample_id,
-            "file_id": sequence_file_id,
-            "sequence_name": format!("demo-sequence-{}", position + 1),
-            "sequence_metadata": {},
-            "created_at": TIMESTAMP,
-            "changed_at": TIMESTAMP,
-            "created_by": creator,
         }));
-        let reference_genome_id = self.next();
-        let pipeline_id = self.next();
-        let analysis_file_id = self.next();
         self.analyses.push(json!({
             "id": analysis_id,
-            "reference_genome_id": reference_genome_id,
-            "pipeline_id": pipeline_id,
-            "file_id": analysis_file_id,
-            "date_of_report": TIMESTAMP,
-            "start_of_analysis": TIMESTAMP,
-            "qc": {},
-            "changed_at": TIMESTAMP,
-            "created_at": TIMESTAMP,
-            "created_by": creator,
         }));
         self.seq_ana_maps.push(json!({ "analysis_id": analysis_id, "sequence_id": sequence_id }));
     }
 
     fn add_variant(&mut self, index: usize) -> DemoVariant {
         let id = self.next();
-        self.variants.push(json!({
-            "id": id,
-            "changed_at": TIMESTAMP,
-            "created_at": TIMESTAMP,
-            "created_by": Uuid::nil(),
-        }));
         let reference_position = (self.rng.below(4) as usize) % BASES.len();
         let reference = BASES[reference_position];
         let alt = BASES[(reference_position + self.rng.below(3) as usize + 1) % BASES.len()];
@@ -322,13 +281,9 @@ impl DemoBuilder {
             "reference_allele": reference,
             "alt_allele": alt,
             "variant_type": "germline",
-            "reference_allele_hash": hex(reference),
-            "alt_allele_hash": hex(alt),
             "chromosome": CHROMOSOMES[index % CHROMOSOMES.len()],
             "start_position": position,
             "end_position": position,
-            "created_at": TIMESTAMP,
-            "changed_at": TIMESTAMP,
         }));
         // Mostly rare variants, some common ones: 10^-(1..6) spread over the variants.
         let exponent = self.rng.below(6) as i32 + 1;
@@ -350,15 +305,10 @@ impl DemoBuilder {
     /// One occurrence of a variant in an analysis with its annotations.
     fn add_occurrence(&mut self, variant: &DemoVariant, analysis_id: Uuid) {
         let occurrence_id = self.next();
-        let tool_id = self.next();
         self.occurrences.push(json!({
             "id": occurrence_id,
             "variant_id": variant.id,
-            "tool_id": tool_id,
             "analysis_id": analysis_id,
-            "changed_at": TIMESTAMP,
-            "created_at": TIMESTAMP,
-            "created_by": Uuid::nil(),
         }));
         let zygosity = if self.rng.below(10) < 3 { "hom" } else { "het" };
         let ref_count = self.rng.below(60) + 5;
@@ -382,9 +332,6 @@ impl DemoBuilder {
                 "id": annotation_id,
                 "annotation_name": name,
                 "annotation_value": value,
-                "changed_at": TIMESTAMP,
-                "created_at": TIMESTAMP,
-                "created_by": Uuid::nil(),
             }));
             self.annotation_maps.push(json!({
                 "annotation_id": annotation_id,
@@ -392,9 +339,4 @@ impl DemoBuilder {
             }));
         }
     }
-}
-
-/// The allele as hexadecimal text, the way the query delivers the hash column.
-fn hex(allele: &str) -> String {
-    allele.bytes().map(|byte| format!("{byte:02X}")).collect()
 }

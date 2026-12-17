@@ -225,8 +225,8 @@ list. `run_filter(dataset, lookups, settings)` is the single entry point (defaul
   zygosity is indeterminate).
 - The identity of an SNV across patients is chromosome, position, reference allele, and alternate
   allele (`SnvKey<'a>` borrows them from the variant record; `SnvLookups` maps equal keys to one
-  `SnvClass`, which the engine uses for matching). The stored allele hashes are not used for
-  matching.
+  `SnvClass`, which the engine uses for matching). The allele hashes of the database are not
+  loaded.
 - `FilterFactory::from_settings(&FilterSettings)` creates only the active filters: panel genes,
   lookup genes, read depth (flag and value set), impact (flag and non-empty set), one custom
   column filter per `CustomFilter`, and the MOI filter of the selected mode

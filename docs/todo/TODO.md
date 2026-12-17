@@ -380,7 +380,7 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Type: Task.
   - Parent: `EPIC-001`.
   - Required for parent: Yes.
-  - Status: Open.
+  - Status: In progress.
   - Priority: Important.
   - Dependencies: None.
   - Goal: `POST /loadSnvData` lädt nur die Daten, die für die sichere Zuordnung

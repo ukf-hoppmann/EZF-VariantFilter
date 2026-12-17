@@ -12,7 +12,6 @@ use VariantFilter::{
         AnnotationRecord,
         Chromosome,
         PatientRecord,
-        PatientSex,
         SampleRecord,
         SeqAnaMapKey,
         SeqAnaMapRecord,
@@ -22,7 +21,6 @@ use VariantFilter::{
         SnvModelError,
         SnvRawData,
         TypedAnnotationValue,
-        VariantRecord,
         VariantType,
         Zygosity,
         annotation_kind,
@@ -30,16 +28,10 @@ use VariantFilter::{
     },
     Domain::SnvLoad::{ AnalysisSelection, LoadSnvDataRequest },
 };
-use chrono::{ NaiveDate, NaiveDateTime };
-use serde_json::json;
 use uuid::Uuid;
 
 fn id(value: u128) -> Uuid {
     Uuid::from_u128(value)
-}
-
-fn timestamp() -> NaiveDateTime {
-    NaiveDateTime::parse_from_str("2026-07-28 12:00:00", "%Y-%m-%d %H:%M:%S").unwrap()
 }
 
 fn fixture() -> (SnvRawData, Uuid, Uuid, Uuid) {
@@ -57,39 +49,20 @@ fn fixture() -> (SnvRawData, Uuid, Uuid, Uuid) {
     let occurrence_two_id = id(52);
     let annotation_one_id = id(61);
     let annotation_two_id = id(62);
-    let now = timestamp();
 
     let patient = |patient_id, hospital_id: &str| PatientRecord {
         id: patient_id,
         first_name: "Test".into(),
         last_name: "Patient".into(),
         primary_hospital_id: hospital_id.into(),
-        date_of_birth: NaiveDate::from_ymd_opt(1980, 1, 1).unwrap(),
-        sex: PatientSex::Undefined,
-        created_at: now,
-        changed_at: now,
-        created_by: id(900),
     };
     let sample = |sample_id, patient_id| SampleRecord {
         id: sample_id,
         patient_id,
-        tissue_type: "tumor".into(),
-        tumor_cell_content: 0.5,
-        sample_id: format!("sample-{sample_id}"),
-        sample_type: "DNA".into(),
-        created_by: id(900),
-        changed_at: now,
-        created_at: now,
     };
     let sequence = |sequence_id, sample_id| SequenceRecord {
         id: sequence_id,
         sample_id,
-        file_id: id(sequence_id.as_u128() + 100),
-        sequence_name: format!("sequence-{sequence_id}"),
-        sequence_metadata: json!({"read_length": 150}),
-        created_at: now,
-        changed_at: now,
-        created_by: id(900),
     };
 
     let mut raw = SnvRawData::default();
@@ -115,49 +88,26 @@ fn fixture() -> (SnvRawData, Uuid, Uuid, Uuid) {
     for analysis_id in [analysis_id, second_patient_analysis_id] {
         raw.analyses.insert(analysis_id, AnalysisRecord {
             id: analysis_id,
-            reference_genome_id: id(71),
-            pipeline_id: id(72),
-            file_id: id(73),
-            date_of_report: now,
-            start_of_analysis: now,
-            qc: json!({"passed": true}),
-            changed_at: now,
-            created_at: now,
-            created_by: id(900),
         });
     }
-    raw.variants.insert(variant_id, VariantRecord {
-        id: variant_id,
-        changed_at: now,
-        created_at: now,
-        created_by: id(900),
-    });
     raw.simple_variants.insert(simple_variant_id, SimpleVariantRecord {
         id: simple_variant_id,
         variant_id,
         reference_allele: "A".into(),
         alt_allele: "T".into(),
         variant_type: VariantType::Somatic,
-        reference_allele_hash: [1; 32],
-        alt_allele_hash: [2; 32],
         chromosome: Chromosome::Seven,
         start_position: 140_453_136,
         end_position: 140_453_136,
-        created_at: now,
-        changed_at: now,
     });
-    for (occurrence_id, tool_id, analysis_id) in [
-        (occurrence_one_id, id(81), analysis_id),
-        (occurrence_two_id, id(82), second_patient_analysis_id),
+    for (occurrence_id, analysis_id) in [
+        (occurrence_one_id, analysis_id),
+        (occurrence_two_id, second_patient_analysis_id),
     ] {
         raw.analysis_specific_variants.insert(occurrence_id, AnalysisSpecificVariantRecord {
             id: occurrence_id,
             variant_id,
-            tool_id,
             analysis_id,
-            changed_at: now,
-            created_at: now,
-            created_by: id(900),
         });
     }
     for (annotation_id, name, value) in [
@@ -168,9 +118,6 @@ fn fixture() -> (SnvRawData, Uuid, Uuid, Uuid) {
             id: annotation_id,
             annotation_name: name.into(),
             annotation_value: value.into(),
-            changed_at: now,
-            created_at: now,
-            created_by: id(900),
         });
         let key = AnnotationMapKey {
             annotation_id,
@@ -317,22 +264,16 @@ fn dataset_preserves_multiple_analyses_and_callers_per_variant() {
     let patients = &dataset.variant_map.by_variant[&variant_id];
     assert_eq!(patients[&id(1)], vec![occurrence_one_id, occurrence_two_id]);
     assert!(!patients.contains_key(&id(2)));
-    assert_eq!(dataset.raw_data.analysis_specific_variants[&occurrence_one_id].tool_id, id(81));
-    assert_eq!(dataset.raw_data.analysis_specific_variants[&occurrence_two_id].tool_id, id(82));
 }
 
 #[test]
 fn annotations_are_grouped_by_name_and_allow_multiple_values() {
     let (mut raw, _, occurrence_id, _) = fixture();
     let extra_annotation_id = id(63);
-    let now = timestamp();
     raw.annotations.insert(extra_annotation_id, AnnotationRecord {
         id: extra_annotation_id,
         annotation_name: "t_alt_count".into(),
         annotation_value: "19".into(),
-        changed_at: now,
-        created_at: now,
-        created_by: id(900),
     });
     let key = AnnotationMapKey {
         annotation_id: extra_annotation_id,
@@ -436,13 +377,17 @@ fn validation_rejects_all_required_missing_references() {
 
     let (mut raw, _, _, _) = fixture();
     raw.simple_variants.get_mut(&id(42)).unwrap().variant_id = id(999);
-    assert!(raw.validate().unwrap_err().to_string().contains("simple_variants.variant_id"));
+    assert!(matches!(
+        raw.validate().unwrap_err(),
+        SnvModelError::InvalidSimpleVariantCount { count: 0, .. }
+    ));
 
     let (mut raw, _, occurrence_id, _) = fixture();
     raw.analysis_specific_variants.get_mut(&occurrence_id).unwrap().variant_id = id(999);
-    assert!(
-        raw.validate().unwrap_err().to_string().contains("analysis_specific_variants.variant_id")
-    );
+    assert!(matches!(
+        raw.validate().unwrap_err(),
+        SnvModelError::InvalidSimpleVariantCount { variant_id, count: 0 } if variant_id == id(999)
+    ));
 
     let (mut raw, _, occurrence_id, _) = fixture();
     raw.analysis_specific_variants.get_mut(&occurrence_id).unwrap().analysis_id = id(999);

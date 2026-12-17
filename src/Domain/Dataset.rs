@@ -6,7 +6,7 @@ use uuid::Uuid;
 /// Filter index `variant_id -> patient_id -> [analysis_specific_variant_id]`.
 ///
 /// It holds IDs only, no copied records; every occurrence ID resolves against
-/// `SnvRawData::analysis_specific_variants`, which keeps the analysis, tool, and variant IDs.
+/// `SnvRawData::analysis_specific_variants`, which keeps the analysis and variant IDs.
 /// An analysis belongs to exactly one patient (`SnvDataset::try_from_raw_data` rejects the
 /// data otherwise), and one variant may have occurrences from several analyses and callers;
 /// the occurrence lists are sorted and free of duplicates. The map can always be rebuilt from the raw data.

@@ -144,7 +144,7 @@ impl SnvCacheStore for RawCache {
         };
 
         // Logged after the lock is released (R-CONC-1); counts only, no patient or variant data.
-        let variants = entry.dataset.raw_data.variants.len();
+        let variants = entry.dataset.raw_data.simple_variants.len();
         log::info!(
             target: "VariantFilter",
             "SNV dataset published: {variants} variants, {session_count} cached sessions"

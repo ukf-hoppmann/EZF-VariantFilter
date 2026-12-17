@@ -19,7 +19,7 @@ pub fn build_state_response(snapshot: SessionSnapshot) -> Result<SnvStateRespons
         load_id: raw.load_id,
         generation: raw.generation,
         patients,
-        variant_count: raw.dataset.raw_data.variants.len(),
+        variant_count: raw.dataset.raw_data.simple_variants.len(),
         annotation_names: raw.lookups.annotation_names().iter().cloned().collect(),
         loaded_at: raw.created_at.and_utc(),
         warnings: state.facts.warnings,

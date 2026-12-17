@@ -82,6 +82,16 @@ the pairs of the payload with the request (patient and analysis, in order); a di
 `LoadFailed`. The cache publishes exactly one analysis per patient, while the raw data model can
 hold several.
 
+The payload holds only the columns the plugin reads: patients (id, first and last name, hospital
+id), samples, sequences and `seq_ana_maps` as keys only (they link an analysis to its patient),
+analyses (id), `simple_variants` (id, variant id, alleles, type, chromosome, start, end),
+occurrences (id, variant id, analysis id), annotations (id, name, value) and `annotation_maps`.
+No `created_at`, `changed_at`, `created_by`, allele hashes, tool, QC, or metadata, and no
+`variants` table (the variant id is in `simple_variants`; the variant count of a load is the
+number of `simple_variants`). A column comes back in the query and in `Domain/RawData.rs` when the
+plugin needs it. The whole payload is one database response, and the SDK refuses every ABI
+buffer above 64 MiB (`MAX_ABI_BUFFER_BYTES`); a larger response ends as `LoadFailed`.
+
 ### Cancellation
 
 The host's cancellation (`CancellationProbe` port, `Application/cancellation.rs`, adapted from
