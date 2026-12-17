@@ -375,3 +375,31 @@ Format: Claude_Harness backlog format version 3. The rules are defined in
   - Summary: Beim Prüfen der Umlaute gefunden: Die Suche ohne Beachtung der
     Groß-/Kleinschreibung gilt nur für ASCII. Entscheiden, ob das für
     deutschen Text reicht.
+
+- `NEW-lean-snv-load` **SNV-Laden verschlanken: nur benötigte Daten, Annotationen als Werte**
+  - Type: Task.
+  - Parent: `EPIC-001`.
+  - Required for parent: Yes.
+  - Status: Open.
+  - Priority: Important.
+  - Dependencies: None.
+  - Goal: `POST /loadSnvData` lädt nur die Daten, die für die sichere Zuordnung
+    Variante → Analyse → Patient, für die Filter und für die Anzeige gebraucht
+    werden. Annotationen kommen als Name und Wert, ohne eigene Ids, Metadaten
+    und Zuordnungstabelle. Drei Patienten mit je 5.000 Varianten laden ohne
+    Fehler.
+  - Completion criteria: 1. Die Ladeabfrage liefert keine Felder, die das Plugin nicht nutzt
+       (u. a. `created_at`, `changed_at`, `created_by`, Hashes, `tool_id`,
+       `qc`, `sequence_metadata`, Tabelle `variants`).
+    2. Annotationen werden als Name und Wert übertragen; allgemeine Annotationen
+       einer Variante nur einmal, patientenspezifische je Vorkommen.
+    3. Die Zuordnung Vorkommen → Analyse → Patient wird in der DB geprüft und
+       nicht über `samples`, `sequences`, `seq_ana_maps` übertragen.
+    4. Die Familie 2 der Testdaten (3 × 5.000 Varianten) lädt ohne Fehler;
+       Größe und Laufzeit vor und nach der Änderung sind gemessen.
+    5. Filter, Tabelle und Warnungen (u. a. `GENERAL_ANNOTATION_MISMATCH`)
+       verhalten sich wie vorher; Tests decken das neue Ladeformat ab.
+  - Summary: Beim Laden von drei Testpatienten mit je 5.000 Varianten bricht
+    der Host ab, weil die Antwort der Datenbank zu groß ist. Wir laden heute
+    viel Ballast mit, vor allem bei den Annotationen. Künftig nur noch das
+    laden, was wir brauchen.
